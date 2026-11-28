@@ -113,6 +113,9 @@ class NearbyChatPlugin : Plugin() {
     private val pickedFiles = LinkedHashMap<String, PickedFile>()
     private val outgoingFiles = mutableMapOf<Long, OutgoingFile>()
     private val pendingFileRetries = mutableMapOf<String, LinkedHashMap<String, PendingFileRetry>>()
+    private val retryingFileKeys = mutableSetOf<String>()
+
+    private fun retryKey(endpointId: String, uriString: String) = "$endpointId|$uriString"
     private val incomingFiles = mutableMapOf<Long, Payload>()
     private val incomingEndpoints = mutableMapOf<Long, String>()
     private val incomingMeta = mutableMapOf<Long, FileMeta>()
@@ -226,6 +229,7 @@ class NearbyChatPlugin : Plugin() {
 
     private fun closeOutgoing(payloadId: Long) {
         outgoingFiles.remove(payloadId)?.let {
+            retryingFileKeys.remove(retryKey(it.endpointId, it.uriString))
             try { it.descriptor.close() } catch (_: Exception) {}
         }
     }
@@ -1146,7 +1150,11 @@ class NearbyChatPlugin : Plugin() {
         val retries = pendingFileRetries.remove(endpointId)?.values?.toList() ?: return
 
         retries.forEach { retry ->
+            val key = retryKey(endpointId, retry.uriString)
+            if (!retryingFileKeys.add(key)) return@forEach
+
             if (!connectedEndpoints.containsKey(endpointId)) {
+                retryingFileKeys.remove(key)
                 pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[retry.uriString] = retry
                 return@forEach
             }
@@ -1158,6 +1166,7 @@ class NearbyChatPlugin : Plugin() {
             }
 
             if (descriptor == null) {
+                retryingFileKeys.remove(key)
                 emit("ERROR", endpointId) {
                     put("message", "Reprise Nearby impossible : le fichier source n'est plus accessible.")
                 }
@@ -1186,6 +1195,8 @@ class NearbyChatPlugin : Plugin() {
                 if (current != null) {
                     pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[retry.uriString] = retry
                     closeOutgoing(payloadId)
+                } else {
+                    retryingFileKeys.remove(key)
                 }
                 emit("ERROR", endpointId) { put("message", message) }
             }
