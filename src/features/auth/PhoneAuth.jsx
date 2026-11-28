@@ -155,40 +155,63 @@ export default function PhoneAuth({ onAuthSuccess }) {
   }
 
   async function ensureProfile(user) {
-    if (!user || !user.id) return;
+    if (!user?.id) return;
+
     const user_id = user.id;
     const normalizedPhone = normalizePhone(phone);
 
     try {
-      const { data: existingProfile } = await supabase
+      const { data: existingProfile, error: selectError } = await supabase
         .from('profiles')
         .select('id, display_name, handle, flag')
         .eq('id', user_id)
         .maybeSingle();
 
+      if (selectError) throw selectError;
+
       if (existingProfile) {
         const updates = {};
 
-        if (!existingProfile.display_name) updates.display_name = normalizedPhone || 'Membre BAARO';
-        if (!existingProfile.handle) updates.handle = buildFallbackHandle(user_id);
-        if (!existingProfile.flag) updates.flag = '🌍';
+        if (!existingProfile.display_name) {
+          updates.display_name = normalizedPhone || 'Membre BAARO';
+        }
+        if (!existingProfile.handle) {
+          updates.handle = buildFallbackHandle(user_id);
+        }
+        if (!existingProfile.flag) {
+          updates.flag = '🌍';
+        }
 
         if (Object.keys(updates).length > 0) {
-          await supabase.from('profiles').update(updates).eq('id', user_id);
+          updates.updated_at = new Date().toISOString();
+
+          const { error: updateError } = await supabase
+            .from('profiles')
+            .update(updates)
+            .eq('id', user_id);
+
+          if (updateError) throw updateError;
         }
         return;
       }
 
-      await supabase.from('profiles').insert({
-        id: user_id,
-        display_name: normalizedPhone || 'Membre BAARO',
-        handle: buildFallbackHandle(user_id),
-        flag: '🌍',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
+      const { error: insertError } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user_id,
+          display_name: normalizedPhone || 'Membre BAARO',
+          handle: buildFallbackHandle(user_id),
+          flag: '🌍',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }, {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        });
+
+      if (insertError) throw insertError;
     } catch (err) {
-      console.error('Erreur mise à jour profil:', err);
+      console.error('[BAARO] Erreur de synchronisation du profil:', err);
     }
   }
 
