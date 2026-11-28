@@ -112,6 +112,17 @@ async function storeWithinLimit(entry, alsoProtectKey = null) {
   return entries.some((candidate) => candidate.key === entry.key);
 }
 
+function getPhotoDownloadBudget() {
+  const connection = typeof navigator !== "undefined"
+    ? navigator.connection || navigator.mozConnection || navigator.webkitConnection
+    : null;
+  const type = String(connection?.effectiveType || "").toLowerCase();
+
+  if (connection?.saveData || type.includes("2g")) return 2;
+  if (type.includes("3g")) return 4;
+  return MAX_PHOTOS_PER_POST;
+}
+
 function postKey(userId, postId) { return `${userId}:publication:${postId}`; }
 function mediaKey(userId, postId, index) { return `${userId}:photo:${postId}:${index}`; }
 function normalizePhotos(post) {
@@ -212,6 +223,8 @@ async function cacheSavedPublicationImpl(userId, inputPost) {
 
   let cachedPhotos = 0;
   let skippedPhotos = 0;
+  let downloadedNow = 0;
+  const downloadBudget = getPhotoDownloadBudget();
   const photos = normalizePhotos(inputPost);
   for (let index = 0; index < photos.length; index += 1) {
     const photo = photos[index];
@@ -223,8 +236,13 @@ async function cacheSavedPublicationImpl(userId, inputPost) {
         cachedPhotos += 1;
         continue;
       }
+      if (downloadedNow >= downloadBudget) {
+        skippedPhotos += 1;
+        continue;
+      }
       const blob = await fetchPhoto(photo.url);
       if (!blob) { skippedPhotos += 1; continue; }
+      downloadedNow += 1;
       const entry = {
         key: photoEntryKey, userId, postId: post.id, kind: "photo",
         originalUrl: photo.url, blob, bytes: blob.size, mimeType: blob.type,
