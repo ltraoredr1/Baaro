@@ -40,19 +40,19 @@ import {
   NEARBY_MAX_VOICE_MS,
 } from "../../lib/nearby.js";
 
-const MAX_FILE_MB = 20;
 
 const ATTACH_OPTIONS = [
   { kind: "image", label: "Photo", Icon: ImageIcon },
   { kind: "video", label: "Vidéo", Icon: Video },
-  { kind: "document", label: "Document", Icon: FileText },
+  { kind: "document", label: "Fichier", Icon: FileText },
 ];
 
 function formatBytes(bytes) {
   const value = Number(bytes) || 0;
   if (value < 1024) return `${value} o`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} Ko`;
-  return `${(value / (1024 * 1024)).toFixed(1)} Mo`;
+  if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} Mo`;
+  return `${(value / (1024 * 1024 * 1024)).toFixed(2)} Go`;
 }
 
 function formatClock(totalSeconds) {
@@ -779,7 +779,7 @@ export function OfflineTab() {
                     </button>
                   ))}
                   <p className="px-3 pt-1 pb-1.5 text-[10px]" style={{ color: COLORS.muted }}>
-                    Maximum {MAX_FILE_MB} Mo par fichier.
+                    Aucune limite de taille. Gardez les deux appareils proches et l’application ouverte.
                   </p>
                 </div>
               )}

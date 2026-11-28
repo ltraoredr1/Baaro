@@ -567,7 +567,6 @@ export async function sendNearbyMessage(text, endpointId = null) {
   });
 }
 
-export const NEARBY_MAX_FILE_BYTES = 20 * 1024 * 1024;
 const NEARBY_FILE_KINDS = ["image", "video", "document"];
 
 /** Ouvre le sélecteur Android. Retourne null si l'utilisateur annule. */
@@ -586,9 +585,6 @@ export async function pickNearbyFile(kind) {
   const size = Number(result.size);
   if (!result.uri || !Number.isFinite(size) || size <= 0) {
     throw new Error("Fichier illisible.");
-  }
-  if (size > NEARBY_MAX_FILE_BYTES) {
-    throw new Error("Ce fichier dépasse la limite de 20 Mo.");
   }
 
   return {

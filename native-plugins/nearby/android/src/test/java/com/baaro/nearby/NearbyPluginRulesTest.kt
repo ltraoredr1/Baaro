@@ -136,19 +136,21 @@ class NearbyPluginRulesTest {
     }
 
     @Test
-    fun enforcesTwentyMegabyteFileLimit() {
+    fun acceptsAnyPositiveSizeWhenSpaceAllows() {
         assertTrue(NearbyPluginRules.isFileSizeAllowed(1))
-        assertTrue(NearbyPluginRules.isFileSizeAllowed(20L * 1024L * 1024L))
-        assertFalse(NearbyPluginRules.isFileSizeAllowed(20L * 1024L * 1024L + 1))
+        assertTrue(NearbyPluginRules.isFileSizeAllowed(5L * 1024L * 1024L * 1024L))
         assertFalse(NearbyPluginRules.isFileSizeAllowed(0))
         assertFalse(NearbyPluginRules.isFileSizeAllowed(-1))
+        val margin = NearbyPluginRules.FREE_SPACE_MARGIN_BYTES
+        assertTrue(NearbyPluginRules.hasRoomFor(100, margin + 200))
+        assertFalse(NearbyPluginRules.hasRoomFor(101, margin + 200))
     }
 
     @Test
     fun pickerTypesCoverPhotoVideoAndDocument() {
         assertEquals(listOf("image/*"), NearbyPluginRules.pickerMimeTypes("image").toList())
         assertEquals(listOf("video/*"), NearbyPluginRules.pickerMimeTypes("video").toList())
-        assertTrue(NearbyPluginRules.pickerMimeTypes("document").contains("application/pdf"))
+        assertEquals(listOf("*/*"), NearbyPluginRules.pickerMimeTypes("document").toList())
     }
 
     @Test(expected = IllegalArgumentException::class)

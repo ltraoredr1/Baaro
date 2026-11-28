@@ -83,7 +83,6 @@ class NearbyChatPlugin : Plugin() {
         private const val SERVICE_ID = "com.baaro.app.nearby"
         private const val DEFAULT_DISPLAY_NAME = "Utilisateur BAARO"
         private const val MAX_MESSAGE_BYTES = 32 * 1024
-        private const val MAX_FILE_BYTES = NearbyPluginRules.MAX_FILE_BYTES
         private const val MAX_INCOMING_FILES = 4
         private const val MAX_PICKED_FILES = 8
         private const val RECEIVED_DIR = "nearby_received"
@@ -252,14 +251,15 @@ class NearbyChatPlugin : Plugin() {
         val size = envelope.optLong("size", -1L)
         if (payloadId == null) return
 
-        if (!NearbyPluginRules.isFileSizeAllowed(size)) {
+        if (!NearbyPluginRules.isFileSizeAllowed(size) ||
+            !NearbyPluginRules.hasRoomFor(size, context.filesDir.usableSpace)) {
             rejectedIncoming.add(payloadId)
             if (incomingFiles.containsKey(payloadId)) {
                 client().cancelPayload(payloadId)
                 discardIncoming(payloadId)
             }
             emit("ERROR", endpointId) {
-                put("message", "Fichier Nearby refusé : taille maximale de 20 Mo dépassée.")
+                put("message", "Fichier Nearby refusé : espace insuffisant sur cet appareil.")
             }
             return
         }
@@ -314,7 +314,7 @@ class NearbyChatPlugin : Plugin() {
                             val read = input.read(buffer)
                             if (read < 0) break
                             copied += read
-                            if (copied > MAX_FILE_BYTES) throw IllegalStateException("Fichier trop volumineux.")
+                            if (copied > meta.size) throw IllegalStateException("Fichier incomplet ou altéré.")
                             output.write(buffer, 0, read)
                         }
                     }
@@ -596,15 +596,6 @@ class NearbyChatPlugin : Plugin() {
                 return
             }
 
-            if (update.status == PayloadTransferUpdate.Status.IN_PROGRESS && update.totalBytes > MAX_FILE_BYTES) {
-                if (cancelingPayloads.add(id)) {
-                    client().cancelPayload(id)
-                    emit("ERROR", endpointId) {
-                        put("message", "Transfert Nearby annulé : taille maximale de fichier dépassée.")
-                    }
-                }
-                return
-            }
             if (update.status != PayloadTransferUpdate.Status.IN_PROGRESS) {
                 cancelingPayloads.remove(id)
             }
@@ -1084,7 +1075,7 @@ class NearbyChatPlugin : Plugin() {
 
         if (size <= 0) { call.reject("Fichier vide ou illisible."); return }
         if (!NearbyPluginRules.isFileSizeAllowed(size)) {
-            call.reject("Ce fichier dépasse la limite de 20 Mo.")
+            call.reject("Fichier vide ou illisible.")
             return
         }
 
@@ -1128,7 +1119,6 @@ class NearbyChatPlugin : Plugin() {
             else -> { call.reject("Choisis l'appareil destinataire du fichier."); return }
         }
         if (!connectedEndpoints.containsKey(endpointId)) { call.reject("Cet appareil n'est pas connecté."); return }
-        if (!NearbyPluginRules.isFileSizeAllowed(picked.size)) { call.reject("Ce fichier dépasse la limite de 20 Mo."); return }
 
         val descriptor = try {
             context.contentResolver.openFileDescriptor(Uri.parse(uriString), "r")
@@ -1136,12 +1126,6 @@ class NearbyChatPlugin : Plugin() {
             null
         }
         if (descriptor == null) { call.reject("Impossible d'ouvrir le fichier."); return }
-        if (descriptor.statSize > MAX_FILE_BYTES) {
-            descriptor.close()
-            call.reject("Ce fichier dépasse la limite de 20 Mo.")
-            return
-        }
-
         val payload = Payload.fromFile(descriptor)
         val payloadId = payload.id
         val meta = FileMeta(picked.name, picked.mime, picked.size)
@@ -1271,7 +1255,7 @@ class NearbyChatPlugin : Plugin() {
         val size = result.file.length()
         if (!NearbyPluginRules.isFileSizeAllowed(size)) {
             result.file.delete()
-            call.reject("Ce vocal dépasse la limite de 20 Mo.")
+            call.reject("Vocal vide ou illisible.")
             return
         }
         val stamp = SimpleDateFormat("dd-MM HH'h'mm", Locale.FRANCE).format(Date())

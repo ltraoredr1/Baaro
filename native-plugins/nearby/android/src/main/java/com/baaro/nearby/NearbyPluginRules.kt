@@ -85,26 +85,21 @@ internal object NearbyPluginRules {
         return errors.takeIf { it.isNotEmpty() }?.joinToString("; ") ?: fallback?.takeIf { it.isNotBlank() }
     }
 
-    const val MAX_FILE_BYTES: Long = 20L * 1024L * 1024L
+    /** Marge d'espace libre à conserver sur l'appareil qui reçoit. */
+    const val FREE_SPACE_MARGIN_BYTES: Long = 50L * 1024L * 1024L
 
-    /** Taille connue, positive et ne dépassant pas la limite de 20 Mo par fichier. */
-    fun isFileSizeAllowed(sizeBytes: Long): Boolean = sizeBytes in 1..MAX_FILE_BYTES
+    /** Aucune taille maximale : il suffit que la taille soit connue et positive. */
+    fun isFileSizeAllowed(sizeBytes: Long): Boolean = sizeBytes > 0
 
-    /** Types de sélection acceptés : photo, vidéo ou document. */
+    /** Le destinataire a besoin de deux copies le temps d'enregistrer : fichier Nearby puis copie BAARO. */
+    fun hasRoomFor(sizeBytes: Long, freeBytes: Long): Boolean =
+        sizeBytes <= (freeBytes - FREE_SPACE_MARGIN_BYTES) / 2
+
+    /** Types de sélection acceptés : photo, vidéo ou fichier quelconque. */
     fun pickerMimeTypes(kind: String?): Array<String> = when (kind) {
         "image" -> arrayOf("image/*")
         "video" -> arrayOf("video/*")
-        "document" -> arrayOf(
-            "application/pdf",
-            "text/*",
-            "application/msword",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            "application/vnd.ms-excel",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "application/vnd.ms-powerpoint",
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-            "application/zip"
-        )
+        "document" -> arrayOf("*/*") // tous les types de fichiers
         else -> throw IllegalArgumentException("Type de fichier non pris en charge.")
     }
 
