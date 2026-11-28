@@ -301,6 +301,12 @@ export function MainShell() {
 
   useApplyPendingReferral({ showToast });
 
+  useEffect(() => {
+    const onOpenShop = () => setActiveTab("shop");
+    window.addEventListener("baaro:open-shop", onOpenShop);
+    return () => window.removeEventListener("baaro:open-shop", onOpenShop);
+  }, []);
+
   // Les notifications push ouvrent la racine avec ?open_debate=<UUID>.
   // L'événement couvre aussi les clics depuis le drawer sans rechargement.
   useEffect(() => {

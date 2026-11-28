@@ -2,9 +2,11 @@ import { Plus, Minus, ShoppingCart, AlertTriangle, XCircle, CheckCircle2 } from 
 import { COLORS } from "../theme.js";
 import { useState } from "react";
 import TranslateButton from "./TranslateButton.jsx";
+import ProductGallery from "./ProductGallery.jsx";
 
 export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) {
   const [translations, setTranslations] = useState({});
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const translatedField = (key, value) => {
     if (!value || typeof value !== "string") return null;
     return (
@@ -44,14 +46,18 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
     }
   }
 
-  const imageUrl = product.images?.[0] || product.image_url;
+  const gallery = product.images?.length ? product.images : [product.image_url].filter(Boolean);
+  const imageUrl = gallery[0];
 
   return (
     <div className="rounded-xl border overflow-hidden transition-all hover:shadow-md" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
       <div className="flex gap-3 p-3">
         <div className="w-24 h-24 rounded-lg shrink-0 overflow-hidden relative" style={{ background: "rgba(255,255,255,0.05)" }}>
           {imageUrl ? (
-            <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" />
+            <button type="button" onClick={() => setGalleryOpen(true)} className="block w-full h-full" aria-label={`Voir les photos de ${product.name}`}>
+              <img src={imageUrl} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
+              {gallery.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-bold text-white">1/{gallery.length}</span>}
+            </button>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <ShoppingCart size={24} style={{ color: COLORS.muted, opacity: 0.5 }} />
@@ -88,10 +94,15 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
                 {translatedField("description", product.description)}
               </div>
             )}
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-base font-black" style={{ color: COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}</span>
-              {hasDiscount && <span className="text-xs line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()}</span>}
+            <div className="flex flex-wrap items-baseline gap-2 mt-1">
+              <span className="text-base font-black" style={{ color: hasDiscount ? "#f87171" : COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}</span>
+              {hasDiscount && <span className="text-xs line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()} {product.currency}</span>}
             </div>
+            {hasDiscount && (
+              <span className="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
+                Promo : vous économisez {(Number(product.compare_at_price) - Number(product.price)).toLocaleString()} {product.currency}
+              </span>
+            )}
           </div>
 
           <div className="flex items-end justify-between mt-2">
@@ -130,6 +141,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
           </div>
         </div>
       </div>
+      {galleryOpen && <ProductGallery images={gallery} alt={product.name} onClose={() => setGalleryOpen(false)} />}
     </div>
   );
 }

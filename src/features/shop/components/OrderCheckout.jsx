@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { ArrowLeft, Loader2, MapPin, Truck } from "lucide-react";
 import { COLORS } from "../../../theme.js";
-import { createOrder, clearCartItems } from "../../../services/shopApi.js";
+import { createOrder, cancelOrder, clearCartItems } from "../../../services/shopApi.js";
 import { createPayment, getAvailableProviders } from "../../../lib/paymentProvider.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import InlineTranslate from "../../../components/InlineTranslate.jsx";
 
-export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
+export default function OrderCheckout({ shop, items, id, step = 1, steps = 1, onBack, onDone }) {
   const { showToast } = useToast();
   const [method, setMethod] = useState("pickup");
   const [address, setAddress] = useState("");
@@ -47,8 +47,10 @@ export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
         });
 
         // 2. Initialiser le paiement avec les 3 champs ajoutés pour le backend
-        const paymentRef = `order_${order.id}_${Date.now()}`;
-        const paymentData = await createPayment({
+        const paymentRef = `order_${order.order_id}_${Date.now()}`;
+        let paymentData;
+        try {
+        paymentData = await createPayment({
           provider: provider.id,
           shopId: shop.id,
           paymentRef,
@@ -56,12 +58,17 @@ export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
           currency,
           channel: provider.channels?.[0],
           user_id: id,         // ✅ Ajouté : pour que le backend sache qui paie
-          orderId: order.id,   // ✅ Ajouté : pour lier explicitement la transaction à la commande
+          orderId: order.order_id,   // ✅ Ajouté : pour lier explicitement la transaction à la commande
           country: shop.country // ✅ Ajouté : pour aider le provider à valider le numéro de téléphone
         });
 
         if (!paymentData?.payment_url) {
           throw new Error("Le prestataire de paiement n'a pas généré d'URL. Contactez le support.");
+        }
+        } catch (payErr) {
+          // Libère le stock réservé : le panier est conservé pour réessayer
+          await cancelOrder(order.order_id, "Échec d'initialisation du paiement").catch((e) => console.error(e));
+          throw payErr;
         }
 
         paymentUrl = paymentData.payment_url;
@@ -95,7 +102,8 @@ export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
       }
     } catch (err) {
       console.error(err);
-      showToast(err.message || "Erreur lors de la commande", "error");
+      const known = { OUT_OF_STOCK: "Stock insuffisant pour un article", PRODUCT_UNAVAILABLE: "Un article n'est plus disponible", SHOP_UNAVAILABLE: "Cette boutique n'est pas disponible", MIXED_CURRENCY: "Devises différentes dans la commande" };
+      showToast(known[err.message] || err.message || "Erreur lors de la commande", "error");
     } finally {
       setLoading(false);
     }
@@ -107,6 +115,7 @@ export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
     <div className="flex flex-col gap-4 pb-24">
       <button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold w-fit" style={{ color: COLORS.ivory }}><ArrowLeft size={16} /> Retour au panier</button>
       <h2 className="text-xl font-bold" style={{ color: COLORS.ivory }}>Finaliser la commande</h2>
+      <p className="text-sm font-bold" style={{ color: COLORS.gold }}>{shop.name}{steps > 1 ? ` — commande ${step} sur ${steps}` : ""}</p>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="rounded-xl border p-4 space-y-3" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
           <h3 className="text-sm font-bold" style={{ color: COLORS.ivory }}>Récapitulatif</h3>

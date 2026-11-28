@@ -15,6 +15,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
   const [cart, setCart] = useState([]); // CORRECTION : Synchronisé avec la table cart
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [promoOnly, setPromoOnly] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +125,8 @@ export default function ShopDetail({ shopId, id, onBack }) {
   if (error) return <div className="space-y-4 text-center py-8"><p className="text-sm" style={{ color: "#ef4444" }}>{error}</p><button onClick={onBack} className="text-sm underline" style={{ color: COLORS.ivory }}>Retour</button></div>;
   if (!shop) return null;
 
+  const promos = products.filter((p) => Number(p.compare_at_price) > Number(p.price));
+  const visibleProducts = promoOnly && promos.length ? promos : products;
   const total = cart.reduce((sum, x) => sum + x.unitPrice * x.quantity, 0);
   const currency = cart[0]?.currency || shop.currency || "XOF";
   const totalItems = cart.reduce((sum, x) => sum + x.quantity, 0);
@@ -138,7 +141,10 @@ export default function ShopDetail({ shopId, id, onBack }) {
         {shop.description && <InlineTranslate text={shop.description} as="p" className="mt-3 text-sm leading-relaxed" style={{ color: COLORS.muted }} />}
       </section>
       <div className="flex flex-col gap-3">
-        {products.length === 0 ? <div className="text-center py-8"><p className="text-sm" style={{ color: COLORS.muted }}>Aucun produit disponible pour le moment.</p></div> : products.map((p) => {
+        {promos.length > 0 && (
+          <button type="button" onClick={() => setPromoOnly((v) => !v)} aria-pressed={promoOnly} className="w-fit rounded-full border px-3 py-1.5 text-xs font-bold" style={{ borderColor: "#ef4444", background: promoOnly ? "#ef4444" : "transparent", color: promoOnly ? "#fff" : "#f87171" }}>🔥 En promo ({promos.length})</button>
+        )}
+        {products.length === 0 ? <div className="text-center py-8"><p className="text-sm" style={{ color: COLORS.muted }}>Aucun produit disponible pour le moment.</p></div> : visibleProducts.map((p) => {
           const qty = cart.find((x) => x.productId === p.id)?.quantity || 0;
           return <ProductCard key={p.id} product={{ ...p, currency: p.currency || currency }} quantity={qty} onAdd={() => addToCart(p)} onRemove={() => changeQuantity(p.id, -1)} />;
         })}

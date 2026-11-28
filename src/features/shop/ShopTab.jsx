@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Store, PlusCircle, Package, ClipboardList, Loader2, ShoppingCart, Shield } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
@@ -10,6 +10,8 @@ import OrdersSeller from "./components/OrdersSeller.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
 import OrderCheckout from "./components/OrderCheckout.jsx";
 import ShopAdmin from "./components/ShopAdmin.jsx";
+import { countPendingOrders } from "../../services/shopApi.js";
+import { useToast } from "../../components/ToastContext.jsx";
 
 export default function ShopTab({ id }) {
   const [mode, setMode] = useState("directory");
@@ -18,7 +20,10 @@ export default function ShopTab({ id }) {
   const [loadingShop, setLoadingShop] = useState(false);
   const [error, setError] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutData, setCheckoutData] = useState(null);
+  const [checkout, setCheckout] = useState(null); // { queue, index }
+  const [pendingCount, setPendingCount] = useState(0);
+  const lastCount = useRef(null);
+  const { showToast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
 
   // Vérifier si l'utilisateur est admin
@@ -60,6 +65,40 @@ export default function ShopTab({ id }) {
     return () => { cancelled = true; };
   }, [id]);
 
+  // Nouvelles commandes vendeur
+  useEffect(() => {
+    lastCount.current = null;
+    setPendingCount(0);
+    if (!myShop?.id) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const count = await countPendingOrders(myShop.id);
+        if (cancelled) return;
+        if (lastCount.current !== null && count > lastCount.current) showToast("Nouvelle commande reçue", "success");
+        lastCount.current = count;
+        setPendingCount(count);
+      } catch (err) { console.error(err); }
+    };
+    refresh();
+    const timer = setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [myShop?.id, mode, showToast]);
+
+  // Ouverture depuis une notification
+  useEffect(() => {
+    const openFromNotification = () => {
+      try {
+        if (sessionStorage.getItem("baaro:shop_mode") !== "orders-seller" || !myShop) return;
+        sessionStorage.removeItem("baaro:shop_mode");
+        setMode("orders-seller");
+      } catch {}
+    };
+    openFromNotification();
+    window.addEventListener("baaro:open-shop", openFromNotification);
+    return () => window.removeEventListener("baaro:open-shop", openFromNotification);
+  }, [myShop]);
+
   const getButtonStyle = useMemo(() => {
     return (active, activeColor = "gold") => ({
       background: active ? (activeColor === "teal" ? "rgba(45,191,166,0.15)" : "rgba(217,174,82,0.15)") : COLORS.surface2,
@@ -84,21 +123,27 @@ export default function ShopTab({ id }) {
     }
   }, []);
 
-  const handleCheckout = useCallback((data) => {
-    setCheckoutData(data);
+  const handleCheckout = useCallback((queue) => {
+    setCheckout({ queue, index: 0 });
     setCartOpen(false);
     setMode("checkout");
   }, []);
 
   const handleCheckoutBack = useCallback(() => {
-    setCheckoutData(null);
+    setCheckout(null);
     setMode("directory");
+    setCartOpen(true);
   }, []);
 
+  // Après chaque commande, passe automatiquement à la boutique suivante
   const handleCheckoutDone = useCallback(() => {
-    setCheckoutData(null);
+    if (checkout && checkout.index + 1 < checkout.queue.length) {
+      setCheckout({ ...checkout, index: checkout.index + 1 });
+      return;
+    }
+    setCheckout(null);
     setMode("orders-buyer");
-  }, []);
+  }, [checkout]);
 
   const renderContent = useMemo(() => {
     if (loadingShop) return <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} /><p className="ml-3 text-sm" style={{ color: COLORS.muted }}>Chargement...</p></div>;
@@ -111,11 +156,14 @@ export default function ShopTab({ id }) {
       case "manage": return myShop ? <ShopProductManager shopId={myShop.id} shopCurrency={myShop.currency} user_id={id} /> : <p className="text-sm" style={{ color: COLORS.muted }}>Aucune boutique trouvée. Créez-en une d'abord.</p>;
       case "orders-seller": return myShop ? <OrdersSeller shopId={myShop.id} /> : null;
       case "orders-buyer": return id ? <OrdersBuyer id={id} /> : null;
-      case "checkout": return checkoutData ? <OrderCheckout shop={checkoutData.shop} items={checkoutData.items} id={id} onBack={handleCheckoutBack} onDone={handleCheckoutDone} /> : null;
+      case "checkout": {
+        const current = checkout?.queue[checkout.index];
+        return current ? <OrderCheckout key={current.key} shop={current.shop} items={current.items} id={id} step={checkout.index + 1} steps={checkout.queue.length} onBack={handleCheckoutBack} onDone={handleCheckoutDone} /> : null;
+      }
       case "admin": return isAdmin ? <ShopAdmin /> : <p className="text-sm" style={{ color: "#ef4444" }}>Accès non autorisé</p>;
       default: return null;
     }
-  }, [mode, loadingShop, error, myShop, id, selectedShopId, checkoutData, isAdmin, handleShopSelect, handleDetailBack, handleRegistrationComplete, handleCheckoutBack, handleCheckoutDone]);
+  }, [mode, loadingShop, error, myShop, id, selectedShopId, checkout, isAdmin, handleShopSelect, handleDetailBack, handleRegistrationComplete, handleCheckoutBack, handleCheckoutDone]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,7 +172,7 @@ export default function ShopTab({ id }) {
         <button type="button" onClick={() => setMode("register")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "register")} disabled={loadingShop}><PlusCircle size={14} /> Créer ma boutique</button>
         {myShop && (<>
           <button type="button" onClick={() => setMode("manage")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "manage", "teal")} disabled={loadingShop}><Package size={14} /> Mes produits</button>
-          <button type="button" onClick={() => setMode("orders-seller")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-seller", "teal")} disabled={loadingShop}><ClipboardList size={14} /> Commandes reçues</button>
+          <button type="button" onClick={() => setMode("orders-seller")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-seller", "teal")} disabled={loadingShop}><ClipboardList size={14} /> Commandes reçues{pendingCount > 0 && <span className="ml-1 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{pendingCount}</span>}</button>
         </>)}
         {id && (<>
           <button type="button" onClick={() => setMode("orders-buyer")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-buyer")} disabled={loadingShop}>Mes commandes</button>

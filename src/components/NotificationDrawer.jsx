@@ -383,6 +383,12 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       onClose?.();
     }
 
+    if (notification.type === "shop_order" || notification.type === "shop_order_cancelled") {
+      try { sessionStorage.setItem("baaro:shop_mode", "orders-seller"); } catch {}
+      window.dispatchEvent(new CustomEvent("baaro:open-shop"));
+      onClose?.();
+    }
+
     if (notification.type === "message") {
       window.dispatchEvent(new CustomEvent("baaro:open-message", {
         detail: { conversationId: notification.conversation_id || null },

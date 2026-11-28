@@ -2,15 +2,38 @@ import { supabase } from "../supabaseClient.js";
 
 // ===== FONCTIONS EXISTANTES =====
 
-export async function fetchActiveShops({ query = "", country, city, category, limit = 40 } = {}) {
+export async function fetchActiveShops({ query = "", country, city, category, verified = false, limit = 40 } = {}) {
   let q = supabase.from("shops").select("id, name, description, category, country, city, logo_url, currency, is_verified").eq("is_active", true).order("created_at", { ascending: false }).limit(limit);
-  if (query.trim()) q = q.or(`name.ilike.%${query.trim()}%,city.ilike.%${query.trim()}%,category.ilike.%${query.trim()}%`);
-  if (country) q = q.eq("country", country);
-  if (city) q = q.ilike("city", `%${city}%`);
-  if (category) q = q.ilike("category", `%${category}%`);
+  const term = query.replace(/[,()%]/g, " ").trim();
+  if (term) q = q.or(`name.ilike.%${term}%,city.ilike.%${term}%,category.ilike.%${term}%`);
+  if (country?.trim()) q = q.ilike("country", country.trim());
+  if (city?.trim()) q = q.ilike("city", `%${city.trim()}%`);
+  if (category) q = q.eq("category", category);
+  if (verified) q = q.eq("is_verified", true);
   const { data, error } = await q;
   if (error) throw error;
   return data || [];
+}
+
+export async function fetchShopCategories() {
+  const { data, error } = await supabase.from("shops").select("category").eq("is_active", true).not("category", "is", null).limit(500);
+  if (error) throw error;
+  const count = new Map();
+  (data || []).forEach(({ category }) => { if (category?.trim()) count.set(category, (count.get(category) || 0) + 1); });
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([name]) => name);
+}
+
+export async function fetchPromoShopIds(shopIds) {
+  if (!shopIds?.length) return new Set();
+  const { data, error } = await supabase.from("shop_products").select("shop_id, price, compare_at_price").in("shop_id", shopIds).eq("is_available", true).not("compare_at_price", "is", null);
+  if (error) throw error;
+  return new Set((data || []).filter((p) => Number(p.compare_at_price) > Number(p.price)).map((p) => p.shop_id));
+}
+
+export async function countPendingOrders(shopId) {
+  const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("shop_id", shopId).eq("status", "pending");
+  if (error) throw error;
+  return count || 0;
 }
 
 export async function fetchShopById(shopId) {

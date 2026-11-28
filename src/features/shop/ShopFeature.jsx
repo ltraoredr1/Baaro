@@ -1,59 +1,81 @@
 import ShopCard from "./components/ShopCard.jsx";
-import { useState, useEffect, useCallback } from "react";
-import { Search, MapPin, Store, Plus, Package, Edit3, Trash2, Loader2, AlertCircle, Eye, EyeOff, Tag } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Search, MapPin, Store, Plus, Package, Edit3, Trash2, Loader2, AlertCircle, Eye, EyeOff, Tag, BadgeCheck } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
-import { fetchActiveShops } from "../../services/shopApi.js";
+import { fetchActiveShops, fetchShopCategories, fetchPromoShopIds } from "../../services/shopApi.js";
 import ProductForm from "../../components/ProductForm.jsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import { useToast } from "../../components/ToastContext.jsx";
 
 export function LocalShopDirectory({ onSelectShop }) {
-  const { showToast } = useToast();
   const [shops, setShops] = useState([]);
+  const [promoIds, setPromoIds] = useState(() => new Set());
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [country, setCountry] = useState("");
+  const [filters, setFilters] = useState({ search: "", country: "", city: "" });
+  const [text, setText] = useState(filters);
   const [category, setCategory] = useState("");
+  const [verified, setVerified] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    const t = setTimeout(() => setFilters(text), 350);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [text]);
 
+  useEffect(() => { fetchShopCategories().then(setCategories).catch(() => {}); }, []);
+
+  const requestRef = useRef(0);
   const loadShops = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true); setError("");
     try {
-      const data = await fetchActiveShops({ query: debouncedSearch, country: country || undefined, category: category || undefined });
-      setShops(data || []);
-    } catch (e) { setError(e.message || "Impossible de charger les boutiques."); } finally { setLoading(false); }
-  }, [debouncedSearch, country, category]);
+      const data = await fetchActiveShops({ query: filters.search, country: filters.country, city: filters.city, category, verified });
+      if (request !== requestRef.current) return;
+      setShops(data);
+      fetchPromoShopIds(data.map((s) => s.id)).then((ids) => { if (request === requestRef.current) setPromoIds(ids); }).catch(() => {});
+    } catch (e) {
+      if (request === requestRef.current) setError(e.message || "Impossible de charger les boutiques.");
+    } finally { if (request === requestRef.current) setLoading(false); }
+  }, [filters, category, verified]);
 
   useEffect(() => { loadShops(); }, [loadShops]);
 
-  if (loading) return <div className="flex flex-col items-center justify-center py-12 gap-3"><Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} /><p className="text-sm" style={{ color: COLORS.muted }}>Chargement des boutiques…</p></div>;
-  if (error) return <div className="flex flex-col items-center justify-center py-12 gap-3 text-center"><AlertCircle size={32} style={{ color: "#ef4444" }} /><p className="text-sm" style={{ color: "#ef4444" }}>{error}</p><button onClick={loadShops} className="px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95" style={{ borderColor: COLORS.border, color: COLORS.ivory }}>Réessayer</button></div>;
+  const field = (key) => ({ value: text[key], onChange: (e) => setText((p) => ({ ...p, [key]: e.target.value })) });
+  const inputStyle = { background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory };
+  const chip = (active) => ({ background: active ? "rgba(217,174,82,0.15)" : COLORS.surface2, borderColor: active ? COLORS.gold : COLORS.border, color: active ? COLORS.gold : COLORS.muted });
+  const chipClass = "shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-bold";
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: COLORS.muted }} />
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une boutique..." className="w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm outline-none transition-colors focus:border-amber-400/50" style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }} />
+          <input type="text" {...field("search")} placeholder="Rechercher une boutique..." className="w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm outline-none" style={inputStyle} />
         </div>
         <div className="flex gap-2">
-          <input type="text" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Pays (ex: ML, FR)" className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none transition-colors focus:border-amber-400/50" style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }} />
-          <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Catégorie" className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none transition-colors focus:border-amber-400/50" style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }} />
+          <input type="text" {...field("city")} placeholder="Ville (ex: Bamako)" className="min-w-0 flex-1 px-3 py-2 rounded-xl border text-xs outline-none" style={inputStyle} />
+          <input type="text" {...field("country")} placeholder="Pays (ex: ML)" className="min-w-0 flex-1 px-3 py-2 rounded-xl border text-xs outline-none" style={inputStyle} />
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button type="button" onClick={() => setVerified((v) => !v)} aria-pressed={verified} className={chipClass} style={chip(verified)}><BadgeCheck size={13} /> Vérifiées</button>
+          <button type="button" onClick={() => setCategory("")} aria-pressed={!category} className={chipClass} style={chip(!category)}>Toutes</button>
+          {categories.map((c) => (
+            <button key={c} type="button" onClick={() => setCategory(category === c ? "" : c)} aria-pressed={category === c} className={chipClass} style={chip(category === c)}>{c}</button>
+          ))}
         </div>
       </div>
-      {shops.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center py-12"><Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} /></div>
+      ) : error ? (
+        <div className="flex flex-col items-center py-12 gap-3 text-center"><AlertCircle size={32} style={{ color: "#ef4444" }} /><p className="text-sm" style={{ color: "#ef4444" }}>{error}</p><button onClick={loadShops} className="px-4 py-2 rounded-xl text-xs font-bold border" style={{ borderColor: COLORS.border, color: COLORS.ivory }}>Réessayer</button></div>
+      ) : shops.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 gap-3 text-center"><Store size={48} style={{ color: COLORS.muted, opacity: 0.3 }} /><p className="text-sm font-semibold" style={{ color: COLORS.ivory }}>Aucune boutique trouvée</p></div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {shops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} onSelect={onSelectShop} />
+            <ShopCard key={shop.id} shop={shop} hasPromo={promoIds.has(shop.id)} onSelect={onSelectShop} />
           ))}
         </div>
       )}
