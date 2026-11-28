@@ -49,11 +49,28 @@ export function OfflineSyncDashboard({ userId }) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
   const [recentProfiles, setRecentProfiles] = useState(0);
+  const [connectionInfo, setConnectionInfo] = useState("Réseau non détecté");
+  const [storageInfo, setStorageInfo] = useState("Stockage non disponible");
   const [cacheStats, setCacheStats] = useState({ usedBytes: 0, limitBytes: getOfflineStorageLimitMb() * 1024 * 1024, limitMb: getOfflineStorageLimitMb(), publicationCount: 0, photoCount: 0 });
 
   const refresh = useCallback(async () => {
     if (userId) await initOutbox(userId);
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine !== false);
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const network = connection?.effectiveType || "type inconnu";
+    const speed = Number(connection?.downlink);
+    setConnectionInfo(
+      `${network}${speed > 0 ? ` · ${speed} Mb/s` : ""}${connection?.saveData ? " · économie de données active" : ""}`
+    );
+    try {
+      const estimate = await navigator.storage?.estimate?.();
+      if (estimate?.quota) {
+        const free = Math.max(0, estimate.quota - (estimate.usage || 0));
+        setStorageInfo(`${(free / (1024 * 1024)).toFixed(0)} Mo disponibles`);
+      }
+    } catch {
+      setStorageInfo("Estimation indisponible");
+    }
     const actions = getOfflineActionQueueSize(userId);
     const events = getOfflineEventQueueSize(userId);
     const actionErrors = getOfflineActionDeadLetters(userId);
@@ -116,6 +133,7 @@ export function OfflineSyncDashboard({ userId }) {
       const events = await flushOfflineEvents();
       setProgress((value) => ({ done: Math.min(value.total, value.done + (events?.flushed || 0)), total: value.total }));
       const actions = await flushOfflineActions();
+      setProgress((value) => ({ done: Math.min(value.total, value.done + (actions?.flushed || 0)), total: value.total }));
       const flushed = (events?.flushed || 0) + (actions?.flushed || 0);
       const outstanding = (events?.remaining || 0) + (actions?.remaining || 0) + counts.messages;
       const permanentErrors = (events?.dead || 0) + (actions?.dead || 0);
@@ -172,10 +190,15 @@ export function OfflineSyncDashboard({ userId }) {
         </span>
       </header>
 
+      <div className="rounded-xl border px-3 py-2 text-[11px] flex flex-wrap justify-between gap-2" style={{ borderColor: COLORS.border, background: COLORS.bg, color: COLORS.muted }}>
+        <span><Wifi size={12} className="inline mr-1" />{connectionInfo}</span>
+        <span><HardDrive size={12} className="inline mr-1" />{storageInfo}</span>
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <Stat icon={HardDrive} label="Actions en attente" value={counts.actions + counts.events} hint={`${counts.actions} action(s) · ${counts.events} événement(s)`} />
         <Stat icon={MessageCircle} label="Messages à envoyer" value={counts.messages} hint="Boîte d’envoi chiffrée sur cet appareil" />
-        <Stat icon={Image} label="Médias à transférer" value="0" hint="Transfert différé de médias non pris en charge actuellement." tone={COLORS.gold || "#fbbf24"} />
+        <Stat icon={Image} label="Photos hors ligne" value={cacheStats.photoCount} hint="Photos réellement téléchargées sur cet appareil" tone={COLORS.gold || "#fbbf24"} />
         <Stat icon={CheckCircle2} label="Dernière sync réussie" value={<span className="text-sm">{lastLabel}</span>} hint="Horodatage local après confirmation serveur" tone="#34d399" />
       </div>
 
@@ -194,7 +217,7 @@ export function OfflineSyncDashboard({ userId }) {
             </button>
           </div>
         </div>
-        {progress && <div className="mt-3 h-2 overflow-hidden rounded-full" role="progressbar" aria-label="Synchronisation en cours" aria-valuemin={0} aria-valuemax={100} style={{ background: COLORS.surface2 || COLORS.bg }}><div className="h-full w-1/3 animate-pulse rounded-full" style={{ background: COLORS.teal }} /></div>}
+        {progress && <div className="mt-3 h-2 overflow-hidden rounded-full" role="progressbar" aria-label="Synchronisation en cours" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress.done / progress.total) * 100)} style={{ background: COLORS.surface2 || COLORS.bg }}><div className="h-full rounded-full transition-all" style={{ background: COLORS.teal, width: `${Math.round((progress.done / progress.total) * 100)}%` }} /></div>}
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
