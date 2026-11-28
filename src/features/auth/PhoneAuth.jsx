@@ -372,6 +372,8 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
   async function resendOtp() {
     if (resendCooldown > 0 || loading) return;
+    setLoading(true);
+    setError('');
     try {
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) throw otpError;
@@ -380,6 +382,8 @@ export default function PhoneAuth({ onAuthSuccess }) {
       setError('Nouveau code envoyé.');
     } catch (err) {
       setError(err?.message || "Impossible de renvoyer le code.");
+    } finally {
+      setLoading(false);
     }
   }
 
