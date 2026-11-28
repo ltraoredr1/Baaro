@@ -259,6 +259,34 @@ async function cacheSavedPublicationImpl(userId, inputPost) {
   return { saved: true, cachedPhotos, skippedPhotos };
 }
 
+/** Reprend progressivement le téléchargement des photos manquantes des favoris. */
+export async function resumeOfflinePhotoDownloads(userId, maxPublications = 2) {
+  if (!userId || getSetting("local_cache") === false) return { checked: 0, resumed: 0 };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return { checked: 0, resumed: 0 };
+
+  const entries = await readAll();
+  const publications = entries.filter((entry) => entry.userId === userId && entry.kind === "publication");
+  let checked = 0;
+  let resumed = 0;
+  const max = Math.max(1, Math.min(5, Number(maxPublications) || 2));
+
+  for (const entry of publications) {
+    if (checked >= max) break;
+    const requested = normalizePhotos(entry.data);
+    if (!requested.length) continue;
+    const cachedUrls = new Set(entries
+      .filter((item) => item.userId === userId && item.postId === entry.postId && item.kind === "photo" && item.blob instanceof Blob)
+      .map((item) => item.originalUrl));
+    if (requested.every((photo) => cachedUrls.has(photo.url))) continue;
+
+    checked += 1;
+    const result = await cacheSavedPublication(userId, entry.data);
+    if (result.cachedPhotos > 0) resumed += 1;
+  }
+
+  return { checked, resumed };
+}
+
 export async function removeCachedPublication(userId, postId) {
   if (!userId || !postId) return;
   await serialWrite(async () => {

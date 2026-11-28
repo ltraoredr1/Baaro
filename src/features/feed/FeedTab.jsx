@@ -37,7 +37,7 @@ import { callSocial } from "@/lib/notifyInteraction.js";
 import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
 import { useCursorFeed } from "@/hooks/useCursorFeed.js";
 import { useFeedInteractions } from "@/lib/feedInteractions.js";
-import { getCachedSavedPublications } from "@/lib/offlineContentCache.js";
+import { getCachedSavedPublications, resumeOfflinePhotoDownloads } from "@/lib/offlineContentCache.js";
 import { getSecureItem, setSecureItem } from "@/lib/messageOutbox.js";
 
 import { PollCard, SocialPostEnhancements, SocialSuggestions } from "./SocialEnhancements.jsx";
@@ -1166,6 +1166,19 @@ export function FeedTab({
       cancelled = true;
     };
   }, [activeUserId, postIdsKey]);
+
+  useEffect(() => {
+    if (!activeUserId || typeof window === "undefined") return undefined;
+    const resume = () => {
+      if (navigator.onLine === false) return;
+      void resumeOfflinePhotoDownloads(activeUserId, 2).catch((error) => {
+        console.warn("[offline-content] Reprise des photos impossible :", error);
+      });
+    };
+    resume();
+    window.addEventListener("online", resume);
+    return () => window.removeEventListener("online", resume);
+  }, [activeUserId]);
 
   useEffect(() => {
     loadPosts();
