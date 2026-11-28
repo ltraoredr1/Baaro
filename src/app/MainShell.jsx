@@ -287,11 +287,21 @@ export function MainShell() {
 
   // Les push ouverts depuis Android/Web amènent directement au bon module.
   useEffect(() => {
-    const onOpenMessage = () => setActiveTab("messages");
+    const onOpenMessage = (event) => {
+      const conversationId = event.detail?.conversationId;
+      if (conversationId) {
+        try { sessionStorage.setItem("baaro:open_conversation", conversationId); } catch {}
+      }
+      setActiveTab("messages");
+    };
     window.addEventListener("baaro:open-message", onOpenMessage);
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("open_message")) {
+        const conversationId = params.get("conversation");
+        if (conversationId) {
+          try { sessionStorage.setItem("baaro:open_conversation", conversationId); } catch {}
+        }
         setActiveTab("messages");
         window.history.replaceState({}, document.title, window.location.pathname);
       }

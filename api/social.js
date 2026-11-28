@@ -299,7 +299,7 @@ async function handleMessageSent(admin, user, body) {
     user_id: message.recipient_id,
     actor_id: user.id,
     type: "message",
-    source_id: message.id,
+    source_id: message.conversation_id,
     idempotency_key: idempotencyKey,
     message: `${actorName} vous a envoyé un message`,
   });
@@ -308,7 +308,7 @@ async function handleMessageSent(admin, user, body) {
     userIds: [message.recipient_id],
     title: actorName,
     body: "Vous avez reçu un nouveau message",
-    url: "/?open_message=1",
+    url: `/?open_message=1&conversation=${encodeURIComponent(message.conversation_id)}`,
     category: "message",
     idempotencyKey: `notification:${idempotencyKey}`,
     tag: `message-${message.conversation_id}`,

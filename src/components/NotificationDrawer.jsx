@@ -391,7 +391,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
     if (notification.type === "message") {
       window.dispatchEvent(new CustomEvent("baaro:open-message", {
-        detail: { conversationId: notification.conversation_id || null },
+        detail: { conversationId: notification.source_id || null },
       }));
       onClose?.();
     }

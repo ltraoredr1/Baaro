@@ -798,6 +798,45 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     };
   }, [id, fetchConversations]);
 
+  // Ouvrir directement la conversation demandée par une notification.
+  useEffect(() => {
+    if (!conversations.length) return;
+
+    let pending = null;
+    try {
+      pending = sessionStorage.getItem("baaro:open_conversation");
+    } catch {}
+
+    if (!pending) return;
+
+    const target = conversations.find((conversation) => conversation.id === pending);
+
+    if (target) {
+      setActiveChat(target);
+      try { sessionStorage.removeItem("baaro:open_conversation"); } catch {}
+      return;
+    }
+
+    // Compatibilité avec les anciennes notifications dont source_id était
+    // l'identifiant du message et non celui de la conversation.
+    let cancelled = false;
+    supabase
+      .from("messages")
+      .select("conversation_id")
+      .eq("id", pending)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        const conversation = conversations.find(
+          (item) => item.id === data?.conversation_id
+        );
+        if (conversation) setActiveChat(conversation);
+        try { sessionStorage.removeItem("baaro:open_conversation"); } catch {}
+      });
+
+    return () => { cancelled = true; };
+  }, [conversations]);
+
   // Changer de conversation efface la réponse en cours
   useEffect(() => {
     setReplyTo(null);
