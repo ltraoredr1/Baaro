@@ -106,7 +106,7 @@ class NearbyChatPlugin : Plugin() {
 
     private class FileMeta(val name: String, val mime: String, val size: Long)
     private class PickedFile(val name: String, val mime: String, val size: Long)
-    private class OutgoingFile(val meta: FileMeta, val descriptor: ParcelFileDescriptor)
+    private class OutgoingFile(val meta: FileMeta, val descriptor: ParcelFileDescriptor, val endpointId: String)
 
     // Fichiers choisis par l'utilisateur : seuls ces URI peuvent être envoyés.
     private val pickedFiles = LinkedHashMap<String, PickedFile>()
@@ -691,6 +691,38 @@ class NearbyChatPlugin : Plugin() {
             if (!isCurrentSession(generation)) return
             val name = endpointNames[endpointId]
             if (currentCall?.endpointId == endpointId) finishCall("lost", notifyPeer = false)
+
+            // Nettoie uniquement les transferts liés à l'appareil déconnecté.
+            outgoingFiles.filterValues { it.endpointId == endpointId }.keys.toList().forEach { payloadId ->
+                try { client().cancelPayload(payloadId) } catch (_: Exception) {}
+                val meta = outgoingFiles[payloadId]?.meta
+                closeOutgoing(payloadId)
+                emit("TRANSFER_UPDATE", endpointId) {
+                    put("payloadId", payloadId.toString())
+                    put("status", "CANCELED")
+                    put("direction", "outgoing")
+                    if (meta != null) {
+                        put("fileName", meta.name)
+                        put("mimeType", meta.mime)
+                    }
+                }
+            }
+
+            incomingEndpoints.filterValues { it == endpointId }.keys.toList().forEach { payloadId ->
+                try { client().cancelPayload(payloadId) } catch (_: Exception) {}
+                val meta = incomingMeta[payloadId]
+                discardIncoming(payloadId)
+                emit("TRANSFER_UPDATE", endpointId) {
+                    put("payloadId", payloadId.toString())
+                    put("status", "CANCELED")
+                    put("direction", "incoming")
+                    if (meta != null) {
+                        put("fileName", meta.name)
+                        put("mimeType", meta.mime)
+                    }
+                }
+            }
+
             connectedEndpoints.remove(endpointId)
             pendingEndpoints.remove(endpointId)
             pendingTimeouts.remove(endpointId)?.let(mainHandler::removeCallbacks)
@@ -1129,7 +1161,7 @@ class NearbyChatPlugin : Plugin() {
         val payload = Payload.fromFile(descriptor)
         val payloadId = payload.id
         val meta = FileMeta(picked.name, picked.mime, picked.size)
-        outgoingFiles[payloadId] = OutgoingFile(meta, descriptor)
+        outgoingFiles[payloadId] = OutgoingFile(meta, descriptor, endpointId)
         pickedFiles.remove(uriString)
 
         val metadata = JSONObject()
