@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Loader2, MapPin, Truck } from "lucide-react";
 import { COLORS } from "../../../theme.js";
-import { createOrder } from "../../../services/shopApi.js";
+import { createOrder, clearCartItems } from "../../../services/shopApi.js";
 import { createPayment, getAvailableProviders } from "../../../lib/paymentProvider.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import InlineTranslate from "../../../components/InlineTranslate.jsx";
@@ -77,7 +77,15 @@ export default function OrderCheckout({ shop, items, id, onBack, onDone }) {
         });
       }
 
-      // 3. Gestion de la redirection ou du succès
+      // 3. Vider le panier des articles commandés
+      try {
+        const productIds = items.map((i) => i.productId).filter(Boolean);
+        await clearCartItems(id, productIds);
+      } catch (clearErr) {
+        console.error("Impossible de vider le panier:", clearErr);
+      }
+
+      // 4. Gestion de la redirection ou du succès
       if (paymentUrl) {
         showToast("Redirection vers le paiement sécurisé...", "info");
         window.location.href = paymentUrl;

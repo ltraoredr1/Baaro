@@ -84,7 +84,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
     
     const shopId = shopIds[0];
     try {
-      const { data: shop, error } = await supabase.from("shops").select("id, name, currency").eq("id", shopId).single();
+      const { data: shop, error } = await supabase.from("shops").select("id, name, currency, country, city").eq("id", shopId).single();
       if (error) throw error;
       
       const formattedItems = cartItems.map(item => ({

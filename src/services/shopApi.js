@@ -235,3 +235,16 @@ export async function detectFraudulentOrders() {
     detected_at: new Date().toISOString()
   };
 }
+
+// ===== PANIER =====
+
+export async function clearCartItems(userId, productIds = null) {
+  if (!userId) throw new Error("Non authentifié");
+  let q = supabase.from("cart").delete().eq("user_id", userId);
+  if (Array.isArray(productIds) && productIds.length > 0) {
+    q = q.in("item_id", productIds);
+  }
+  const { error } = await q;
+  if (error) throw error;
+  return true;
+}

@@ -14,16 +14,22 @@ export function LocalShopDirectory({ onSelectShop }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [country, setCountry] = useState("");
   const [category, setCategory] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const loadShops = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const data = await fetchActiveShops({ query: search, country: country || undefined, category: category || undefined });
+      const data = await fetchActiveShops({ query: debouncedSearch, country: country || undefined, category: category || undefined });
       setShops(data || []);
     } catch (e) { setError(e.message || "Impossible de charger les boutiques."); } finally { setLoading(false); }
-  }, [search, country, category]);
+  }, [debouncedSearch, country, category]);
 
   useEffect(() => { loadShops(); }, [loadShops]);
 

@@ -56,7 +56,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
           currency: product?.currency || shop?.currency || "XOF",
           quantity: row.quantity
         };
-      }).filter(item => item.productId);
+      }).filter(item => item.productId && item.name);
       
       setCart(cartItems);
     } catch (err) {
