@@ -351,6 +351,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
   // Mot de passe oublié : déclencher un SMS de réinitialisation
   async function handleForgotPassword() {
+    if (loading) return;
     setError('');
     setLoading(true);
     try {
@@ -496,7 +497,8 @@ export default function PhoneAuth({ onAuthSuccess }) {
             <button
               type="button"
               onClick={handleForgotPassword}
-              className="text-amber-500 hover:underline"
+              disabled={loading}
+              className="text-amber-500 hover:underline disabled:opacity-50"
             >
               Mot de passe oublié ?
             </button>
