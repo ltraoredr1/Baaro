@@ -315,6 +315,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) throw otpError;
 
+      setOtpVerifiedUserId('');
       setIsRecovery(false);
       setStep('otp_verify');
       setOtp('');
@@ -403,6 +404,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) throw otpError;
 
+      setOtpVerifiedUserId('');
       setIsRecovery(true);
       setStep('otp_verify');
       setOtp('');
@@ -423,6 +425,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
     try {
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) throw otpError;
+      setOtpVerifiedUserId('');
       startCooldown();
       startExpiryTimer();
       setError('Nouveau code envoyé.');
