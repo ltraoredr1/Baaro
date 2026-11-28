@@ -203,6 +203,9 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
                 (device) => device.endpointId !== endpointId
               )
             );
+            setTransfers((previous) =>
+              previous.filter((transfer) => transfer.endpointId !== endpointId)
+            );
             break;
           }
 
@@ -232,13 +235,25 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
           }
 
           case "TRANSFER_UPDATE": {
-            // Les identifiants Nearby sont des entiers 64 bits : on les garde en chaîne.
             const payloadId = String(event.payloadId ?? "");
             if (!PAYLOAD_ID_PATTERN.test(payloadId)) return;
+
+            const status = String(event.status || "UNKNOWN").toUpperCase();
+
+            if (status !== "IN_PROGRESS") {
+              setTransfers((previous) =>
+                previous.filter((transfer) => transfer.payloadId !== payloadId)
+              );
+              if (status === "FAILURE") {
+                setError("Le transfert Nearby a échoué.");
+              }
+              break;
+            }
+
             const update = {
               endpointId,
               payloadId,
-              status: event.status || "UNKNOWN",
+              status,
               bytesTransferred: Number(event.bytesTransferred) || 0,
               totalBytes: Number(event.totalBytes) || 0,
               direction: event.direction === "outgoing" ? "outgoing" : "incoming",
@@ -246,6 +261,7 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
               mimeType: event.mimeType || null,
               updatedAt: Date.now(),
             };
+
             setTransfers((previous) => {
               const existing = previous.find(
                 (transfer) => transfer.payloadId === payloadId
@@ -259,10 +275,6 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
                 },
               ].slice(-100);
             });
-            // Une annulation est visible dans la bulle du fichier : pas de toast d'erreur.
-            if (update.status === "FAILURE") {
-              setError("Le transfert Nearby a échoué.");
-            }
             break;
           }
 
