@@ -197,6 +197,7 @@ export function AppProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const authEventVersionRef = useRef(0);
 
   const id = user?.id || null;
 
@@ -297,6 +298,7 @@ export function AppProvider({ children }) {
   useEffect(() => {
     let mounted = true;
     const initialize = async () => {
+      const authVersionAtStart = authEventVersionRef.current;
       try {
         const {
           data: { session: currentSession },
@@ -305,13 +307,13 @@ export function AppProvider({ children }) {
         if (error && import.meta.env.DEV) {
           console.error("[BAARO] Session error:", error);
         }
-        if (!mounted) return;
+        if (!mounted || authEventVersionRef.current !== authVersionAtStart) return;
         if (currentSession?.user?.is_anonymous) {
           if (!isGuestOkThisSession()) {
             try {
               await supabase.auth.signOut({ scope: "local" });
             } catch {}
-            if (!mounted) return;
+            if (!mounted || authEventVersionRef.current !== authVersionAtStart) return;
             resetUserData();
             setIsGuest(false);
             setIsAnonymous(false);
@@ -347,13 +349,14 @@ export function AppProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!mounted) return;
+      const authEventVersion = ++authEventVersionRef.current;
       if (event === "SIGNED_OUT") void wipeLocalPrivateData();
       if (nextSession?.user?.is_anonymous) {
         if (!isGuestOkThisSession()) {
           try {
             await supabase.auth.signOut({ scope: "local" });
           } catch {}
-          if (!mounted) return;
+          if (!mounted || authEventVersionRef.current !== authEventVersion) return;
           resetUserData();
           setIsGuest(false);
           setIsAnonymous(false);
