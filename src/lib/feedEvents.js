@@ -198,3 +198,16 @@ export function clearOfflineEventQueue(userId) {
   if (!userId || typeof localStorage === "undefined") return;
   try { localStorage.removeItem(key(userId)); } catch {}
 }
+
+
+// Reprise automatique des événements lorsque la connexion revient.
+if (typeof window !== "undefined") {
+  const resumeEvents = () => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    void flushOfflineEvents().catch(() => {});
+  };
+  window.addEventListener("online", () => window.setTimeout(resumeEvents, 1500));
+  window.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") resumeEvents();
+  });
+}

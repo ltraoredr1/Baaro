@@ -274,3 +274,16 @@ export function clearOfflineActionQueue(userId) {
   if (!userId || typeof localStorage === "undefined") return;
   try { localStorage.removeItem(queueKey(userId)); } catch {}
 }
+
+
+// Reprise automatique des actions lorsque la connexion revient.
+if (typeof window !== "undefined") {
+  const resumeActions = () => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    void flushOfflineActions().catch(() => {});
+  };
+  window.addEventListener("online", () => window.setTimeout(resumeActions, 1200));
+  window.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") resumeActions();
+  });
+}
