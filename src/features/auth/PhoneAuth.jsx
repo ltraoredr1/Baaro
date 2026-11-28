@@ -233,7 +233,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       }
     } catch (err) {
       console.error('Erreur vérification:', err);
-      setError('Une erreur est survenue.');
+      setError(err?.message || 'Vérification du numéro impossible. Réessaie.');
     } finally {
       setLoading(false);
     }
@@ -261,7 +261,12 @@ export default function PhoneAuth({ onAuthSuccess }) {
     } catch (err) {
       clearFresh();
       console.error('Erreur connexion:', err);
-      setError('Mot de passe incorrect ou compte introuvable.');
+      const msg = (err?.message || '').toLowerCase();
+      setError(
+        msg.includes('invalid login credentials')
+          ? 'Numéro ou mot de passe incorrect.'
+          : (err?.message || 'Connexion impossible. Réessaie.')
+      );
     } finally {
       setLoading(false);
     }
@@ -359,7 +364,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       startCooldown();
       startExpiryTimer();
     } catch (err) {
-      setError("Impossible d'envoyer le code de récupération.");
+      setError(err?.message || "Impossible d'envoyer le code de récupération.");
     } finally {
       setLoading(false);
     }
@@ -374,7 +379,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       startExpiryTimer();
       setError('Nouveau code envoyé.');
     } catch (err) {
-      setError("Impossible de renvoyer le code.");
+      setError(err?.message || "Impossible de renvoyer le code.");
     }
   }
 
