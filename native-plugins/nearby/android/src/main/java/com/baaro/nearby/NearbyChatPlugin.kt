@@ -106,11 +106,13 @@ class NearbyChatPlugin : Plugin() {
 
     private class FileMeta(val name: String, val mime: String, val size: Long)
     private class PickedFile(val name: String, val mime: String, val size: Long)
-    private class OutgoingFile(val meta: FileMeta, val descriptor: ParcelFileDescriptor, val endpointId: String)
+    private class OutgoingFile(val meta: FileMeta, val descriptor: ParcelFileDescriptor, val endpointId: String, val uriString: String)
+    private class PendingFileRetry(val uriString: String, val meta: FileMeta)
 
     // Fichiers choisis par l'utilisateur : seuls ces URI peuvent être envoyés.
     private val pickedFiles = LinkedHashMap<String, PickedFile>()
     private val outgoingFiles = mutableMapOf<Long, OutgoingFile>()
+    private val pendingFileRetries = mutableMapOf<String, LinkedHashMap<String, PendingFileRetry>>()
     private val incomingFiles = mutableMapOf<Long, Payload>()
     private val incomingEndpoints = mutableMapOf<Long, String>()
     private val incomingMeta = mutableMapOf<Long, FileMeta>()
@@ -242,6 +244,7 @@ class NearbyChatPlugin : Plugin() {
         incomingMeta.clear()
         incomingCompleted.clear()
         rejectedIncoming.clear()
+        pendingFileRetries.clear()
         pickedFiles.clear()
     }
 
@@ -675,6 +678,7 @@ class NearbyChatPlugin : Plugin() {
                 val name = endpointNames[endpointId] ?: "Appareil distant"
                 connectedEndpoints[endpointId] = name
                 emit("DEVICE_CONNECTED", endpointId) { put("deviceName", name) }
+                retryPendingFiles(endpointId)
             } else {
                 connectedEndpoints.remove(endpointId)
                 if (!wasRejectedLocally) {
@@ -695,7 +699,12 @@ class NearbyChatPlugin : Plugin() {
             // Nettoie uniquement les transferts liés à l'appareil déconnecté.
             outgoingFiles.filterValues { it.endpointId == endpointId }.keys.toList().forEach { payloadId ->
                 try { client().cancelPayload(payloadId) } catch (_: Exception) {}
-                val meta = outgoingFiles[payloadId]?.meta
+                val outgoing = outgoingFiles[payloadId]
+                val meta = outgoing?.meta
+                if (outgoing != null && pickedFiles.containsKey(outgoing.uriString)) {
+                    pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[outgoing.uriString] =
+                        PendingFileRetry(outgoing.uriString, outgoing.meta)
+                }
                 closeOutgoing(payloadId)
                 emit("TRANSFER_UPDATE", endpointId) {
                     put("payloadId", payloadId.toString())
@@ -1132,6 +1141,77 @@ class NearbyChatPlugin : Plugin() {
         })
     }
 
+    /** Relance depuis le début les fichiers interrompus lors d'une déconnexion. */
+    private fun retryPendingFiles(endpointId: String) {
+        val retries = pendingFileRetries.remove(endpointId)?.values?.toList() ?: return
+
+        retries.forEach { retry ->
+            if (!connectedEndpoints.containsKey(endpointId)) {
+                pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[retry.uriString] = retry
+                return@forEach
+            }
+
+            val descriptor = try {
+                context.contentResolver.openFileDescriptor(Uri.parse(retry.uriString), "r")
+            } catch (_: Exception) {
+                null
+            }
+
+            if (descriptor == null) {
+                emit("ERROR", endpointId) {
+                    put("message", "Reprise Nearby impossible : le fichier source n'est plus accessible.")
+                }
+                return@forEach
+            }
+
+            val payload = Payload.fromFile(descriptor)
+            val payloadId = payload.id
+            outgoingFiles[payloadId] = OutgoingFile(
+                retry.meta, descriptor, endpointId, retry.uriString
+            )
+
+            val metadata = JSONObject()
+                .put("v", MESSAGE_PROTOCOL_VERSION)
+                .put("type", "file")
+                .put("id", payloadId.toString())
+                .put("name", retry.meta.name)
+                .put("mime", retry.meta.mime)
+                .put("size", retry.meta.size)
+                .put("ts", System.currentTimeMillis())
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+
+            fun retryFailed(message: String) {
+                val current = outgoingFiles[payloadId]
+                if (current != null) {
+                    pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[retry.uriString] = retry
+                    closeOutgoing(payloadId)
+                }
+                emit("ERROR", endpointId) { put("message", message) }
+            }
+
+            try {
+                client().sendPayload(listOf(endpointId), Payload.fromBytes(metadata))
+                    .addOnSuccessListener {
+                        if (!connectedEndpoints.containsKey(endpointId)) return@addOnSuccessListener
+                        try {
+                            client().sendPayload(listOf(endpointId), payload)
+                                .addOnFailureListener { error ->
+                                    retryFailed("Reprise du fichier échouée : ${error.message}")
+                                }
+                        } catch (error: Exception) {
+                            retryFailed("Reprise du fichier échouée : ${error.message}")
+                        }
+                    }
+                    .addOnFailureListener { error ->
+                        retryFailed("Reprise du fichier échouée : ${error.message}")
+                    }
+            } catch (error: Exception) {
+                retryFailed("Reprise du fichier échouée : ${error.message}")
+            }
+        }
+    }
+
     @PluginMethod
     fun sendFile(call: PluginCall) {
         if (!::connectionsClient.isInitialized || !isStarted || isStopping) { call.reject("Nearby n'est pas démarré."); return }
@@ -1161,8 +1241,7 @@ class NearbyChatPlugin : Plugin() {
         val payload = Payload.fromFile(descriptor)
         val payloadId = payload.id
         val meta = FileMeta(picked.name, picked.mime, picked.size)
-        outgoingFiles[payloadId] = OutgoingFile(meta, descriptor, endpointId)
-        pickedFiles.remove(uriString)
+        outgoingFiles[payloadId] = OutgoingFile(meta, descriptor, endpointId, uriString)
 
         val metadata = JSONObject()
             .put("v", MESSAGE_PROTOCOL_VERSION)
