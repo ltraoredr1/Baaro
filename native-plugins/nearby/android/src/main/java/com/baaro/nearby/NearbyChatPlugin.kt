@@ -1210,15 +1210,58 @@ class NearbyChatPlugin : Plugin() {
     @PluginMethod
     fun cancelTransfer(call: PluginCall) {
         val payloadId = call.getString("payloadId")?.toLongOrNull()
-        if (payloadId == null) { call.reject("Identifiant de transfert invalide."); return }
-        if (!::connectionsClient.isInitialized || !isStarted || isStopping) { call.reject("Nearby n'est pas démarré."); return }
-        val known = payloadId in outgoingFiles || payloadId in incomingFiles || payloadId in incomingMeta
-        if (!known) { call.reject("Aucun transfert en cours à annuler."); return }
+        if (payloadId == null) {
+            call.reject("Identifiant de transfert invalide.")
+            return
+        }
+        if (!::connectionsClient.isInitialized || !isStarted || isStopping) {
+            call.reject("Nearby n'est pas démarré.")
+            return
+        }
+
+        val known = payloadId in outgoingFiles ||
+            payloadId in incomingFiles ||
+            payloadId in incomingMeta
+        if (!known) {
+            call.reject("Aucun transfert en cours à annuler.")
+            return
+        }
 
         try {
             client().cancelPayload(payloadId)
-                .addOnSuccessListener { call.resolve(JSObject().apply { put("success", true) }) }
-                .addOnFailureListener { error -> call.reject("Impossible d'annuler : ${error.message}") }
+                .addOnSuccessListener {
+                    // Le callback de transfert peut avoir déjà effectué ce nettoyage.
+                    val stillTracked = payloadId in outgoingFiles ||
+                        payloadId in incomingFiles ||
+                        payloadId in incomingMeta
+
+                    if (stillTracked) {
+                        val outgoing = outgoingFiles[payloadId]
+                        val meta = outgoing?.meta ?: incomingMeta[payloadId]
+                        val endpointId = outgoing?.endpointId ?: incomingEndpoints[payloadId]
+
+                        if (outgoing != null) {
+                            closeOutgoing(payloadId)
+                        } else {
+                            discardIncoming(payloadId)
+                        }
+
+                        emit("TRANSFER_UPDATE", endpointId) {
+                            put("payloadId", payloadId.toString())
+                            put("status", "CANCELED")
+                            put("direction", if (outgoing != null) "outgoing" else "incoming")
+                            if (meta != null) {
+                                put("fileName", meta.name)
+                                put("mimeType", meta.mime)
+                            }
+                        }
+                    }
+
+                    call.resolve(JSObject().apply { put("success", true) })
+                }
+                .addOnFailureListener { error ->
+                    call.reject("Impossible d'annuler : ${error.message}")
+                }
         } catch (error: Exception) {
             call.reject("Impossible d'annuler : ${error.message}")
         }
