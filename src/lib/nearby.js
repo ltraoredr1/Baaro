@@ -4,6 +4,7 @@ import { NearbyChat } from "../../native-plugins/nearby/src/index.ts";
 
 const SERVICE_NAME = "com.baaro.app.nearby";
 const MESSAGE_PROTOCOL_VERSION = 1;
+const MAX_MESSAGE_BYTES = 32 * 1024;
 
 let isInitialized = false;
 let isStarting = false;
@@ -510,6 +511,11 @@ export async function sendNearbyMessage(text, endpointId = null) {
     throw new Error("Le message Nearby ne peut pas être vide.");
   }
 
+  const payload = text.trim();
+  if (new TextEncoder().encode(payload).byteLength > MAX_MESSAGE_BYTES) {
+    throw new Error("Message trop long : limite de 32 Ko pour Nearby.");
+  }
+
   if (endpointId !== null && endpointId !== undefined) {
     endpointId = requireEndpointId(endpointId);
   }
@@ -519,8 +525,6 @@ export async function sendNearbyMessage(text, endpointId = null) {
 
   return enqueueSend(queueKey, async () => {
     const plugin = requirePlugin();
-    const payload = text.trim();
-
     if (typeof plugin.send === "function") {
       await plugin.send({
         text: payload,

@@ -466,7 +466,7 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
           timestamp: Date.now(),
           isMe: true,
         },
-      ]);
+      ].slice(-MAX_MESSAGE_HISTORY));
     } catch (err) {
       const message = getErrorMessage(err);
       setError(message);
