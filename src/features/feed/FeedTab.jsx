@@ -1169,15 +1169,28 @@ export function FeedTab({
 
   useEffect(() => {
     if (!activeUserId || typeof window === "undefined") return undefined;
+    let running = false;
     const resume = () => {
-      if (navigator.onLine === false) return;
-      void resumeOfflinePhotoDownloads(activeUserId, 2).catch((error) => {
-        console.warn("[offline-content] Reprise des photos impossible :", error);
-      });
+      if (running || navigator.onLine === false) return;
+      running = true;
+      void resumeOfflinePhotoDownloads(activeUserId, 2)
+        .catch((error) => {
+          console.warn("[offline-content] Reprise des photos impossible :", error);
+        })
+        .finally(() => { running = false; });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") resume();
     };
     resume();
     window.addEventListener("online", resume);
-    return () => window.removeEventListener("online", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("online", resume);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [activeUserId]);
 
   useEffect(() => {
