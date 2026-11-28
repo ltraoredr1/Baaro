@@ -88,6 +88,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [timeLeft, setTimeLeft] = useState(300);
   const [isRecovery, setIsRecovery] = useState(false);
+  const [otpVerifiedUserId, setOtpVerifiedUserId] = useState('');
 
   // Empreinte (web uniquement) : un choix, désactivé par défaut
   const [bioAvailable, setBioAvailable] = useState(false);
@@ -345,28 +346,49 @@ export default function PhoneAuth({ onAuthSuccess }) {
     setLoading(true);
     try {
       setFresh();
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        phone: phone,
-        token: normalizedOtp,
-        type: 'sms',
-      });
 
-      if (verifyError) throw verifyError;
-      if (!data || !data.user) throw new Error('Validation échouée.');
+      let verifiedUser = null;
 
-      // Inscription ou récupération : on rattache le mot de passe au numéro
-      const { error: updateError } = await supabase.auth.updateUser({ password: password });
-      if (updateError) throw updateError;
+      if (otpVerifiedUserId) {
+        const { data: currentUserData, error: currentUserError } =
+          await supabase.auth.getUser();
 
-      await ensureProfile(data.user);
+        if (currentUserError) throw currentUserError;
+        if (!currentUserData?.user || currentUserData.user.id !== otpVerifiedUserId) {
+          setOtpVerifiedUserId('');
+          throw new Error('Session de vérification expirée. Demande un nouveau code SMS.');
+        }
+
+        verifiedUser = currentUserData.user;
+      } else {
+        const { data, error: verifyError } = await supabase.auth.verifyOtp({
+          phone: phone,
+          token: normalizedOtp,
+          type: 'sms',
+        });
+
+        if (verifyError) throw verifyError;
+        if (!data?.user) throw new Error('Validation échouée.');
+
+        verifiedUser = data.user;
+        setOtpVerifiedUserId(verifiedUser.id);
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) {
+        throw new Error("Code validé, mais le mot de passe n’a pas pu être enregistré. Réessaie sans demander un nouveau code.");
+      }
+
+      await ensureProfile(verifiedUser);
       if (!isRecovery) {
         await recordConsents();
       }
-      await finishAuth(data.user);
+      await finishAuth(verifiedUser);
+      setOtpVerifiedUserId('');
     } catch (err) {
       clearFresh();
       console.error('Erreur vérification OTP:', err);
-      setError(err.message || 'Code incorrect ou expiré.');
+      setError(err?.message || 'Code incorrect ou expiré.');
     } finally {
       setLoading(false);
     }
