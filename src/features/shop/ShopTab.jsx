@@ -10,6 +10,7 @@ import OrdersSeller from "./components/OrdersSeller.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
 import OrderCheckout from "./components/OrderCheckout.jsx";
 import ShopAdmin from "./components/ShopAdmin.jsx";
+import ShopProfileEditor from "./components/ShopProfileEditor.jsx";
 import { countPendingOrders } from "../../services/shopApi.js";
 import { useToast } from "../../components/ToastContext.jsx";
 
@@ -153,7 +154,7 @@ export default function ShopTab({ id }) {
       case "directory": return <LocalShopDirectory onSelectShop={handleShopSelect} />;
       case "detail": return selectedShopId ? <ShopDetail shopId={selectedShopId} id={id} onBack={handleDetailBack} /> : null;
       case "register": return <ShopRegistrationForm onRegistered={handleRegistrationComplete} />;
-      case "manage": return myShop ? <ShopProductManager shopId={myShop.id} shopCurrency={myShop.currency} user_id={id} /> : <p className="text-sm" style={{ color: COLORS.muted }}>Aucune boutique trouvée. Créez-en une d'abord.</p>;
+      case "manage": return myShop ? <div className="flex flex-col gap-4"><ShopProfileEditor key={myShop.id} shopId={myShop.id} user_id={id} /><ShopProductManager shopId={myShop.id} shopCurrency={myShop.currency} user_id={id} /></div> : <p className="text-sm" style={{ color: COLORS.muted }}>Aucune boutique trouvée. Créez-en une d'abord.</p>;
       case "orders-seller": return myShop ? <OrdersSeller shopId={myShop.id} /> : null;
       case "orders-buyer": return id ? <OrdersBuyer id={id} /> : null;
       case "checkout": {
