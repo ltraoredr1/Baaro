@@ -50,6 +50,7 @@
     "test:offline": "node scripts/test-offline-core-rust.mjs && node scripts/test-offline-wasm.mjs && npm run test:offline-cache",
     "test:offline-cache": "node --test tests/offline/*.test.mjs",
     "pretest:stories": "node scripts/build-stories-wasm.mjs --strict",
+    "test:search": "node --test tests/search/*.test.mjs",
     "test:stories": "node --test tests/stories/*.test.mjs && node scripts/test-story-policy-rust.mjs && node scripts/test-stories-wasm.mjs"
   },
   "dependencies": {

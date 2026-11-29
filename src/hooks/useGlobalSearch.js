@@ -1,77 +1,82 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../supabaseClient.js";
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../supabaseClient';
+import {
+  EMPTY_RESULTS,
+  isSearchable,
+  normalizeQuery,
+  normalizeResults,
+} from '../lib/searchUtils.js';
 
-const MIN_QUERY_LENGTH = 2;
-const MAX_QUERY_LENGTH = 100;
-const DEFAULT_DELAY = 300;
-const EMPTY = Object.freeze({
-  users: [],
-  groups: [],
-  debates: [],
-  posts: [],
-  hashtags: [],
-});
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX = 30;
 
-function normalizeResults(data) {
-  return {
-    users: Array.isArray(data?.users) ? data.users : [],
-    groups: Array.isArray(data?.groups) ? data.groups : [],
-    debates: Array.isArray(data?.debates) ? data.debates : [],
-    posts: Array.isArray(data?.posts) ? data.posts : [],
-    hashtags: Array.isArray(data?.hashtags) ? data.hashtags : [],
-  };
-}
-
-export function useGlobalSearch(query, delay = DEFAULT_DELAY) {
-  const [results, setResults] = useState(EMPTY);
+export function useGlobalSearch(query, delay = 300, limit = 8) {
+  const [results, setResults] = useState(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [retryTick, setRetryTick] = useState(0);
+  const cacheRef = useRef(new Map());
 
   useEffect(() => {
-    const q = typeof query === "string"
-      ? query.replace(/\s+/g, " ").trim().slice(0, MAX_QUERY_LENGTH)
-      : "";
-    const wait = Number.isFinite(Number(delay))
-      ? Math.max(0, Math.min(Number(delay), 1500))
-      : DEFAULT_DELAY;
+    const q = normalizeQuery(query);
 
-    if (q.length < MIN_QUERY_LENGTH) {
-      setResults(EMPTY);
+    if (!isSearchable(q)) {
+      setResults(EMPTY_RESULTS);
       setError(null);
       setLoading(false);
       return undefined;
     }
 
-    // PostgREST RPC ne reçoit pas de signal AbortController ici.
-    // Le drapeau active empêche une réponse obsolète de modifier l'interface.
-    let active = true;
-    setResults(EMPTY);
+    const cacheKey = `${limit}:${q.toLowerCase()}`;
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+      setResults(cached.value);
+      setError(null);
+      setLoading(false);
+      return undefined;
+    }
+
+    // `cancelled` remplace l'ancien AbortController : supabase.rpc ne reçoit pas le signal,
+    // donc l'abort ne stoppait rien ; ce drapeau garantit surtout qu'une réponse tardive
+    // n'écrase jamais les résultats d'une requête plus récente.
+    let cancelled = false;
+    const wait = Number.isFinite(Number(delay)) ? Math.max(0, Math.min(Number(delay), 1500)) : 300;
     setLoading(true);
     setError(null);
 
     const timer = setTimeout(async () => {
       try {
-        const { data, error: rpcError } = await supabase.rpc(
-          "global_discovery_search",
-          { p_query: q, p_limit: 8 }
-        );
-        if (!active) return;
+        const { data, error: rpcError } = await supabase.rpc('global_discovery_search', {
+          p_query: q,
+          p_limit: limit,
+        });
+        if (cancelled) return;
         if (rpcError) throw rpcError;
-        setResults(normalizeResults(data));
-      } catch (requestError) {
-        if (!active) return;
-        setResults(EMPTY);
-        setError(requestError?.message || "Recherche indisponible");
+
+        const value = normalizeResults(data);
+        const cache = cacheRef.current;
+        cache.set(cacheKey, { at: Date.now(), value });
+        if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+        setResults(value);
+      } catch (e) {
+        if (cancelled) return;
+        setResults(EMPTY_RESULTS);
+        setError(e?.message || 'Recherche indisponible');
       } finally {
-        if (active) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, wait);
 
     return () => {
-      active = false;
+      cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, delay]);
+  }, [query, delay, limit, retryTick]);
 
-  return { results, loading, error };
+  const retry = () => {
+    cacheRef.current.clear();
+    setRetryTick((n) => n + 1);
+  };
+
+  return { results, loading, error, retry };
 }

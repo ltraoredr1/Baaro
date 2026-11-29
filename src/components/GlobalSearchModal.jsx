@@ -2,6 +2,53 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useGlobalSearch } from '../hooks/useGlobalSearch.js';
 import { COLORS } from '../theme.js';
 import { supabase } from '../supabaseClient.js';
+import {
+  countResults,
+  flattenResults,
+  formatCount,
+  isSearchable,
+  loadRecents,
+  normalizeQuery,
+  pushRecent,
+  saveRecents,
+  splitHighlight,
+  SECTION_ORDER,
+} from '../lib/searchUtils.js';
+
+const LISTBOX_ID = 'baaro-global-search-listbox';
+const optionId = (idx) => `${LISTBOX_ID}-option-${idx}`;
+
+// Libellé + onglet de destination de chaque section.
+const SECTIONS = {
+  users: { label: 'Personnes', tab: null },
+  groups: { label: 'Communautés', tab: 'community' },
+  posts: { label: 'Publications', tab: 'feed' },
+  videos: { label: 'Vidéos', tab: 'videos' },
+  shops: { label: 'Boutiques', tab: 'shop' },
+  debates: { label: 'Débats', tab: 'debates' },
+  hashtags: { label: 'Hashtags', tab: 'videos' },
+};
+
+// Types au singulier attendus par `onSelectResult` (MainShell).
+const RESULT_TYPE = {
+  users: 'user',
+  groups: 'group',
+  posts: 'post',
+  videos: 'video',
+  shops: 'shop',
+  debates: 'debate',
+  hashtags: 'hashtag',
+};
+
+const itemKey =(type, data) => (type === 'hashtags' ? data.tag : data.id);
+
+function getStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null; // accès au stockage refusé (mode privé, politique du navigateur…)
+  }
+}
 
 function SearchIcon({ style }) {
   return (
@@ -23,7 +70,7 @@ function XIcon({ size = 14, style }) {
 
 function VerifiedBadge() {
   return (
-    <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg viewBox="0 0 20 20" width="13" height="13" aria-label="Compte vérifié" role="img" style={{ flexShrink: 0 }}>
       <path
         d="M10 1.5l2.1 1.9 2.8-.4 1 2.6 2.6 1-.4 2.8 1.9 2.1-1.9 2.1.4 2.8-2.6 1-1 2.6-2.8-.4L10 18.5l-2.1-1.9-2.8.4-1-2.6-2.6-1 .4-2.8L0 8.9l1.9-2.1-.4-2.8 2.6-1 1-2.6 2.8.4L10 1.5z"
         fill={COLORS.gold}
@@ -33,32 +80,185 @@ function VerifiedBadge() {
   );
 }
 
+/** Surligne les occurrences de la requête dans un texte. */
+function Highlight({ text, query }) {
+  const parts = splitHighlight(text, query);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.match ? (
+          <mark key={i} style={{ background: 'transparent', color: COLORS.gold, fontWeight: 700 }}>
+            {part.text}
+          </mark>
+        ) : (
+          <span key={i}>{part.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function Thumb({ src, fallback, round = true, size = 36 }) {
+  return (
+    <span
+      className={`flex flex-shrink-0 items-center justify-center overflow-hidden text-lg ${round ? 'rounded-full' : 'rounded-lg'}`}
+      style={{ width: size, height: size, backgroundColor: COLORS.surface2 }}
+    >
+      {src ? (
+        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{fallback}</span>
+      )}
+    </span>
+  );
+}
+
+/** Contenu d'une ligne de résultat selon son type. */
+function ResultRow({ type, data, query }) {
+  switch (type) {
+    case 'users':
+      return (
+        <>
+          <Thumb src={data.avatar_url} fallback={data.flag || '🌍'} />
+          <span className="flex min-w-0 flex-col overflow-hidden">
+            <span className="flex items-center gap-1 truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+              <Highlight text={data.display_name} query={query} />
+              {data.is_verified && <VerifiedBadge />}
+            </span>
+            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+              <Highlight text={data.handle} query={query} />
+            </span>
+          </span>
+        </>
+      );
+    case 'groups':
+      return (
+        <>
+          <Thumb src={data.avatar_url} fallback="🌍" round={false} />
+          <span className="min-w-0">
+            <b className="block truncate text-sm" style={{ color: COLORS.ivory }}>
+              <Highlight text={data.name} query={query} />
+            </b>
+            {data.description && (
+              <span className="block truncate text-xs" style={{ color: COLORS.muted }}>
+                {data.description}
+              </span>
+            )}
+          </span>
+        </>
+      );
+    case 'posts':
+      return (
+        <span className="flex min-w-0 flex-col">
+          <span className="line-clamp-2 text-sm" style={{ color: COLORS.ivory }}>
+            {data.text ? <Highlight text={data.text} query={query} /> : 'Publication média'}
+          </span>
+          {(data.author_name || data.author_handle) && (
+            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+              {data.author_name || data.author_handle}
+            </span>
+          )}
+        </span>
+      );
+    case 'videos':
+      return (
+        <>
+          <Thumb src={data.thumbnail_url} fallback="🎬" round={false} size={44} />
+          <span className="flex min-w-0 flex-col overflow-hidden">
+            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+              <Highlight text={data.title} query={query} />
+            </span>
+            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+              {[data.author_name, `${formatCount(data.views)} vues`].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        </>
+      );
+    case 'shops':
+      return (
+        <>
+          <Thumb src={data.logo_url} fallback="🛍️" round={false} />
+          <span className="flex min-w-0 flex-col overflow-hidden">
+            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+              <Highlight text={data.name} query={query} />
+            </span>
+            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+              {[data.category, data.city, data.country].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        </>
+      );
+    case 'debates':
+      return (
+        <>
+          <span className="ml-1 mr-2 h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: COLORS.teal }} />
+          <span className="flex min-w-0 flex-col overflow-hidden">
+            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+              <Highlight text={data.title} query={query} />
+            </span>
+            {data.topic && (
+              <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+                {data.topic}
+              </span>
+            )}
+          </span>
+        </>
+      );
+    case 'hashtags':
+      return (
+        <>
+          <span className="text-sm font-semibold" style={{ color: COLORS.gold }}>
+            #<Highlight text={data.tag} query={query} />
+          </span>
+          <span className="text-xs" style={{ color: COLORS.muted }}>
+            {data.count} vidéo{data.count > 1 ? 's' : ''}
+          </span>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
 function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelectResult, onSelectShop, delay = 300 }) {
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [selectedUser, setSelectedUser] = useState(null);
   const [selectedStats, setSelectedStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [recents, setRecents] = useState([]);
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
 
-  const { results, loading, error } = useGlobalSearch(query, delay);
-  const showResults = query.trim().length >= 2;
+  const showResults = isSearchable(query);
+  // Vue filtrée sur une seule section : on demande plus de lignes (20 au lieu de 8).
+  const { results, loading, error, retry } = useGlobalSearch(query, delay, filter === 'all' ? 8 : 20);
 
-  const flatItems = useMemo(() => {
-    const items = [];
-    (results.users || []).forEach((u) => items.push({ type: 'user', data: u }));
-    (results.groups || []).forEach((g) => items.push({ type: 'group', data: g }));
-    (results.posts || []).forEach((p) => items.push({ type: 'post', data: p }));
-    (results.debates || []).forEach((d) => items.push({ type: 'debate', data: d }));
-    (results.hashtags || []).forEach((h) => items.push({ type: 'hashtag', data: h }));
-    return items;
-  }, [results]);
+  // Un filtre sans résultat retombe sur « Tout » plutôt que d'afficher une page vide.
+  const effectiveFilter = filter === 'all' || results[filter]?.length ? filter : 'all';
+  const flatItems = useMemo(() => flattenResults(results, effectiveFilter), [results, effectiveFilter]);
+  const total = countResults(results);
 
+  // Index de départ de chaque section dans la liste aplatie (pur : pas de compteur mutable au rendu).
+  const sectionOffsets = useMemo(() => {
+    const offsets = {};
+    let cursor = 0;
+    for (const key of SECTION_ORDER) {
+      if (effectiveFilter !== 'all' && effectiveFilter !== key) continue;
+      offsets[key] = cursor;
+      cursor += results[key]?.length || 0;
+    }
+    return offsets;
+  }, [results, effectiveFilter]);
+
+  // Ouverture : verrouille le scroll, charge l'historique, rend le focus à la fermeture.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const previouslyFocused = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    setRecents(loadRecents(getStorage()));
     inputRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -66,48 +266,81 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
     };
   }, [isOpen]);
 
+  // Fermeture : repart d'un état propre à la prochaine ouverture.
   useEffect(() => {
+    if (isOpen) return;
+    setQuery('');
+    setFilter('all');
+    setSelectedUser(null);
     setActiveIndex(-1);
-  }, [results]);
+  }, [isOpen]);
 
   useEffect(() => {
+    setActiveIndex(-1);
+  }, [results, effectiveFilter]);
+
+  // Garde l'option active visible pendant la navigation clavier.
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
+
+  // Statistiques du profil sélectionné.
+  useEffect(() => {
     let cancelled = false;
+    setSelectedStats(null);
     if (!selectedUser?.id) {
-      setSelectedStats(null);
       setStatsLoading(false);
       return undefined;
     }
     setStatsLoading(true);
     (async () => {
-      try {
-        const { data, error: statsError } = await supabase.rpc("get_profile_stats", {
-          p_user_id: selectedUser.id,
-        });
-        if (cancelled) return;
-        if (statsError) throw statsError;
-        setSelectedStats(Array.isArray(data) ? data[0] || null : data || null);
-      } catch {
-        if (!cancelled) setSelectedStats(null);
-      } finally {
-        if (!cancelled) setStatsLoading(false);
-      }
+      const { data, error: statsError } = await supabase.rpc('get_profile_stats', {
+        p_user_id: selectedUser.id,
+      });
+      if (cancelled) return;
+      setSelectedStats(statsError ? null : Array.isArray(data) ? data[0] : data);
+      setStatsLoading(false);
     })();
     return () => {
       cancelled = true;
     };
   }, [selectedUser?.id]);
 
+  const rememberQuery = useCallback((value) => {
+    setRecents((current) => {
+      const next = pushRecent(current, value);
+      if (next !== current) saveRecents(getStorage(), next);
+      return next;
+    });
+  }, []);
+
+  const clearRecents = () => {
+    setRecents([]);
+    saveRecents(getStorage(), []);
+  };
+
   const selectItem = useCallback(
     (item) => {
       if (!item) return;
-      if (item.type === 'user') {
+      rememberQuery(query);
+      if (item.type === 'users') {
         setSelectedUser(item.data);
         return;
       }
       onClose?.();
-      onSelectResult?.(item);
+      if (item.type === 'shops') {
+        onSelectShop?.(item.data);
+      } else if (item.type === 'videos') {
+        onSelectTab?.('videos');
+      } else if (onSelectResult) {
+        // Contrat de MainShell : type au singulier (post, group, debate, hashtag).
+        onSelectResult({ type: RESULT_TYPE[item.type], data: item.data });
+      } else {
+        onSelectTab?.(SECTIONS[item.type]?.tab);
+      }
     },
-    [onSelectResult, onClose]
+    [onSelectShop, onSelectTab, onSelectResult, onClose, query, rememberQuery]
   );
 
   function handleKeyDown(event) {
@@ -123,16 +356,57 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((i) => (i <= 0 ? flatItems.length - 1 : i - 1));
+    } else if (event.key === 'Home' && activeIndex >= 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === 'End' && activeIndex >= 0) {
+      event.preventDefault();
+      setActiveIndex(flatItems.length - 1);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       selectItem(flatItems[activeIndex] ?? flatItems[0]);
     }
   }
 
+  // Piège le focus dans le dialogue (aria-modal ne le fait pas à lui seul).
+  function handleDialogKeyDown(event) {
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(
+      dialogRef.current?.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled])') || []
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   if (!isOpen) return null;
 
-  const listboxId = 'baaro-global-search-listbox';
-  let optionIndex = 0;
+  const trimmed = normalizeQuery(query);
+  const chips = [
+    { key: 'all', label: 'Tout', count: total },
+    ...SECTION_ORDER.filter((key) => results[key]?.length).map((key) => ({
+      key,
+      label: SECTIONS[key].label,
+      count: results[key].length,
+    })),
+  ];
+
+  const statusText = !showResults
+    ? ''
+    : loading
+      ? 'Recherche en cours'
+      : error
+        ? 'Recherche indisponible'
+        : total === 0
+          ? 'Aucun résultat'
+          : `${total} résultat${total > 1 ? 's' : ''}`;
 
   return (
     <div
@@ -143,10 +417,12 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Recherche globale"
-        className="w-full max-w-5xl flex flex-col overflow-hidden rounded-2xl"
+        onKeyDown={handleDialogKeyDown}
+        className="flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl"
         style={{
           backgroundColor: COLORS.surface,
           border: `1px solid ${COLORS.border}`,
@@ -154,28 +430,33 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           maxHeight: '70vh',
         }}
       >
-        {/* Header */}
+        {/* En-tête */}
         <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
           <SearchIcon style={{ color: COLORS.muted }} />
           <input
             ref={inputRef}
             type="text"
             role="combobox"
-            aria-expanded={showResults}
+            aria-expanded={showResults && flatItems.length > 0}
             aria-haspopup="listbox"
-            aria-controls={listboxId}
-            aria-activedescendant={activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined}
+            aria-controls={LISTBOX_ID}
+            aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+            aria-label="Rechercher"
             autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            maxLength={80}
             className="flex-1 bg-transparent text-[0.95rem] outline-none"
             style={{ color: COLORS.ivory }}
-            placeholder="Personnes, posts, groupes, débats, hashtags…"
+            placeholder="Personnes, posts, vidéos, boutiques, groupes, débats, #hashtags…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
           />
           {loading && (
             <span
-              className="h-4 w-4 rounded-full border-2 animate-spin motion-reduce:animate-none motion-reduce:opacity-70"
+              className="h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none motion-reduce:opacity-70"
               style={{ borderColor: COLORS.border, borderTopColor: COLORS.gold }}
               aria-hidden="true"
             />
@@ -183,7 +464,10 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           {!loading && query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
               aria-label="Effacer la recherche"
               className="rounded-full p-1"
               style={{ color: COLORS.muted }}
@@ -202,207 +486,135 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Filtres par type */}
+        {showResults && !error && chips.length > 2 && (
+          <div
+            className="flex gap-2 overflow-x-auto px-4 py-2"
+            style={{ borderBottom: `1px solid ${COLORS.border}` }}
+            role="group"
+            aria-label="Filtrer par type"
+          >
+            {chips.map((chip) => {
+              const active = effectiveFilter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(chip.key)}
+                  className="flex-shrink-0 rounded-full border px-3 py-1 text-xs font-semibold"
+                  style={{
+                    borderColor: active ? COLORS.borderGold : COLORS.border,
+                    color: active ? COLORS.gold : COLORS.muted,
+                    backgroundColor: active ? COLORS.goldGlow : 'transparent',
+                  }}
+                >
+                  {chip.label} · {chip.count}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <p className="sr-only" role="status" aria-live="polite">
+          {statusText}
+        </p>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
           {/* Résultats */}
-          <div className="overflow-y-auto px-2 py-2" role="listbox" id={listboxId}>
-            {!showResults && (
+          <div className="overflow-y-auto px-2 py-2">
+            {!showResults && recents.length === 0 && (
               <p className="px-3 py-6 text-center text-sm" style={{ color: COLORS.muted }}>
                 Tapez au moins 2 caractères pour lancer la recherche.
               </p>
             )}
 
+            {!showResults && recents.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                  <p className="text-xs" style={{ color: COLORS.mutedLight }}>
+                    Recherches récentes
+                  </p>
+                  <button type="button" onClick={clearRecents} className="text-xs" style={{ color: COLORS.muted }}>
+                    Effacer
+                  </button>
+                </div>
+                {recents.map((recent) => (
+                  <button
+                    key={recent}
+                    type="button"
+                    onClick={() => {
+                      setQuery(recent);
+                      inputRef.current?.focus();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
+                  >
+                    <SearchIcon style={{ color: COLORS.muted }} />
+                    <span className="truncate text-sm" style={{ color: COLORS.ivory }}>
+                      {recent}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {showResults && error && (
+              <div className="px-3 py-4 text-sm" style={{ color: COLORS.muted }}>
+                <p>{error}</p>
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="mt-2 rounded-xl border px-3 py-1 text-xs font-semibold"
+                  style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+                >
+                  Réessayer
+                </button>
+              </div>
+            )}
+
+            {showResults && !error && !loading && total === 0 && (
               <p className="px-3 py-4 text-sm" style={{ color: COLORS.muted }}>
-                {error}
+                Aucun résultat pour « {trimmed} ». Vérifiez l'orthographe ou essayez un mot plus court.
               </p>
             )}
 
-            {showResults && !error && !loading && flatItems.length === 0 && (
-              <p className="px-3 py-4 text-sm" style={{ color: COLORS.muted }}>
-                Aucun résultat pour « {query.trim()} ».
-              </p>
-            )}
-
-            {/* Personnes */}
-            {showResults && !error && (results.users || []).length > 0 && (
-              <div className="mb-1">
-                <p className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
-                  Personnes
-                </p>
-                {(results.users || []).map((user) => {
-                  const idx = optionIndex++;
-                  return (
-                    <button
-                      key={user.id}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={activeIndex === idx}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectItem({ type: 'user', data: user })}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
-                      style={{ backgroundColor: activeIndex === idx ? COLORS.goldGlow : 'transparent' }}
-                    >
-                      <span
-                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-lg"
-                        style={{ backgroundColor: COLORS.surface2 }}
-                      >
-                        {user.avatar_url ? (
-                          <img src={user.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                        ) : (
-                          <span aria-hidden="true">{user.flag}</span>
-                        )}
-                      </span>
-                      <span className="flex min-w-0 flex-col overflow-hidden">
-                        <span className="flex items-center gap-1 truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
-                          {user.display_name}
-                          {user.is_verified && <VerifiedBadge />}
-                        </span>
-                        <span className="truncate text-xs" style={{ color: COLORS.muted }}>
-                          {user.handle}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Communautés */}
-            {showResults && !error && (results.groups || []).length > 0 && (
-              <div className="pt-1">
-                <p className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
-                  Communautés
-                </p>
-                {(results.groups || []).map((g) => {
-                  const idx = optionIndex++;
-                  return (
-                    <button
-                      key={g.id}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={activeIndex === idx}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectItem({ type: 'group', data: g })}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
-                      style={{ backgroundColor: activeIndex === idx ? COLORS.goldGlow : 'transparent' }}
-                    >
-                      <span className="text-lg">🌍</span>
-                      <span className="min-w-0">
-                        <b className="block truncate text-sm" style={{ color: COLORS.ivory }}>
-                          {g.name}
-                        </b>
-                        <span className="text-xs opacity-60 truncate block" style={{ color: COLORS.muted }}>
-                          {g.description}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Publications */}
-            {showResults && !error && (results.posts || []).length > 0 && (
-              <div className="pt-1">
-                <p className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
-                  Publications
-                </p>
-                {(results.posts || []).map((p) => {
-                  const idx = optionIndex++;
-                  return (
-                    <button
-                      key={p.id}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={activeIndex === idx}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectItem({ type: 'post', data: p })}
-                      className="block w-full rounded-xl px-3 py-2 text-left"
-                      style={{ backgroundColor: activeIndex === idx ? COLORS.goldGlow : 'transparent' }}
-                    >
-                      <span className="text-sm line-clamp-2" style={{ color: COLORS.ivory }}>
-                        {p.text || 'Publication média'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Débats */}
-            {showResults && !error && (results.debates || []).length > 0 && (
-              <div className="pt-1">
-                <p className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
-                  Débats
-                </p>
-                {(results.debates || []).map((debate) => {
-                  const idx = optionIndex++;
-                  return (
-                    <button
-                      key={debate.id}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={activeIndex === idx}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectItem({ type: 'debate', data: debate })}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
-                      style={{ backgroundColor: activeIndex === idx ? COLORS.tealGlow : 'transparent' }}
-                    >
-                      <span className="ml-1 mr-2 h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: COLORS.teal }} />
-                      <span className="flex min-w-0 flex-col overflow-hidden">
-                        <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
-                          {debate.title}
-                        </span>
-                        <span className="truncate text-xs" style={{ color: COLORS.muted }}>
-                          {debate.topic}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Hashtags */}
-            {showResults && !error && (results.hashtags || []).length > 0 && (
-              <div className="pt-1">
-                <p className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
-                  Hashtags
-                </p>
-                {(results.hashtags || []).map((h) => {
-                  const idx = optionIndex++;
-                  return (
-                    <button
-                      key={h.tag}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={activeIndex === idx}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectItem({ type: 'hashtag', data: h })}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
-                      style={{ backgroundColor: activeIndex === idx ? COLORS.goldGlow : 'transparent' }}
-                    >
-                      <span className="text-sm font-semibold" style={{ color: COLORS.gold }}>
-                        #{h.tag}
-                      </span>
-                      <span className="text-xs" style={{ color: COLORS.muted }}>
-                        {h.count} vidéos
-                      </span>
-                    </button>
-                  );
-                })}
+            {showResults && !error && flatItems.length > 0 && (
+              <div role="listbox" id={LISTBOX_ID} aria-label="Résultats de recherche">
+                {SECTION_ORDER.filter((key) => sectionOffsets[key] !== undefined && results[key]?.length).map((key) => (
+                  <div key={key} role="group" aria-labelledby={`${LISTBOX_ID}-${key}`} className="pt-1">
+                    <p id={`${LISTBOX_ID}-${key}`} className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
+                      {SECTIONS[key].label}
+                    </p>
+                    {results[key].map((data, i) => {
+                      const idx = sectionOffsets[key] + i;
+                      const active = activeIndex === idx;
+                      const glow = key === 'debates' ? COLORS.tealGlow : COLORS.goldGlow;
+                      return (
+                        <button
+                          key={itemKey(key, data)}
+                          id={optionId(idx)}
+                          role="option"
+                          aria-selected={active}
+                          tabIndex={-1}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => selectItem({ type: key, data })}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
+                          style={{ backgroundColor: active ? glow : 'transparent' }}
+                        >
+                          <ResultRow type={key} data={data} query={trimmed} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             )}
           </div>
 
           {/* Panneau profil */}
           <aside
-            className="flex flex-col border-t md:border-t-0 md:border-l p-4 overflow-y-auto max-h-[45vh] md:max-h-none"
+            className="flex max-h-[45vh] flex-col overflow-y-auto border-t p-4 md:max-h-none md:border-l md:border-t-0"
             style={{ borderColor: COLORS.border, backgroundColor: COLORS.surface2 }}
           >
             {!selectedUser ? (
@@ -413,7 +625,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <div
-                    className="h-16 w-16 rounded-full overflow-hidden flex items-center justify-center"
+                    className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full"
                     style={{ background: COLORS.surface }}
                   >
                     {selectedUser.avatar_url ? (
@@ -423,11 +635,11 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="font-bold truncate flex items-center gap-1" style={{ color: COLORS.ivory }}>
+                    <div className="flex items-center gap-1 truncate font-bold" style={{ color: COLORS.ivory }}>
                       {selectedUser.display_name}
                       {selectedUser.is_verified && <VerifiedBadge />}
                     </div>
-                    <div className="text-xs truncate" style={{ color: COLORS.muted }}>
+                    <div className="truncate text-xs" style={{ color: COLORS.muted }}>
                       {selectedUser.handle}
                     </div>
                   </div>
@@ -446,8 +658,8 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                       className="rounded-xl border p-2"
                       style={{ borderColor: COLORS.border, background: COLORS.surface }}
                     >
-                      <div className="font-bold">
-                        {statsLoading ? '…' : Number(selectedStats?.[key] || 0).toLocaleString()}
+                      <div className="font-bold" style={{ color: COLORS.ivory }}>
+                        {statsLoading ? '…' : selectedStats ? Number(selectedStats[key] || 0).toLocaleString() : '–'}
                       </div>
                       <div className="text-[10px]" style={{ color: COLORS.muted }}>
                         {label}
