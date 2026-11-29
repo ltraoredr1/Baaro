@@ -46,7 +46,7 @@ async function destroyExistingCall() {
 
 export async function createCallRoom({ userName, mode = "video", callee_id, conversation_id }) {
   const inviteCode = `call-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-  return callApi({
+  const result = await callApi({
     action: "create-room",
     mode,
     inviteCode,
@@ -54,6 +54,20 @@ export async function createCallRoom({ userName, mode = "video", callee_id, conv
     callee_id,
     conversation_id
   });
+
+  if (result?.notification_retryable && result?.daily_room_name) {
+    try {
+      await callApi({
+        action: "notify_call",
+        daily_room_name: result.daily_room_name,
+        caller_name: userName || "BAARO",
+      });
+    } catch (error) {
+      console.warn("[calls] Nouvelle tentative de notification échouée :", error?.message || error);
+    }
+  }
+
+  return result;
 }
 
 export async function getCallToken({ roomName, userName, isOwner = true }) {

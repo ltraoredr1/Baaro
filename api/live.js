@@ -1180,7 +1180,7 @@ async function handleCreateRoom(req, res, user, admin) {
         daily_room_name: dailyRoom.name,
       });
 
-      await notifyIncomingCall(admin, {
+      const notificationSent = await notifyIncomingCall(admin, {
         callerId: user.id,
         calleeId,
         conversationId,
@@ -1207,6 +1207,8 @@ async function handleCreateRoom(req, res, user, admin) {
       url: dailyRoom.url || roomUrl(dailyRoom.name),
       inviteCode: dailyRoom.name,
       mode,
+      notification_ok: notificationSent,
+      notification_retryable: !notificationSent,
     });
   }
 
