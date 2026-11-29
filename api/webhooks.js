@@ -11,6 +11,7 @@ import {
   getAdminClient,
 } from './_shared.js';
 import { processPushNotificationQueue } from './_lib/push.js';
+import { dispatchDatabaseNotifications } from './_lib/notification-dispatch.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -151,6 +152,8 @@ export default async function handler(req, res) {
 
     try {
       const pushAdmin = getAdminClient();
+      // Push des notifications créées par la base, puis traitement de la file.
+      await dispatchDatabaseNotifications(pushAdmin).catch((error) => logError('push-dispatch', error));
       const result = await processPushNotificationQueue(pushAdmin);
 
       if (!result.ok || result.errors > 0) {
