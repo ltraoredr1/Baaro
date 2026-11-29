@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
 import { API_BASE } from "../../config.js";
+import { callSocial } from "../../lib/notifyInteraction.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import TranslatedText from "../../components/TranslatedText.jsx";
 import { checkRateLimit, rateLimitMessage } from "../../lib/rateLimit.js";
@@ -521,27 +522,15 @@ export const SocialPostEnhancements = memo(
 
     const following = isFollowing === true;
 
-    // Fonction d'envoi de notification vers /api/social
+    // Fonction d'envoi de notification vers /api/social (web + application native)
     const sendNotification = async (interactionType, eventId = null) => {
       if (!post?.id || !isValidAuthUserId(user_id)) return;
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) return;
-
-        await fetch("/api/social", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            action: "notify_interaction",
-            content_type: "post",
-            interaction_type: interactionType,
-            target_id: post.id,
-            recipient_id: post.author_id,
-            ...(eventId ? { event_id: eventId } : {}),
-          }),
+        await callSocial("notify_interaction", {
+          content_type: "post",
+          interaction_type: interactionType,
+          target_id: post.id,
+          ...(eventId ? { event_id: eventId } : {}),
         });
       } catch (err) {
         console.warn("[post-notification]", err);
@@ -811,10 +800,7 @@ export const SocialPostEnhancements = memo(
           "success"
         );
 
-        // Notification seulement quand l'abonnement vient réellement d'être créé.
-        if (result.following) {
-          await sendNotification("follow");
-        }
+        // L'abonnement est notifié par la base (trigger on_follow_created).
       } catch (error) {
         console.error("[BAARO] Erreur abonnement :", error);
 

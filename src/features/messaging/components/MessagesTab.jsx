@@ -837,6 +837,21 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     return () => { cancelled = true; };
   }, [conversations]);
 
+  // Ouvrir une conversation marque ses notifications (message, appel manqué) comme lues.
+  useEffect(() => {
+    if (!id || !activeChat?.id) return;
+    supabase
+      .from("notifications")
+      .update({ read: true, read_at: new Date().toISOString() })
+      .eq("user_id", id)
+      .eq("source_id", activeChat.id)
+      .in("type", ["message", "missed_call"])
+      .eq("read", false)
+      .then(({ error }) => {
+        if (!error) window.dispatchEvent(new CustomEvent("baaro:notifications-changed"));
+      });
+  }, [id, activeChat?.id, activeChat?.lastMsg?.id]);
+
   // Changer de conversation efface la réponse en cours
   useEffect(() => {
     setReplyTo(null);

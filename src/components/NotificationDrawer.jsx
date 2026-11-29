@@ -23,6 +23,10 @@ const COLORS = {
   border: "#2A2A2A",
 };
 
+/** Le compteur de l'en-tête se recalcule (Realtime ne filtre pas les suppressions). */
+const notifyCountChanged = () =>
+  window.dispatchEvent(new CustomEvent("baaro:notifications-changed"));
+
 /** Nom visible : nom complet, puis pseudo, puis valeur de secours. */
 function actorLabel(profile) {
   if (!profile) return "Quelqu'un";
@@ -297,6 +301,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       console.error("Erreur marquage notification:", updateError);
       load();
     }
+    notifyCountChanged();
   };
 
   const markAllAsRead = async () => {
@@ -322,6 +327,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       console.error("Erreur marquage toutes notifications:", updateError);
       load();
     }
+    notifyCountChanged();
   };
 
   const deleteNotification = async (ids) => {
@@ -345,10 +351,12 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       console.error("Erreur suppression notification:", deleteError);
       setNotifs(previous);
     }
+    notifyCountChanged();
   };
 
   const deleteAllNotifications = async () => {
     if (!user_id || notifs.length === 0) return;
+    if (!window.confirm("Supprimer toutes les notifications ?")) return;
 
     const previous = notifs;
     setNotifs([]);
@@ -362,6 +370,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       console.error("Erreur suppression toutes notifications:", deleteError);
       setNotifs(previous);
     }
+    notifyCountChanged();
   };
 
   const formatDate = (value) => {

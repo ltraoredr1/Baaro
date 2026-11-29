@@ -157,9 +157,8 @@ export function selectNotificationTargets({
     const defaultValue = DEFAULT_PREFERENCES[column];
 
     const enabled =
-      preference &&
-      Object.prototype.hasOwnProperty.call(preference, column)
-        ? preference[column] === true
+      typeof preference?.[column] === "boolean"
+        ? preference[column]
         : defaultValue;
 
     if (!enabled) {

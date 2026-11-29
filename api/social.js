@@ -150,6 +150,8 @@ async function insertNotificationAndPush(admin, {
     ...row,
     preview: preview || null,
   });
+  // Déjà notifié (like retiré puis remis, double appel) : pas de second push.
+  if (!inserted.inserted) return false;
 
   const url =
     contentType === "video"
@@ -529,6 +531,14 @@ async function handleComment(admin, user, body) {
 }
 
 async function notifyStoryAudience(admin, authorId, storyId) {
+  const { data: story, error: storyError } = await admin
+    .from("stories")
+    .select("visibility, deleted_at")
+    .eq("id", storyId)
+    .maybeSingle();
+  if (storyError) throw storyError;
+  if (!story || story.deleted_at) return { notified: false, reason: "no_story" };
+
   const { data: rows, error } = await admin
     .from("follows")
     .select("follower_id")
@@ -537,9 +547,19 @@ async function notifyStoryAudience(admin, authorId, storyId) {
     .limit(5000);
   if (error) throw error;
 
-  const userIds = [
+  let userIds = [
     ...new Set((rows || []).map((r) => r.follower_id)),
   ].filter((id) => id && id !== authorId);
+
+  // Story « amis proches » : seuls ses membres sont prévenus.
+  if (story.visibility === "close_friends") {
+    const { data: close, error: closeError } = await admin
+      .from("story_close_friends")
+      .select("member_id")
+      .eq("owner_id", authorId);
+    if (closeError) throw closeError;
+    userIds = (close || []).map((r) => r.member_id).filter((id) => id !== authorId);
+  }
   if (!userIds.length) return { notified: false, reason: "no_audience" };
 
   const { data: actor } = await admin
@@ -552,8 +572,9 @@ async function notifyStoryAudience(admin, authorId, storyId) {
     (actor?.handle ? `@${String(actor.handle).replace(/^@/, "")}` : "Quelqu'un");
 
   let insertedCount = 0;
-  for (let i = 0; i < userIds.length; i += 500) {
-    const chunk = userIds.slice(i, i + 500);
+  // 200 × 5 appareils max = sous la limite de 1000 lignes de Supabase.
+  for (let i = 0; i < userIds.length; i += 200) {
+    const chunk = userIds.slice(i, i + 200);
     const notificationRows = chunk.map((uid) => ({
         user_id: uid,
         actor_id: authorId,
@@ -570,7 +591,7 @@ async function notifyStoryAudience(admin, authorId, storyId) {
       userIds: chunk,
       title: name,
       body: "a publié une nouvelle story",
-      url: "/",
+      url: `/?open_profile=${encodeURIComponent(authorId)}`,
       category: "social",
       idempotencyKey: `notification:story:${storyId}:${authorId}`,
       tag: `story-${storyId}`,
@@ -668,8 +689,9 @@ async function handleDebateStarted(admin, user, body) {
   const url = `/?open_debate=${encodeURIComponent(room.id)}`;
 
   let insertedCount = 0;
-  for (let i = 0; i < userIds.length; i += 500) {
-    const chunk = userIds.slice(i, i + 500);
+  // 200 × 5 appareils max = sous la limite de 1000 lignes de Supabase.
+  for (let i = 0; i < userIds.length; i += 200) {
+    const chunk = userIds.slice(i, i + 200);
     const notificationRows = chunk.map((recipientId) => ({
         user_id: recipientId,
         actor_id: user.id,

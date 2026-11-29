@@ -18,6 +18,9 @@ const TYPES = {
 };
 
 const PAGE_SIZE = 50;
+// Au-delà, une notification n'est plus poussée : évite de renvoyer d'anciennes
+// alertes quand les jobs sont purgés ou qu'un nouvel appareil est ajouté.
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 function urlFor(row) {
   if (row.type === "missed_call") {
@@ -38,6 +41,7 @@ export async function dispatchDatabaseNotifications(admin) {
   let offset = 0;
   let dispatched = 0;
   let queuedAny = false;
+  const since = new Date(Date.now() - MAX_AGE_MS).toISOString();
 
   while (true) {
     const { data, error } = await admin
@@ -45,6 +49,7 @@ export async function dispatchDatabaseNotifications(admin) {
       .select("notification_id, user_id, actor_id, type, message, source_id")
       .in("type", Object.keys(TYPES))
       .eq("read", false)
+      .gte("created_at", since)
       .order("created_at", { ascending: true })
       .order("notification_id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
@@ -123,7 +128,8 @@ export async function dispatchDatabaseNotifications(admin) {
           continue;
         }
 
-        queuedAny = queuedAny || result.deliveryStatus !== "skipped";
+        if (result.deliveryStatus === "skipped") continue;
+        queuedAny = true;
         dispatched += 1;
       }
     }

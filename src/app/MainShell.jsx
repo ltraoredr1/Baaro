@@ -263,6 +263,7 @@ export function MainShell() {
     };
 
     const first = setTimeout(refreshCounters, 2000);
+    window.addEventListener("baaro:notifications-changed", scheduleRefresh);
 
     const channel = supabase
       .channel(`global-baaro-events:${id}`)
@@ -282,6 +283,7 @@ export function MainShell() {
       alive = false;
       clearTimeout(first);
       clearTimeout(debounce);
+      window.removeEventListener("baaro:notifications-changed", scheduleRefresh);
       supabase.removeChannel(channel);
     };
   }, [id, isAnonymous]);

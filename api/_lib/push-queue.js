@@ -17,6 +17,9 @@
 export const PUSH_QUEUE_BATCH_SIZE = 40;
 export const PUSH_QUEUE_MAX_DELAY_MS = 6 * 60 * 60 * 1000;
 export const PUSH_QUEUE_MAX_ATTEMPTS = 8;
+export const PUSH_QUEUE_CONCURRENCY = 8;
+// Un appel plus ancien ne doit plus faire sonner le téléphone.
+export const INCOMING_CALL_MAX_AGE_MS = 90 * 1000;
 
 const CATEGORY_COLUMNS = Object.freeze({
   message: "messages",
@@ -421,7 +424,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
       };
     }
 
-    for (const job of claimedJobs) {
+    const processJob = async (job) => {
       try {
         if (
           !job?.id ||
@@ -430,6 +433,22 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           !validId(job?.token_id)
         ) {
           throw new Error("Job incomplet ou claim_token manquant.");
+        }
+
+        if (
+          job.payload?.data?.kind === "incoming_call" &&
+          now() - Date.parse(job.created_at) > INCOMING_CALL_MAX_AGE_MS
+        ) {
+          await updateJob(admin, job, {
+            status: "cancelled",
+            cancelled_at: new Date(now()).toISOString(),
+            cancel_reason: "Appel expiré.",
+            claim_token: null,
+            locked_at: null,
+          });
+
+          result.cancelled += 1;
+          return;
         }
 
         const category = String(
@@ -450,7 +469,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           });
 
           result.cancelled += 1;
-          continue;
+          return;
         }
 
         const tokenRow = await loadJobToken(admin, job);
@@ -469,7 +488,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           });
 
           result.deadLettered += 1;
-          continue;
+          return;
         }
 
         if (
@@ -491,7 +510,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           });
 
           result.deadLettered += 1;
-          continue;
+          return;
         }
 
         let delivery;
@@ -518,7 +537,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           });
 
           result.sent += 1;
-          continue;
+          return;
         }
 
         const message = safeError(
@@ -554,7 +573,7 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           });
 
           result.deadLettered += 1;
-          continue;
+          return;
         }
 
         const delay = exponentialBackoffWithJitter(
@@ -598,6 +617,14 @@ export async function processPushQueue(admin, sendToken, options = {}) {
           safeError(error)
         );
       }
+    };
+
+    // Envois en parallèle (par petits groupes) : un appel n'attend plus
+    // derrière toute une diffusion.
+    for (let i = 0; i < claimedJobs.length; i += PUSH_QUEUE_CONCURRENCY) {
+      await Promise.all(
+        claimedJobs.slice(i, i + PUSH_QUEUE_CONCURRENCY).map(processJob)
+      );
     }
 
     return result;
