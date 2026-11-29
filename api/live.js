@@ -1146,6 +1146,8 @@ async function handleCreateRoom(req, res, user, admin) {
       });
     }
 
+    let notificationSent = false;
+
     try {
       const insertPayload = {
         caller_id: user.id,
@@ -1180,7 +1182,7 @@ async function handleCreateRoom(req, res, user, admin) {
         daily_room_name: dailyRoom.name,
       });
 
-      const notificationSent = await notifyIncomingCall(admin, {
+      notificationSent = await notifyIncomingCall(admin, {
         callerId: user.id,
         calleeId,
         conversationId,
