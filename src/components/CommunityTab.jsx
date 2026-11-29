@@ -349,7 +349,7 @@ export default function CommunityTab({ onOpenProfile }) {
     try {
       await createGroup({ name: gName, description: gDesc, is_public: gPublic, category: gCategory });
       setShowCreateGroup(false); setGName(""); setGDesc(""); setGPublic(true); setGCategory("community");
-      showToast("Groupe créé");
+      showToast("Espace créé");
       setTimeout(() => loadAll?.(true), 100);
     } catch (err) { setFormError(err.message || "Création impossible"); }
     finally { setCreating(false); }
@@ -526,7 +526,7 @@ export default function CommunityTab({ onOpenProfile }) {
   const handleJoinByCode = async () => {
     try {
       const res = await joinGroup(null, inviteCode.trim());
-      showToast(res?.already_member ? "Déjà membre" : "Groupe rejoint");
+      showToast(res?.already_member ? "Déjà membre" : "Espace rejoint");
       setInviteCode(""); setPeek(null); setActiveTab("groups"); setMobileView("groups");
       try { const url = new URL(window.location.href); url.searchParams.delete("invite"); window.history.replaceState({}, "", url.pathname + url.search); } catch {}
     } catch (e) { showToast(e.message || "Invitation invalide"); }
@@ -541,7 +541,7 @@ export default function CommunityTab({ onOpenProfile }) {
     );
   }
   if (!id) {
-    return (<div className="p-6 text-center" style={{ color: C.muted }}>Connecte-toi pour accéder à la communauté.</div>);
+    return (<div className="p-6 text-center" style={{ color: C.muted }}>Connecte-toi pour accéder à tes espaces.</div>);
   }
 
   const textChannels = selectedGroup?.channels?.filter((c) => c.type !== "voice") || [];
@@ -570,7 +570,7 @@ export default function CommunityTab({ onOpenProfile }) {
       {/* ── Onglets desktop ── */}
       <div className="hidden md:flex gap-2 p-3 border-b shrink-0" style={{ borderColor: C.border }}>
         {[
-          { id: "groups", label: "Groupes", icon: Home },
+          { id: "groups", label: "Espaces", icon: Home },
           { id: "discover", label: "Découvrir", icon: Compass },
           { id: "friends", label: "Amis", icon: Users },
           { id: "contacts", label: "Contacts", icon: Phone },
@@ -618,7 +618,7 @@ export default function CommunityTab({ onOpenProfile }) {
               </button>
               <button type="button" onClick={handleJoinByCode} disabled={!inviteCode.trim()}
                 className="px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40"
-                style={{ background: C.teal, color: "#000" }}>Rejoindre</button>
+                style={{ background: C.teal, color: "#000" }}>Rejoindre l’espace</button>
             </div>
             {peek?.ok && (
               <div className="text-sm pt-1">
@@ -630,8 +630,8 @@ export default function CommunityTab({ onOpenProfile }) {
             {peek && !peek.ok && <p className="text-xs text-red-400">Invitation invalide ou expirée</p>}
           </div>
 
-          <h2 className="font-bold text-lg" style={{ color: C.gold }}>Groupes publics</h2>
-          {discoverGroups.length === 0 && <p className="text-sm" style={{ color: C.muted }}>Aucun nouveau groupe public pour le moment.</p>}
+          <h2 className="font-bold text-lg" style={{ color: C.gold }}>Espaces publics</h2>
+          {discoverGroups.length === 0 && <p className="text-sm" style={{ color: C.muted }}>Aucun nouvel espace public pour le moment.</p>}
           {discoverGroups.map((g) => (
             <div key={g.id} className="w-full text-left p-4 rounded-2xl border flex flex-col gap-2"
               style={{ background: C.surface2, borderColor: C.border }}>
@@ -658,7 +658,11 @@ export default function CommunityTab({ onOpenProfile }) {
           <div className={`w-full md:w-72 border-r flex flex-col min-h-0 ${
             mobileView === "groups" || mobileView === "channels" ? "" : "hidden md:flex"
           } ${mobileView === "chat" ? "hidden md:flex" : ""}`} style={{ borderColor: C.border }}>
-            <div className="p-3 space-y-2 shrink-0">
+            <div className="px-3 pt-3 pb-1 shrink-0">
+              <h1 className="text-base font-extrabold" style={{ color: C.gold }}>Espaces BAARO</h1>
+              <p className="text-[10px] mt-1" style={{ color: C.muted }}>Un espace pour échanger et avancer ensemble.</p>
+            </div>
+            <div className="px-3 pb-3 space-y-2 shrink-0">
               <div className="flex items-center gap-2">
                 <div className="flex-1 relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: C.muted }} />
@@ -667,7 +671,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
                 </div>
                 <button type="button" onClick={() => { setFormError(""); setShowCreateGroup(true); }}
-                  className="p-2 rounded-xl" style={{ background: C.gold, color: "#000" }} title="Créer un groupe">
+                  className="p-2 rounded-xl" style={{ background: C.gold, color: "#000" }} title="Créer un espace">
                   <Plus size={18} />
                 </button>
               </div>
@@ -685,10 +689,10 @@ export default function CommunityTab({ onOpenProfile }) {
             <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1 min-h-0">
               {filteredGroups.length === 0 ? (
                 <div className="p-4 text-center text-sm" style={{ color: C.muted }}>
-                  <p>Aucun groupe</p>
+                  <p>Aucun espace pour le moment</p>
                   <button type="button" onClick={() => setShowCreateGroup(true)}
                     className="mt-3 px-4 py-2 rounded-xl text-sm font-bold" style={{ background: C.gold, color: "#000" }}>
-                    + Créer le premier
+                    + Créer le premier espace
                   </button>
                 </div>
               ) : filteredGroups.map((g) => {
@@ -1066,7 +1070,7 @@ export default function CommunityTab({ onOpenProfile }) {
         <div className="md:hidden flex justify-around border-t py-1.5 shrink-0"
           style={{ borderColor: C.border, background: C.surface || C.bg }}>
           {[
-            { id: "groups", icon: Home, label: "Groupes" },
+            { id: "groups", icon: Home, label: "Espaces" },
             { id: "discover", icon: Compass, label: "Découvrir" },
             { id: "friends", icon: Users, label: "Amis" },
             { id: "contacts", icon: Phone, label: "Contacts" },
@@ -1085,17 +1089,17 @@ export default function CommunityTab({ onOpenProfile }) {
         </div>
       )}
 
-      {/* ── Modal : Créer un groupe ── */}
+      {/* ── Modal : Créer un espace ── */}
       {showCreateGroup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form onSubmit={handleCreateGroup} className="w-full max-w-md rounded-2xl border p-5 space-y-3"
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
-              <h3 className="font-bold" style={{ color: C.gold }}>Nouveau groupe</h3>
+              <h3 className="font-bold" style={{ color: C.gold }}>Nouvel espace</h3>
               <button type="button" onClick={() => setShowCreateGroup(false)}><X size={18} /></button>
             </div>
             {formError && <p className="text-sm text-red-400">{formError}</p>}
-            <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Nom du groupe" maxLength={80}
+            <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Nom de l’espace" maxLength={80}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
             <textarea value={gDesc} onChange={(e) => setGDesc(e.target.value)} placeholder="Description (optionnel)" rows={2}
@@ -1128,7 +1132,7 @@ export default function CommunityTab({ onOpenProfile }) {
               <h3 className="font-bold" style={{ color: C.gold }}>Nouveau canal</h3>
               <button type="button" onClick={() => setShowCreateChannel(false)}><X size={18} /></button>
             </div>
-            <p className="text-xs" style={{ color: C.muted }}>Groupe : {selectedGroup?.name}</p>
+            <p className="text-xs" style={{ color: C.muted }}>Espace : {selectedGroup?.name}</p>
             {formError && <p className="text-sm text-red-400">{formError}</p>}
             <input required value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Nom (ex: annonces)" maxLength={40}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"

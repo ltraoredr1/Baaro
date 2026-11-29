@@ -41,7 +41,7 @@ const MAIN_ITEMS = [
 ];
 
 const MORE_ITEMS = [
-  { id: "community", label: "Communauté", icon: Users },
+  { id: "community", label: "Espaces", icon: Users },
   { id: "economy", label: "Revenus", icon: Banknote },
   { id: "discover", label: "Découvrir", icon: Compass },
   { id: "companies", label: "Entreprises", icon: Building2 },
