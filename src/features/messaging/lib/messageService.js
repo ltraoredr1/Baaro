@@ -1,3 +1,4 @@
+import { callSocial } from "../../../lib/notifyInteraction.js";
 /**
  * src/features/messaging/lib/messageService.js
  * Isolation Supabase queries - pas de logique UI
@@ -109,20 +110,11 @@ export const messageService = {
   /** Déclenche la notification serveur après insertion réussie du message. */
   async notifyNewMessage(messageId) {
     if (!messageId) return { ok: false };
-    const { data: sessionData } = await supabase.auth.getSession();
-    const token = sessionData?.session?.access_token;
-    if (!token) return { ok: false, error: "Session absente" };
-    const base =
-      (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_BASE_URL) ||
-      (typeof window !== "undefined" && window.location?.origin) ||
-      "";
-    const response = await fetch(`${base.replace(/\/$/, "")}/api/social`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action: "message_sent", message_id: messageId }),
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || "Notification du message impossible");
+    // callSocial gère API_BASE : l'ancien repli sur window.origin cassait l'app Android.
+    const result = await callSocial("message_sent", { message_id: messageId });
+    if (!result) return { ok: false, error: "Session absente" };
+    if (!result.ok) throw new Error(result.body?.error || "Notification du message impossible");
+    const payload = result.body || {};
     return payload;
   },
 };

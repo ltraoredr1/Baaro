@@ -1,0 +1,44 @@
+/** Ouvre dans l'application la cible d'une notification (URL relative). */
+const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
+
+export function openNotificationUrl(url) {
+  let target;
+  try {
+    target = new URL(url, window.location.origin);
+  } catch {
+    return false;
+  }
+  const q = target.searchParams;
+
+  if (q.get("post") || q.get("video")) {
+    window.history.replaceState({}, "", `/${target.search}`);
+    emit("baaro:open-shared-link", { search: target.search });
+  } else if (q.get("open_message")) {
+    emit("baaro:open-message", { conversationId: q.get("conversation") });
+  } else if (q.get("open_debate")) {
+    emit("baaro:open-debate", { roomId: q.get("open_debate") });
+  } else if (q.get("open_profile")) {
+    emit("baaro:open-profile", { userId: q.get("open_profile") });
+  } else if (q.get("open_shop")) {
+    try { sessionStorage.setItem("baaro:shop_mode", "orders-seller"); } catch {}
+    emit("baaro:open-shop");
+  } else if (q.get("open") === "call") {
+    emit("baaro:open-call", { callId: q.get("call_id") });
+  } else {
+    return false;
+  }
+  return true;
+}
+
+export function notificationTargetUrl({ type, source_id: source, actor_id: actor }) {
+  const kind = String(type || "");
+  if (kind.startsWith("video_") && source) return `/?video=${source}`;
+  if (["like", "reaction", "comment", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
+    return `/?post=${source}`;
+  }
+  if (kind === "message") return `/?open_message=1&conversation=${source || ""}`;
+  if ((kind === "new_live" || kind === "new_debate") && source) return `/?open_debate=${source}`;
+  if (kind === "incoming_call" && source) return `/?open=call&call_id=${source}`;
+  if (kind.startsWith("shop_")) return "/?open_shop=orders";
+  return actor ? `/?open_profile=${actor}` : null;
+}

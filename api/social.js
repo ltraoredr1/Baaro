@@ -28,7 +28,8 @@ import {
   requireUser,
   rateLimitAsync,
 } from "./_shared.js";
-import { sendPushToUsers } from "./_lib/push.js";
+import { sendPushToUsers, flushPushQueue } from "./_lib/push.js";
+import { dispatchDatabaseNotifications } from "./_lib/notification-dispatch.js";
 import { normalizeSoundId } from "./_lib/push-sounds.js";
 import {
   buildInteractionNotificationKey,
@@ -104,6 +105,17 @@ async function loadContent(admin, contentType, id) {
   };
 }
 
+/** Blocage dans un sens ou l'autre : aucune notification. */
+async function isBlocked(admin, a, b) {
+  const { data, error } = await admin
+    .from("user_blocks")
+    .select("blocker_id")
+    .or(`and(blocker_id.eq.${a},blocked_id.eq.${b}),and(blocker_id.eq.${b},blocked_id.eq.${a})`)
+    .limit(1);
+  if (error) console.warn("[social] user_blocks", error.message || error);
+  return Boolean(data?.length);
+}
+
 async function insertNotificationAndPush(admin, {
   recipientId,
   actorId,
@@ -114,6 +126,8 @@ async function insertNotificationAndPush(admin, {
   contentType,
   targetId,
 }) {
+  if (await isBlocked(admin, actorId, recipientId)) return false;
+
   const { data: actor } = await admin
     .from("profiles")
     .select("display_name, handle")
@@ -142,7 +156,7 @@ async function insertNotificationAndPush(admin, {
       ? `/?video=${encodeURIComponent(targetId)}`
       : contentType === "post"
         ? `/?post=${encodeURIComponent(targetId)}`
-        : "/";
+        : `/?open_profile=${encodeURIComponent(actorId)}`;
 
   // Envoi du Push avec instruction explicite du son BAARO
   await sendPushToUsers(admin, {
@@ -226,6 +240,7 @@ async function handleNotifyInteraction(admin, user, body) {
             recipientId,
             actorId: user.id,
             sourceId,
+            eventKey: contentType === "user" ? new Date().toISOString().slice(0, 10) : "",
           });
 
   const inserted = await insertNotificationAndPush(admin, {
@@ -293,6 +308,10 @@ async function handleMessageSent(admin, user, body) {
   const actorName =
     clip(actor?.display_name, 40) ||
     (actor?.handle ? `@${String(actor.handle).replace(/^@/, "")}` : "Quelqu'un");
+
+  if (await isBlocked(admin, user.id, message.recipient_id)) {
+    return { status: 200, body: { ok: true, notified: false, reason: "blocked" } };
+  }
 
   const idempotencyKey = `message:${message.id}`;
   const insertion = await insertNotificationOnce(admin, {
@@ -704,6 +723,11 @@ async function handleDueStories(admin) {
     return { status: 200, body: { ok: true, skipped: true } };
   }
   lastDueSweep = now;
+  // Reprises de la file + push des notifications créées par la base (sans cron).
+  await dispatchDatabaseNotifications(admin).catch((err) =>
+    console.warn("[social] db push", err?.message || err)
+  );
+  await flushPushQueue(admin, 1);
   const { data: due, error } = await admin
     .from("stories")
     .select("id, author_id, created_at, publish_at, expires_at")

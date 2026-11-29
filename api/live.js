@@ -45,7 +45,7 @@ import {
 } from "./_lib/ai/router.js";
 
 import { callOpenAICompatible } from "./_lib/ai/openai-compatible.js";
-import { sendPushToUsers, processPushNotificationQueue } from "./_lib/push.js";
+import { sendPushToUsers } from "./_lib/push.js";
 
 // ============== DAILY CONFIG ==============
 
@@ -1067,7 +1067,7 @@ async function notifyIncomingCall(
       title: callerName,
       body: type === "voice" ? "Appel vocal entrant" : "Appel vidéo entrant",
       category: "message",
-      url: `/messages?conversation=${encodeURIComponent(conversationId)}&call=${encodeURIComponent(roomName)}&call_id=${encodeURIComponent(callId || "")}`,
+      url: `/?open=call&call_id=${encodeURIComponent(callId || "")}&call_type=${type === "voice" ? "voice" : "video"}`,
       tag: `call-${roomName}`,
       idempotencyKey: `incoming-call:${roomName}:${ringId}`,
       data: {
@@ -1081,12 +1081,6 @@ async function notifyIncomingCall(
       },
     });
 
-    // Envoi immédiat : on n'attend pas le cron pour un appel.
-    if (result.ok && result.deliveryStatus === "queued") {
-      try { await processPushNotificationQueue(admin); } catch (e) {
-        logWarn("live", "call push flush failed", { message: e?.message });
-      }
-    }
     return result.ok;
   } catch (err) {
     logWarn("live", "incoming call push failed", { message: err?.message });
@@ -1638,6 +1632,7 @@ export default async function handler(req, res) {
         roomName: call.daily_room_name,
         type: call.type,
         fallbackName: body.caller_name,
+        callId: call.id,
         ringId: `r${Math.floor(Date.now() / 15000)}`,
       });
       return res.status(200).json({ ok: sent });

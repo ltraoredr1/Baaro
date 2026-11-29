@@ -208,8 +208,9 @@ async function sendWebPush(subscriptionJson, payload) {
       subscription,
       JSON.stringify(payload),
       {
-        TTL: 60 * 60 * 12,
-        urgency: payload.category === "message" ? "high" : "normal",
+        TTL: payload.data?.kind === "incoming_call" ? 60 : 60 * 60 * 12,
+        timeout: 10_000,
+        urgency: ["message", "live"].includes(payload.category) ? "high" : "normal",
       }
     );
 
@@ -219,9 +220,7 @@ async function sendWebPush(subscriptionJson, payload) {
 
     if (
       status === 404 ||
-      status === 410 ||
-      status === 401 ||
-      status === 403
+      status === 410
     ) {
       return {
         ok: false,
@@ -325,6 +324,7 @@ async function getFcmAccessToken(serviceAccount) {
     "https://oauth2.googleapis.com/token",
     {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
@@ -416,6 +416,7 @@ async function sendFcm(token, payload, soundPreference) {
       )}/messages:send`,
       {
         method: "POST",
+        signal: AbortSignal.timeout(10_000),
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
@@ -437,7 +438,7 @@ async function sendFcm(token, payload, soundPreference) {
               notification: {
                 tag: payload.tag || undefined,
                 ...(isIncomingCall ? {
-                  priority: "PRIORITY_MAX",
+                  notification_priority: "PRIORITY_MAX",
                   visibility: "PUBLIC",
                   default_vibrate_timings: true,
                   notification_count: 1,
@@ -544,6 +545,18 @@ export async function processPushNotificationQueue(admin, options = {}) {
   return processQueue(admin, sendToken, options);
 }
 
+/** Vide la file par lots (borné pour rester sous la durée d'une fonction). */
+export async function flushPushQueue(admin, maxBatches = 3) {
+  try {
+    for (let i = 0; i < maxBatches; i += 1) {
+      const result = await processPushNotificationQueue(admin);
+      if (!result.ok || !result.claimed) break;
+    }
+  } catch (error) {
+    console.warn("[push][flush]", error?.message || error);
+  }
+}
+
 /* ---------------- API principale ---------------- */
 
 /**
@@ -632,6 +645,11 @@ export async function sendPushToUsers(admin, opts = {}) {
       ok: false,
       error: "Impossible d'enregistrer les notifications dans la file.",
     };
+  }
+
+  // Envoi immédiat : aucun cron n'est requis. La file ne sert qu'aux reprises.
+  if (opts.flush !== false && enqueueResult.queued > 0) {
+    await flushPushQueue(admin);
   }
 
   let deliveryStatus = "unknown";

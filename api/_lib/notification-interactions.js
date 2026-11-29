@@ -159,16 +159,27 @@ export async function interactionHappened(
     }
 
     if (interactionType === "share" || interactionType === "repost") {
-      if (!isUuid(eventId)) return false;
-      const table = interactionType === "share"
-        ? (contentType === "post" ? "post_shares" : "video_shares")
-        : (contentType === "post" ? "post_reposts" : "video_reposts");
-      const foreignKey = contentType === "post" ? "post_id" : "video_id";
-      return rowExists(
-        admin.from(table).select("id")
-          .eq("id", eventId).eq(foreignKey, targetId).eq("user_id", actorId),
-        `${contentType}_${interactionType}`
-      );
+      // video_shares n'a pas de colonne id ; un repost vidéo est une nouvelle vidéo.
+      if (contentType === "video" && interactionType === "share") {
+        return rowExists(
+          admin.from("video_shares").select("video_id")
+            .eq("video_id", targetId).eq("user_id", actorId).limit(1),
+          "video_share"
+        );
+      }
+      if (contentType === "video") {
+        return rowExists(
+          admin.from("videos").select("id")
+            .eq("author_id", actorId).eq("original_author_id", recipientId)
+            .eq("is_repost", true).limit(1),
+          "video_repost"
+        );
+      }
+      const table = interactionType === "share" ? "post_shares" : "post_reposts";
+      let query = admin.from(table).select("id")
+        .eq("post_id", targetId).eq("user_id", actorId);
+      query = isUuid(eventId) ? query.eq("id", eventId) : query.limit(1);
+      return rowExists(query, `post_${interactionType}`);
     }
 
     return false;

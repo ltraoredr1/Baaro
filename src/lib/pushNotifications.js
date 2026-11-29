@@ -807,6 +807,7 @@ export function initPushSync() {
   if (authSyncStarted || typeof window === "undefined") return;
 
   authSyncStarted = true;
+  hookSignOut();
 
   // Chaque changement de réglage de son est répercuté sur le serveur.
   subscribeSoundPrefs(() => scheduleSoundPrefsSync());
@@ -834,6 +835,43 @@ export function initPushSync() {
 }
 
 initPushSync();
+
+// -----------------------------------------------------------------------------
+// Déconnexion : cet appareil ne doit plus recevoir les push du compte quitté
+// -----------------------------------------------------------------------------
+
+async function detachDeviceToken() {
+  if (await isNativePlatform()) {
+    const Capacitor = await getCapacitor();
+    const platform = Capacitor?.getPlatform?.() === "ios" ? "ios" : "android";
+    const token = getStoredNativeToken();
+    if (token) await callSocial("delete_push_token", { platform, token });
+    return;
+  }
+  if (!isPushSupported()) return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (subscription) {
+    await callSocial("delete_push_token", {
+      platform: "web",
+      token: JSON.stringify(subscription.toJSON()),
+    });
+  }
+}
+
+/** Un seul point d'accroche pour tous les appels à supabase.auth.signOut(). */
+function hookSignOut() {
+  const original = supabase.auth.signOut?.bind(supabase.auth);
+  if (!original) return;
+  supabase.auth.signOut = async (...args) => {
+    // "others" garde la session courante : on ne touche pas à cet appareil.
+    if (args[0]?.scope !== "others") {
+      await withTimeout(detachDeviceToken(), 3000, "timeout").catch(() => {});
+      lastSync = { userId: null, at: 0 };
+    }
+    return original(...args);
+  };
+}
 
 // -----------------------------------------------------------------------------
 // Désactivation

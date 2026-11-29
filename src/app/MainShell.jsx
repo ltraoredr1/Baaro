@@ -17,6 +17,7 @@ import { saveLastTab, loadLastTab } from "../lib/perf.js";
 import { supabase } from "../supabaseClient.js";
 // Chemin corrigé vers useCryptoKeys.js
 import { useIncomingCalls } from "../features/messaging/hooks/useIncomingCalls.js";
+import { openNotificationUrl } from "../lib/openNotificationTarget.js";
 import { useIncomingCallFromPush } from "../features/messaging/hooks/useIncomingCallFromPush.js";
 import { messageService } from "../features/messaging/lib/messageService.js";
 import { useNotificationSound } from "../hooks/useNotificationSound.js";
@@ -307,6 +308,37 @@ export function MainShell() {
       }
     } catch {}
     return () => window.removeEventListener("baaro:open-message", onOpenMessage);
+  }, []);
+
+  // Profil / boutique ouverts depuis une notification, et clic push natif.
+  useEffect(() => {
+    const onOpenProfile = (event) => {
+      if (!event.detail?.userId) return;
+      setProfileReadOnly(true);
+      setInspectingProfileId(event.detail.userId);
+    };
+    const onPushOpen = (event) => {
+      const url = event.detail?.url;
+      // Les appels sont déjà traités par useIncomingCallFromPush.
+      if (url?.includes("open=call") || (url && openNotificationUrl(url))) event.preventDefault();
+    };
+    window.addEventListener("baaro:open-profile", onOpenProfile);
+    window.addEventListener("baaro:push-open", onPushOpen);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const profileId = params.get("open_profile");
+      const shop = params.get("open_shop");
+      if (profileId) onOpenProfile({ detail: { userId: profileId } });
+      if (shop) {
+        try { sessionStorage.setItem("baaro:shop_mode", "orders-seller"); } catch {}
+        setActiveTab("shop");
+      }
+      if (profileId || shop) window.history.replaceState({}, document.title, window.location.pathname);
+    } catch {}
+    return () => {
+      window.removeEventListener("baaro:open-profile", onOpenProfile);
+      window.removeEventListener("baaro:push-open", onPushOpen);
+    };
   }, []);
 
   useApplyPendingReferral({ showToast });

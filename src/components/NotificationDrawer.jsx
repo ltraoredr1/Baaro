@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
+import { notificationTargetUrl, openNotificationUrl } from "../lib/openNotificationTarget.js";
 
 /** auth.users.id (UUID) uniquement */
 function isValidAuthUserId(value) {
@@ -156,7 +157,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   const realtimeTimerRef = useRef(null);
   const REALTIME_DEBOUNCE_MS = 400;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     if (!isValidAuthUserId(user_id)) {
       setNotifs([]);
       setError(null);
@@ -164,7 +165,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       return;
     }
 
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
 
     try {
@@ -184,7 +185,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     } catch (err) {
       console.error("Erreur chargement notifications:", err);
       setError(err?.message || "Erreur inconnue");
-      setNotifs([]);
+      if (!silent) setNotifs([]);
     } finally {
       setLoading(false);
     }
@@ -206,7 +207,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       }
       realtimeTimerRef.current = setTimeout(() => {
         realtimeTimerRef.current = null;
-        load();
+        load({ silent: true });
       }, REALTIME_DEBOUNCE_MS);
     };
 
@@ -287,7 +288,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   };
 
   const markAllAsRead = async () => {
-    if (!user_id || unreadCount === 0) return;
+    if (!user_id) return;
 
     const now = new Date().toISOString();
 
@@ -368,40 +369,11 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   const openNotification = async (notification) => {
     if (!notification) return;
     if (!notification.read) {
-      await markAsRead(notification.notification_id);
+      void markAsRead(notification.notification_id);
     }
 
-    if (
-      (notification.type === "new_live" || notification.type === "new_debate") &&
-      notification.source_id
-    ) {
-      window.dispatchEvent(
-        new CustomEvent("baaro:open-debate", {
-          detail: { roomId: notification.source_id },
-        }),
-      );
-      onClose?.();
-    }
-
-    if (notification.type === "shop_order" || notification.type === "shop_order_cancelled") {
-      try { sessionStorage.setItem("baaro:shop_mode", "orders-seller"); } catch {}
-      window.dispatchEvent(new CustomEvent("baaro:open-shop"));
-      onClose?.();
-    }
-
-    if (notification.type === "message") {
-      window.dispatchEvent(new CustomEvent("baaro:open-message", {
-        detail: { conversationId: notification.source_id || null },
-      }));
-      onClose?.();
-    }
-
-    if (notification.type === "incoming_call" && notification.source_id) {
-      window.dispatchEvent(new CustomEvent("baaro:open-call", {
-        detail: { callId: notification.source_id },
-      }));
-      onClose?.();
-    }
+    const url = notificationTargetUrl(notification);
+    if (url && openNotificationUrl(url)) onClose?.();
   };
 
   if (!isOpen) return null;
@@ -455,7 +427,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
           <button
             type="button"
             onClick={markAllAsRead}
-            disabled={unreadCount === 0}
+            disabled={notifs.length === 0}
             className="text-xs hover:underline disabled:opacity-40"
             style={{ color: COLORS.gold }}
           >
@@ -491,7 +463,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
               <button
                 type="button"
-                onClick={load}
+                onClick={() => load()}
                 className="mt-3 rounded-lg border px-3 py-2 text-xs"
                 style={{
                   color: COLORS.ivory,
