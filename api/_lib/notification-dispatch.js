@@ -35,7 +35,6 @@ function urlFor(row) {
 export async function dispatchDatabaseNotifications(admin) {
   if (!admin) throw new Error("Client Supabase requis.");
 
-  const since = new Date(Date.now() - 15 * 60_000).toISOString();
   let offset = 0;
   let dispatched = 0;
   let queuedAny = false;
@@ -46,7 +45,6 @@ export async function dispatchDatabaseNotifications(admin) {
       .select("notification_id, user_id, actor_id, type, message, source_id")
       .in("type", Object.keys(TYPES))
       .eq("read", false)
-      .gte("created_at", since)
       .order("created_at", { ascending: true })
       .order("notification_id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
