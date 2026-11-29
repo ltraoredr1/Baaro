@@ -83,7 +83,8 @@ export function useContacts() {
         const variants = expandPhoneVariants(phone);
         const hashes = await Promise.all(variants.map(sha256Hex));
         hashes.forEach((h) => rows.push({ hash: h, profile_id: id, kind: 'phone' }));
-        const { error } = await supabase.from('profiles').update({ phone }).eq('id', id);
+        // Numéro privé : table profile_private (jamais lisible par les autres).
+        const { error } = await supabase.rpc('update_my_private_profile', { p_phone: phone });
         if (error) throw error;
         await supabase.from('contact_hashes').delete().eq('profile_id', id).eq('kind', 'phone');
       }

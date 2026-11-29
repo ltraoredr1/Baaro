@@ -993,6 +993,36 @@ export default async function handler(req, res) {
   const body = req.body || {};
   const action = String(body.action || "").toLowerCase();
 
+  // Action publique (avant connexion) : le compte existe-t-il pour ce numéro ?
+  // Limitée par IP et sans détail : la fonction SQL n'est plus exposée à `anon`.
+  if (action === "phone_account_exists") {
+    const phoneLimiter = await rateLimitAsync(req, {
+      key: "phone-account-exists",
+      max: 12,
+      windowMs: 10 * 60_000,
+    });
+    if (!phoneLimiter.ok) {
+      Object.entries(phoneLimiter.headers || {}).forEach(([k, v]) =>
+        res.setHeader(k, v)
+      );
+      return res.status(phoneLimiter.status).json(phoneLimiter.body);
+    }
+
+    const digits = String(body.phone || "").replace(/\D/g, "");
+    if (digits.length < 6 || digits.length > 15) {
+      return res.status(400).json({ ok: false, error: "Numéro invalide." });
+    }
+
+    const { data, error } = await admin.rpc("phone_account_exists", {
+      p_phone: `+${digits}`,
+    });
+    if (error) {
+      console.error("[social] phone_account_exists", error.message);
+      return res.status(500).json({ ok: false, error: "Vérification indisponible." });
+    }
+    return res.status(200).json({ ok: true, exists: !!data });
+  }
+
   let user;
   try {
     user = await requireUser(req, admin);

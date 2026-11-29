@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { supabase } from '../../supabaseClient.js';
+import { API_BASE } from '../../config.js';
 import AccountSuggestions from './AccountSuggestions.jsx';
 import { rememberAccount, savePasswordCredential } from '../../lib/knownAccounts.js';
 import {
@@ -65,13 +66,27 @@ async function recordConsents() {
 
 // Vérifie si un compte existe pour ce numéro, même quand on est déconnecté
 // (la fonction SQL "security definer" contourne la RLS de la table profiles)
+// Passe par /api/social (limitée par IP) : la fonction SQL n'est plus publique.
 async function phoneAccountExists(normalizedPhone) {
-  const { data, error } = await supabase.rpc('phone_account_exists', {
-    p_phone: normalizedPhone,
-  });
-  if (!error) return !!data;
+  try {
+    const origin = String(API_BASE || '').replace(/\/$/, '');
+    const response = await fetch(`${origin}/api/social`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'phone_account_exists', phone: normalizedPhone }),
+    });
 
-  console.warn('[BAARO] RPC phone_account_exists indisponible :', error);
+    if (response.status === 429) {
+      throw new Error('Trop de tentatives. Réessaie dans quelques minutes.');
+    }
+
+    const result = await response.json().catch(() => ({}));
+    if (response.ok && typeof result.exists === 'boolean') return result.exists;
+    console.warn('[BAARO] phone_account_exists indisponible :', response.status);
+  } catch (error) {
+    if (String(error?.message || '').startsWith('Trop de tentatives')) throw error;
+    console.warn('[BAARO] phone_account_exists indisponible :', error);
+  }
   throw new Error('Vérification du numéro indisponible. Réessaie dans un instant.');
 }
 

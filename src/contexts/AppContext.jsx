@@ -33,9 +33,6 @@ const EDITABLE_PROFILE_FIELDS = [
   "cover_url",
   "location",
   "country",
-  "first_name",
-  "last_name",
-  "birth_date",
 ];
 
 // Lecture profil : colonnes explicites (pas de select "*").

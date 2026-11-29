@@ -51,7 +51,7 @@ export async function upsertProfile(user_id, fields, opts = {}) {
     supabase
       .from("profiles")
       .upsert({ id: user_id, ...fields })
-      .select()
+      .select("id, display_name, handle, flag, bio, avatar_url, cover_url, location, country")
       .single(),
     { ...opts, fallback: "Erreur mise à jour profil" }
   );

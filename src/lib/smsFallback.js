@@ -87,15 +87,14 @@ export function clearSmsNumbers() {
   }
 }
 
-/** Quand le réseau est là : mémorise le numéro du contact (si son profil l'expose) pour plus tard. */
-export async function cacheSmsNumberFromProfile(supabase, userId) {
-  if (!userId || (await getSmsNumber(userId))) return;
-  try {
-    const { data } = await supabase.from("profiles").select("phone").eq("id", userId).maybeSingle();
-    if (data?.phone) await rememberSmsNumber(userId, data.phone);
-  } catch {
-    /* la colonne peut ne pas exister ou ne pas être lisible : sans importance */
-  }
+/**
+ * Les numéros des autres membres ne sont plus lisibles dans `profiles` (confidentialité).
+ * Cette fonction est conservée pour ne pas casser les appelants : elle ne fait plus rien.
+ * Les numéros du repli SMS viennent désormais uniquement de ceux déjà mémorisés
+ * localement (rememberSmsNumber).
+ */
+export async function cacheSmsNumberFromProfile(_supabase, _userId) {
+  return;
 }
 
 /** Demande la permission SEND_SMS (à appeler quand l'utilisateur active le réglage). */
