@@ -271,7 +271,9 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               />
             </div>
             <div className="flex flex-wrap gap-1">
-              {DAYS_LABELS.map((label, i) => (
+              {Object.entries(DAYS_LABELS).map(([day, label]) => {
+                const i = Number(day);
+                return (
                 <button
                   key={i}
                   type="button"
@@ -285,7 +287,8 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                 >
                   {label}
                 </button>
-              ))}
+                );
+              })}
             </div>
             <button
               type="submit"
