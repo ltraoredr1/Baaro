@@ -45,3 +45,8 @@ src/features/messaging/native/pkg/
 /baaro.jks
 /keystore.txt
 /keystore-base64.txt
+
+# Sauvegardes locales
+*.bak.*
+*.orig
+*.rej
