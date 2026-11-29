@@ -833,14 +833,50 @@ export function initPushSync() {
       return;
     }
 
-    lastSync = { userId, at: now };
-
-    // Hors du callback : évite les blocages d'appels Supabase imbriqués.
+    // Hors du callback : évite les appels Supabase imbriqués.
     setTimeout(() => {
-      void syncPushForCurrentUser();
-      void reconcileSoundPrefs();
-      syncContext();
+      void syncActiveUser(userId);
     }, 1500);
+  });
+
+  // Reprise automatique après une coupure réseau ou un retour dans BAARO.
+  const resumeSync = async () => {
+    if (document.visibilityState === "hidden") return;
+
+    try {
+      const { data } = await supabase.auth.getSession();
+      const userId = data?.session?.user?.id;
+      if (userId) await syncActiveUser(userId);
+    } catch (error) {
+      console.warn("[push] Reprise de synchronisation :", error?.message || error);
+    }
+  };
+
+  window.addEventListener("online", resumeSync);
+  document.addEventListener("visibilitychange", resumeSync);
+}
+
+async function syncActiveUser(userId) {
+  if (!userId) return;
+
+  const now = Date.now();
+  if (lastSync.userId === userId && now - lastSync.at < SYNC_MIN_INTERVAL_MS) {
+    return;
+  }
+
+  const result = await syncPushForCurrentUser();
+
+  if (!result?.ok) {
+    lastSync = { userId: null, at: 0 };
+    console.warn("[push] Synchronisation à réessayer :", result?.error || "échec");
+    return;
+  }
+
+  lastSync = { userId, at: Date.now() };
+  void reconcileSoundPrefs();
+  void savePushContext({
+    lang: (document.documentElement.lang || "fr").split("-")[0].toLowerCase(),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 }
 
