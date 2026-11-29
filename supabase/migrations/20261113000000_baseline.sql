@@ -13,7 +13,21 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 
+CREATE EXTENSION IF NOT EXISTS "pg_cron" WITH SCHEMA "pg_catalog";
+
+
+
+
+
+
 COMMENT ON SCHEMA "public" IS 'standard public schema';
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pg_net" WITH SCHEMA "public";
+
+
+
 
 
 
@@ -604,6 +618,29 @@ COMMENT ON FUNCTION "public"."can_view_story"("p_story_id" "uuid") IS 'Autorise 
 
 
 
+CREATE OR REPLACE FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  SELECT CASE
+    WHEN coalesce(p_visibility, 'public') IN ('public', 'unlisted') THEN true
+    WHEN auth.uid() IS NULL THEN false
+    WHEN p_author = auth.uid() THEN true
+    WHEN p_visibility = 'followers' THEN EXISTS (
+      SELECT 1
+      FROM public.follows f
+      WHERE f.follower_id = auth.uid()
+        AND f.followed_id = p_author
+        AND f.status = 'accepted'
+    )
+    ELSE false
+  END;
+$$;
+
+
+ALTER FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."cancel_economy_payout"("p_payout_id" "uuid", "p_reason" "text" DEFAULT 'PROVIDER_FAILURE'::"text") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -688,71 +725,53 @@ CREATE OR REPLACE FUNCTION "public"."cancel_order_secure"("p_order_id" "uuid", "
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-DECLARE
+declare
   v_order public.orders;
-  v_user_id uuid;
-  v_is_seller boolean;
+  v_uid uuid := auth.uid();
+  v_owner uuid;
   v_is_admin boolean;
-BEGIN
-  v_user_id := auth.uid();
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'NOT_AUTHENTICATED';
-  END IF;
+begin
+  if v_uid is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  select * into v_order from orders where id = p_order_id for update;
+  if not found then raise exception 'ORDER_NOT_FOUND'; end if;
 
-  SELECT * INTO v_order FROM public.orders WHERE id = p_order_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ORDER_NOT_FOUND';
-  END IF;
+  select owner_id into v_owner from shops where id = v_order.shop_id;
+  v_is_admin := exists (select 1 from profiles where id = v_uid and is_admin = true);
 
-  v_is_seller := EXISTS (
-    SELECT 1 FROM public.shops
-    WHERE id = v_order.shop_id AND owner_id = v_user_id
-  );
-  v_is_admin := EXISTS (
-    SELECT 1 FROM public.profiles WHERE id = v_user_id AND is_admin = true
-  );
+  if v_order.buyer_id <> v_uid and v_owner is distinct from v_uid and not v_is_admin then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  if v_order.status = 'delivered' then raise exception 'CANNOT_CANCEL_DELIVERED'; end if;
+  if v_order.status = 'cancelled' then raise exception 'ALREADY_CANCELLED'; end if;
+  if v_order.status = 'shipped' and v_owner is distinct from v_uid and not v_is_admin then
+    raise exception 'CANNOT_CANCEL_SHIPPED';
+  end if;
 
-  IF v_order.buyer_id != v_user_id AND NOT v_is_seller AND NOT v_is_admin THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED';
-  END IF;
-
-  IF v_order.status = 'delivered' THEN
-    RAISE EXCEPTION 'CANNOT_CANCEL_DELIVERED';
-  END IF;
-  IF v_order.status = 'cancelled' THEN
-    RAISE EXCEPTION 'ALREADY_CANCELLED';
-  END IF;
-
-  UPDATE public.orders
-  SET
-    status = 'cancelled',
-    payment_status = CASE
-      WHEN payment_status = 'paid' THEN 'refunded'
-      ELSE payment_status
-    END,
+  update orders set status = 'cancelled',
+    payment_status = case when payment_status = 'paid' then 'refunded' else payment_status end,
     updated_at = now()
-  WHERE id = p_order_id;
+  where id = p_order_id;
 
-  UPDATE public.shop_products sp
-  SET stock = stock + oi.quantity, updated_at = now()
-  FROM public.order_items oi
-  WHERE oi.order_id = p_order_id
-    AND oi.product_id = sp.id
-    AND sp.type = 'produit'
-    AND sp.stock IS NOT NULL;
+  update shop_products sp set stock = sp.stock + oi.qty
+  from (select product_id, sum(quantity)::int as qty from order_items
+        where order_id = p_order_id group by product_id) oi
+  where oi.product_id = sp.id and sp.type = 'produit' and sp.stock is not null;
 
-  IF v_order.payment_status = 'paid' THEN
-    INSERT INTO public.shop_refunds (order_id, amount, currency, status, reason)
-    VALUES (p_order_id, v_order.total_amount, v_order.currency, 'pending', p_reason);
-  END IF;
+  if v_order.payment_status = 'paid' then
+    insert into shop_refunds (order_id, amount, currency, status, reason)
+    values (p_order_id, v_order.total_amount, v_order.currency, 'pending', p_reason);
+  end if;
 
-  RETURN jsonb_build_object(
-    'success', true,
-    'order_id', p_order_id,
-    'status', 'cancelled',
-    'refund_initiated', v_order.payment_status = 'paid'
-  );
-END;
+  if v_order.buyer_id = v_uid and v_owner is not null and v_owner <> v_uid then
+    insert into notifications (user_id, actor_id, type, message, source_id, idempotency_key)
+    values (v_owner, v_uid, 'shop_order_cancelled', 'Une commande a été annulée par l''acheteur',
+            p_order_id, 'shop_order_cancelled:' || p_order_id::text)
+    on conflict (idempotency_key) do nothing;
+  end if;
+
+  return jsonb_build_object('success', true, 'order_id', p_order_id, 'status', 'cancelled',
+                            'refund_initiated', v_order.payment_status = 'paid');
+end;
 $$;
 
 
@@ -1382,14 +1401,15 @@ CREATE OR REPLACE FUNCTION "public"."create_follow_notification"() RETURNS "trig
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-BEGIN
-  IF TG_OP = 'INSERT' AND NEW.is_friend = false AND NEW.status = 'accepted' THEN
-    INSERT INTO public.notifications (user_id, actor_id, type, message, source_id)
-    VALUES (NEW.followed_id, NEW.follower_id, 'follow', 'a commencé à vous suivre', NEW.follower_id);
-  END IF;
-  RETURN NEW;
-END;
-$$;
+begin
+  if new.is_friend = false and new.status = 'accepted' then
+    insert into public.notifications (user_id, actor_id, type, message, source_id, idempotency_key)
+    values (new.followed_id, new.follower_id, 'follow', 'a commencé à vous suivre', new.follower_id,
+            'follow:' || new.followed_id || ':' || new.follower_id)
+    on conflict (idempotency_key) do nothing;
+  end if;
+  return new;
+end $$;
 
 
 ALTER FUNCTION "public"."create_follow_notification"() OWNER TO "postgres";
@@ -1452,6 +1472,22 @@ $$;
 ALTER FUNCTION "public"."create_group_invite"("p_group" "uuid", "p_max_uses" integer, "p_expires_hours" integer) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."create_missed_call_notification"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  insert into public.notifications (user_id, actor_id, type, message, source_id, idempotency_key)
+  values (new.callee_id, new.caller_id, 'missed_call', 'Appel manqué', new.conversation_id,
+          'missed_call:' || new.id)
+  on conflict (idempotency_key) do nothing;
+  return new;
+end $$;
+
+
+ALTER FUNCTION "public"."create_missed_call_notification"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."create_notification"("p_target_id" "uuid", "p_actor_id" "uuid", "p_type" "text", "p_message" "text", "p_source_id" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1481,56 +1517,71 @@ CREATE OR REPLACE FUNCTION "public"."create_order_secure"("p_shop_id" "uuid", "p
 declare
   v_uid uuid := auth.uid();
   v_order uuid;
-  v_code text;
+  v_code text := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
   v_total numeric := 0;
   v_currency text;
-  e jsonb;
-  prod record;
-  qty integer;
+  v_owner uuid;
+  v_shop_name text;
+  r record;
+  prod public.shop_products;
 begin
   if v_uid is null then raise exception 'NOT_AUTHENTICATED'; end if;
   if p_method not in ('pickup', 'delivery') then raise exception 'INVALID_METHOD'; end if;
-  if p_items is null or jsonb_typeof(p_items) <> 'array'
-     or jsonb_array_length(p_items) = 0 then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'EMPTY_ORDER';
   end if;
 
-  if not exists (
-    select 1 from shops s
-    where s.id = p_shop_id
-      and public.shop_is_live(s.is_active, s.subscription_status, s.trial_ends_at, s.subscription_expires_at)
-  ) then raise exception 'SHOP_UNAVAILABLE'; end if;
+  -- AJOUT : libère le stock des commandes abandonnées, puis limite les commandes ouvertes.
+  perform public.expire_stale_orders(30);
+  if (select count(*) from orders
+      where buyer_id = v_uid and status = 'pending'
+        and payment_status in ('pending', 'failed')) >= 5 then
+    raise exception 'TOO_MANY_PENDING_ORDERS';
+  end if;
 
-  insert into orders (shop_id, buyer_id, method, status, total_amount, currency, notes, dropoff_address)
-  values (p_shop_id, v_uid, p_method, 'pending', 0, 'XOF', p_notes, p_dropoff_address)
-  returning id, pickup_code into v_order, v_code;
+  select s.owner_id, s.name into v_owner, v_shop_name from shops s
+  where s.id = p_shop_id
+    and public.shop_is_live(s.is_active, s.subscription_status, s.trial_ends_at, s.subscription_expires_at);
+  if not found then raise exception 'SHOP_UNAVAILABLE'; end if;
 
-  for e in select x from jsonb_array_elements(p_items) as x loop
-    qty := greatest(1, least(100, coalesce((e->>'quantity')::int, 1)));
+  insert into orders (shop_id, buyer_id, method, status, total_amount, currency, notes, dropoff_address, pickup_code)
+  values (p_shop_id, v_uid, p_method, 'pending', 0, 'XOF', p_notes, p_dropoff_address, v_code)
+  returning id into v_order;
 
+  for r in
+    select (x->>'product_id')::uuid as product_id,
+           least(100, sum(greatest(1, coalesce((x->>'quantity')::int, 1))))::int as qty
+    from jsonb_array_elements(p_items) as x
+    group by 1 order by 1
+  loop
     select * into prod from shop_products
-    where id = (e->>'product_id')::uuid and shop_id = p_shop_id
+    where id = r.product_id and shop_id = p_shop_id
     for update;
 
     if not found or not prod.is_available then raise exception 'PRODUCT_UNAVAILABLE'; end if;
-    if prod.type = 'produit' and prod.stock is not null and prod.stock < qty then
-      raise exception 'OUT_OF_STOCK';
+    if v_currency is not null and v_currency <> prod.currency then raise exception 'MIXED_CURRENCY'; end if;
+
+    if prod.type = 'produit' and prod.stock is not null then
+      if prod.stock < r.qty then raise exception 'OUT_OF_STOCK'; end if;
+      update shop_products set stock = stock - r.qty where id = prod.id;
     end if;
 
     insert into order_items (order_id, product_id, name, quantity, unit_price, currency)
-    values (v_order, prod.id, prod.name, qty, prod.price, prod.currency);
+    values (v_order, prod.id, prod.name, r.qty, prod.price, prod.currency);
 
-    if prod.type = 'produit' and prod.stock is not null then
-      update shop_products set stock = stock - qty where id = prod.id;
-    end if;
-
-    v_total := v_total + prod.price * qty;
-    v_currency := coalesce(v_currency, prod.currency);
+    v_total := v_total + prod.price * r.qty;
+    v_currency := prod.currency;
   end loop;
 
-  update orders
-  set total_amount = v_total, currency = coalesce(v_currency, 'XOF')
-  where id = v_order;
+  update orders set total_amount = v_total, currency = v_currency where id = v_order;
+
+  if v_owner <> v_uid then
+    insert into notifications (user_id, actor_id, type, message, source_id, idempotency_key)
+    values (v_owner, v_uid, 'shop_order',
+            'Nouvelle commande ' || v_total::text || ' ' || v_currency || ' — ' || v_shop_name,
+            v_order, 'shop_order:' || v_order::text)
+    on conflict (idempotency_key) do nothing;
+  end if;
 
   return jsonb_build_object('order_id', v_order, 'pickup_code', v_code, 'total', v_total);
 end;
@@ -1932,6 +1983,38 @@ $_$;
 
 
 ALTER FUNCTION "public"."enqueue_video_mobile_transcode"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."expire_stale_orders"("p_minutes" integer DEFAULT 30) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+  WITH stale AS (
+    SELECT id FROM public.orders
+    WHERE status = 'pending'
+      AND payment_status IN ('pending', 'failed')
+      AND created_at < now() - make_interval(mins => GREATEST(p_minutes, 5))
+    FOR UPDATE SKIP LOCKED
+  ), upd AS (
+    UPDATE public.orders o
+    SET status = 'cancelled', updated_at = now()
+    FROM stale WHERE o.id = stale.id
+    RETURNING o.id
+  )
+  UPDATE public.shop_products sp
+  SET stock = sp.stock + oi.qty
+  FROM (
+    SELECT i.product_id, sum(i.quantity)::int AS qty
+    FROM public.order_items i JOIN upd ON upd.id = i.order_id
+    GROUP BY i.product_id
+  ) oi
+  WHERE oi.product_id = sp.id AND sp.type = 'produit' AND sp.stock IS NOT NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."expire_stale_orders"("p_minutes" integer) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."export_my_data"() RETURNS "jsonb"
@@ -2409,7 +2492,8 @@ ALTER FUNCTION "public"."get_creator_top_gifters"("p_creator_id" "uuid", "p_days
 
 
 CREATE OR REPLACE FUNCTION "public"."get_feed_posts"("p_user_id" "uuid", "p_feed_type" "text" DEFAULT 'foryou'::"text", "p_following_ids" "uuid"[] DEFAULT NULL::"uuid"[], "p_cursor" timestamp without time zone DEFAULT NULL::timestamp without time zone, "p_limit" integer DEFAULT 20) RETURNS TABLE("id" "uuid", "author_id" "uuid", "text" "text", "media_url" "text", "media_type" "text", "media_urls" "jsonb", "created_at" timestamp with time zone, "likes_count" integer, "reposts_count" integer, "comments_count" integer, "views_count" integer, "is_shadow" boolean, "shadow_village" "text")
-    LANGUAGE "plpgsql" SECURITY DEFINER
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
     AS $$
 BEGIN
   RETURN QUERY
@@ -2948,12 +3032,18 @@ CREATE OR REPLACE FUNCTION "public"."global_discovery_search"("p_query" "text", 
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
+  -- « @pseudo » / « #tag » : on retire le préfixe, on réduit les espaces, on borne à 100.
   q text := left(
-    regexp_replace(lower(btrim(coalesce(p_query, ''))), '\s+', ' ', 'g'),
+    regexp_replace(
+      regexp_replace(lower(btrim(coalesce(p_query, ''))), '^[@#]+', ''),
+      '\s+', ' ', 'g'
+    ),
     100
   );
   lim integer := least(greatest(coalesce(p_limit, 8), 1), 20);
   current_uid uuid := auth.uid();
+  pat text;  -- motif LIKE « contient »  (jokers de l'utilisateur échappés)
+  pre text;  -- motif LIKE « commence par »
 BEGIN
   IF char_length(q) < 2 THEN
     RETURN jsonb_build_object(
@@ -2961,9 +3051,14 @@ BEGIN
       'groups', '[]'::jsonb,
       'debates', '[]'::jsonb,
       'posts', '[]'::jsonb,
+      'videos', '[]'::jsonb,
+      'shops', '[]'::jsonb,
       'hashtags', '[]'::jsonb
     );
   END IF;
+
+  pre := replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  pat := '%' || pre;
 
   RETURN jsonb_build_object(
     'users', coalesce((
@@ -2972,17 +3067,14 @@ BEGIN
         SELECT p.id, p.display_name, p.handle, p.avatar_url, p.flag, p.is_verified,
           CASE
             WHEN lower(coalesce(p.display_name, '')) = q
-              OR lower(coalesce(p.handle, '')) = q THEN 3
-            WHEN strpos(lower(coalesce(p.display_name, '')), q) = 1
-              OR strpos(lower(coalesce(p.handle, '')), q) = 1 THEN 2
-            ELSE 1
-          END AS score
+              OR ltrim(lower(coalesce(p.handle, '')), '@') = q THEN 30
+            WHEN lower(coalesce(p.display_name, '')) LIKE pre
+              OR ltrim(lower(coalesce(p.handle, '')), '@') LIKE pre THEN 20
+            ELSE 10
+          END + CASE WHEN p.is_verified THEN 1 ELSE 0 END AS score
         FROM public.profiles AS p
         WHERE p.restricted IS FALSE
-          AND (
-            strpos(lower(coalesce(p.display_name, '')), q) > 0
-            OR strpos(lower(coalesce(p.handle, '')), q) > 0
-          )
+          AND (p.display_name ILIKE pat OR p.handle ILIKE pat)
           AND (
             p.is_private IS NOT TRUE
             OR p.id = current_uid
@@ -3007,16 +3099,14 @@ BEGIN
     ), '[]'::jsonb),
 
     'groups', coalesce((
-      SELECT jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC)
+      SELECT jsonb_agg(to_jsonb(x) ORDER BY x.starts DESC, x.created_at DESC)
       FROM (
-        SELECT id, name, description, avatar_url, category, created_at
-        FROM public.groups
-        WHERE is_public IS TRUE
-          AND (
-            strpos(lower(coalesce(name, '')), q) > 0
-            OR strpos(lower(coalesce(description, '')), q) > 0
-          )
-        ORDER BY created_at DESC
+        SELECT g.id, g.name, g.description, g.avatar_url, g.category, g.created_at,
+               (lower(g.name) LIKE pre) AS starts
+        FROM public.groups AS g
+        WHERE g.is_public IS TRUE
+          AND (g.name ILIKE pat OR g.description ILIKE pat)
+        ORDER BY (lower(g.name) LIKE pre) DESC, g.created_at DESC
         LIMIT lim
       ) AS x
     ), '[]'::jsonb),
@@ -3024,14 +3114,11 @@ BEGIN
     'debates', coalesce((
       SELECT jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC)
       FROM (
-        SELECT id, title, topic, status, created_at
-        FROM public.debate_rooms
-        WHERE status = 'active'
-          AND (
-            strpos(lower(coalesce(title, '')), q) > 0
-            OR strpos(lower(coalesce(topic, '')), q) > 0
-          )
-        ORDER BY created_at DESC
+        SELECT d.id, d.title, d.topic, d.status, d.created_at
+        FROM public.debate_rooms AS d
+        WHERE d.status = 'active'
+          AND (d.title ILIKE pat OR d.topic ILIKE pat)
+        ORDER BY d.created_at DESC
         LIMIT lim
       ) AS x
     ), '[]'::jsonb),
@@ -3039,10 +3126,12 @@ BEGIN
     'posts', coalesce((
       SELECT jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC)
       FROM (
-        SELECT po.id, po.author_id, po.text, po.media_url, po.created_at
+        SELECT po.id, po.author_id, left(po.text, 280) AS text, po.media_url, po.created_at,
+               author.display_name AS author_name, author.handle AS author_handle
         FROM public.posts AS po
         INNER JOIN public.profiles AS author ON author.id = po.author_id
-        WHERE strpos(lower(coalesce(po.text, '')), q) > 0
+        WHERE po.is_shadow IS FALSE            -- ne jamais exposer l'auteur d'un post anonyme
+          AND po.text ILIKE pat
           AND author.restricted IS FALSE
           AND (
             author.is_private IS NOT TRUE
@@ -3067,6 +3156,52 @@ BEGIN
       ) AS x
     ), '[]'::jsonb),
 
+    'videos', coalesce((
+      SELECT jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC)
+      FROM (
+        SELECT v.id, v.title, v.thumbnail_url, v.author_id, v.views, v.created_at,
+               author.display_name AS author_name, author.handle AS author_handle
+        FROM public.videos AS v
+        INNER JOIN public.profiles AS author ON author.id = v.author_id
+        WHERE v.visibility = 'public'
+          AND (v.title ILIKE pat OR v.description ILIKE pat)
+          AND author.restricted IS FALSE
+          AND (
+            author.is_private IS NOT TRUE
+            OR author.id = current_uid
+            OR EXISTS (
+              SELECT 1 FROM public.follows AS f
+              WHERE f.follower_id = current_uid
+                AND f.followed_id = author.id
+                AND f.status = 'accepted'
+            )
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM public.user_blocks AS b
+            WHERE current_uid IS NOT NULL
+              AND (
+                (b.blocker_id = current_uid AND b.blocked_id = author.id)
+                OR (b.blocker_id = author.id AND b.blocked_id = current_uid)
+              )
+          )
+        ORDER BY v.created_at DESC
+        LIMIT lim
+      ) AS x
+    ), '[]'::jsonb),
+
+    'shops', coalesce((
+      SELECT jsonb_agg(to_jsonb(x) ORDER BY x.starts DESC, x.created_at DESC)
+      FROM (
+        SELECT s.id, s.name, s.description, s.category, s.city, s.country,
+               s.logo_url, s.created_at, (lower(s.name) LIKE pre) AS starts
+        FROM public.shops AS s
+        WHERE s.is_active IS TRUE
+          AND (s.name ILIKE pat OR s.city ILIKE pat OR s.category ILIKE pat OR s.description ILIKE pat)
+        ORDER BY (lower(s.name) LIKE pre) DESC, s.created_at DESC
+        LIMIT lim
+      ) AS x
+    ), '[]'::jsonb),
+
     'hashtags', coalesce((
       SELECT jsonb_agg(to_jsonb(x) ORDER BY x.count DESC, x.tag)
       FROM (
@@ -3074,7 +3209,8 @@ BEGIN
         FROM public.video_hashtags AS vh
         INNER JOIN public.videos AS v ON v.id = vh.video_id
         INNER JOIN public.profiles AS author ON author.id = v.author_id
-        WHERE strpos(lower(coalesce(vh.tag, '')), q) = 1
+        WHERE lower(vh.tag) LIKE pre
+          AND v.visibility = 'public'
           AND author.restricted IS FALSE
           AND (
             author.is_private IS NOT TRUE
@@ -3797,10 +3933,13 @@ CREATE OR REPLACE FUNCTION "public"."phone_account_exists"("p_phone" "text") RET
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth'
     AS $$
-  select exists (
-    select 1 from auth.users
-    where phone = regexp_replace(p_phone, '\D', '', 'g')
-      and coalesce(encrypted_password, '') <> ''
+  SELECT EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g')
+        = regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')
+      AND regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g') <> ''
+      AND coalesce(u.encrypted_password, '') <> ''
   );
 $$;
 
@@ -4977,6 +5116,40 @@ $$;
 ALTER FUNCTION "public"."shops_enforce_insert"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."shops_limit_profile_changes"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  -- Serveur et admins : aucune limite
+  if auth.role() is distinct from 'authenticated'
+     or exists (select 1 from profiles where id = auth.uid() and is_admin = true) then
+    return new;
+  end if;
+
+  -- Les dates ne sont pas modifiables par le vendeur
+  new.name_changed_at := old.name_changed_at;
+  new.logo_changed_at := old.logo_changed_at;
+
+  if new.name is distinct from old.name then
+    if old.name_changed_at > now() - interval '1 year' then raise exception 'NAME_CHANGE_TOO_SOON'; end if;
+    new.name_changed_at := now();
+  end if;
+
+  if new.logo_url is distinct from old.logo_url then
+    if old.logo_changed_at > now() - interval '6 months' then raise exception 'LOGO_CHANGE_TOO_SOON'; end if;
+    -- Le tout premier ajout d'une photo ne lance pas le délai
+    if old.logo_url is not null then new.logo_changed_at := now(); end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."shops_limit_profile_changes"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."shops_protect_billing"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -4994,6 +5167,37 @@ $$;
 
 
 ALTER FUNCTION "public"."shops_protect_billing"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."shops_protect_verification"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if auth.role() is distinct from 'authenticated'
+     or exists (select 1 from profiles where id = auth.uid() and is_admin = true) then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.is_verified := false;
+    new.verified_at := null;
+    new.moderation_status := 'pending';
+    new.moderation_reason := null;
+    new.moderated_at := null;
+  else
+    new.is_verified := old.is_verified;
+    new.verified_at := old.verified_at;
+    new.moderation_status := old.moderation_status;
+    new.moderation_reason := old.moderation_reason;
+    new.moderated_at := old.moderated_at;
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."shops_protect_verification"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."start_creator_subscription_checkout"("p_creator_id" "uuid", "p_amount_minor" bigint DEFAULT 50000) RETURNS "jsonb"
@@ -5212,11 +5416,14 @@ CREATE OR REPLACE FUNCTION "public"."update_my_private_profile"("p_phone" "text"
     AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED'; END IF;
-  INSERT INTO public.profile_private(user_id, phone, first_name, last_name, birth_date, updated_at)
-  VALUES (auth.uid(), NULLIF(trim(p_phone), ''), NULLIF(trim(p_first_name), ''), NULLIF(trim(p_last_name), ''), p_birth_date, now())
+  INSERT INTO public.profile_private (user_id, phone, first_name, last_name, birth_date, updated_at)
+  VALUES (auth.uid(), NULLIF(trim(p_phone), ''), NULLIF(trim(p_first_name), ''),
+          NULLIF(trim(p_last_name), ''), p_birth_date, now())
   ON CONFLICT (user_id) DO UPDATE SET
-    phone = EXCLUDED.phone, first_name = EXCLUDED.first_name,
-    last_name = EXCLUDED.last_name, birth_date = EXCLUDED.birth_date,
+    phone      = CASE WHEN p_phone      IS NULL THEN public.profile_private.phone      ELSE NULLIF(trim(p_phone), '')      END,
+    first_name = CASE WHEN p_first_name IS NULL THEN public.profile_private.first_name ELSE NULLIF(trim(p_first_name), '') END,
+    last_name  = CASE WHEN p_last_name  IS NULL THEN public.profile_private.last_name  ELSE NULLIF(trim(p_last_name), '')  END,
+    birth_date = COALESCE(p_birth_date, public.profile_private.birth_date),
     updated_at = now();
 END;
 $$;
@@ -5242,87 +5449,47 @@ CREATE OR REPLACE FUNCTION "public"."update_order_status_secure"("p_order_id" "u
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-DECLARE
+declare
   v_order public.orders;
-  v_user_id uuid;
-  v_is_seller boolean;
-  v_is_admin boolean;
-BEGIN
-  v_user_id := auth.uid();
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'NOT_AUTHENTICATED';
-  END IF;
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  if p_status not in ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled') then
+    raise exception 'INVALID_STATUS';
+  end if;
+  select * into v_order from orders where id = p_order_id for update;
+  if not found then raise exception 'ORDER_NOT_FOUND'; end if;
 
-  IF p_status NOT IN ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled') THEN
-    RAISE EXCEPTION 'INVALID_STATUS';
-  END IF;
+  if not exists (select 1 from shops where id = v_order.shop_id and owner_id = v_uid)
+     and not exists (select 1 from profiles where id = v_uid and is_admin = true) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
 
-  SELECT * INTO v_order FROM public.orders WHERE id = p_order_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ORDER_NOT_FOUND';
-  END IF;
+  if v_order.status = 'delivered' then raise exception 'ORDER_ALREADY_DELIVERED_USE_DISPUTE'; end if;
+  if v_order.status = 'cancelled' then raise exception 'ORDER_ALREADY_CANCELLED'; end if;
+  if v_order.payment_status = 'paid' and p_status = 'cancelled' then
+    raise exception 'CANNOT_CANCEL_PAID_ORDER_USE_REFUND';
+  end if;
+  if v_order.status = 'pending' and p_status not in ('confirmed', 'cancelled') then
+    raise exception 'INVALID_TRANSITION_FROM_PENDING';
+  end if;
+  if v_order.status = 'confirmed' and p_status not in ('shipped', 'delivered', 'cancelled') then
+    raise exception 'INVALID_TRANSITION_FROM_CONFIRMED';
+  end if;
+  if v_order.status = 'shipped' and p_status <> 'delivered' then
+    raise exception 'INVALID_TRANSITION_FROM_SHIPPED';
+  end if;
 
-  v_is_seller := EXISTS (
-    SELECT 1 FROM public.shops
-    WHERE id = v_order.shop_id AND owner_id = v_user_id
-  );
-  v_is_admin := EXISTS (
-    SELECT 1 FROM public.profiles WHERE id = v_user_id AND is_admin = true
-  );
+  if p_status = 'cancelled' then
+    update shop_products sp set stock = sp.stock + oi.qty
+    from (select product_id, sum(quantity)::int as qty from order_items
+          where order_id = p_order_id group by product_id) oi
+    where oi.product_id = sp.id and sp.type = 'produit' and sp.stock is not null;
+  end if;
 
-  IF NOT v_is_seller AND NOT v_is_admin THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED';
-  END IF;
-
-  -- MACHINE À ÉTATS STRICTE
-  IF v_order.status = 'delivered' THEN
-    RAISE EXCEPTION 'ORDER_ALREADY_DELIVERED_USE_DISPUTE';
-  END IF;
-
-  IF v_order.status = 'cancelled' THEN
-    RAISE EXCEPTION 'ORDER_ALREADY_CANCELLED';
-  END IF;
-
-  -- Une commande payée ne peut PAS être annulée via cette fonction
-  -- (utiliser cancel_order_secure pour déclencher le remboursement)
-  IF v_order.payment_status = 'paid' AND p_status = 'cancelled' THEN
-    RAISE EXCEPTION 'CANNOT_CANCEL_PAID_ORDER_USE_REFUND';
-  END IF;
-
-  -- Transitions autorisées
-  IF v_order.status = 'pending' AND p_status NOT IN ('confirmed', 'cancelled') THEN
-    RAISE EXCEPTION 'INVALID_TRANSITION_FROM_PENDING';
-  END IF;
-
-  IF v_order.status = 'confirmed' AND p_status NOT IN ('shipped', 'delivered', 'cancelled') THEN
-    RAISE EXCEPTION 'INVALID_TRANSITION_FROM_CONFIRMED';
-  END IF;
-
-  IF v_order.status = 'shipped' AND p_status != 'delivered' THEN
-    RAISE EXCEPTION 'INVALID_TRANSITION_FROM_SHIPPED';
-  END IF;
-
-  -- Si annulation depuis pending, restaurer le stock
-  IF v_order.status = 'pending' AND p_status = 'cancelled' THEN
-    UPDATE public.shop_products sp
-    SET stock = stock + oi.quantity, updated_at = now()
-    FROM public.order_items oi
-    WHERE oi.order_id = p_order_id
-      AND oi.product_id = sp.id
-      AND sp.type = 'produit'
-      AND sp.stock IS NOT NULL;
-  END IF;
-
-  UPDATE public.orders
-  SET status = p_status, updated_at = now()
-  WHERE id = p_order_id;
-
-  RETURN jsonb_build_object(
-    'success', true,
-    'order_id', p_order_id,
-    'status', p_status
-  );
-END;
+  update orders set status = p_status, updated_at = now() where id = p_order_id;
+  return jsonb_build_object('success', true, 'order_id', p_order_id, 'status', p_status);
+end;
 $$;
 
 
@@ -5485,13 +5652,32 @@ CREATE TABLE IF NOT EXISTS "public"."videos" (
     "watch_ratio_sum" real DEFAULT 0 NOT NULL,
     "watch_ratio_count" integer DEFAULT 0 NOT NULL,
     "video_mobile_url" "text",
+    "sound_artist" "text",
+    "sound_license" "text",
+    "sound_source_url" "text",
+    "sound_volume" numeric(4,3) DEFAULT 1.000 NOT NULL,
+    "original_volume" numeric(4,3) DEFAULT 1.000 NOT NULL,
     CONSTRAINT "videos_collab_mode_check" CHECK ((("collab_mode" IS NULL) OR ("collab_mode" = ANY (ARRAY['stitch'::"text", 'duo'::"text", 'reply'::"text"])))),
     CONSTRAINT "videos_content_mode_check" CHECK (("content_mode" = ANY (ARRAY['original'::"text", 'remix'::"text", 'duet'::"text", 'react'::"text", 'reply'::"text", 'collab'::"text", 'challenge'::"text", 'tutorial'::"text", 'music'::"text", 'comedy'::"text", 'education'::"text"]))),
+    CONSTRAINT "videos_original_volume_range" CHECK ((("original_volume" >= (0)::numeric) AND ("original_volume" <= (1)::numeric))),
+    CONSTRAINT "videos_sound_volume_range" CHECK ((("sound_volume" >= (0)::numeric) AND ("sound_volume" <= (1)::numeric))),
     CONSTRAINT "videos_visibility_check" CHECK (("visibility" = ANY (ARRAY['public'::"text", 'followers'::"text", 'private'::"text", 'unlisted'::"text"])))
 );
 
 
 ALTER TABLE "public"."videos" OWNER TO "postgres";
+
+
+COMMENT ON COLUMN "public"."videos"."sound_artist" IS 'Auteur ou interprète du son utilisé dans la vidéo.';
+
+
+
+COMMENT ON COLUMN "public"."videos"."sound_license" IS 'Licence déclarée pour le son utilisé dans la vidéo.';
+
+
+
+COMMENT ON COLUMN "public"."videos"."sound_source_url" IS 'Page source du son, notamment pour les médias Wikimedia Commons.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."video_feed_candidates"("p_user_id" "uuid", "p_limit" integer DEFAULT 20) RETURNS SETOF "public"."videos"
@@ -6736,6 +6922,11 @@ CREATE TABLE IF NOT EXISTS "public"."notification_preferences" (
     "earnings" boolean DEFAULT true NOT NULL,
     "sound_id" "text",
     "sound_silent" boolean DEFAULT false NOT NULL,
+    "lang" "text",
+    "timezone" "text",
+    "quiet_enabled" boolean DEFAULT false NOT NULL,
+    "quiet_start" smallint DEFAULT 1320 NOT NULL,
+    "quiet_end" smallint DEFAULT 420 NOT NULL,
     CONSTRAINT "notification_preferences_sound_id_check" CHECK ((("sound_id" IS NULL) OR ("sound_id" = ANY (ARRAY['baaro_pulse'::"text", 'sahel_beat'::"text", 'nko_glow'::"text", 'market_hustle'::"text", 'live_drop'::"text", 'creator_rise'::"text", 'baaro_signature'::"text"]))))
 );
 
@@ -7540,7 +7731,9 @@ CREATE TABLE IF NOT EXISTS "public"."shops" (
     "moderation_status" "text" DEFAULT 'pending'::"text",
     "moderation_reason" "text",
     "moderated_at" timestamp with time zone,
-    "verified_at" timestamp with time zone
+    "verified_at" timestamp with time zone,
+    "name_changed_at" timestamp with time zone,
+    "logo_changed_at" timestamp with time zone
 );
 
 
@@ -9331,6 +9524,10 @@ CREATE INDEX "debate_participants_room_idx" ON "public"."debate_participants" US
 
 
 
+CREATE INDEX "debate_rooms_title_trgm_idx" ON "public"."debate_rooms" USING "gin" ("title" "public"."gin_trgm_ops");
+
+
+
 CREATE UNIQUE INDEX "economy_accounts_user_key" ON "public"."economy_accounts" USING "btree" ("user_id");
 
 
@@ -9995,6 +10192,10 @@ CREATE INDEX "posts_shadow_created_at_idx" ON "public"."posts" USING "btree" ("i
 
 
 
+CREATE INDEX "posts_text_trgm_idx" ON "public"."posts" USING "gin" ("text" "public"."gin_trgm_ops");
+
+
+
 CREATE INDEX "profile_contacts_user_idx" ON "public"."profile_contacts" USING "btree" ("user_id");
 
 
@@ -10004,6 +10205,14 @@ CREATE INDEX "profile_links_user_idx" ON "public"."profile_links" USING "btree" 
 
 
 CREATE INDEX "profile_social_links_user_idx" ON "public"."profile_social_links" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "profiles_display_name_trgm_idx" ON "public"."profiles" USING "gin" ("display_name" "public"."gin_trgm_ops");
+
+
+
+CREATE INDEX "profiles_handle_trgm_idx" ON "public"."profiles" USING "gin" ("handle" "public"."gin_trgm_ops");
 
 
 
@@ -10047,6 +10256,10 @@ CREATE UNIQUE INDEX "shop_reviews_order_uidx" ON "public"."shop_reviews" USING "
 
 
 
+CREATE INDEX "shops_name_trgm_idx" ON "public"."shops" USING "gin" ("name" "public"."gin_trgm_ops");
+
+
+
 CREATE INDEX "stories_author_created_idx" ON "public"."stories" USING "btree" ("author_id", "created_at" DESC);
 
 
@@ -10068,6 +10281,10 @@ CREATE INDEX "user_blocks_blocked_idx" ON "public"."user_blocks" USING "btree" (
 
 
 CREATE INDEX "video_products_video_idx" ON "public"."video_products" USING "btree" ("video_id", "created_at");
+
+
+
+CREATE INDEX "videos_title_trgm_idx" ON "public"."videos" USING "gin" ("title" "public"."gin_trgm_ops");
 
 
 
@@ -10119,6 +10336,10 @@ CREATE OR REPLACE TRIGGER "trg_messages_rate" BEFORE INSERT ON "public"."channel
 
 
 
+CREATE OR REPLACE TRIGGER "trg_missed_call_notify" AFTER UPDATE OF "status" ON "public"."calls" FOR EACH ROW WHEN ((("old"."status" = 'ringing'::"text") AND ("new"."status" = ANY (ARRAY['missed'::"text", 'cancelled'::"text", 'ended'::"text"])))) EXECUTE FUNCTION "public"."create_missed_call_notification"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_profiles_country_guard" BEFORE INSERT OR UPDATE ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."profiles_country_guard"();
 
 
@@ -10135,7 +10356,15 @@ CREATE OR REPLACE TRIGGER "trg_shops_enforce_insert" BEFORE INSERT ON "public"."
 
 
 
+CREATE OR REPLACE TRIGGER "trg_shops_limit_profile_changes" BEFORE UPDATE ON "public"."shops" FOR EACH ROW EXECUTE FUNCTION "public"."shops_limit_profile_changes"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_shops_protect_billing" BEFORE UPDATE ON "public"."shops" FOR EACH ROW EXECUTE FUNCTION "public"."shops_protect_billing"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_shops_protect_verification" BEFORE INSERT OR UPDATE ON "public"."shops" FOR EACH ROW EXECUTE FUNCTION "public"."shops_protect_verification"();
 
 
 
@@ -12070,7 +12299,7 @@ CREATE POLICY "groups_owner" ON "public"."groups" USING (("auth"."uid"() = "owne
 
 
 
-CREATE POLICY "groups_read" ON "public"."groups" FOR SELECT USING (true);
+CREATE POLICY "groups_read" ON "public"."groups" FOR SELECT USING ("public"."can_see_group"("id"));
 
 
 
@@ -12457,12 +12686,6 @@ CREATE POLICY "order_items_buyer" ON "public"."order_items" FOR SELECT TO "authe
 
 
 
-CREATE POLICY "order_items_insert_buyer" ON "public"."order_items" FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
-   FROM "public"."orders" "o"
-  WHERE (("o"."id" = "order_items"."order_id") AND ("o"."buyer_id" = "auth"."uid"())))));
-
-
-
 CREATE POLICY "order_items_select_parties" ON "public"."order_items" FOR SELECT USING ((EXISTS ( SELECT 1
    FROM "public"."orders" "o"
   WHERE (("o"."id" = "order_items"."order_id") AND (("o"."buyer_id" = "auth"."uid"()) OR (EXISTS ( SELECT 1
@@ -12479,10 +12702,6 @@ CREATE POLICY "orders_admin_read" ON "public"."orders" FOR SELECT TO "authentica
   WHERE (("profiles"."id" = "auth"."uid"()) AND ("profiles"."is_admin" = true)))) OR ("buyer_id" = "auth"."uid"()) OR ("shop_id" IN ( SELECT "shops"."id"
    FROM "public"."shops"
   WHERE ("shops"."owner_id" = "auth"."uid"())))));
-
-
-
-CREATE POLICY "orders_owner" ON "public"."orders" USING (("auth"."uid"() = "buyer_id"));
 
 
 
@@ -13366,7 +13585,7 @@ CREATE POLICY "videos_owner" ON "public"."videos" USING (("auth"."uid"() = "auth
 
 
 
-CREATE POLICY "videos_read" ON "public"."videos" FOR SELECT USING (true);
+CREATE POLICY "videos_read" ON "public"."videos" FOR SELECT USING ("public"."can_view_video"("visibility", "author_id"));
 
 
 
@@ -13434,10 +13653,16 @@ ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."video_questions";
 
 
 
+
+
+
 GRANT USAGE ON SCHEMA "public" TO "postgres";
 GRANT USAGE ON SCHEMA "public" TO "anon";
 GRANT USAGE ON SCHEMA "public" TO "authenticated";
 GRANT USAGE ON SCHEMA "public" TO "service_role";
+
+
+
 
 
 
@@ -13452,6 +13677,27 @@ GRANT ALL ON FUNCTION "public"."gtrgm_out"("public"."gtrgm") TO "postgres";
 GRANT ALL ON FUNCTION "public"."gtrgm_out"("public"."gtrgm") TO "anon";
 GRANT ALL ON FUNCTION "public"."gtrgm_out"("public"."gtrgm") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."gtrgm_out"("public"."gtrgm") TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -13686,6 +13932,7 @@ GRANT ALL ON FUNCTION "public"."can_post_in_channel"("p_channel" "uuid") TO "ser
 REVOKE ALL ON FUNCTION "public"."can_see_group"("p_group" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."can_see_group"("p_group" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."can_see_group"("p_group" "uuid") TO "service_role";
+GRANT ALL ON FUNCTION "public"."can_see_group"("p_group" "uuid") TO "anon";
 
 
 
@@ -13693,6 +13940,13 @@ REVOKE ALL ON FUNCTION "public"."can_view_story"("p_story_id" "uuid") FROM PUBLI
 GRANT ALL ON FUNCTION "public"."can_view_story"("p_story_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."can_view_story"("p_story_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."can_view_story"("p_story_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."can_view_video"("p_visibility" "text", "p_author" "uuid") TO "service_role";
 
 
 
@@ -13740,8 +13994,6 @@ GRANT ALL ON FUNCTION "public"."claim_push_notification_jobs"("p_limit" integer)
 
 
 REVOKE ALL ON FUNCTION "public"."claim_video_transcode_jobs"("p_limit" integer, "p_worker" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."claim_video_transcode_jobs"("p_limit" integer, "p_worker" "text") TO "anon";
-GRANT ALL ON FUNCTION "public"."claim_video_transcode_jobs"("p_limit" integer, "p_worker" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."claim_video_transcode_jobs"("p_limit" integer, "p_worker" "text") TO "service_role";
 
 
@@ -13811,8 +14063,13 @@ GRANT ALL ON FUNCTION "public"."create_group_invite"("p_group" "uuid", "p_max_us
 
 
 
+GRANT ALL ON FUNCTION "public"."create_missed_call_notification"() TO "anon";
+GRANT ALL ON FUNCTION "public"."create_missed_call_notification"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."create_missed_call_notification"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."create_notification"("p_target_id" "uuid", "p_actor_id" "uuid", "p_type" "text", "p_message" "text", "p_source_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."create_notification"("p_target_id" "uuid", "p_actor_id" "uuid", "p_type" "text", "p_message" "text", "p_source_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."create_notification"("p_target_id" "uuid", "p_actor_id" "uuid", "p_type" "text", "p_message" "text", "p_source_id" "uuid") TO "service_role";
 
 
@@ -13872,6 +14129,11 @@ GRANT ALL ON FUNCTION "public"."economy_request_payout"("p_amount_minor" bigint,
 GRANT ALL ON FUNCTION "public"."enqueue_video_mobile_transcode"() TO "anon";
 GRANT ALL ON FUNCTION "public"."enqueue_video_mobile_transcode"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."enqueue_video_mobile_transcode"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."expire_stale_orders"("p_minutes" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."expire_stale_orders"("p_minutes" integer) TO "service_role";
 
 
 
@@ -14256,7 +14518,6 @@ GRANT ALL ON FUNCTION "public"."notify_on_poll_vote"() TO "service_role";
 
 
 REVOKE ALL ON FUNCTION "public"."notify_user"("p_user" "uuid", "p_actor" "uuid", "p_type" "text", "p_story" "uuid", "p_message" "text", "p_preview" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."notify_user"("p_user" "uuid", "p_actor" "uuid", "p_type" "text", "p_story" "uuid", "p_message" "text", "p_preview" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."notify_user"("p_user" "uuid", "p_actor" "uuid", "p_type" "text", "p_story" "uuid", "p_message" "text", "p_preview" "text") TO "service_role";
 
 
@@ -14274,15 +14535,11 @@ GRANT ALL ON FUNCTION "public"."peek_group_invite"("p_code" "text") TO "service_
 
 
 REVOKE ALL ON FUNCTION "public"."phone_account_exists"("p_phone" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."phone_account_exists"("p_phone" "text") TO "anon";
-GRANT ALL ON FUNCTION "public"."phone_account_exists"("p_phone" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."phone_account_exists"("p_phone" "text") TO "service_role";
 
 
 
 REVOKE ALL ON FUNCTION "public"."phone_exists"("p_phone" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."phone_exists"("p_phone" "text") TO "anon";
-GRANT ALL ON FUNCTION "public"."phone_exists"("p_phone" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."phone_exists"("p_phone" "text") TO "service_role";
 
 
@@ -14536,9 +14793,21 @@ GRANT ALL ON FUNCTION "public"."shops_enforce_insert"() TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."shops_limit_profile_changes"() TO "anon";
+GRANT ALL ON FUNCTION "public"."shops_limit_profile_changes"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."shops_limit_profile_changes"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."shops_protect_billing"() TO "anon";
 GRANT ALL ON FUNCTION "public"."shops_protect_billing"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."shops_protect_billing"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."shops_protect_verification"() TO "anon";
+GRANT ALL ON FUNCTION "public"."shops_protect_verification"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."shops_protect_verification"() TO "service_role";
 
 
 
@@ -14685,7 +14954,6 @@ GRANT ALL ON FUNCTION "public"."unban_community_member"("p_group" "uuid", "p_use
 
 
 REVOKE ALL ON FUNCTION "public"."update_my_private_profile"("p_phone" "text", "p_first_name" "text", "p_last_name" "text", "p_birth_date" "date") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."update_my_private_profile"("p_phone" "text", "p_first_name" "text", "p_last_name" "text", "p_birth_date" "date") TO "anon";
 GRANT ALL ON FUNCTION "public"."update_my_private_profile"("p_phone" "text", "p_first_name" "text", "p_last_name" "text", "p_birth_date" "date") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_my_private_profile"("p_phone" "text", "p_first_name" "text", "p_last_name" "text", "p_birth_date" "date") TO "service_role";
 
@@ -14783,6 +15051,12 @@ GRANT ALL ON FUNCTION "public"."word_similarity_op"("text", "text") TO "postgres
 GRANT ALL ON FUNCTION "public"."word_similarity_op"("text", "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."word_similarity_op"("text", "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."word_similarity_op"("text", "text") TO "service_role";
+
+
+
+
+
+
 
 
 
@@ -15276,14 +15550,14 @@ GRANT ALL ON TABLE "public"."offline_sync_queue" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."order_items" TO "anon";
-GRANT ALL ON TABLE "public"."order_items" TO "authenticated";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."order_items" TO "anon";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_items" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."orders" TO "anon";
-GRANT ALL ON TABLE "public"."orders" TO "authenticated";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."orders" TO "anon";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."orders" TO "service_role";
 
 
@@ -15392,49 +15666,47 @@ GRANT ALL ON TABLE "public"."profile_social_links" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."profiles" TO "anon";
-GRANT ALL ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";
 
 
 
 GRANT SELECT("id") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("id") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("id"),INSERT("id"),UPDATE("id") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("display_name") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("display_name") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("display_name"),INSERT("display_name"),UPDATE("display_name") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("handle") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("handle") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("handle"),INSERT("handle"),UPDATE("handle") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("flag") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("flag") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("flag"),INSERT("flag"),UPDATE("flag") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("bio") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("bio") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("bio"),INSERT("bio"),UPDATE("bio") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("avatar_url") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("avatar_url") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("avatar_url"),INSERT("avatar_url"),UPDATE("avatar_url") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("created_at") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("created_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("created_at"),INSERT("created_at"),UPDATE("created_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("updated_at") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("updated_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("updated_at"),INSERT("updated_at"),UPDATE("updated_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
@@ -15444,7 +15716,7 @@ GRANT SELECT("restricted") ON TABLE "public"."profiles" TO "authenticated";
 
 
 GRANT SELECT("last_seen_at") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("last_seen_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("last_seen_at"),UPDATE("last_seen_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
@@ -15454,32 +15726,32 @@ GRANT SELECT("is_premium") ON TABLE "public"."profiles" TO "authenticated";
 
 
 GRANT SELECT("location") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("location") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("location"),INSERT("location"),UPDATE("location") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("country") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("country") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("country"),INSERT("country"),UPDATE("country") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("registered_country") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("registered_country") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("registered_country"),INSERT("registered_country"),UPDATE("registered_country") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("country_changed_at") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("country_changed_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("country_changed_at"),INSERT("country_changed_at"),UPDATE("country_changed_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("country_change_available_at") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("country_change_available_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("country_change_available_at"),INSERT("country_change_available_at"),UPDATE("country_change_available_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT SELECT("cover_url") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("cover_url") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("cover_url"),INSERT("cover_url"),UPDATE("cover_url") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
@@ -15489,7 +15761,22 @@ GRANT SELECT("is_verified") ON TABLE "public"."profiles" TO "authenticated";
 
 
 GRANT SELECT("public_key") ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT("public_key") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("public_key"),INSERT("public_key"),UPDATE("public_key") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("language") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("language"),INSERT("language"),UPDATE("language") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("is_admin") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("is_admin") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("is_private") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("is_private"),INSERT("is_private"),UPDATE("is_private") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
