@@ -323,7 +323,7 @@ async function handleMessageSent(admin, user, body) {
     message: `${actorName} vous a envoyé un message`,
   });
 
-  await sendPushToUsers(admin, {
+  const pushResult = await sendPushToUsers(admin, {
     userIds: [message.recipient_id],
     title: actorName,
     body: "Vous avez reçu un nouveau message",
@@ -339,6 +339,19 @@ async function handleMessageSent(admin, user, body) {
       actor_id: user.id,
     },
   });
+
+  if (!pushResult?.ok) {
+    console.warn("[social] Push message à réessayer :", pushResult?.error);
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        notification_saved: true,
+        retryable: true,
+        error: "Message enregistré, notification push à réessayer.",
+      },
+    };
+  }
 
   return {
     status: 200,

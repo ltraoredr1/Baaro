@@ -1635,7 +1635,11 @@ export default async function handler(req, res) {
         callId: call.id,
         ringId: `r${Math.floor(Date.now() / 15000)}`,
       });
-      return res.status(200).json({ ok: sent });
+      return res.status(sent ? 200 : 503).json({
+        ok: sent,
+        retryable: !sent,
+        error: sent ? undefined : "Notification d'appel non mise en file.",
+      });
     }
 
     if (
