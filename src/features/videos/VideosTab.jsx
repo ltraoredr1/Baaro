@@ -33,9 +33,12 @@ import { useVideoActions } from "./hooks/useVideoActions.js";
 import { useVideoComments } from "./hooks/useVideoComments.js";
 import { useVideoCreator } from "./hooks/useVideoCreator.js";
 import { useVideoFeed } from "./hooks/useVideoFeed.js";
+import { useSeriesParts } from "./hooks/useSeriesParts.js";
+import { getSeriesPosition } from "./utils/seriesNav.js";
 import { looksLikeVideo } from "../../services/mediaService.js";
 
 import VideoNextGenStudio from "./VideoNextGenStudio.jsx";
+import SeriesSheet from "./components/SeriesSheet.jsx";
 
 import { useToast } from "../../components/ToastContext.jsx";
 import { EngagementList } from "../../components/EngagementList.jsx";
@@ -301,6 +304,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [historyTargetId, setHistoryTargetId] = useState(null);
   const [viewersVideoId, setViewersVideoId] = useState(null);
+  const [seriesOpen, setSeriesOpen] = useState(false);
   const [videoWidgetRequest, setVideoWidgetRequest] = useState(null);
   const videoWidgetRequestId = useRef(0);
 
@@ -361,7 +365,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     !!creator.showUpload ||
     studioOpen ||
     !!commentsState.showComments ||
-    !!viewersVideoId;
+    !!viewersVideoId ||
+    seriesOpen;
 
   // --------------------------------------------------
   // FLUX VIDÉO ET DÉTECTION DE LA VIDÉO ACTIVE
@@ -469,6 +474,13 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
           (video) => String(video.id) === String(activeId)
         ) || null;
 
+  // Série (parties) de la vidéo active : « Partie N/M » + enchaînement.
+  const seriesData = useSeriesParts(activeVideo?.playlist_id || null);
+  const seriesPosition = seriesData
+    ? getSeriesPosition(seriesData.parts, activeVideo?.id)
+    : null;
+  const seriesNextId = seriesPosition?.nextId ?? null;
+
   const getElement = (id) =>
     id == null ? null : playback.videoRefs?.current?.[id] || null;
 
@@ -549,6 +561,33 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
       block: "start",
     });
 
+    return true;
+  };
+
+  // Saute à une vidéo précise (partie d'une série) : dans le fil si elle y est,
+  // sinon via le mécanisme de lien partagé qui l'injecte en tête.
+  const goToVideoId = (videoId) => {
+    if (videoId == null) return false;
+
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+
+    const slide = slideRefs.current[String(videoId)];
+
+    if (slide) {
+      slide.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      return true;
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("baaro:open-shared-link", {
+        detail: { search: `?video=${encodeURIComponent(String(videoId))}` },
+      })
+    );
     return true;
   };
 
@@ -948,9 +987,12 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
 
     if (!element) return undefined;
 
-    element.loop = !settings.autoNext;
+    element.loop = !settings.autoNext && !seriesNextId;
 
     const handleEnded = () => {
+      // Série : la partie suivante passe avant la vidéo suivante du fil.
+      if (seriesNextId && goToVideoId(seriesNextId)) return;
+
       if (!goToNext(activeId)) {
         element.currentTime = 0;
         safePlay(element);
@@ -963,7 +1005,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
       element.removeEventListener("ended", handleEnded);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId, feedKey, settings.autoNext]);
+  }, [activeId, feedKey, settings.autoNext, seriesNextId]);
 
   // Images : six secondes puis suivante. Le minuteur est suspendu
   // tant qu'un panneau (commentaires, studio, publication…) est ouvert.
@@ -1215,6 +1257,17 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
                     loadMode={getLoadMode(index)}
                     dataSaver={dataSaverActive}
                     hideVolumeControl
+                    series={
+                      seriesPosition &&
+                      String(video.id) === String(activeId)
+                        ? {
+                            title: seriesData.title,
+                            number: seriesPosition.number,
+                            total: seriesPosition.total,
+                          }
+                        : null
+                    }
+                    onOpenSeries={() => setSeriesOpen(true)}
                     onShowViewers={() =>
                       setViewersVideoId(video.id)
                     }
@@ -1298,6 +1351,20 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
         />
       )}
       {insightsOpen && <CreatorInsights user={user} onClose={() => setInsightsOpen(false)} />}
+
+      {/* Parties de la série */}
+      {seriesOpen && seriesData && (
+        <SeriesSheet
+          title={seriesData.title}
+          parts={seriesData.parts}
+          currentId={activeId}
+          onSelect={(videoId) => {
+            setSeriesOpen(false);
+            goToVideoId(videoId);
+          }}
+          onClose={() => setSeriesOpen(false)}
+        />
+      )}
 
       {/* Liste des spectateurs */}
       {viewersVideoId && (

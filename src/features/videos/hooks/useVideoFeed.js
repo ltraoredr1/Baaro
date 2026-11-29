@@ -11,7 +11,7 @@ const buildVideoSelect = (withSound, withMobile = true) => `
   title,
   description,
   video_url,
-  ${withMobile ? "video_mobile_url," : ""}
+  ${withMobile ? "video_mobile_url, playlist_id," : ""}
   thumbnail_url,
   duration,
   views,

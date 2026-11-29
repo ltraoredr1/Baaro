@@ -13,7 +13,11 @@ import { supabase } from "../../../supabaseClient.js";
 import { translateMedia } from "../../../lib/translateApi.js";
 import i18n, { translationLang } from "../../../../i18n.js";
 import {
+  addVideoToPlaylist,
   buildCollabPayload,
+  createPlaylist,
+  getPlaylistVideos,
+  listMyPlaylists,
   registerVideoHashtags,
 } from "../../../lib/videoEngagement.js";
 import { MAX_PHOTOS } from "../constants.js";
@@ -87,6 +91,12 @@ export function useVideoCreator({
   // → "metadata" (hashtags, réponse) → "done" (entièrement finalisée). null = au repos.
   const [publishStage, setPublishStage] = useState(null);
 
+  // Série (parties) : "none" | "new" | "existing".
+  const [seriesMode, setSeriesMode] = useState("none");
+  const [seriesTitle, setSeriesTitle] = useState("");
+  const [seriesId, setSeriesId] = useState("");
+  const [mySeries, setMySeries] = useState([]);
+
   const photoInputRef = useRef(null);
   const previewVideoRef = useRef(null);
   const previewAudioRef = useRef(null);
@@ -97,6 +107,20 @@ export function useVideoCreator({
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  // Séries existantes de l'auteur, chargées à l'ouverture de la fenêtre.
+  useEffect(() => {
+    if (!showUpload || !user) return undefined;
+    let cancelled = false;
+    listMyPlaylists()
+      .then((rows) => {
+        if (!cancelled) setMySeries(rows.filter((row) => row.is_series !== false));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [showUpload, user]);
 
   // Préremplir le titre si réponse / stitch / duo
   useEffect(() => {
@@ -253,6 +277,9 @@ export function useVideoCreator({
     setUploadDescription("");
     setPendingPoll(null);
     setPendingProductIds([]);
+    setSeriesMode("none");
+    setSeriesTitle("");
+    setSeriesId("");
     setUploadProgress(0);
     onCollabConsumed?.();
   };
@@ -297,9 +324,54 @@ export function useVideoCreator({
       return;
     }
 
+    // Série : on crée / retrouve la série AVANT l'envoi des fichiers pour ne
+    // rien téléverser si elle est invalide. Les parties sont numérotées à la suite.
+    let seriesPlaylistId = null;
+    let seriesName = "";
+    let nextPart = 1;
+
+    if (seriesMode === "new" && !seriesTitle.trim()) {
+      showToast("Donne un nom à ta série.", "error");
+      return;
+    }
+    if (seriesMode === "existing" && !seriesId) {
+      showToast("Choisis une série.", "error");
+      return;
+    }
+
     setUploading(true);
     setUploadProgress(0);
     setPublishStage("uploading");
+
+    if (seriesMode !== "none") {
+      try {
+        if (seriesMode === "new") {
+          const playlist = await createPlaylist({
+            title: seriesTitle.trim().slice(0, 80),
+            isSeries: true,
+          });
+          seriesPlaylistId = playlist.id;
+          seriesName = playlist.title || seriesTitle.trim();
+          setMySeries((prev) => [playlist, ...prev]);
+        } else {
+          seriesPlaylistId = seriesId;
+          const existing = mySeries.find((row) => row.id === seriesId);
+          seriesName = existing?.title || "Série";
+          const items = await getPlaylistVideos(seriesId);
+          nextPart =
+            items.reduce(
+              (max, item) => Math.max(max, Number(item.position) || 0),
+              0,
+            ) + 1;
+        }
+      } catch (seriesError) {
+        console.error("[series]", seriesError);
+        showToast("Impossible de préparer la série.", "error");
+        setUploading(false);
+        setPublishStage(null);
+        return;
+      }
+    }
 
     const total = selectedFiles.length;
     let done = 0;
@@ -382,7 +454,9 @@ export function useVideoCreator({
             video_url: publicUrl,
             title:
               uploadTitle.trim() ||
-              (total > 1
+              (seriesPlaylistId
+                ? `${seriesName} · Partie ${nextPart}`
+                : total > 1
                 ? `Vidéo BAARO (${done + 1}/${total})`
                 : "Vidéo BAARO"),
             description: uploadDescription.trim() || null,
@@ -415,6 +489,17 @@ export function useVideoCreator({
         // et un échec secondaire ne doit plus la faire passer pour échouée.
         videoCreated = true;
         successCount += 1;
+
+        // Rattachement à la série (non bloquant : la vidéo reste publiée).
+        if (seriesPlaylistId) {
+          try {
+            await addVideoToPlaylist(seriesPlaylistId, created.id, nextPart);
+            nextPart += 1;
+          } catch (partError) {
+            metadataWarnings += 1;
+            console.warn("BAARO partie non rattachée à la série:", partError);
+          }
+        }
 
         // Sondage / produits préparés à la publication
         if (pendingPoll?.question && Array.isArray(pendingPoll.options)) {
@@ -534,7 +619,7 @@ export function useVideoCreator({
             .select(`
               id,title,description,video_url,thumbnail_url,duration,views,likes,
               comments_count,saves_count,shares_count,watch_ratio_sum,watch_ratio_count,
-              is_repost,created_at,author_id,sound_id,
+              is_repost,created_at,author_id,sound_id,playlist_id,
               sound_url,sound_title,mute_original,sound_volume,original_volume,
               profiles:author_id(display_name,handle,flag,avatar_url)
             `)
@@ -681,6 +766,13 @@ export function useVideoCreator({
     resetUpload,
     handleFileSelected,
     handleUpload,
+    seriesMode,
+    setSeriesMode,
+    seriesTitle,
+    setSeriesTitle,
+    seriesId,
+    setSeriesId,
+    mySeries,
     collab,
   };
 }

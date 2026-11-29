@@ -57,6 +57,8 @@ export default function VideoCard({
   loadMode = "active",
   dataSaver = false,
   onShowViewers,
+  series = null,
+  onOpenSeries,
   videoWidgetRequest = null,
   onVideoWidgetRequestHandled,
 }) {
@@ -561,6 +563,20 @@ export default function VideoCard({
             </span>
           </span>
         </button>
+
+        {series && (
+          <button
+            type="button"
+            onClick={() => onOpenSeries?.()}
+            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black shadow-lg active:scale-95"
+            style={{ background: COLORS.gold, color: "#000" }}
+            aria-label="Voir toutes les parties de la série"
+          >
+            <span className="truncate">
+              {series.title} · Partie {series.number}/{series.total}
+            </span>
+          </button>
+        )}
 
         <button
           type="button"

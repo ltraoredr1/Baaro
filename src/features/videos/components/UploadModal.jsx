@@ -40,6 +40,13 @@ export default function UploadModal({
     handleFileSelected,
     handleUpload,
     resetUpload,
+    seriesMode = "none",
+    setSeriesMode,
+    seriesTitle = "",
+    setSeriesTitle,
+    seriesId = "",
+    setSeriesId,
+    mySeries = [],
   } = creator;
 
   const [showPollForm, setShowPollForm] = useState(false);
@@ -368,6 +375,61 @@ export default function UploadModal({
                 </div>
               )}
             </section>
+          )}
+
+          {/* Série : publier en parties (Partie 1, 2, 3…) */}
+          {setSeriesMode && (
+            <div className="rounded-2xl bg-white/5 p-3 space-y-2">
+              <p className="text-xs font-bold text-white/80">Série (parties)</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  ["none", "Aucune"],
+                  ["new", "Nouvelle série"],
+                  ...(mySeries.length ? [["existing", "Ajouter à une série"]] : []),
+                ].map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setSeriesMode(mode)}
+                    className={`rounded-full border px-3 py-2 text-xs font-bold ${
+                      seriesMode === mode
+                        ? "border-white bg-white text-black"
+                        : "border-white/20 text-white/80"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {seriesMode === "new" && (
+                <input
+                  value={seriesTitle}
+                  onChange={(event) => setSeriesTitle(event.target.value)}
+                  placeholder="Nom de la série"
+                  maxLength={80}
+                  className="w-full rounded-2xl bg-white/10 px-4 py-3 outline-none text-sm"
+                />
+              )}
+              {seriesMode === "existing" && (
+                <select
+                  value={seriesId}
+                  onChange={(event) => setSeriesId(event.target.value)}
+                  className="w-full rounded-2xl bg-white/10 px-4 py-3 outline-none text-sm"
+                >
+                  <option value="" className="text-black">Choisir une série…</option>
+                  {mySeries.map((row) => (
+                    <option key={row.id} value={row.id} className="text-black">
+                      {row.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {seriesMode !== "none" && selectedFiles.length > 1 && (
+                <p className="text-[11px] text-white/60">
+                  Tes {selectedFiles.length} vidéos seront publiées comme parties successives.
+                </p>
+              )}
+            </div>
           )}
 
           {/* Sondage & produit à la publication */}
