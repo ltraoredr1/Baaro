@@ -46,6 +46,6 @@
   },
   "android": {
     "backgroundColor": "#0b1220",
-    "allowMixedContent": true
+    "allowMixedContent": false
   }
 }
