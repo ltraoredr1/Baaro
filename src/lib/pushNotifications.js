@@ -856,28 +856,49 @@ export function initPushSync() {
   document.addEventListener("visibilitychange", resumeSync);
 }
 
+let pushSyncInFlight = null;
+
 async function syncActiveUser(userId) {
   if (!userId) return;
+
+  if (pushSyncInFlight) {
+    await pushSyncInFlight;
+  }
 
   const now = Date.now();
   if (lastSync.userId === userId && now - lastSync.at < SYNC_MIN_INTERVAL_MS) {
     return;
   }
 
-  const result = await syncPushForCurrentUser();
+  const task = (async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session?.user?.id !== userId) return;
 
-  if (!result?.ok) {
-    lastSync = { userId: null, at: 0 };
-    console.warn("[push] Synchronisation à réessayer :", result?.error || "échec");
-    return;
+    const result = await syncPushForCurrentUser();
+
+    if (!result?.ok) {
+      lastSync = { userId: null, at: 0 };
+      console.warn("[push] Synchronisation à réessayer :", result?.error || "échec");
+      return;
+    }
+
+    lastSync = { userId, at: Date.now() };
+    void reconcileSoundPrefs();
+    void savePushContext({
+      lang: (document.documentElement.lang || "fr").split("-")[0].toLowerCase(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  })();
+
+  pushSyncInFlight = task;
+
+  try {
+    await task;
+  } finally {
+    if (pushSyncInFlight === task) {
+      pushSyncInFlight = null;
+    }
   }
-
-  lastSync = { userId, at: Date.now() };
-  void reconcileSoundPrefs();
-  void savePushContext({
-    lang: (document.documentElement.lang || "fr").split("-")[0].toLowerCase(),
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
 }
 
 initPushSync();
