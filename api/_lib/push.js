@@ -30,6 +30,7 @@ import {
   fcmSoundFields,
   readSoundPreference,
 } from "./push-sounds.js";
+import { localizePayload, isQuietNow } from "./push-i18n.js";
 
 const VAPID_PUBLIC =
   process.env.VAPID_PUBLIC_KEY ||
@@ -522,7 +523,12 @@ async function sendFcm(token, payload, soundPreference) {
  * l'utilisateur (fournie par la file) : elle décide du son par plateforme.
  */
 async function sendToken(tokenRow, payload, context = {}) {
-  const soundPreference = readSoundPreference(context?.preferences);
+  let soundPreference = readSoundPreference(context?.preferences);
+  // Heures calmes : tout est muet sauf les appels entrants.
+  if (payload.data?.kind !== "incoming_call" && isQuietNow(context?.preferences)) {
+    soundPreference = { ...soundPreference, synced: true, silent: true };
+  }
+  payload = localizePayload(payload, context?.preferences);
 
   if (tokenRow.platform === "web") {
     return sendWebPush(tokenRow.token, applyWebSound(payload, soundPreference));

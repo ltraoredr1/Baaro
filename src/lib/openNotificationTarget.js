@@ -36,7 +36,7 @@ export function notificationTargetUrl({ type, source_id: source, actor_id: actor
   if (["like", "reaction", "comment", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
     return `/?post=${source}`;
   }
-  if (kind === "message") return `/?open_message=1&conversation=${source || ""}`;
+  if (kind === "message" || kind === "missed_call") return `/?open_message=1&conversation=${source || ""}`;
   if ((kind === "new_live" || kind === "new_debate") && source) return `/?open_debate=${source}`;
   if (kind === "incoming_call" && source) return `/?open=call&call_id=${source}`;
   if (kind.startsWith("shop_")) return "/?open_shop=orders";

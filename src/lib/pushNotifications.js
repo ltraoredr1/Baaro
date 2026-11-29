@@ -30,6 +30,7 @@ import {
   subscribeSoundPrefs,
 } from "./notificationSoundStore.js";
 import {
+  savePushContext,
   fetchServerSoundPreferences,
   saveSoundPreferences,
 } from "./notificationPreferences.js";
@@ -812,6 +813,14 @@ export function initPushSync() {
   // Chaque changement de réglage de son est répercuté sur le serveur.
   subscribeSoundPrefs(() => scheduleSoundPrefsSync());
 
+  // Le serveur doit connaître la langue et le fuseau pour les push.
+  const syncContext = () =>
+    void savePushContext({
+      lang: (document.documentElement.lang || "fr").split("-")[0].toLowerCase(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  new MutationObserver(syncContext).observe(document.documentElement, { attributeFilter: ["lang"] });
+
   supabase.auth.onAuthStateChange((event, session) => {
     const userId = session?.user?.id;
 
@@ -830,6 +839,7 @@ export function initPushSync() {
     setTimeout(() => {
       void syncPushForCurrentUser();
       void reconcileSoundPrefs();
+      syncContext();
     }, 1500);
   });
 }

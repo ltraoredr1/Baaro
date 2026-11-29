@@ -682,6 +682,7 @@ async function handleDebateStarted(admin, user, body) {
         type,
         room_id: room.id,
         invite_code: room.invite_code || null,
+        actor_name: actorName,
         actor_id: user.id,
         sound: "baaro_pulse.mp3",
       },
@@ -804,8 +805,29 @@ async function handleGetPreferences(admin, user) {
   }
   return {
     status: 200,
-    body: { ok: true, data: { user_id: user.id, ...normalizePreferences(data) } },
+    body: {
+      ok: true,
+      data: {
+        user_id: user.id,
+        ...normalizePreferences(data),
+        ...(data ? contextPatch(data) : {}),
+      },
+    },
   };
+}
+
+/** Langue, fuseau et heures calmes (migration 20261130000000). */
+function contextPatch(patch) {
+  const out = {};
+  if (/^[a-z]{2,3}$/.test(patch.lang || "")) out.lang = patch.lang;
+  if (typeof patch.timezone === "string" && /^[A-Za-z0-9_+\-/]{1,64}$/.test(patch.timezone)) {
+    out.timezone = patch.timezone;
+  }
+  if (typeof patch.quiet_enabled === "boolean") out.quiet_enabled = patch.quiet_enabled;
+  for (const key of ["quiet_start", "quiet_end"]) {
+    if (Number.isInteger(patch[key]) && patch[key] >= 0 && patch[key] < 1440) out[key] = patch[key];
+  }
+  return out;
 }
 
 async function handleSavePreferences(admin, user, body) {
@@ -813,6 +835,18 @@ async function handleSavePreferences(admin, user, body) {
     body.preferences && typeof body.preferences === "object"
       ? body.preferences
       : body;
+
+  const context = contextPatch(patch);
+  if (Object.keys(context).length) {
+    const { error } = await admin
+      .from("notification_preferences")
+      .upsert({ user_id: user.id, ...context, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) {
+      console.error("[social] save_context", error.message || error);
+      return { status: 500, body: { ok: false, error: "Impossible d'enregistrer les préférences" } };
+    }
+    return { status: 200, body: { ok: true } };
+  }
 
   const safe = {};
   for (const key of PREFERENCE_KEYS) {

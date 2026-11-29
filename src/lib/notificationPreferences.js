@@ -169,3 +169,13 @@ export function shouldNotify(preferences, category) {
       return true;
   }
 }
+
+/** Langue, fuseau et heures calmes : serveur uniquement. */
+export async function savePushContext(context) {
+  try {
+    const result = await callSocial("save_preferences", { preferences: context });
+    return { ok: !result || result.ok };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}

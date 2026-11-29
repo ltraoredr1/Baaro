@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { groupNotifications } from "../lib/groupNotifications.js";
 import { supabase } from "../supabaseClient";
 import { notificationTargetUrl, openNotificationUrl } from "../lib/openNotificationTarget.js";
 
@@ -97,6 +98,9 @@ function messageForNotification(notification, profile) {
     case "message":
       return notification.message || `${label} vous a envoyé un message`;
 
+    case "missed_call":
+      return `${label} vous a appelé (appel manqué)`;
+
     case "incoming_call":
       return notification.message || `${label} vous appelle`;
 
@@ -153,6 +157,9 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   const [notifs, setNotifs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [limit, setLimit] = useState(30);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   /** Timer de debounce pour les événements Realtime (évite N reloads en rafale). */
   const realtimeTimerRef = useRef(null);
   const REALTIME_DEBOUNCE_MS = 400;
@@ -169,19 +176,22 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     setError(null);
 
     try {
-      const { data, error: fetchError } = await supabase
+      let query = supabase
         .from("notifications")
         .select(
           "notification_id, user_id, actor_id, type, message, source_id, read, read_at, created_at, preview",
         )
         .eq("user_id", user_id)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(limit);
+      if (unreadOnly) query = query.eq("read", false);
+      const { data, error: fetchError } = await query;
 
       if (fetchError) throw fetchError;
 
       const enriched = await attachActorProfiles(data || []);
       setNotifs(enriched);
+      setHasMore(enriched.length === limit);
     } catch (err) {
       console.error("Erreur chargement notifications:", err);
       setError(err?.message || "Erreur inconnue");
@@ -189,12 +199,12 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     } finally {
       setLoading(false);
     }
-  }, [user_id]);
+  }, [user_id, limit, unreadOnly]);
 
   useEffect(() => {
     if (!isOpen || !isValidAuthUserId(user_id)) return;
-    load();
-  }, [isOpen, user_id, load]);
+    load({ silent: limit > 30 });
+  }, [isOpen, user_id, load, limit]);
 
   // Debounce Realtime : regroupe les événements rapprochés (live, likes en rafale)
   // pour éviter un reload complet du drawer à chaque INSERT/UPDATE.
@@ -262,14 +272,16 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     [notifs],
   );
 
-  const markAsRead = async (notificationId) => {
-    if (!notificationId || !user_id) return;
+  const groups = useMemo(() => groupNotifications(notifs), [notifs]);
+
+  const markAsRead = async (ids) => {
+    if (!ids?.length || !user_id) return;
 
     const now = new Date().toISOString();
 
     setNotifs((previous) =>
       previous.map((notification) =>
-        notification.notification_id === notificationId
+        ids.includes(notification.notification_id)
           ? { ...notification, read: true, read_at: now }
           : notification,
       ),
@@ -278,7 +290,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     const { error: updateError } = await supabase
       .from("notifications")
       .update({ read: true, read_at: now })
-      .eq("notification_id", notificationId)
+      .in("notification_id", ids)
       .eq("user_id", user_id);
 
     if (updateError) {
@@ -312,21 +324,21 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     }
   };
 
-  const deleteNotification = async (notificationId) => {
-    if (!notificationId || !user_id) return;
+  const deleteNotification = async (ids) => {
+    if (!ids?.length || !user_id) return;
 
     const previous = notifs;
 
     setNotifs((items) =>
       items.filter(
-        (notification) => notification.notification_id !== notificationId,
+        (notification) => !ids.includes(notification.notification_id),
       ),
     );
 
     const { error: deleteError } = await supabase
       .from("notifications")
       .delete()
-      .eq("notification_id", notificationId)
+      .in("notification_id", ids)
       .eq("user_id", user_id);
 
     if (deleteError) {
@@ -369,7 +381,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   const openNotification = async (notification) => {
     if (!notification) return;
     if (!notification.read) {
-      void markAsRead(notification.notification_id);
+      void markAsRead(notification.ids);
     }
 
     const url = notificationTargetUrl(notification);
@@ -436,6 +448,16 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
           <button
             type="button"
+            onClick={() => { setUnreadOnly((v) => !v); setLimit(30); }}
+            aria-pressed={unreadOnly}
+            className="text-xs hover:underline"
+            style={{ color: unreadOnly ? COLORS.gold : COLORS.muted }}
+          >
+            {unreadOnly ? "Voir tout" : "Non lues"}
+          </button>
+
+          <button
+            type="button"
             onClick={deleteAllNotifications}
             disabled={notifs.length === 0}
             className="text-xs hover:underline disabled:opacity-40"
@@ -486,7 +508,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
           {!loading && !error && notifs.length > 0 && (
             <div>
-              {notifs.map((notification) => {
+              {groups.map((notification) => {
                 const unread = !notification.read;
 
                 return (
@@ -572,7 +594,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                     <button
                       type="button"
                       onClick={() =>
-                        deleteNotification(notification.notification_id)
+                        deleteNotification(notification.ids)
                       }
                       className="shrink-0 rounded p-1 text-sm hover:bg-white/10"
                       style={{ color: COLORS.muted }}
@@ -583,6 +605,16 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                   </div>
                 );
               })}
+              {hasMore && (
+                <button
+                  type="button"
+                  onClick={() => setLimit((v) => v + 30)}
+                  className="w-full py-3 text-xs hover:underline"
+                  style={{ color: COLORS.gold }}
+                >
+                  Voir plus
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -341,6 +341,17 @@ export function MainShell() {
     };
   }, []);
 
+  // Application Android au premier plan : le système n'affiche rien, on le fait.
+  useEffect(() => {
+    const onPushReceived = (event) => {
+      const { title, body, data } = event.detail || {};
+      if (data?.kind === "incoming_call" || !body) return;
+      showToast(title ? `${title} : ${body}` : body, "info", 5000);
+    };
+    window.addEventListener("baaro:push-received", onPushReceived);
+    return () => window.removeEventListener("baaro:push-received", onPushReceived);
+  }, [showToast]);
+
   useApplyPendingReferral({ showToast });
 
   useEffect(() => {

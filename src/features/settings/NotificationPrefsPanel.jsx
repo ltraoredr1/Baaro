@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "../../theme.js";
+import { QuietHours } from "./QuietHours.jsx";
 import {
   getNotificationPreferences,
   saveNotificationPreferences,
@@ -156,6 +157,7 @@ export function NotificationPrefsPanel() {
           />
         </label>
       ))}
+      <QuietHours />
       <p
         className="text-xs min-h-[1rem]"
         aria-live="polite"

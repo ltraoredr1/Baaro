@@ -13,11 +13,13 @@ const TYPES = {
   story_question_answer: ["social", "Story"],
   story_poll_vote: ["social", "Story"],
   poll_vote: ["social", "Sondage"],
+  missed_call: ["message", "Appel manqué"],
   shop_order: ["earnings", "Boutique"],
   shop_order_cancelled: ["earnings", "Boutique"],
 };
 
 function urlFor(row) {
+  if (row.type === "missed_call") return `/?open_message=1&conversation=${row.source_id || ""}`;
   if (row.type.startsWith("shop_")) return "/?open_shop=orders";
   if (row.type === "poll_vote" && row.source_id) return `/?post=${row.source_id}`;
   return row.actor_id ? `/?open_profile=${row.actor_id}` : "/";
@@ -59,12 +61,14 @@ export async function dispatchDatabaseNotifications(admin) {
     await sendPushToUsers(admin, {
       userIds: [row.user_id],
       title,
-      body: row.type === "follow" ? `${name} a commencé à vous suivre` : row.message,
+      body: row.type === "follow"
+        ? `${name} a commencé à vous suivre`
+        : row.type === "missed_call" ? `${name} vous a appelé` : row.message,
       url: urlFor(row),
       category,
       tag: `${row.type}-${row.source_id || row.notification_id}`,
       idempotencyKey: `db:${row.notification_id}`,
-      data: { type: row.type, source_id: row.source_id, actor_id: row.actor_id },
+      data: { type: row.type, source_id: row.source_id, actor_id: row.actor_id, actor_name: name },
       flush: false,
     });
   }
