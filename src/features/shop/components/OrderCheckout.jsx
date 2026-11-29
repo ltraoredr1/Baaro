@@ -102,7 +102,7 @@ export default function OrderCheckout({ shop, items, id, step = 1, steps = 1, on
       }
     } catch (err) {
       console.error(err);
-      const known = { OUT_OF_STOCK: "Stock insuffisant pour un article", PRODUCT_UNAVAILABLE: "Un article n'est plus disponible", SHOP_UNAVAILABLE: "Cette boutique n'est pas disponible", MIXED_CURRENCY: "Devises différentes dans la commande" };
+      const known = { OUT_OF_STOCK: "Stock insuffisant pour un article", PRODUCT_UNAVAILABLE: "Un article n'est plus disponible", SHOP_UNAVAILABLE: "Cette boutique n'est pas disponible", MIXED_CURRENCY: "Devises différentes dans la commande", TOO_MANY_PENDING_ORDERS: "Tu as déjà 5 commandes en attente de paiement. Paie-les ou annule-les d'abord." };
       showToast(known[err.message] || err.message || "Erreur lors de la commande", "error");
     } finally {
       setLoading(false);

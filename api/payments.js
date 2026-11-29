@@ -211,7 +211,7 @@ async function resolvePayment(admin, user, body) {
 
     const { data: order, error } = await admin
       .from("orders")
-      .select("id,total_amount,currency,buyer_id,payment_status")
+      .select("id,total_amount,currency,buyer_id,payment_status,status")
       .eq("id", orderId)
       .maybeSingle();
 
@@ -224,6 +224,11 @@ async function resolvePayment(admin, user, body) {
 
     if (order.payment_status === "paid") {
       return { error: "Commande déjà payée.", status: 409 };
+    }
+
+    // Commande expirée / annulée : son stock a été libéré, on n'encaisse plus.
+    if (order.status === "cancelled") {
+      return { error: "Cette commande est annulée ou expirée.", status: 409 };
     }
 
     return {
