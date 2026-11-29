@@ -42,11 +42,14 @@ export function ChatInput({
 }) {
   const [text, setText] = useState("");
   const [draftReady, setDraftReady] = useState(false);
+  const [sendingText, setSendingText] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
 
   const fileRef = useRef(null);
   const textareaRef = useRef(null);
+  const draftKeyRef = useRef(draftKey);
+  draftKeyRef.current = draftKey;
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
@@ -141,10 +144,20 @@ export function ChatInput({
 
   const handleSend = () => {
     const t = text.trim();
-    if (!t || disabled) return;
-    onSend?.(t);
-    setText("");
-    if (draftKey) setSecureItem(draftKey, "");
+    if (!t || disabled || sendingText) return;
+    const submittedDraftKey = draftKey;
+    setSendingText(true);
+    Promise.resolve(onSend?.(t))
+      .then((result) => {
+        if (result?.ok !== true || draftKeyRef.current !== submittedDraftKey) return;
+        setText((current) => {
+          if (current.trim() !== t) return current;
+          if (draftKey) setSecureItem(draftKey, "");
+          return "";
+        });
+      })
+      .catch((error) => report(error?.message || "Impossible d'envoyer le message"))
+      .finally(() => setSendingText(false));
   };
 
   const sendFile = (file) => {
@@ -171,14 +184,18 @@ export function ChatInput({
       report("L'enregistrement vocal n'est pas supporté par ce navigateur.");
       return;
     }
+    cancelledRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (cancelledRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       const mime = pickRecorderMime();
       const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       recorderRef.current = recorder;
       chunksRef.current = [];
-      cancelledRef.current = false;
 
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
@@ -350,7 +367,7 @@ export function ChatInput({
               <button
                 type="button"
                 onClick={handleSend}
-                disabled={disabled || !text.trim()}
+                disabled={disabled || sendingText || !text.trim()}
                 className="p-2.5 rounded-full bg-[#D9AE52] text-[#0B1220] disabled:opacity-40"
                 title="Envoyer"
                 aria-label="Envoyer"

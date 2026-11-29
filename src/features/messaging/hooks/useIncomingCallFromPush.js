@@ -53,7 +53,8 @@ export function useIncomingCallFromPush(userId) {
           .from("calls")
           .update({ status: "rejected", ended_at: new Date().toISOString() })
           .eq("id", call_id)
-          .eq("callee_id", userId);
+          .eq("callee_id", userId)
+          .eq("status", "ringing");
         clearCallQuery();
         return;
       }

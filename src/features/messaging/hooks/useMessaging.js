@@ -165,13 +165,22 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
             decryptFailed: true,
           };
         }
-        const plain = await decryptMessage(payload, privateKey, current_user_id);
-        return {
-          ...rawMsg,
-          plaintext: plain ?? "[Impossible de déchiffrer]",
-          encrypted: true,
-          decryptFailed: !plain,
-        };
+        try {
+          const plain = await decryptMessage(payload, privateKey, current_user_id);
+          return {
+            ...rawMsg,
+            plaintext: plain ?? "[Impossible de déchiffrer]",
+            encrypted: true,
+            decryptFailed: !plain,
+          };
+        } catch {
+          return {
+            ...rawMsg,
+            plaintext: "[Impossible de déchiffrer]",
+            encrypted: true,
+            decryptFailed: true,
+          };
+        }
       } catch {
         return { ...rawMsg, plaintext: rawMsg.text, encrypted: false };
       }
@@ -402,6 +411,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
       if (!clean || !conversation_id || !current_user_id || !recipient_id) {
         return { ok: false, error: "Paramètres manquants" };
       }
+      const conversationAtStart = conversation_id;
       const clientId =
         options.clientMessageId ||
         (crypto?.randomUUID
@@ -449,6 +459,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
         failed: false,
       };
       setMessages((prev) => {
+        if (conversationRef.current !== conversationAtStart) return prev;
         const existing = prev.find((m) => m.client_message_id === clientId);
         if (existing && !isTmp(existing.id)) return prev;
         return mergeMessages(prev, [optimistic]);
@@ -462,7 +473,9 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
             if (!r.ok) return;
             updateOutbox(current_user_id, clientId, { sms: { sentAt: Date.now() } });
             setMessages((prev) =>
-              prev.map((m) => (m.client_message_id === clientId ? { ...m, viaSms: true } : m))
+              conversationRef.current !== conversationAtStart
+                ? prev
+                : prev.map((m) => (m.client_message_id === clientId ? { ...m, viaSms: true } : m))
             );
           });
         }
@@ -512,9 +525,13 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
               .eq("client_message_id", clientId)
               .maybeSingle();
             setMessages((prev) =>
-              prev.map((m) =>
-                m.client_message_id === clientId ? { ...m, pending: false, failed: false } : m
-              )
+              conversationRef.current !== conversationAtStart
+                ? prev
+                : prev.map((m) =>
+                    m.client_message_id === clientId
+                      ? { ...m, pending: false, failed: false }
+                      : m
+                  )
             );
             removeFromOutbox(current_user_id, clientId);
             return { ok: true, data: { id: existing.data?.id || null, duplicate: true } };
@@ -523,16 +540,18 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
         }
 
         setMessages((prev) =>
-          mergeMessages(prev, [
-            {
-              ...data,
-              plaintext: clean,
-              encrypted: true,
-              decryptFailed: false,
-              pending: false,
-              failed: false,
-            },
-          ])
+          conversationRef.current !== conversationAtStart
+            ? prev
+            : mergeMessages(prev, [
+                {
+                  ...data,
+                  plaintext: clean,
+                  encrypted: true,
+                  decryptFailed: false,
+                  pending: false,
+                  failed: false,
+                },
+              ])
         );
         removeFromOutbox(current_user_id, clientId);
         return { ok: true, data };
@@ -543,8 +562,10 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           return { ok: true, queued: true, data: { id: clientId, queued: true } };
         }
         const msg = err?.message || "Échec envoi";
-        setSendError(msg);
-        markFailed(clientId);
+        if (conversationRef.current === conversationAtStart) {
+          setSendError(msg);
+          markFailed(clientId);
+        }
         return { ok: false, error: msg };
       }
     },

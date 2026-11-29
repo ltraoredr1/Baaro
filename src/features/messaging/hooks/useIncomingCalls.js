@@ -11,7 +11,10 @@ export function useIncomingCalls(userId) {
   const [incoming, setIncoming] = useState(null);
   const incomingRef = useRef(null);
   const handledRef = useRef(new Set()); // appels déjà traités ou en cours
-  const clear = useCallback(() => setIncoming(null), []);
+  const clear = useCallback(() => {
+    incomingRef.current = null;
+    setIncoming(null);
+  }, []);
 
   useEffect(() => {
     incomingRef.current = incoming;
@@ -27,6 +30,8 @@ export function useIncomingCalls(userId) {
       if (handledRef.current.has(call.id)) return; // doublon
       if (incomingRef.current) return; // un seul appel à la fois
       handledRef.current.add(call.id);
+      const reservation = { callRecord: { id: call.id } };
+      incomingRef.current = reservation;
       try {
         const [{ data: p }, t] = await Promise.all([
           supabase
@@ -36,17 +41,20 @@ export function useIncomingCalls(userId) {
             .maybeSingle(),
           getCallToken({ roomName: call.daily_room_name, userName: "Moi", isOwner: false }),
         ]);
-        if (!active) return;
-        setIncoming({
+        if (!active || incomingRef.current !== reservation) return;
+        const nextIncoming = {
           callRecord: call,
           callType: call.type === "video" ? "video" : "voice",
           roomUrl: t.url,
           token: t.token,
           otherUser: { name: p?.display_name || "Membre", avatar: p?.avatar_url, flag: p?.flag },
-        });
+        };
+        incomingRef.current = nextIncoming;
+        setIncoming(nextIncoming);
       } catch (e) {
         // Une erreur réseau est retentée au prochain événement ou sondage.
         handledRef.current.delete(call.id);
+        if (incomingRef.current === reservation) incomingRef.current = null;
         console.error("appel entrant:", e);
       }
     };
@@ -76,7 +84,10 @@ export function useIncomingCalls(userId) {
         const rows = res.data || [];
         const ids = new Set(rows.map((r) => r.id));
         // Un appel affiché qui ne sonne plus (annulé pendant une coupure) disparaît
-        setIncoming((cur) => (cur && !ids.has(cur.callRecord.id) ? null : cur));
+        if (incomingRef.current?.callRecord?.id && !ids.has(incomingRef.current.callRecord.id)) {
+          incomingRef.current = null;
+          setIncoming(null);
+        }
         for (const call of rows) {
           await present(call);
         }
@@ -98,6 +109,7 @@ export function useIncomingCalls(userId) {
         ({ new: call }) => {
           if (FINAL_STATUSES.includes(call.status)) {
             handledRef.current.add(call.id);
+            if (incomingRef.current?.callRecord?.id === call.id) incomingRef.current = null;
             setIncoming((cur) => (cur && cur.callRecord.id === call.id ? null : cur));
           } else {
             present(call); // ex. relance : ringing après un événement manqué

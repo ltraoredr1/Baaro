@@ -911,7 +911,17 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       .slice(-30);
     if (!toMark.length) return;
     toMark.forEach((m) => readMarkedRef.current.add(m.id));
-    Promise.all(toMark.map((m) => markMessageRead(m.id))).catch(() => {});
+    Promise.all(
+      toMark.map(async (m) => {
+        try {
+          const ok = await markMessageRead(m.id);
+          if (!ok) readMarkedRef.current.delete(m.id);
+        } catch {
+          // Le prochain rendu ou retour à l'écran retentera l'accusé.
+          readMarkedRef.current.delete(m.id);
+        }
+      })
+    );
   }, [messages, activeChat?.id, id, visTick]);
 
   // Marquer comme lu seulement quand le dernier message vient de l'autre (et non à chaque rendu)
@@ -1032,10 +1042,10 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
 
   // Envoi texte OPTIMISTE : le message s'affiche aussitôt ; en cas d'échec il reste visible avec "réessayer"
   const handleSendText = async (text, options = {}) => {
-    if (!text || !activeChat || !id) return;
+    if (!text || !activeChat || !id) return { ok: false };
     if (!isValidAuthUserId(id) || !isValidAuthUserId(activeChat.otherUserId)) {
       notify("Conversation invalide");
-      return;
+      return { ok: false, error: "Conversation invalide" };
     }
     const isRetry = "replyToId" in options;
     const replyToId = isRetry ? options.replyToId : replyTo?.id || null;
@@ -1054,8 +1064,10 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         }
         fetchConversations(true);
       }
+      return result;
     } catch (e) {
       notify(e?.message || "Impossible d'envoyer le message");
+      return { ok: false, error: e?.message || "Impossible d'envoyer le message" };
     }
   };
 
@@ -1616,6 +1628,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             <ChatInput
               disabled={uploading}
               placeholder="Écrire un message…"
+              draftKey={id && activeChat?.id ? `baaro:draft:${id}:${activeChat.id}` : undefined}
               onSend={handleSendText}
               onSendMedia={handleSendMedia}
               onSendVoice={handleSendVoice}

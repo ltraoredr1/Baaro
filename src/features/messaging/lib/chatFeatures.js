@@ -60,9 +60,13 @@ export async function toggleMessageStar(messageId, user_id) {
 }
 
 export async function markMessageRead(messageId) {
-  if (!messageId) return;
+  if (!messageId) return false;
   const { error } = await supabase.rpc("touch_message_read", { p_message_id: messageId });
-  if (error) console.warn("markMessageRead:", error.message);
+  if (error) {
+    console.warn("markMessageRead:", error.message);
+    return false;
+  }
+  return true;
 }
 
 export async function updateConversationSettings(conversation_id, patch) {

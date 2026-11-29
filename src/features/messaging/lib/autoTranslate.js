@@ -96,7 +96,12 @@ export const clearChatTranslations = () => queue.clear();
 
 try {
   supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") clearChatTranslations();
+    if (event === "SIGNED_OUT") {
+      clearChatTranslations();
+      writeFlag(AUTO_KEY, false);
+      writeFlag(CONSENT_KEY, false);
+      emit();
+    }
   });
 } catch {
   /* client indisponible (tests, SSR) : sans importance */
