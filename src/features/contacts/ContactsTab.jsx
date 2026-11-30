@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   RefreshCw,
@@ -6,6 +6,8 @@ import {
   Mail,
   Loader2,
   UserCheck,
+  UserPlus,
+  Share2,
 } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { useContacts } from "../../hooks/useContacts.js";
@@ -14,28 +16,50 @@ import FriendRequestButton from "../friends/FriendRequestButton.jsx";
 export default function ContactsTab({ onOpenProfile }) {
   const {
     syncing,
+    progressLabel,
     matches,
+    unmatched,
     supported,
     registerMyIdentifiers,
     syncDeviceContacts,
     searchByIdentifier,
+    inviteContact,
+    loadMyPrivateIdentifiers,
   } = useContacts();
 
   const [myPhone, setMyPhone] = useState("");
   const [myEmail, setMyEmail] = useState("");
   const [savingMine, setSavingMine] = useState(false);
+  const [savedMine, setSavedMine] = useState(false);
   const [query, setQuery] = useState("");
   const [searchResult, setSearchResult] = useState(undefined);
   const [searching, setSearching] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const priv = await loadMyPrivateIdentifiers();
+        if (!cancelled && priv?.phone) setMyPhone(priv.phone);
+      } catch {
+        /* silencieux */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadMyPrivateIdentifiers]);
+
   const handleSaveMine = async () => {
     if (!myPhone.trim() && !myEmail.trim()) return;
     setSavingMine(true);
+    setSavedMine(false);
     try {
       await registerMyIdentifiers({
         phone: myPhone.trim() || null,
         email: myEmail.trim() || null,
       });
+      setSavedMine(true);
     } catch (e) {
       alert("Impossible d'enregistrer : " + (e.message || ""));
     } finally {
@@ -106,6 +130,46 @@ export default function ContactsTab({ onOpenProfile }) {
     </div>
   );
 
+  const UnmatchedRow = ({ c }) => {
+    const label = c.name?.[0] || c.tel?.[0] || c.email?.[0] || "Contact";
+    return (
+      <div
+        className="flex items-center gap-3 p-3 rounded-[14px] border-2"
+        style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+      >
+        <div
+          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px]"
+          style={{ background: COLORS.surface, color: COLORS.muted }}
+        >
+          {(label[0] || "?").toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div
+            className="font-black text-[14px] truncate"
+            style={{ color: COLORS.ivory }}
+          >
+            {label}
+          </div>
+          <div className="text-[11px] truncate" style={{ color: COLORS.muted }}>
+            {[c.tel?.[0], c.email?.[0]].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => inviteContact(c)}
+          className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-[12px] font-black text-[12px]"
+          style={{
+            background: COLORS.surface,
+            color: COLORS.gold,
+            border: `1px solid ${COLORS.borderGold || COLORS.border}`,
+          }}
+        >
+          <Share2 size={14} /> Inviter
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="p-3 space-y-6">
       <div className="space-y-2">
@@ -151,7 +215,7 @@ export default function ContactsTab({ onOpenProfile }) {
         </div>
         {searchResult === null && (
           <p className="text-[12px]" style={{ color: COLORS.muted }}>
-            Personne trouvé avec ce numéro/e-mail sur BAARO.
+            Personne trouvée avec ce numéro/e-mail sur BAARO.
           </p>
         )}
         {searchResult && <UserRow u={searchResult} />}
@@ -181,7 +245,7 @@ export default function ContactsTab({ onOpenProfile }) {
               <RefreshCw size={18} />
             )}
             {syncing
-              ? "Recherche en cours…"
+              ? progressLabel || "Recherche en cours…"
               : "Importer mes contacts du téléphone"}
           </button>
         ) : (
@@ -213,6 +277,26 @@ export default function ContactsTab({ onOpenProfile }) {
             ))}
           </div>
         )}
+
+        {unmatched.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <p
+              className="text-[11px] font-black flex items-center gap-1"
+              style={{ color: COLORS.ivory }}
+            >
+              <UserPlus size={14} /> {unmatched.length} contact
+              {unmatched.length > 1 ? "s" : ""} pas encore sur BAARO
+            </p>
+            {unmatched.slice(0, 50).map((c, idx) => (
+              <UnmatchedRow key={idx} c={c} />
+            ))}
+            {unmatched.length > 50 && (
+              <p className="text-[11px]" style={{ color: COLORS.muted }}>
+                + {unmatched.length - 50} autres non affichés
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -237,7 +321,10 @@ export default function ContactsTab({ onOpenProfile }) {
             />
             <input
               value={myPhone}
-              onChange={(e) => setMyPhone(e.target.value)}
+              onChange={(e) => {
+                setMyPhone(e.target.value);
+                setSavedMine(false);
+              }}
               placeholder="Mon numéro (optionnel)"
               className="w-full pl-9 pr-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
               style={{
@@ -255,7 +342,10 @@ export default function ContactsTab({ onOpenProfile }) {
             />
             <input
               value={myEmail}
-              onChange={(e) => setMyEmail(e.target.value)}
+              onChange={(e) => {
+                setMyEmail(e.target.value);
+                setSavedMine(false);
+              }}
               placeholder="Mon e-mail (optionnel)"
               className="w-full pl-9 pr-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
               style={{
@@ -281,7 +371,7 @@ export default function ContactsTab({ onOpenProfile }) {
             ) : (
               <UserCheck size={14} />
             )}{" "}
-            Enregistrer
+            {savedMine ? "Enregistré" : "Enregistrer"}
           </button>
           <p className="text-[10.5px]" style={{ color: COLORS.muted }}>
             Ton numéro/e-mail ne sont jamais montrés aux autres en clair —
