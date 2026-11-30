@@ -72,9 +72,12 @@ export function useCommunity(externalId) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [clock, setClock] = useState(() => Date.now());
+  const loadRequestRef = useRef(0);
 
   const loadAll = useCallback(
     async (silent = false) => {
+      const requestId = ++loadRequestRef.current;
+
       if (!isValidAuthUserId(id)) {
         setGroups([]);
         setFriends([]);
@@ -119,6 +122,7 @@ export function useCommunity(externalId) {
           .order("created_at", { ascending: false })
           .limit(50);
 
+        if (requestId !== loadRequestRef.current) return;
         if (gError) throw gError;
 
         setGroups(
@@ -149,6 +153,7 @@ export function useCommunity(externalId) {
               .limit(30),
           ]);
 
+          if (requestId !== loadRequestRef.current) return;
           if (friendsRes.error) throw friendsRes.error;
           if (usersRes.error) throw usersRes.error;
 
@@ -164,23 +169,27 @@ export function useCommunity(externalId) {
               .select("id, display_name, handle, avatar_url, flag")
               .in("id", ids);
 
+            if (requestId !== loadRequestRef.current) return;
             if (profilesError) throw profilesError;
             setFriends(profiles || []);
           } else {
             setFriends([]);
           }
 
+          if (requestId !== loadRequestRef.current) return;
           setAllUsers(usersRes.data || []);
         } catch (friendError) {
+          if (requestId !== loadRequestRef.current) return;
           console.warn("[community] chargement amis impossible", friendError);
           setFriends([]);
         }
       } catch (e) {
+        if (requestId !== loadRequestRef.current) return;
         console.error("[community] loadAll", e);
         setError(e?.message || "Erreur chargement communauté");
         setGroups([]);
       } finally {
-        setLoading(false);
+        if (requestId === loadRequestRef.current) setLoading(false);
       }
     },
     [id]
