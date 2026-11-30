@@ -40,25 +40,48 @@ export async function createAgentTask(user_id, goal) {
 }
 
 export async function recordSafetySignal({
-  user_id,
   targetType,
   targetId,
   riskLevel,
   reasons = [],
   action = 'review',
 } = {}) {
-  if (!targetType || targetId == null || !riskLevel) {
+  const allowedTypes = [
+    'account', 'message', 'link', 'post', 'transaction', 'seller',
+  ];
+  const allowedRisks = ['low', 'medium', 'high', 'critical'];
+
+  if (
+    !allowedTypes.includes(targetType)
+    || targetId == null
+    || !String(targetId).trim()
+    || String(targetId).length > 500
+    || !allowedRisks.includes(riskLevel)
+  ) {
     throw new Error('invalid_safety_signal');
   }
 
+  if (action !== 'review') {
+    throw new Error('client_cannot_set_safety_action');
+  }
+
+  if (!Array.isArray(reasons) || reasons.length > 20) {
+    throw new Error('invalid_safety_reasons');
+  }
+
+  const cleanReasons = reasons.map((reason) => {
+    if (typeof reason !== 'string' || !reason.trim() || reason.length > 300) {
+      throw new Error('invalid_safety_reason');
+    }
+    return reason.trim();
+  });
+
   return requireSupabaseSuccess(
-    supabase.from('safety_signals').insert({
-      user_id: user_id || null,
-      target_type: targetType,
-      target_id: String(targetId),
-      risk_level: riskLevel,
-      reasons: Array.isArray(reasons) ? reasons.slice(0, 20) : [],
-      action,
+    supabase.rpc('record_safety_signal', {
+      p_target_type: targetType,
+      p_target_id: String(targetId).trim(),
+      p_risk_level: riskLevel,
+      p_reasons: cleanReasons,
     })
   );
 }
