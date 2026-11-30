@@ -87,14 +87,30 @@ export async function followUser(current_user_id, targetUserId, opts = {}) {
 }
 
 export async function unfollowUser(current_user_id, targetUserId, opts = {}) {
-  return run(
-    supabase
-      .from("follows")
-      .delete()
-      .eq("follower_id", current_user_id)
-      .eq("followed_id", targetUserId),
-    { ...opts, fallback: "Erreur désabonnement" }
-  );
+  if (!current_user_id || !targetUserId || current_user_id === targetUserId) {
+    return { data: null, error: { message: "Cible invalide" } };
+  }
+
+  const { data, error } = await supabase
+    .from("follows")
+    .delete()
+    .eq("follower_id", current_user_id)
+    .eq("followed_id", targetUserId)
+    .eq("status", "accepted")
+    .eq("is_friend", false)
+    .select("id");
+
+  if (error) {
+    return run(Promise.resolve({ data: null, error }), {
+      ...opts, fallback: "Erreur désabonnement"
+    });
+  }
+
+  if (!data?.length) {
+    return { data: null, error: { message: "Aucun abonnement simple à supprimer" } };
+  }
+
+  return { data, error: null };
 }
 
 export async function isFollowing(current_user_id, targetUserId) {
@@ -169,29 +185,19 @@ export async function sendFriendRequest(current_user_id, targetUserId, opts = {}
 }
 
 export async function acceptFriendRequest(followId, opts = {}) {
+  if (!followId) return { data: null, error: { message: "Demande invalide" } };
+
   return run(
-    supabase
-      .from("follows")
-      .update({ status: "accepted", is_friend: true })
-      .eq("id", followId)
-      .eq("is_friend", true)
-      .eq("status", "pending")
-      .select()
-      .single(),
+    supabase.rpc("accept_friend_request", { p_follow_id: followId }),
     { ...opts, fallback: "Erreur acceptation" }
   );
 }
 
 export async function rejectFriendRequest(followId, opts = {}) {
+  if (!followId) return { data: null, error: { message: "Demande invalide" } };
+
   return run(
-    supabase
-      .from("follows")
-      .update({ status: "rejected", is_friend: false })
-      .eq("id", followId)
-      .eq("is_friend", true)
-      .eq("status", "pending")
-      .select()
-      .single(),
+    supabase.rpc("reject_friend_request", { p_follow_id: followId }),
     { ...opts, fallback: "Erreur refus" }
   );
 }
