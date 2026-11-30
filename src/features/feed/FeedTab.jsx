@@ -37,7 +37,7 @@ import { callSocial } from "@/lib/notifyInteraction.js";
 import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
 import { useCursorFeed } from "@/hooks/useCursorFeed.js";
 import { useFeedInteractions } from "@/lib/feedInteractions.js";
-import { getCachedSavedPublications, resumeOfflinePhotoDownloads } from "@/lib/offlineContentCache.js";
+import { getCachedSavedPublications, releaseCachedSavedPublicationUrls, resumeOfflinePhotoDownloads } from "@/lib/offlineContentCache.js";
 import { getSecureItem, setSecureItem } from "@/lib/messageOutbox.js";
 
 import { PollCard, SocialPostEnhancements, SocialSuggestions } from "./SocialEnhancements.jsx";
@@ -916,7 +916,7 @@ export function FeedTab({
   }, [feedDraftKey, draftReady, newText, mood, isShadow, shadowVillage, pollData]);
   const offlinePostObjectUrlsRef = useRef([]);
   const releaseOfflinePostUrls = useCallback(() => {
-    offlinePostObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    releaseCachedSavedPublicationUrls(offlinePostObjectUrlsRef.current);
     offlinePostObjectUrlsRef.current = [];
   }, []);
   const loadPosts = useCallback(async (opts) => {

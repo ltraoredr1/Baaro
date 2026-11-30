@@ -330,7 +330,29 @@ export async function hasCachedSavedPublication(userId, postId) {
   return entries.some((entry) => entry.key === postKey(userId, postId) && entry.kind === "publication");
 }
 
-/** Retourne les publications enregistrées pour le feed hors ligne et crée des URL blob pour les photos locales. */
+/**
+ * Libère les URL blob produites par getCachedSavedPublications.
+ * Accepte soit la liste d’URL suivie par le consommateur, soit les publications retournées.
+ */
+export function releaseCachedSavedPublicationUrls(postsOrUrls = []) {
+  if (typeof URL === "undefined" || typeof URL.revokeObjectURL !== "function") return;
+  const values = Array.isArray(postsOrUrls) ? postsOrUrls : [postsOrUrls];
+  const urls = new Set();
+  for (const value of values) {
+    if (typeof value === "string") urls.add(value);
+    else if (value && typeof value === "object") {
+      if (value.media_url) urls.add(value.media_url);
+      for (const media of value.media_urls || []) {
+        if (media?.url) urls.add(media.url);
+      }
+    }
+  }
+  for (const url of urls) {
+    if (typeof url === "string" && url.startsWith("blob:")) URL.revokeObjectURL(url);
+  }
+}
+
+/** Retourne les publications hors ligne et crée des URL blob à libérer par releaseCachedSavedPublicationUrls. */
 export async function getCachedSavedPublications(userId) {
   if (!userId || getSetting("local_cache") === false) return [];
   const entries = await readAll();
