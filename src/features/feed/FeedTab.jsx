@@ -832,6 +832,9 @@ export function FeedTab({
   const [audioPreviewUrl, setAudioPreviewUrl] = useState(null);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
+  const recordingRequestRef = useRef(0);
+  const isCreateOpenRef = useRef(Boolean(isCreateOpen));
+  isCreateOpenRef.current = Boolean(isCreateOpen);
 
   const [commentRec, setCommentRec] = useState(EMPTY_REC);
   const [sendingComment, setSendingComment] = useState(false);
@@ -1155,6 +1158,7 @@ export function FeedTab({
   }, [commentRec.url]);
 
   const stopComposerRecorder = () => {
+    recordingRequestRef.current += 1;
     const recorder = mediaRecorderRef.current;
     if (!recorder) return;
     recorder.onstop = null;
@@ -1863,9 +1867,10 @@ export function FeedTab({
   };
 
   const startRecording = async () => {
+    const requestId = ++recordingRequestRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!isCreateOpen) {
+      if (requestId !== recordingRequestRef.current || !isCreateOpenRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -1884,6 +1889,7 @@ export function FeedTab({
       mediaRecorderRef.current.start();
       setIsRecording(true);
     } catch (err) {
+      if (requestId !== recordingRequestRef.current || !isCreateOpenRef.current) return;
       showToast("Impossible d'accéder au microphone. Vérifiez les permissions.", "error");
       console.error("Erreur d'enregistrement audio:", err);
     }
