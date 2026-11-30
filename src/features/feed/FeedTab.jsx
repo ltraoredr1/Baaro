@@ -841,6 +841,8 @@ export function FeedTab({
 
   const [currentUserId, setCurrentUserId] = useState(propUserId);
   const [menuOpenId, setMenuOpenId] = useState(null);
+  const menuTriggerRef = useRef(null);
+  const menuPanelRef = useRef(null);
   const [engagement, setEngagement] = useState(null);
   const [performancePost, setPerformancePost] = useState(null);
   const [quotePost, setQuotePost] = useState(null);
@@ -852,6 +854,9 @@ export function FeedTab({
   const [savingEdit, setSavingEdit] = useState(false);
   const [reportPost, setReportPost] = useState(null);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const reportDialogRef = useRef(null);
+  const reportTriggerRef = useRef(null);
+  const reportInitialFocusRef = useRef(null);
 
   const [repostedPosts, setRepostedPosts] = useState({});
   const [commentOpen, setCommentOpen] = useState({});
@@ -1180,6 +1185,45 @@ export function FeedTab({
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [menuOpenId]);
+
+  useEffect(() => {
+    if (!menuOpenId) return;
+    menuPanelRef.current?.querySelector('[role="menuitem"]')?.focus();
+  }, [menuOpenId]);
+
+  useEffect(() => {
+    if (!reportPost) return undefined;
+    const dialog = reportDialogRef.current;
+    const focusable = () => [...(dialog?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked'
+    ) || [])];
+    (reportInitialFocusRef.current || focusable()[0])?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setReportPost(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const controls = focusable();
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    dialog?.addEventListener("keydown", onKeyDown);
+    return () => {
+      dialog?.removeEventListener("keydown", onKeyDown);
+      if (reportTriggerRef.current?.isConnected) reportTriggerRef.current.focus();
+      reportTriggerRef.current = null;
+    };
+  }, [reportPost]);
 
   const postIdsKey = posts.map((p) => p.id).join(",");
   useEffect(() => {
@@ -2537,11 +2581,17 @@ export function FeedTab({
               <div className="relative" data-post-menu>
                 <button
                   type="button"
-                  onClick={() =>
-                    setMenuOpenId(menuOpenId === post.id ? null : post.id)
-                  }
+                  onClick={(event) => {
+                    if (menuOpenId === post.id) {
+                      setMenuOpenId(null);
+                    } else {
+                      menuTriggerRef.current = event.currentTarget;
+                      setMenuOpenId(post.id);
+                    }
+                  }}
                   aria-label={`Actions de la publication de ${post.display_name || "membre"}`}
                   aria-expanded={menuOpenId === post.id}
+                  aria-haspopup="menu"
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <MoreHorizontal size={18} />
@@ -2549,6 +2599,23 @@ export function FeedTab({
 
                 {menuOpenId === post.id && (
                   <div
+                    ref={menuPanelRef}
+                    role="menu"
+                    onKeyDown={(event) => {
+                      const items = [...(menuPanelRef.current?.querySelectorAll('[role="menuitem"]') || [])];
+                      const current = items.indexOf(document.activeElement);
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setMenuOpenId(null);
+                        menuTriggerRef.current?.focus();
+                      } else if (event.key === "Tab") {
+                        setMenuOpenId(null);
+                      } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && items.length) {
+                        event.preventDefault();
+                        const delta = event.key === "ArrowDown" ? 1 : -1;
+                        items[(current + delta + items.length) % items.length]?.focus();
+                      }
+                    }}
                     className="absolute right-0 top-full mt-1 w-44 rounded-xl border shadow-xl z-20 overflow-hidden py-1"
                     style={{
                       background: COLORS.surface2,
@@ -2559,6 +2626,7 @@ export function FeedTab({
                       <>
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             setEditingId(post.id);
                             setEditText(post.text || "");
@@ -2571,6 +2639,7 @@ export function FeedTab({
                         </button>
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             setMenuOpenId(null);
                             handleDeletePost(post.id);
@@ -2583,7 +2652,9 @@ export function FeedTab({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
+                        role="menuitem"
+                        onClick={(event) => {
+                          reportTriggerRef.current = event.currentTarget;
                           setReportPost(post);
                           setMenuOpenId(null);
                         }}
@@ -2950,6 +3021,7 @@ export function FeedTab({
       {reportPost && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div
+            ref={reportDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-post-title"
@@ -2971,6 +3043,7 @@ export function FeedTab({
                 >
                   <input
                     type="radio"
+                    ref={reportReason === reason ? reportInitialFocusRef : undefined}
                     name="reportReason"
                     value={reason}
                     checked={reportReason === reason}
