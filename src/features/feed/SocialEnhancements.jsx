@@ -81,28 +81,7 @@ async function applyFollow(followerId, targetId, wantFollow) {
 
   if (error?.message === "SOCIAL_RATE_LIMIT" || isTransientOfflineError(error)) throw error;
 
-  // Repli direct si la fonction toggle_follow est indisponible.
-  if (wantFollow) {
-    const { error: upsertError } = await supabase.from("follows").upsert(
-      {
-        follower_id: followerId,
-        followed_id: targetId,
-        status: "accepted",
-        is_friend: false,
-      },
-      { onConflict: "follower_id,followed_id" }
-    );
-    if (upsertError) throw upsertError;
-  } else {
-    const { error: deleteError } = await supabase
-      .from("follows")
-      .delete()
-      .eq("follower_id", followerId)
-      .eq("followed_id", targetId);
-    if (deleteError) throw deleteError;
-  }
-
-  return { changed: true, following: wantFollow };
+  throw error;
 }
 
 /* =========================================================
