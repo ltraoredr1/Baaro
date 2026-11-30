@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabaseClient.js";
 import { isValidAuthUserId } from "../lib/currentUserId.js";
 
@@ -6,10 +6,15 @@ export const useSocial = (user_id) => {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const requestRef = useRef(0);
 
   const fetchFriends = useCallback(async () => {
+    const requestId = ++requestRef.current;
+
     if (!isValidAuthUserId(user_id)) {
       setFriends([]);
+      setError(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
@@ -19,11 +24,12 @@ export const useSocial = (user_id) => {
         p_user_id: user_id,
       });
       if (rpcError) throw rpcError;
+      if (requestId !== requestRef.current) return;
 
       const ids = [
         ...new Set(
           (data || [])
-            .map((f) => f.friend_id || f.followed_id || f.following_id || f.id)
+            .map((f) => f.friend_id || f.followed_id || f.following_id)
             .filter((x) => isValidAuthUserId(x))
         ),
       ].slice(0, 100);
@@ -38,13 +44,20 @@ export const useSocial = (user_id) => {
         .select("id, display_name, handle, avatar_url, flag")
         .in("id", ids);
       if (pErr) throw pErr;
-      setFriends(profiles || []);
+      if (requestId !== requestRef.current) return;
+
+      const uniqueProfiles = [...new Map(
+        (profiles || []).map((profile) => [profile.id, profile])
+      ).values()];
+
+      setFriends(uniqueProfiles);
     } catch (e) {
+      if (requestId !== requestRef.current) return;
       console.error("[useSocial]", e);
       setError(e.message || "Erreur chargement amis");
       setFriends([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   }, [user_id]);
 
