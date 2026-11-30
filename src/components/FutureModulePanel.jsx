@@ -89,6 +89,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
             }}
           >
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={() => setOpen(false)}
               className="absolute top-3 right-3 p-2 rounded-full bg-white/10"
