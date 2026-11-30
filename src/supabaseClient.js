@@ -87,20 +87,38 @@ export const sendFriendRequest = async (targetUserId) => {
 };
 
 export const acceptFriendRequest = async (followId) => {
+  const userId = await getCurrentUserId();
+
+  const { data: request, error: lookupError } = await supabase
+    .from("follows")
+    .select("follower_id")
+    .eq("id", followId)
+    .eq("followed_id", userId)
+    .eq("is_friend", true)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (lookupError) return { data: null, error: lookupError };
+  if (!request?.follower_id) {
+    return { data: null, error: new Error("Demande d'ami introuvable") };
+  }
+
   const { data, error } = await supabase.rpc("accept_friend_request", {
     p_follow_id: followId,
   });
+
   if (!error) {
     import("./lib/notifyInteraction.js")
       .then((m) =>
         m.notifyInteraction({
           contentType: "user",
           interactionType: "friend_accepted",
-          targetId: followId,
+          targetId: request.follower_id,
         })
       )
       .catch(() => {});
   }
+
   return { data, error };
 };
 
