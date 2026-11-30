@@ -70,10 +70,49 @@ export const useSocial = (user_id) => {
 
   useEffect(() => {
     fetchFriends();
+
+    if (!isValidAuthUserId(user_id)) {
+      return () => {
+        requestRef.current += 1;
+      };
+    }
+
+    const refresh = () => fetchFriends();
+
+    const outgoingChannel = supabase
+      .channel(`social-friends-out-${user_id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "follows",
+          filter: `follower_id=eq.${user_id}`,
+        },
+        refresh
+      )
+      .subscribe();
+
+    const incomingChannel = supabase
+      .channel(`social-friends-in-${user_id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "follows",
+          filter: `followed_id=eq.${user_id}`,
+        },
+        refresh
+      )
+      .subscribe();
+
     return () => {
       requestRef.current += 1;
+      supabase.removeChannel(outgoingChannel);
+      supabase.removeChannel(incomingChannel);
     };
-  }, [fetchFriends]);
+  }, [fetchFriends, user_id]);
 
   const currentUserLoaded = loadedUserId === user_id;
 
