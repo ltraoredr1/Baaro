@@ -127,10 +127,26 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
     }
   }
 
-  // Réduit les images AVANT l'envoi : moins de données montantes et descendantes
-  const file = compress
+  // Réduit les images AVANT l'envoi : moins de données montantes et descendantes.
+  let file = compress
     ? await compressImage(inputFile, { maxSide: maxImageSide, quality: imageQuality })
     : inputFile;
+  // Une grande photo peut encore dépasser la limite après la première passe.
+  // Réessayer plus petit/plus compressé évite de faire échouer toute la publication.
+  if (
+    compress && maxBytes !== null && file.size > maxBytes &&
+    /^image\//i.test(inputFile?.type || "") && !/gif|svg/i.test(inputFile?.type || "")
+  ) {
+    const fallbackPasses = [[0.8, 0.9], [0.65, 0.8], [0.5, 0.7], [0.38, 0.6]];
+    for (const [sizeFactor, qualityFactor] of fallbackPasses) {
+      const candidate = await compressImage(inputFile, {
+        maxSide: Math.max(256, Math.floor(maxImageSide * sizeFactor)),
+        quality: Math.max(0.35, imageQuality * qualityFactor),
+      });
+      if (candidate.size < file.size) file = candidate;
+      if (file.size <= maxBytes) break;
+    }
+  }
 
   if (maxBytes !== null && file.size > maxBytes) {
     throw new Error(`Fichier trop volumineux (maximum ${Math.round(maxBytes / (1024 * 1024))} Mo).`);
