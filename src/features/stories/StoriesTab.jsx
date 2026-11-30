@@ -39,7 +39,7 @@ import { PastStoriesSection } from './components/PastStoriesSection.jsx';
  *  - onOpenProduct  : (product, { storyId, buy }) => void
  *                     (sinon navigation vers productRoute())
  */
-export function StoriesTab({ id, onOpenProfile, onOpenProduct }) {
+export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [engagement, setEngagement] = useState(null);
@@ -264,10 +264,8 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct }) {
       )}
 
       <FutureModulePanel
-        moduleId="stories_ia_filters"
-        onNavigate={(m, a) =>
-          console.log('Navigation futur module:', m, a)
-        }
+        moduleId="stories"
+        onNavigate={(moduleId, action) => onNavigateFuture?.(moduleId, action)}
       />
 
       <StoryViewer

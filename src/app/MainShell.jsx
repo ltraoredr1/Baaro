@@ -604,7 +604,14 @@ export function MainShell() {
       onOpenProfile: setInspectingProfileId,
     },
 
-    stories: { id, onOpenProfile: setInspectingProfileId },
+    stories: {
+      id,
+      onOpenProfile: setInspectingProfileId,
+      onNavigateFuture: (_moduleId, action) => {
+        if (/audience|confidentialité/i.test(action)) setActiveTab("settings");
+        else if (/story.*ia|ia.*story|créer/i.test(action)) setActiveTab("assistant");
+      },
+    },
 
     community: {
       id,
