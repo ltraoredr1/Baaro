@@ -65,16 +65,9 @@ export const followUser = async (targetUserId) => {
     return { data: existing, error: null };
   }
 
-  const { data, error } = await supabase
-    .from("follows")
-    .insert({
-      follower_id: user_id,
-      followed_id: targetUserId,
-      status: "accepted",
-      is_friend: false,
-    })
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc("toggle_follow", {
+    p_target: targetUserId,
+  });
 
   return { data, error };
 };
