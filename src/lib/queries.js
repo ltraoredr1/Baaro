@@ -156,37 +156,14 @@ export async function getFollowingCount(user_id) {
 }
 
 export async function sendFriendRequest(current_user_id, targetUserId, opts = {}) {
-  // Vérifie relation inverse
-  const { data: existing } = await supabase
-    .from("follows")
-    .select("id, status")
-    .eq("follower_id", targetUserId)
-    .eq("followed_id", current_user_id)
-    .maybeSingle();
-
-  if (existing) {
-    return run(
-      supabase
-        .from("follows")
-        .update({ is_friend: true, status: "pending" })
-        .eq("id", existing.id)
-        .select()
-        .single(),
-      { ...opts, fallback: "Erreur demande d'ami" }
-    );
+  if (!current_user_id || !targetUserId || current_user_id === targetUserId) {
+    const error = { message: "Cible invalide ou demande à soi-même impossible" };
+    if (opts.showToast) handleDbError(error, opts.showToast);
+    return { data: null, error };
   }
 
   return run(
-    supabase
-      .from("follows")
-      .insert({
-        follower_id: current_user_id,
-        followed_id: targetUserId,
-        status: "pending",
-        is_friend: true,
-      })
-      .select()
-      .single(),
+    supabase.rpc("send_friend_request", { p_target: targetUserId }),
     { ...opts, fallback: "Erreur demande d'ami" }
   );
 }
