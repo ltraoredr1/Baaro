@@ -60,11 +60,14 @@ async function enqueue(userId, payload) {
   });
 }
 
-async function performFlush() {
+async function performFlush(expectedUserId) {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { flushed: 0, remaining: 0, offline: true };
   if (!syncEnabled()) return { flushed: 0, remaining: 0, disabled: true };
   const userId = await currentUserId();
   if (!userId) return { flushed: 0, remaining: 0, signedOut: true };
+  if (expectedUserId && userId !== expectedUserId) {
+    return { flushed: 0, remaining: loadQueue(expectedUserId).length, userChanged: true };
+  }
   const queue = loadQueue(userId);
   if (!queue.length) return { flushed: 0, remaining: 0, dead: 0 };
   const remaining = [];
@@ -123,9 +126,9 @@ async function performFlush() {
 
 export async function flushOfflineEvents() {
   const userId = await currentUserId();
-  if (!userId) return performFlush();
+  if (!userId) return { flushed: 0, remaining: 0, signedOut: true };
   if (activeFlushes.has(userId)) return activeFlushes.get(userId);
-  const pending = withOfflineQueueLock(`offline-feed-events:${userId}`, performFlush)
+  const pending = withOfflineQueueLock(`offline-feed-events:${userId}`, () => performFlush(userId))
     .finally(() => { if (activeFlushes.get(userId) === pending) activeFlushes.delete(userId); });
   activeFlushes.set(userId, pending);
   return pending;

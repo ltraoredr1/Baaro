@@ -1130,12 +1130,27 @@ export function FeedTab({
     };
   }, [commentRec.url]);
 
+  const stopComposerRecorder = () => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder) return;
+    recorder.onstop = null;
+    recorder.ondataavailable = null;
+    try {
+      if (recorder.state !== "inactive") recorder.stop();
+    } catch {
+      // Le navigateur peut arrêter l’enregistreur en même temps que le composeur.
+    }
+    recorder.stream?.getTracks().forEach((track) => track.stop());
+    mediaRecorderRef.current = null;
+  };
   useEffect(() => {
     if (!isCreateOpen) {
+      stopComposerRecorder();
       setAudioBlob(null);
       setAudioPreviewUrl(null);
       setIsRecording(false);
     }
+    return stopComposerRecorder;
   }, [isCreateOpen]);
 
   useEffect(() => {
@@ -1220,6 +1235,7 @@ export function FeedTab({
     if (sharedPostRequestRef.current === sharedPostId) return undefined;
     sharedPostRequestRef.current = sharedPostId;
     let cancelled = false;
+    let retryOnOnline = null;
     (async () => {
       const withMedia = "id, text, media_url, media_type, media_urls, is_shadow, shadow_village, created_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
       const withoutMedia = withMedia.replace("media_urls, ", "");
@@ -1237,7 +1253,14 @@ export function FeedTab({
       }
       if (cancelled) return;
       if (result.error || !result.data) {
-        showToast("Cette publication n’est pas disponible.", "info");
+        sharedPostRequestRef.current = null;
+        retryOnOnline = () => {
+          if (cancelled) return;
+          setSharedPostId(null);
+          window.setTimeout(() => setSharedPostId(sharedPostId), 0);
+        };
+        window.addEventListener("online", retryOnOnline, { once: true });
+        showToast("Cette publication n’est pas disponible. Réessayez lorsque la connexion sera rétablie.", "info");
         return;
       }
       setPosts((current) => [
@@ -1245,7 +1268,10 @@ export function FeedTab({
         ...current.filter((post) => String(post.id) !== String(sharedPostId)),
       ]);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (retryOnOnline) window.removeEventListener("online", retryOnOnline);
+    };
   }, [loading, rawPosts, setPosts, sharedPostId, showToast]);
 
   useEffect(() => {
@@ -1776,6 +1802,10 @@ export function FeedTab({
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!isCreateOpen) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       mediaRecorderRef.current = new MediaRecorder(stream);
       audioChunksRef.current = [];
       mediaRecorderRef.current.ondataavailable = (event) => {
@@ -2296,7 +2326,11 @@ export function FeedTab({
       />
 
       {activeUserId && (
-        <SocialSuggestions user_id={activeUserId} onOpenProfile={onOpenProfile} />
+        <SocialSuggestions
+          user_id={activeUserId}
+          followingIds={followingIds}
+          onOpenProfile={onOpenProfile}
+        />
       )}
 
       <div
@@ -2838,6 +2872,7 @@ export function FeedTab({
                       type="button"
                       onClick={() => handleAddComment(post.id)}
                       disabled={sendingComment}
+                      aria-label="Envoyer le commentaire"
                       className="p-1.5 rounded-lg disabled:opacity-50"
                       style={{ background: COLORS.gold, color: "#000" }}
                     >
@@ -2863,12 +2898,23 @@ export function FeedTab({
       </div>
 
       {hasMore && (
-        <div
-          ref={sentinelRef}
-          className="py-6 text-center text-[11px]"
-          style={{ color: COLORS.muted }}
-        >
-          {loadingMore ? "Chargement..." : ""}
+        <div className="py-4 text-center" style={{ color: COLORS.muted }}>
+          <div ref={sentinelRef} aria-hidden="true" className="h-1" />
+          {loadingMore ? (
+            <p role="status" className="text-[11px]">Chargement…</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                autoLoadsRef.current = 0;
+                void loadMore();
+              }}
+              className="rounded-full border px-4 py-2 text-xs font-semibold"
+              style={{ borderColor: COLORS.border, color: COLORS.ivory }}
+            >
+              Charger plus de publications
+            </button>
+          )}
         </div>
       )}
 

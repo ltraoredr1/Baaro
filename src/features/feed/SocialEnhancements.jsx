@@ -579,6 +579,7 @@ export const SocialPostEnhancements = memo(
         }
 
         setReaction("like");
+        setReactionCount((count) => count + 1);
         onLiked?.(post.id);
       } catch (error) {
         console.error("[BAARO] Erreur enregistrement like :", error);
