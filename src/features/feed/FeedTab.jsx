@@ -2521,6 +2521,8 @@ export function FeedTab({
                   onClick={() =>
                     setMenuOpenId(menuOpenId === post.id ? null : post.id)
                   }
+                  aria-label={`Actions de la publication de ${post.display_name || "membre"}`}
+                  aria-expanded={menuOpenId === post.id}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <MoreHorizontal size={18} />
@@ -2800,6 +2802,7 @@ export function FeedTab({
                         <button
                           type="button"
                           onClick={() => handleDeleteComment(post.id, c.id)}
+                          aria-label="Supprimer ce commentaire"
                           className="shrink-0 p-1 text-red-400 hover:text-red-300"
                         >
                           <Trash2 size={12} />
@@ -2813,6 +2816,7 @@ export function FeedTab({
                   <div className="flex items-center gap-2 pt-1">
                     <input
                       value={newCommentText[post.id] || ""}
+                      aria-label={`Commentaire pour la publication de ${post.display_name || "membre"}`}
                       onChange={(e) =>
                         setNewCommentText((prev) => ({
                           ...prev,
@@ -2927,10 +2931,13 @@ export function FeedTab({
       {reportPost && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-post-title"
             className="w-full max-w-md rounded-2xl p-5 border flex flex-col gap-4"
             style={{ background: COLORS.surface, borderColor: COLORS.border }}
           >
-            <h3 className="font-bold text-sm" style={{ color: COLORS.ivory }}>
+            <h3 id="report-post-title" className="font-bold text-sm" style={{ color: COLORS.ivory }}>
               Signaler cette publication
             </h3>
             <p className="text-xs" style={{ color: COLORS.muted }}>
@@ -2995,6 +3002,7 @@ export function FeedTab({
             </div>
             <textarea
               value={quoteText}
+              aria-label="Commentaire de la citation"
               onChange={(event) => setQuoteText(event.target.value)}
               rows={3}
               maxLength={2000}
