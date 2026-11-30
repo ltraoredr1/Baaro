@@ -37,6 +37,10 @@ function LazyImageInner({
   style,
   aspectRatio,
   onClick,
+  onKeyDown,
+  role,
+  tabIndex,
+  ariaLabel,
   fit,
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -68,6 +72,10 @@ function LazyImageInner({
         ...style,
       }}
       onClick={onClick}
+      onKeyDown={onKeyDown}
+      role={role}
+      tabIndex={tabIndex}
+      aria-label={ariaLabel}
     >
       {!loaded && (
         <div
@@ -105,6 +113,10 @@ export function LazyImage({
   style,
   aspectRatio,
   onClick,
+  onKeyDown,
+  role,
+  tabIndex,
+  "aria-label": ariaLabel,
   variant = "feed",
   width,
   fit = "cover",
@@ -135,6 +147,10 @@ export function LazyImage({
       style={style}
       aspectRatio={aspectRatio}
       onClick={onClick}
+      onKeyDown={onKeyDown}
+      role={role}
+      tabIndex={tabIndex}
+      ariaLabel={ariaLabel}
       fit={fit}
     />
   );

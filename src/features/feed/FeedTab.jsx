@@ -590,19 +590,38 @@ function MediaGallery({ items }) {
       : "absolute inset-0 w-full h-full cursor-pointer";
 
     return m.type === "video" ? (
-      <LazyVideo
-        src={m.url}
-        fit={single ? "contain" : "cover"}
-        className={`${cls} bg-black`}
-        onClick={() => openViewer(idx)}
-      />
+      <div className={single ? "relative w-full max-h-[70vh]" : "absolute inset-0"}>
+        <LazyVideo
+          src={m.url}
+          fit={single ? "contain" : "cover"}
+          className={`${cls} bg-black`}
+          onClick={() => openViewer(idx)}
+        />
+        <button
+          type="button"
+          onClick={() => openViewer(idx)}
+          aria-label={`Ouvrir la vidéo ${idx + 1} en plein écran`}
+          className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white"
+        >
+          Ouvrir
+        </button>
+      </div>
     ) : (
       <LazyImage
         src={m.url}
         variant={single ? "full" : "feed"}
         fit={single ? "contain" : "cover"}
         className={cls}
+        role="button"
+        tabIndex={0}
+        aria-label={`Ouvrir l’image ${idx + 1} en plein écran`}
         onClick={() => openViewer(idx)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openViewer(idx);
+          }
+        }}
       />
     );
   };
@@ -635,7 +654,7 @@ function MediaGallery({ items }) {
                 </div>
               ))}
             </div>
-            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px]">
+            <span aria-live="polite" aria-atomic="true" className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px]">
               {Math.min(slide + 1, visuals.length)}/{visuals.length}
             </span>
           </div>
@@ -2482,7 +2501,7 @@ export function FeedTab({
                   {post.avatar ? (
                     <img
                       src={post.avatar}
-                      alt=""
+            alt="Média de la publication"
                       className="w-full h-full object-cover"
                     />
                   ) : (
