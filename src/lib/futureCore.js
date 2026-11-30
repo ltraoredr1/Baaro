@@ -92,21 +92,50 @@ export async function enqueueOfflineOperation({
   operation,
   payload,
 } = {}) {
-  if (!user_id || !clientId || !operation) {
+  const cleanClientId = String(clientId || '').trim();
+  const cleanOperation = String(operation || '').trim();
+
+  if (!user_id || !cleanClientId || !cleanOperation) {
     throw new Error('invalid_offline_operation');
   }
 
-  return requireSupabaseSuccess(
+  // Un clientId identifie une seule opération : ne jamais réinitialiser
+  // une opération déjà enregistrée, même si elle est terminée ou en échec.
+  const inserted = await requireSupabaseSuccess(
     supabase.from('offline_sync_queue').upsert({
       user_id,
-      client_id: clientId,
-      operation,
-      payload: payload || {},
+      client_id: cleanClientId,
+      operation: cleanOperation,
+      payload: payload ?? {},
       status: 'pending',
       attempts: 0,
       next_attempt_at: new Date().toISOString(),
-    }, { onConflict: 'user_id,client_id' })
+    }, {
+      onConflict: 'user_id,client_id',
+      ignoreDuplicates: true,
+    }).select('*').maybeSingle()
   );
+
+  if (inserted.data) return inserted;
+
+  // Le conflit signifie que cet identifiant existe déjà.
+  const existing = await requireSupabaseSuccess(
+    supabase.from('offline_sync_queue')
+      .select('*')
+      .eq('user_id', user_id)
+      .eq('client_id', cleanClientId)
+      .maybeSingle()
+  );
+
+  if (!existing.data) {
+    throw new Error('offline_operation_not_found');
+  }
+
+  if (existing.data.operation !== cleanOperation) {
+    throw new Error('offline_client_id_conflict');
+  }
+
+  return existing;
 }
 
 export async function getFuturePreferences(user_id) {
