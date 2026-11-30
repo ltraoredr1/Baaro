@@ -67,31 +67,47 @@ export function useContacts() {
   );
   const supported = isNative || webSupported;
 
-  const registerMyIdentifiers = useCallback(
-    async ({ phone, email }) => {
-      if (!id) throw new Error('Non connecté');
-      const rows = [];
+  // Le serveur calcule les empreintes à partir des identifiants vérifiés du compte.
+  const registerMyIdentifiers = useCallback(async () => {
+    if (!id) throw new Error('Non connecté');
+    const { data, error } = await supabase.rpc('register_my_contact_identifiers');
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    return { phone: Boolean(row?.has_phone), email: Boolean(row?.has_email) };
+  }, [id]);
 
-      if (phone) {
-        const variants = expandPhoneVariants(phone);
-        const hashes = await Promise.all(variants.map(sha256Hex));
-        hashes.forEach((h) => rows.push({ hash: h, profile_id: id, kind: 'phone' }));
-        const { error } = await supabase.rpc('update_my_private_profile', { p_phone: phone });
-        if (error) throw error;
-        await supabase.from('contact_hashes').delete().eq('profile_id', id).eq('kind', 'phone');
-      }
-      if (email) {
-        const n = normalizeEmail(email);
-        if (n) rows.push({ hash: await sha256Hex(n), profile_id: id, kind: 'email' });
-        await supabase.from('contact_hashes').delete().eq('profile_id', id).eq('kind', 'email');
-      }
-      if (rows.length) {
-        const { error } = await supabase.from('contact_hashes').upsert(rows, { onConflict: 'hash' });
-        if (error) throw error;
-      }
-    },
-    [id]
-  );
+  const unregisterMyIdentifiers = useCallback(async () => {
+    if (!id) throw new Error('Non connecté');
+    const { error } = await supabase.from('contact_hashes').delete().eq('profile_id', id);
+    if (error) throw error;
+  }, [id]);
+
+  const loadMyDiscoverability = useCallback(async () => {
+    if (!id) return { phone: false, email: false, verifiedPhone: '' };
+    const [{ data: rows, error }, { data: auth, error: authError }] = await Promise.all([
+      supabase.from('contact_hashes').select('kind').eq('profile_id', id),
+      supabase.auth.getUser(),
+    ]);
+    if (error) throw error;
+    if (authError) throw authError;
+    return {
+      phone: (rows || []).some((r) => r.kind === 'phone'),
+      email: (rows || []).some((r) => r.kind === 'email'),
+      verifiedPhone: auth?.user?.phone_confirmed_at ? auth.user.phone || '' : '',
+    };
+  }, [id]);
+
+  const sendPhoneCode = useCallback(async (phone) => {
+    const { error } = await supabase.auth.updateUser({ phone });
+    if (error) throw error;
+  }, []);
+
+  const confirmPhoneCode = useCallback(async (phone, token) => {
+    const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
+    if (error) throw error;
+    const { error: privateError } = await supabase.rpc('update_my_private_profile', { p_phone: phone });
+    if (privateError) console.warn('[contacts] numéro privé', privateError);
+  }, []);
 
   const pickNativeContacts = useCallback(async () => {
     const { Contacts } = await import('@capacitor-community/contacts');
@@ -240,16 +256,6 @@ export function useContacts() {
     }
   }, []);
 
-  const loadMyPrivateIdentifiers = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_my_private_profile');
-    if (error) throw error;
-    const row = Array.isArray(data) ? data[0] : data;
-    return {
-      phone: row?.phone || '',
-      email: '',
-    };
-  }, []);
-
   return {
     syncing,
     progressLabel,
@@ -262,6 +268,9 @@ export function useContacts() {
     findMatches,
     searchByIdentifier,
     inviteContact,
-    loadMyPrivateIdentifiers,
+    unregisterMyIdentifiers,
+    loadMyDiscoverability,
+    sendPhoneCode,
+    confirmPhoneCode,
   };
 }

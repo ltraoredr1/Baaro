@@ -1,16 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Search,
   RefreshCw,
-  Phone,
-  Mail,
   Loader2,
-  UserCheck,
   UserPlus,
   Share2,
 } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { useContacts } from "../../hooks/useContacts.js";
+import DiscoverabilityCard from "./DiscoverabilityCard.jsx";
 import FriendRequestButton from "../friends/FriendRequestButton.jsx";
 
 const UserRow = ({ u, onOpenProfile }) => (
@@ -106,48 +104,15 @@ export default function ContactsTab({ onOpenProfile }) {
     syncDeviceContacts,
     searchByIdentifier,
     inviteContact,
-    loadMyPrivateIdentifiers,
+    unregisterMyIdentifiers,
+    loadMyDiscoverability,
+    sendPhoneCode,
+    confirmPhoneCode,
   } = useContacts();
 
-  const [myPhone, setMyPhone] = useState("");
-  const [myEmail, setMyEmail] = useState("");
-  const [savingMine, setSavingMine] = useState(false);
-  const [savedMine, setSavedMine] = useState(false);
   const [query, setQuery] = useState("");
   const [searchResult, setSearchResult] = useState(undefined);
   const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const priv = await loadMyPrivateIdentifiers();
-        if (!cancelled && priv?.phone) setMyPhone(priv.phone);
-      } catch {
-        /* silencieux */
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadMyPrivateIdentifiers]);
-
-  const handleSaveMine = async () => {
-    if (!myPhone.trim() && !myEmail.trim()) return;
-    setSavingMine(true);
-    setSavedMine(false);
-    try {
-      await registerMyIdentifiers({
-        phone: myPhone.trim() || null,
-        email: myEmail.trim() || null,
-      });
-      setSavedMine(true);
-    } catch (e) {
-      alert("Impossible d'enregistrer : " + (e.message || ""));
-    } finally {
-      setSavingMine(false);
-    }
-  };
 
   const handleSync = async () => {
     try {
@@ -306,79 +271,13 @@ export default function ContactsTab({ onOpenProfile }) {
         >
           Être trouvable par mes contacts
         </p>
-        <div
-          className="p-3 rounded-[14px] border-2 space-y-2"
-          style={{
-            background: COLORS.surface2,
-            borderColor: COLORS.border,
-          }}
-        >
-          <div className="relative">
-            <Phone
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2"
-              style={{ color: COLORS.muted }}
-            />
-            <input
-              value={myPhone}
-              onChange={(e) => {
-                setMyPhone(e.target.value);
-                setSavedMine(false);
-              }}
-              placeholder="Mon numéro (optionnel)"
-              className="w-full pl-9 pr-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
-              style={{
-                background: COLORS.surface,
-                borderColor: COLORS.border,
-                color: COLORS.ivory,
-              }}
-            />
-          </div>
-          <div className="relative">
-            <Mail
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2"
-              style={{ color: COLORS.muted }}
-            />
-            <input
-              value={myEmail}
-              onChange={(e) => {
-                setMyEmail(e.target.value);
-                setSavedMine(false);
-              }}
-              placeholder="Mon e-mail (optionnel)"
-              className="w-full pl-9 pr-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
-              style={{
-                background: COLORS.surface,
-                borderColor: COLORS.border,
-                color: COLORS.ivory,
-              }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleSaveMine}
-            disabled={savingMine}
-            className="w-full py-2.5 rounded-[12px] font-black text-[13px] disabled:opacity-60 flex items-center justify-center gap-1.5"
-            style={{
-              background: COLORS.surface,
-              color: COLORS.gold,
-              border: `1px solid ${COLORS.borderGold || COLORS.border}`,
-            }}
-          >
-            {savingMine ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <UserCheck size={14} />
-            )}{" "}
-            {savedMine ? "Enregistré" : "Enregistrer"}
-          </button>
-          <p className="text-[10.5px]" style={{ color: COLORS.muted }}>
-            Ton numéro/e-mail ne sont jamais montrés aux autres en clair —
-            seuls les membres qui les ont déjà dans leur répertoire peuvent te
-            retrouver.
-          </p>
-        </div>
+        <DiscoverabilityCard
+          registerMyIdentifiers={registerMyIdentifiers}
+          unregisterMyIdentifiers={unregisterMyIdentifiers}
+          loadMyDiscoverability={loadMyDiscoverability}
+          sendPhoneCode={sendPhoneCode}
+          confirmPhoneCode={confirmPhoneCode}
+        />
       </div>
     </div>
   );
