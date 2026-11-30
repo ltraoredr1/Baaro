@@ -16,6 +16,8 @@ const FriendRequests = ({ onChanged }) => {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const loadRef = useRef(0);
+  const userIdRef = useRef(id);
+  userIdRef.current = id;
 
   const load = useCallback(async () => {
     const requestId = ++loadRef.current;
@@ -100,20 +102,26 @@ const FriendRequests = ({ onChanged }) => {
 
   const answer = async (followId, accept) => {
     if (busyId) return;
+    const actionUserId = id;
     setBusyId(followId);
+
     try {
       const { error } = accept
         ? await acceptFriendRequest(followId)
         : await rejectFriendRequest(followId);
+
+      if (userIdRef.current !== actionUserId) return;
       if (error) throw error;
+
       setRequests((prev) => prev.filter((r) => r.id !== followId));
       showToast(accept ? "Ami ajouté !" : "Demande refusée.", "success");
       onChanged?.();
     } catch (err) {
+      if (userIdRef.current !== actionUserId) return;
       console.error("[FriendRequests] answer", err);
       showToast(`Action impossible : ${err?.message || "erreur"}`, "error");
     } finally {
-      setBusyId(null);
+      if (userIdRef.current === actionUserId) setBusyId(null);
     }
   };
 
