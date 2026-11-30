@@ -72,7 +72,10 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       return {
         id: Math.random().toString(36).substring(2, 9),
         file,
-        type: file.type.startsWith('video/') ? 'video' : 'image',
+        type: (
+          String(file.type || '').toLowerCase().startsWith('video/') ||
+          /\.(mp4|m4v|mov|webm|3gp|3g2)$/i.test(String(file.name || ''))
+        ) ? 'video' : 'image',
         previewUrl,
         duration: 5,
       };
