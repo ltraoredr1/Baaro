@@ -73,8 +73,30 @@ const FriendRequests = ({ onChanged }) => {
 
   useEffect(() => {
     load();
-    return () => { loadRef.current += 1; };
-  }, [load]);
+
+    if (!id) {
+      return () => { loadRef.current += 1; };
+    }
+
+    const channel = supabase
+      .channel(`friend-requests-${id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "follows",
+          filter: `followed_id=eq.${id}`,
+        },
+        () => load()
+      )
+      .subscribe();
+
+    return () => {
+      loadRef.current += 1;
+      supabase.removeChannel(channel);
+    };
+  }, [id, load]);
 
   const answer = async (followId, accept) => {
     if (busyId) return;
