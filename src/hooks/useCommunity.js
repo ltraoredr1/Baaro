@@ -142,30 +142,38 @@ export function useCommunity(externalId) {
 
         try {
           const [friendsRes, usersRes] = await Promise.all([
-            supabase.rpc("get_user_friends", { user_id: id }).catch(() => ({ data: null })),
+            supabase.rpc("get_user_friends", { p_user_id: id }),
             supabase
               .from("profiles")
               .select("id, display_name, handle, avatar_url, flag")
               .limit(30),
           ]);
 
-          const ids = (friendsRes?.data || [])
-            .map((f) => f.friend_id || f.id)
-            .filter(Boolean);
+          if (friendsRes.error) throw friendsRes.error;
+          if (usersRes.error) throw usersRes.error;
+
+          const ids = [...new Set(
+            (friendsRes.data || [])
+              .map((f) => f.friend_id || f.followed_id || f.following_id || f.id)
+              .filter((value) => isValidAuthUserId(value))
+          )].slice(0, 100);
 
           if (ids.length) {
-            const { data: profiles } = await supabase
+            const { data: profiles, error: profilesError } = await supabase
               .from("profiles")
               .select("id, display_name, handle, avatar_url, flag")
               .in("id", ids);
+
+            if (profilesError) throw profilesError;
             setFriends(profiles || []);
           } else {
             setFriends([]);
           }
 
-          setAllUsers(usersRes?.data || []);
+          setAllUsers(usersRes.data || []);
         } catch (friendError) {
-          console.warn("[community] amis non bloquant", friendError);
+          console.warn("[community] chargement amis impossible", friendError);
+          setFriends([]);
         }
       } catch (e) {
         console.error("[community] loadAll", e);
