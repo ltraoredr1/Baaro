@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Sparkles, ChevronRight, X } from 'lucide-react';
 import { FUTURE_MODULES } from '../lib/futureModules.js';
 
@@ -10,13 +10,47 @@ import { FUTURE_MODULES } from '../lib/futureModules.js';
  */
 export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
+  const triggerRef = useRef(null);
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
   const item = FUTURE_MODULES[moduleId];
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+
+    closeButtonRef.current?.focus();
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      const buttons = dialogRef.current?.querySelectorAll(
+        'button:not([disabled])'
+      );
+      if (!buttons?.length) return;
+
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      triggerRef.current?.focus();
+    };
   }, [open]);
 
   if (!item) return null;
@@ -25,6 +59,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
     <>
       <div className="flex justify-end px-4 py-1.5">
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
@@ -41,9 +76,10 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-[95] flex items-end" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[95] flex items-end" role="dialog" aria-modal="true" aria-labelledby="future-panel-title">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <section
+            ref={dialogRef}
             className="relative w-full max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t p-4"
             style={{
               borderColor: 'rgba(45,191,166,.22)',
@@ -65,7 +101,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
               <div>
                 <div className="flex items-center gap-2">
                   <Sparkles size={15} style={{ color: '#22d3ee' }} />
-                  <h3 className="text-sm font-bold">{item.title}</h3>
+                  <h3 id="future-panel-title" className="text-sm font-bold">{item.title}</h3>
                   <span
                     className="text-[9px] rounded-full px-2 py-0.5"
                     style={{ background: 'rgba(45,191,166,.12)', color: '#5eead4' }}
