@@ -19,17 +19,45 @@ export function InnovationHub({ user_id }) {
   const [goal, setGoal] = useState("");
   const [goals, setGoals] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!user_id) return;
     let active = true;
+
+    if (!user_id) {
+      setBoot(null);
+      setGoals([]);
+      setNotice("");
+      return () => { active = false; };
+    }
+
     (async () => {
-      const [{ data: bootData }, { data: goalData }] = await Promise.all([
-        supabase.rpc("nexus_bootstrap"),
-        supabase.from("nexus_goals").select("id,title,status,progress").eq("user_id", user_id).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
-      ]);
-      if (active) { setBoot(bootData || null); setGoals(goalData || []); }
+      try {
+        const [bootResult, goalResult] = await Promise.all([
+          supabase.rpc("nexus_bootstrap"),
+          supabase.from("nexus_goals")
+            .select("id,title,status,progress")
+            .eq("user_id", user_id)
+            .eq("status", "active")
+            .order("updated_at", { ascending: false })
+            .limit(6),
+        ]);
+
+        if (!active) return;
+
+        if (bootResult.error || goalResult.error) {
+          setNotice("Certaines données FUTURE NEXUS n'ont pas pu être chargées.");
+        } else {
+          setNotice("");
+        }
+
+        if (!bootResult.error) setBoot(bootResult.data || null);
+        if (!goalResult.error) setGoals(goalResult.data || []);
+      } catch {
+        if (active) setNotice("Impossible de charger les données FUTURE NEXUS.");
+      }
     })();
+
     return () => { active = false; };
   }, [user_id]);
 
@@ -39,11 +67,27 @@ export function InnovationHub({ user_id }) {
     event.preventDefault();
     const title = goal.trim();
     if (!title || !user_id || busy) return;
+
     setBusy(true);
-    const { data } = await supabase.from("nexus_goals").insert({ user_id: user_id, title, status: 'active', progress: 0 }).select("id,title,status,progress").single();
-    if (data) setGoals(current => [data, ...current].slice(0, 6));
-    setGoal("");
-    setBusy(false);
+    setNotice("");
+
+    try {
+      const { data, error } = await supabase
+        .from("nexus_goals")
+        .insert({ user_id, title, status: "active", progress: 0 })
+        .select("id,title,status,progress")
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error("goal_not_created");
+
+      setGoals(current => [data, ...current.filter(item => item.id !== data.id)].slice(0, 6));
+      setGoal("");
+    } catch {
+      setNotice("Impossible de créer cet objectif. Vérifie ta connexion et réessaie.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -68,6 +112,7 @@ export function InnovationHub({ user_id }) {
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <div className="flex items-center gap-2 text-sm font-bold text-white"><Target size={17} className="text-amber-300" /> Donne un objectif à BAARO</div>
         <p className="mt-1 text-xs text-white/45">Les prochains moteurs pourront transformer cet objectif en parcours personnalisé.</p>
+        {notice && <p role="alert" className="mt-2 text-xs text-amber-300">{notice}</p>}
         <form onSubmit={addGoal} className="mt-3 flex gap-2">
           <input value={goal} onChange={e => setGoal(e.target.value)} maxLength={160} placeholder="Ex. trouver des clients pour mon activité" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30" />
           <button disabled={!goal.trim() || busy} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-black disabled:opacity-40">Créer</button>
