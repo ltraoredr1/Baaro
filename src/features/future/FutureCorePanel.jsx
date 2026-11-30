@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { getFuturePreferences, setFuturePreference } from "../../lib/features.js";
+import { getFuturePreferences, setFuturePreference } from "../../lib/futureCore.js";
 import { supabase } from "../../supabaseClient.js";
-import { ShieldAlert, Languages, WifiOff, Store, Activity, KeyRound, Download, ChevronRight, Video, Database } from "lucide-react";
+import { ShieldAlert, Languages, WifiOff, Store, Activity, KeyRound, Download, ChevronRight, Video } from "lucide-react";
 
 const MODULES = [
-  { key: "ai_editing", title: "AI Editing (Gemini)", desc: "Smart hooks, chapitrage automatique, surbrillance et cadrage intelligent.", icon: Video },
+  { key: "ai_agent", title: "AI Editing (Gemini)", desc: "Smart hooks, chapitrage automatique, surbrillance et cadrage intelligent.", icon: Video },
   { key: "translator", title: "Traduction universelle", desc: "Sous-titres, doublage vocal et traduction texte instantanée par Gemini.", icon: Languages },
-  { key: "safety", title: "Modération & Anti-arnaque", desc: "Analyse contextuelle des liens, détection d'abus et modération préventive.", icon: ShieldAlert },
+  { key: "anti_scam", title: "Modération & Anti-arnaque", desc: "Analyse contextuelle des liens, détection d'abus et modération préventive.", icon: ShieldAlert },
   { key: "trust", title: "Trust ID", desc: "Identité et réputation explicables, contestables et vérifiables.", icon: KeyRound },
-  { key: "media_r2", title: "Média & Streaming R2", desc: "Uploads directs sécurisés, encodage HLS et diffusion rapide sans latence.", icon: Database },
+  { key: "observability", title: "Pilotage & observabilité", desc: "Suivi de l’activité, de la disponibilité et de la santé des modules.", icon: Activity },
   { key: "offline", title: "Offline-first", desc: "File locale chiffrée et synchronisation différée résiliente.", icon: WifiOff },
   { key: "commerce", title: "Commerce & Paiements", desc: "Découverte produits, vendeurs vérifiés, Stripe et suivi des commandes.", icon: Store },
   { key: "creator", title: "Creator Economy & Coach", desc: "Analyse d'audience, conseils de croissance IA, abonnements et pourboires.", icon: Activity },
@@ -19,33 +19,51 @@ export function FutureCorePanel({ user_id }) {
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    if (!user_id) return;
-    getFuturePreferences(user_id).then(setPrefs).catch(() => setPrefs({}));
+    let active = true;
+    if (!user_id) {
+      setPrefs({});
+      return () => { active = false; };
+    }
+    getFuturePreferences(user_id)
+      .then((data) => { if (active) setPrefs(data); })
+      .catch(() => {
+        if (active) setNotice("Impossible de charger les préférences des modules.");
+      });
+    return () => { active = false; };
   }, [user_id]);
   async function toggle(moduleKey) {
     if (!user_id || busy) return;
     setBusy(moduleKey);
     const nextPrefs = { ...prefs, [moduleKey]: !(prefs[moduleKey] ?? true) };
     try {
-      await setFuturePreference(user_id, moduleKey, nextPrefs[moduleKey]);
-      setPrefs(nextPrefs);
+      const savedPrefs = await setFuturePreference(user_id, moduleKey, nextPrefs[moduleKey]);
+      setPrefs(savedPrefs);
+      setNotice("");
     } catch {
       setNotice("Impossible d'enregistrer cette préférence pour le moment.");
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   }
   async function exportData() {
     if (!user_id) return;
     setBusy("export");
-    const { data, error } = await supabase.rpc("future_export_user_data");
-    if (error) setNotice("L'export est temporairement indisponible.");
-    else {
+    try {
+      const { data, error } = await supabase.rpc("future_export_user_data");
+      if (error) throw error;
       const blob = new Blob([JSON.stringify(data || {}, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = `baaro-data-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `baaro-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
       setNotice("Export préparé. Aucun secret ni jeton n'est inclus.");
+    } catch {
+      setNotice("L'export est temporairement indisponible.");
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   }
   return (
     <section className="space-y-3">
