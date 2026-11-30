@@ -39,6 +39,7 @@ export function useStoryViewer(stories, onOpen) {
       clearTimeout(mediaTimeout.current);
       mediaTimeout.current = null;
       resetForStory();
+      setIsPaused(false);
       setMediaLoading(needsMediaLoad(stories[index + 1])); setProgress(0); setTranslatedCaption(null);
       setIndex((i) => i + 1);
     } else {
@@ -53,6 +54,7 @@ export function useStoryViewer(stories, onOpen) {
       clearTimeout(mediaTimeout.current);
       mediaTimeout.current = null;
       resetForStory();
+      setIsPaused(false);
       setMediaLoading(needsMediaLoad(stories[index - 1])); setProgress(0); setTranslatedCaption(null);
       setIndex((i) => i - 1);
     }
@@ -66,7 +68,7 @@ export function useStoryViewer(stories, onOpen) {
     mediaTimeout.current = setTimeout(() => {
       mediaTimeout.current = null;
       setMediaLoading(false);
-      if (currentStory.media_type === 'video') next();
+      next();
     }, 10_000);
     return () => clearTimeout(mediaTimeout.current);
   }, [currentStory, mediaLoading, next]);
