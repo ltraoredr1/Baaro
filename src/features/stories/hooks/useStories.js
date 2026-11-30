@@ -74,8 +74,23 @@ export function useStories(userId, setError) {
   }, [load]);
 
   useEffect(() => {
-    stories.filter((s) => s.author_id === userId).forEach((s) => loadCounts(s.id));
-  }, [stories, userId, loadCounts]);
+    const ids = stories
+      .filter((s) => s.author_id === userId)
+      .map((s) => s.id)
+      .filter(Boolean);
+    if (!ids.length) return undefined;
+
+    let active = true;
+    api.fetchStoryCountsBatch(ids)
+      .then((batch) => {
+        if (active) setCounts((prev) => ({ ...prev, ...batch }));
+      })
+      .catch((error) => {
+        if (active) console.warn('[Stories] compteurs groupés:', error);
+      });
+
+    return () => { active = false; };
+  }, [stories, userId]);
 
   // Lancent une exception en cas d'échec (gérée par useStoryActions)
   const toggleReaction = async (story, emoji) => {
