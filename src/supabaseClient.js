@@ -41,18 +41,66 @@ export const getCurrentUserId = async () => {
 // ========== FOLLOWS (auth.users.id) ==========
 export const followUser = async (targetUserId) => {
   const user_id = await getCurrentUserId();
-  if (!targetUserId || targetUserId === user_id) throw new Error("Cible invalide");
-  const { data, error } = await supabase.from("follows").upsert(
-    { follower_id: user_id, followed_id: targetUserId, status: "accepted", is_friend: false },
-    { onConflict: "follower_id,followed_id" }
-  ).select().single();
+
+  if (!targetUserId || targetUserId === user_id) {
+    throw new Error("Cible invalide");
+  }
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("follows")
+    .select("id,status,is_friend")
+    .eq("follower_id", user_id)
+    .eq("followed_id", targetUserId)
+    .maybeSingle();
+
+  if (lookupError) return { data: null, error: lookupError };
+
+  if (existing) {
+    if (existing.is_friend || existing.status === "pending") {
+      return {
+        data: existing,
+        error: new Error("Une relation d'amitié ou une demande existe déjà"),
+      };
+    }
+    return { data: existing, error: null };
+  }
+
+  const { data, error } = await supabase
+    .from("follows")
+    .insert({
+      follower_id: user_id,
+      followed_id: targetUserId,
+      status: "accepted",
+      is_friend: false,
+    })
+    .select()
+    .single();
+
   return { data, error };
 };
 
 export const unfollowUser = async (targetUserId) => {
   const user_id = await getCurrentUserId();
-  const { error } = await supabase.from("follows").delete().eq("follower_id", user_id).eq("followed_id", targetUserId);
-  return { error };
+
+  if (!targetUserId || targetUserId === user_id) {
+    throw new Error("Cible invalide");
+  }
+
+  const { data, error } = await supabase
+    .from("follows")
+    .delete()
+    .eq("follower_id", user_id)
+    .eq("followed_id", targetUserId)
+    .eq("status", "accepted")
+    .eq("is_friend", false)
+    .select("id");
+
+  return {
+    data,
+    error: error || (!data?.length
+      ? new Error("Aucun abonnement simple à supprimer")
+      : null),
+  };
 };
 
 export const isFollowing = async (targetUserId) => {
