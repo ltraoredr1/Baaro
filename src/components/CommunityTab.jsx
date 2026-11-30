@@ -22,6 +22,8 @@ import {
   Copy,
   Trash2,
   Shield,
+  CalendarDays,
+  ListTodo,
 } from "lucide-react";
 import {
   useCommunity,
@@ -34,6 +36,7 @@ import { COLORS as THEME_COLORS } from "../theme.js";
 import ChannelItem from "./communityChannelItem.jsx";
 import GroupModerationPanel from "./community/GroupModerationPanel.jsx";
 import VoiceChannelUI from "./community/VoiceChannelUI.jsx";
+import SpaceBoard from "./community/SpaceBoard.jsx";
 import { formatDuration, getBestAudioMime } from "../lib/chatMedia.js";
 import { parseEphemeralVoice } from "../lib/ephemeralVoice.js";
 import TranslateButton from "./TranslateButton.jsx";
@@ -178,6 +181,7 @@ export default function CommunityTab({ onOpenProfile }) {
   /* ── États UI ── */
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [selectedChannel, setSelectedChannel] = useState(null);
+  const [spaceTool, setSpaceTool] = useState(null);
   const [radioChannel, setRadioChannel] = useState(null);
   const [activeTab, setActiveTab] = useState("groups");
   const [mobileView, setMobileView] = useState("groups");
@@ -305,6 +309,7 @@ export default function CommunityTab({ onOpenProfile }) {
   /* ── Handlers ── */
   const handleSelectGroup = (group) => {
     setSelectedGroup(group);
+    setSpaceTool(null);
     setSelectedChannel(group.channels?.find((c) => c.type !== "voice") || group.channels?.[0] || null);
     setMobileView("channels");
     setShowInvites(false);
@@ -321,6 +326,7 @@ export default function CommunityTab({ onOpenProfile }) {
   }, [groups, pendingGroupId]);
 
   const handleSelectChannel = (channel) => {
+    setSpaceTool(null);
     setRadioChannel(null);
     setSelectedChannel(channel);
     setMobileView("chat");
@@ -332,6 +338,7 @@ export default function CommunityTab({ onOpenProfile }) {
       return;
     }
 
+    setSpaceTool(null);
     setSelectedChannel(null);
     setRadioChannel({
       id: `radio-${selectedGroup.id}`,
@@ -782,6 +789,20 @@ export default function CommunityTab({ onOpenProfile }) {
                   )}
                 </div>
                 <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
+                  {member && (
+                    <div className="grid grid-cols-2 gap-1.5 mb-2">
+                      <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("events"); setMobileView("chat"); }}
+                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-bold"
+                        style={{ background: spaceTool === "events" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
+                        <CalendarDays size={14} /> Événements
+                      </button>
+                      <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("tasks"); setMobileView("chat"); }}
+                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-bold"
+                        style={{ background: spaceTool === "tasks" ? "rgba(45,191,166,0.18)" : C.surface2, color: C.teal }}>
+                        <ListTodo size={14} /> Tâches
+                      </button>
+                    </div>
+                  )}
                   {textChannels.length === 0 && voiceChannels.length === 0 ? (
                     <p className="text-xs p-2" style={{ color: C.muted }}>
                       Aucun canal. {admin && <button type="button" className="underline" style={{ color: C.gold }}
@@ -806,7 +827,18 @@ export default function CommunityTab({ onOpenProfile }) {
 
           {/* Colonne 3 : Chat / Vocal */}
           <div className={`flex-1 flex flex-col min-w-0 min-h-0 ${mobileView === "chat" ? "" : "hidden md:flex"}`}>
-            {(selectedChannel || radioChannel) ? (
+            {spaceTool ? (
+              <SpaceBoard
+                key={`${selectedGroup?.id}-${spaceTool}`}
+                groupId={selectedGroup?.id}
+                userId={id}
+                tool={spaceTool}
+                canManageEvents={role === "owner" || role === "admin" || role === "moderator"}
+                canManageTasks={role === "owner" || role === "admin" || role === "moderator"}
+                C={C}
+                onBack={() => { setSpaceTool(null); setMobileView("channels"); }}
+              />
+            ) : (selectedChannel || radioChannel) ? (
               <>
                 {(() => {
                   const activeChannel = selectedChannel || radioChannel;

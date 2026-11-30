@@ -14,6 +14,9 @@ La réputation est calculée à partir d'événements vérifiables et explicable
 ## 4. BAARO Spaces
 Un espace peut réunir chat, appels, médias, événements, tâches, documents, apprentissage et commerce autour d'un objectif commun.
 
+### Première étape
+Les groupes existants servent de base aux Espaces BAARO : ils conservent le chat, les canaux, les invitations et les rôles. La prochaine tranche ajoute les événements (création par les responsables) et les tâches partagées (création et suivi par les membres), avec une migration RLS dédiée. Documents, apprentissage, commerce intégré, rappels et inscriptions aux événements restent à concevoir. Ne déployer l'interface événements/tâches qu'après application de `supabase/migrations/20261130100000_baaro_space_events_tasks.sql` sur l'environnement concerné.
+
 ## 5. Universal Discovery
 Une recherche commune traverse personnes, posts, vidéos, stories, débats, groupes, entreprises et produits avec des résultats adaptés au contexte.
 

@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Loader2, Plus } from "lucide-react";
+import { supabase } from "../../supabaseClient.js";
+
+const emptyEvent = { title: "", description: "", location: "", startsAt: "" };
+const emptyTask = { title: "", description: "", dueAt: "" };
+const STATUS_LABELS = { open: "À faire", in_progress: "En cours", done: "Terminée" };
+
+export default function SpaceBoard({ groupId, userId, tool, canManageEvents, canManageTasks, C, onBack }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [eventForm, setEventForm] = useState(emptyEvent);
+  const [taskForm, setTaskForm] = useState(emptyTask);
+
+  const reload = useCallback(async () => {
+    if (!groupId) return;
+    setLoading(true);
+    setError("");
+    const query = tool === "events"
+      ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id").eq("group_id", groupId).order("starts_at", { ascending: true })
+      : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at").eq("group_id", groupId).order("created_at", { ascending: false });
+    const { data, error: loadError } = await query;
+    if (loadError) setError(loadError.message || "Chargement impossible");
+    else setItems(data || []);
+    setLoading(false);
+  }, [groupId, tool]);
+
+  useEffect(() => { reload(); }, [reload]);
+
+  const submitEvent = async (event) => {
+    event.preventDefault();
+    if (!eventForm.title.trim() || !eventForm.startsAt || !canManageEvents || saving) return;
+    setSaving(true);
+    setError("");
+    const { error: saveError } = await supabase.from("community_events").insert({
+      group_id: groupId,
+      organizer_id: userId,
+      title: eventForm.title.trim().slice(0, 120),
+      description: eventForm.description.trim().slice(0, 1000) || null,
+      location: eventForm.location.trim().slice(0, 200) || null,
+      starts_at: new Date(eventForm.startsAt).toISOString(),
+      status: "published",
+    });
+    if (saveError) setError(saveError.message || "Création impossible");
+    else { setEventForm(emptyEvent); await reload(); }
+    setSaving(false);
+  };
+
+  const submitTask = async (event) => {
+    event.preventDefault();
+    if (!taskForm.title.trim() || saving) return;
+    setSaving(true);
+    setError("");
+    const { error: saveError } = await supabase.from("community_space_tasks").insert({
+      group_id: groupId,
+      created_by: userId,
+      title: taskForm.title.trim().slice(0, 120),
+      description: taskForm.description.trim().slice(0, 1000) || null,
+      due_at: taskForm.dueAt ? new Date(taskForm.dueAt).toISOString() : null,
+    });
+    if (saveError) setError(saveError.message || "Création impossible");
+    else { setTaskForm(emptyTask); await reload(); }
+    setSaving(false);
+  };
+
+  const advanceTask = async (task) => {
+    const nextStatus = task.status === "open" ? "in_progress" : task.status === "in_progress" ? "done" : "open";
+    const { error: updateError } = await supabase.from("community_space_tasks").update({ status: nextStatus }).eq("id", task.id).eq("group_id", groupId);
+    if (updateError) setError(updateError.message || "Mise à jour impossible");
+    else setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
+  };
+
+  const removeTask = async (task) => {
+    const { error: deleteError } = await supabase.from("community_space_tasks").delete().eq("id", task.id).eq("group_id", groupId);
+    if (deleteError) setError(deleteError.message || "Suppression impossible");
+    else setItems((current) => current.filter((item) => item.id !== task.id));
+  };
+
+  const fieldStyle = { background: C.surface, borderColor: C.border, color: C.ivory };
+  const inputClass = "w-full px-3 py-2 rounded-xl border text-sm outline-none";
+  const isEvents = tool === "events";
+
+  return (
+    <section className="flex flex-col min-h-0 flex-1">
+      <header className="flex items-center gap-2 p-3 border-b shrink-0" style={{ borderColor: C.border }}>
+        <button type="button" className="md:hidden" onClick={onBack} aria-label="Retour aux canaux"><ArrowLeft size={18} /></button>
+        {isEvents ? <CalendarDays size={18} style={{ color: C.gold }} /> : <CheckCircle2 size={18} style={{ color: C.teal }} />}
+        <h2 className="font-bold text-sm">{isEvents ? "Événements de l’espace" : "Tâches de l’espace"}</h2>
+      </header>
+
+      <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+
+        {isEvents ? (
+          canManageEvents ? (
+            <form onSubmit={submitEvent} className="p-3 rounded-xl border space-y-2" style={{ borderColor: C.border, background: C.surface2 }}>
+              <h3 className="text-xs font-bold" style={{ color: C.gold }}>Créer un événement</h3>
+              <input required maxLength={120} value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} placeholder="Nom de l’événement" className={inputClass} style={fieldStyle} />
+              <textarea maxLength={1000} value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} placeholder="Description (facultatif)" rows={2} className={inputClass} style={fieldStyle} />
+              <input required type="datetime-local" value={eventForm.startsAt} onChange={(e) => setEventForm({ ...eventForm, startsAt: e.target.value })} className={inputClass} style={fieldStyle} />
+              <input maxLength={200} value={eventForm.location} onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })} placeholder="Lieu ou lien (facultatif)" className={inputClass} style={fieldStyle} />
+              <button disabled={saving} className="w-full flex justify-center items-center gap-2 py-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}><Plus size={16} />{saving ? "Enregistrement…" : "Publier l’événement"}</button>
+            </form>
+          ) : <p className="text-xs p-3 rounded-xl" style={{ color: C.muted, background: C.surface2 }}>La création d’événements est réservée aux responsables de l’espace.</p>
+        ) : (
+          <form onSubmit={submitTask} className="p-3 rounded-xl border space-y-2" style={{ borderColor: C.border, background: C.surface2 }}>
+            <h3 className="text-xs font-bold" style={{ color: C.gold }}>Ajouter une tâche</h3>
+            <input required maxLength={120} value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="À faire…" className={inputClass} style={fieldStyle} />
+            <textarea maxLength={1000} value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} placeholder="Détail (facultatif)" rows={2} className={inputClass} style={fieldStyle} />
+            <input type="datetime-local" value={taskForm.dueAt} onChange={(e) => setTaskForm({ ...taskForm, dueAt: e.target.value })} className={inputClass} style={fieldStyle} />
+            <button disabled={saving} className="w-full flex justify-center items-center gap-2 py-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: C.teal, color: "#00110e" }}><Plus size={16} />{saving ? "Enregistrement…" : "Ajouter la tâche"}</button>
+          </form>
+        )}
+
+        {loading ? <div className="flex justify-center py-6"><Loader2 className="animate-spin" size={22} style={{ color: C.gold }} /></div> : items.length === 0 ? (
+          <p className="text-center text-sm py-6" style={{ color: C.muted }}>{isEvents ? "Aucun événement pour le moment." : "Aucune tâche pour le moment."}</p>
+        ) : items.map((item) => (
+          <article key={item.id} className="p-3 rounded-xl border" style={{ borderColor: C.border, background: C.surface2 }}>
+            <div className="flex items-start gap-2">
+              {!isEvents && <button type="button" onClick={() => advanceTask(item)} className="mt-0.5" aria-label={`État : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
+              <div className="min-w-0 flex-1">
+                <h3 className={`text-sm font-bold break-words ${item.status === "done" ? "line-through opacity-70" : ""}`}>{item.title}</h3>
+                {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
+                <p className="text-[10px] mt-2" style={{ color: C.muted }}>
+                  {isEvents ? new Date(item.starts_at).toLocaleString() : `${STATUS_LABELS[item.status] || "À faire"}${item.due_at ? ` · échéance ${new Date(item.due_at).toLocaleString()}` : ""}`}
+                  {isEvents && item.location ? ` · ${item.location}` : ""}
+                </p>
+              </div>
+              {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} className="text-[10px] underline text-red-400">Supprimer</button>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
