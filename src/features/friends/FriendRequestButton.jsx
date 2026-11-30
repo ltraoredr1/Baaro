@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { supabase, acceptFriendRequest } from "../../supabaseClient.js";
+import { supabase, acceptFriendRequest, sendFriendRequest } from "../../supabaseClient.js";
 import { useToast } from "../../components/ToastContext.jsx";
-import { notifyInteraction } from "../../lib/notifyInteraction.js";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { COLORS } from "../../theme.js";
 import { UserPlus, Clock, Users, Loader2 } from "lucide-react";
@@ -12,6 +11,7 @@ const FriendRequestButton = ({ targetId }) => {
   const { showToast } = useToast();
   const [state, setState] = useState("loading");
   const [busy, setBusy] = useState(false);
+  const [receivedFollowId, setReceivedFollowId] = useState(null);
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = !!(id && validTarget && id === targetId);
@@ -19,6 +19,7 @@ const FriendRequestButton = ({ targetId }) => {
   const check = useCallback(async () => {
     if (!id || !validTarget || isSelf) {
       setState("none");
+      setReceivedFollowId(null);
       return;
     }
 
@@ -26,13 +27,13 @@ const FriendRequestButton = ({ targetId }) => {
       const [{ data: sent }, { data: received }] = await Promise.all([
         supabase
           .from("follows")
-          .select("status, is_friend")
+          .select("id, status, is_friend")
           .eq("follower_id", id)
           .eq("followed_id", targetId)
           .maybeSingle(),
         supabase
           .from("follows")
-          .select("status, is_friend")
+          .select("id, status, is_friend")
           .eq("follower_id", targetId)
           .eq("followed_id", id)
           .maybeSingle(),
@@ -43,23 +44,28 @@ const FriendRequestButton = ({ targetId }) => {
         (received?.status === "accepted" && received?.is_friend === true)
       ) {
         setState("friends");
+        setReceivedFollowId(null);
         return;
       }
 
       if (sent?.status === "pending" && sent?.is_friend === true) {
         setState("pending_sent");
+        setReceivedFollowId(null);
         return;
       }
 
       if (received?.status === "pending" && received?.is_friend === true) {
         setState("pending_received");
+        setReceivedFollowId(received.id);
         return;
       }
 
       setState("none");
+      setReceivedFollowId(null);
     } catch (e) {
       console.error("[FriendRequestButton] check", e);
       setState("none");
+      setReceivedFollowId(null);
     }
   }, [id, targetId, validTarget, isSelf]);
 
@@ -75,45 +81,12 @@ const FriendRequestButton = ({ targetId }) => {
     setState("pending_sent");
 
     try {
-      const { data: existing, error: readErr } = await supabase
-        .from("follows")
-        .select("follower_id, status, is_friend")
-        .eq("follower_id", id)
-        .eq("followed_id", targetId)
-        .maybeSingle();
-
-      if (readErr && readErr.code !== "PGRST116") throw readErr;
-
-      if (existing?.is_friend && existing.status === "pending") {
-        setState("pending_sent");
-        return;
-      }
-
-      if (existing) {
-        const { error } = await supabase
-          .from("follows")
-          .update({ status: "pending", is_friend: true })
-          .eq("follower_id", id)
-          .eq("followed_id", targetId);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("follows").insert({
-          follower_id: id,
-          followed_id: targetId,
-          status: "pending",
-          is_friend: true,
-        });
-        if (error && error.code !== "23505") throw error;
-      }
-
+      const { error } = await sendFriendRequest(targetId);
+      if (error) throw error;
       setState("pending_sent");
-      notifyInteraction({ contentType: "user", interactionType: "friend_request", targetId });
     } catch (err) {
       console.error("[FriendRequestButton] send", err);
-      showToast(
-        `Demande impossible : ${err?.message || "erreur"}`,
-        "error",
-      );
+      showToast(`Demande impossible : ${err?.message || "erreur"}`, "error");
       await check();
     } finally {
       setBusy(false);
@@ -122,16 +95,18 @@ const FriendRequestButton = ({ targetId }) => {
 
   const acceptRequest = async (e) => {
     e?.stopPropagation?.();
-    if (!id || busy) return;
+    if (!id || busy || !receivedFollowId) return;
     setBusy(true);
     try {
-      const { error } = await acceptFriendRequest(targetId);
+      const { error } = await acceptFriendRequest(receivedFollowId);
       if (error) throw error;
       setState("friends");
+      setReceivedFollowId(null);
       showToast("Ami ajouté !", "success");
     } catch (err) {
       console.error("[FriendRequestButton] accept", err);
       showToast(`Acceptation impossible : ${err?.message || "erreur"}`, "error");
+      await check();
     } finally {
       setBusy(false);
     }
@@ -156,11 +131,7 @@ const FriendRequestButton = ({ targetId }) => {
         className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5"
         style={{ background: COLORS.surface2, color: COLORS.muted }}
       >
-        {busy ? (
-          <Loader2 size={13} className="animate-spin" />
-        ) : (
-          <Clock size={13} />
-        )}
+        {busy ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
         Demande envoyée
       </span>
     );
@@ -192,11 +163,7 @@ const FriendRequestButton = ({ targetId }) => {
         color: COLORS.bg,
       }}
     >
-      {busy ? (
-        <Loader2 size={13} className="animate-spin" />
-      ) : (
-        <UserPlus size={13} />
-      )}
+      {busy ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
       Ajouter
     </button>
   );
