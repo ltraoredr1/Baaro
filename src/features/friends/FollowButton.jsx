@@ -102,35 +102,12 @@ const FollowButton = ({ targetId }) => {
     setLoading(true);
 
     try {
-      if (relation?.status === "accepted") {
-        const { data, error } = await supabase
-          .from("follows")
-          .delete()
-          .eq("follower_id", id)
-          .eq("followed_id", targetId)
-          .eq("status", "accepted")
-          .eq("is_friend", false)
-          .select("follower_id")
-          .maybeSingle();
+      const { error } = await supabase.rpc("toggle_follow", {
+        p_target: targetId,
+      });
 
-        if (error) throw error;
-        if (!data) throw new Error("Relation modifiée ou protégée. Actualisez.");
-        setRelation(null);
-      } else {
-        const { data, error } = await supabase
-          .from("follows")
-          .insert({
-            follower_id: id,
-            followed_id: targetId,
-            status: "accepted",
-            is_friend: false,
-          })
-          .select("status,is_friend")
-          .single();
-
-        if (error) throw error;
-        setRelation(data);
-      }
+      if (error) throw error;
+      await check();
     } catch (error) {
       console.error("[FollowButton] toggle:", error);
       showToast(`Abonnement impossible : ${error?.message || "erreur"}`, "error");
