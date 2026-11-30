@@ -160,12 +160,7 @@ export async function fetchStoryCountsBatch(storyIds) {
     const chunk = ids.slice(i, i + chunkSize);
     await Promise.all(
       chunk.map(async (id) => {
-        try {
-          out[id] = await fetchStoryCounts(id);
-        } catch (e) {
-          console.warn('[Stories] counts batch:', id, e?.message || e);
-          out[id] = { views: 0, likes: 0 };
-        }
+        out[id] = await fetchStoryCounts(id);
       })
     );
   }
