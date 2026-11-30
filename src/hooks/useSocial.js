@@ -6,6 +6,7 @@ export const useSocial = (user_id) => {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [loadedUserId, setLoadedUserId] = useState(null);
   const requestRef = useRef(0);
 
   const fetchFriends = useCallback(async () => {
@@ -13,10 +14,13 @@ export const useSocial = (user_id) => {
 
     if (!isValidAuthUserId(user_id)) {
       setFriends([]);
+      setLoadedUserId(null);
       setError(null);
       setLoading(false);
       return;
     }
+    setLoadedUserId(null);
+    setFriends([]);
     setLoading(true);
     setError(null);
     try {
@@ -51,6 +55,7 @@ export const useSocial = (user_id) => {
       ).values()];
 
       setFriends(uniqueProfiles);
+      setLoadedUserId(user_id);
     } catch (e) {
       if (requestId !== requestRef.current) return;
       console.error("[useSocial]", e);
@@ -63,9 +68,19 @@ export const useSocial = (user_id) => {
 
   useEffect(() => {
     fetchFriends();
+    return () => {
+      requestRef.current += 1;
+    };
   }, [fetchFriends]);
 
-  return { friends, loading, error, reload: fetchFriends };
+  const currentUserLoaded = loadedUserId === user_id;
+
+  return {
+    friends: currentUserLoaded ? friends : [],
+    loading: isValidAuthUserId(user_id) && (loading || !currentUserLoaded),
+    error: currentUserLoaded ? error : null,
+    reload: fetchFriends,
+  };
 };
 
 export default useSocial;
