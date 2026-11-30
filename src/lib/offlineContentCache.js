@@ -11,6 +11,8 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_PHOTOS_PER_POST = 8;
 let writeQueue = Promise.resolve();
 const cacheJobs = new Map();
+const cacheGenerations = new Map();
+const removalJobs = new Map();
 
 function openDb() {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB indisponible sur cet appareil."));
@@ -203,13 +205,17 @@ async function fetchPhoto(url) {
 export function cacheSavedPublication(userId, inputPost) {
   if (!userId || !inputPost?.id) return Promise.resolve({ saved: false, cachedPhotos: 0, skippedPhotos: 0 });
   const jobKey = postKey(userId, inputPost.id);
+  if (removalJobs.has(jobKey)) {
+    return removalJobs.get(jobKey).then(() => cacheSavedPublication(userId, inputPost));
+  }
   if (cacheJobs.has(jobKey)) return cacheJobs.get(jobKey);
-  const job = cacheSavedPublicationImpl(userId, inputPost).finally(() => cacheJobs.delete(jobKey));
+  const generation = cacheGenerations.get(jobKey) || 0;
+  const job = cacheSavedPublicationImpl(userId, inputPost, generation).finally(() => cacheJobs.delete(jobKey));
   cacheJobs.set(jobKey, job);
   return job;
 }
 
-async function cacheSavedPublicationImpl(userId, inputPost) {
+async function cacheSavedPublicationImpl(userId, inputPost, generation) {
   if (!userId || !inputPost?.id) return { saved: false, cachedPhotos: 0, skippedPhotos: 0 };
   if (getSetting("local_cache") === false) throw new Error("Le cache local est désactivé dans les réglages.");
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -227,6 +233,10 @@ async function cacheSavedPublicationImpl(userId, inputPost) {
   const downloadBudget = getPhotoDownloadBudget();
   const photos = normalizePhotos(inputPost);
   for (let index = 0; index < photos.length; index += 1) {
+    if ((cacheGenerations.get(key) || 0) !== generation) {
+      skippedPhotos += photos.length - index;
+      break;
+    }
     const photo = photos[index];
     try {
       const photoEntryKey = mediaKey(userId, post.id, index);
@@ -243,6 +253,10 @@ async function cacheSavedPublicationImpl(userId, inputPost) {
       const blob = await fetchPhoto(photo.url);
       if (!blob) { skippedPhotos += 1; continue; }
       downloadedNow += 1;
+      if ((cacheGenerations.get(key) || 0) !== generation) {
+        skippedPhotos += photos.length - index;
+        break;
+      }
       const entry = {
         key: photoEntryKey, userId, postId: post.id, kind: "photo",
         originalUrl: photo.url, blob, bytes: blob.size, mimeType: blob.type,
@@ -289,11 +303,25 @@ export async function resumeOfflinePhotoDownloads(userId, maxPublications = 2) {
 
 export async function removeCachedPublication(userId, postId) {
   if (!userId || !postId) return;
-  await serialWrite(async () => {
-    const entries = await readAll();
-    await deleteKeys(entries.filter((entry) => entry.userId === userId && entry.postId === postId).map((entry) => entry.key));
-  });
-  emitChange();
+  const key = postKey(userId, postId);
+  if (removalJobs.has(key)) return removalJobs.get(key);
+  cacheGenerations.set(key, (cacheGenerations.get(key) || 0) + 1);
+  const activeJob = cacheJobs.get(key);
+  const removal = (async () => {
+    if (activeJob) await activeJob.catch(() => {});
+    await serialWrite(async () => {
+      const entries = await readAll();
+      await deleteKeys(entries.filter((entry) => entry.userId === userId && entry.postId === postId).map((entry) => entry.key));
+    });
+    emitChange();
+  })();
+  removalJobs.set(key, removal);
+  try {
+    await removal;
+  } finally {
+    if (removalJobs.get(key) === removal) removalJobs.delete(key);
+    cacheGenerations.delete(key);
+  }
 }
 
 export async function hasCachedSavedPublication(userId, postId) {
