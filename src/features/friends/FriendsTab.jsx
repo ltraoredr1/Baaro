@@ -16,14 +16,20 @@ export const FriendsTab = ({ onOpenProfile }) => {
     );
   if (loading)
     return (
-      <div className="p-4 text-center" style={{ color: COLORS.muted }}>
-        Chargement...
+      <div className="friends-tab-container p-4">
+        <FriendRequests onChanged={reload} />
+        <p className="text-center" style={{ color: COLORS.muted }}>
+          Chargement de la liste des amis...
+        </p>
       </div>
     );
   if (error)
     return (
-      <div className="p-4 text-center" style={{ color: "#ff4444" }}>
-        Erreur : {error}
+      <div className="friends-tab-container p-4">
+        <FriendRequests onChanged={reload} />
+        <p className="text-center" style={{ color: "#ff4444" }}>
+          Impossible de charger la liste des amis : {error}
+        </p>
       </div>
     );
 
