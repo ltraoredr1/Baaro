@@ -122,7 +122,18 @@ const FriendRequestButton = ({ targetId }) => {
     }
   };
 
-  if (!validTarget || isSelf || state === "loading") return null;\n  if (checkError || state === "unavailable") return (\n    <span className="px-4 py-1.5 rounded-full text-xs font-black" style={{ background: COLORS.surface2, color: COLORS.muted }}>\n      Indisponible\n    </span>\n  );
+  if (!validTarget || isSelf || state === "loading") return null;
+
+  if (checkError || state === "unavailable") {
+    return (
+      <span
+        className="px-4 py-1.5 rounded-full text-xs font-black"
+        style={{ background: COLORS.surface2, color: COLORS.muted }}
+      >
+        Indisponible
+      </span>
+    );
+  }
 
   if (state === "friends") {
     return (
