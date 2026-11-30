@@ -14,6 +14,9 @@ const FriendRequestButton = ({ targetId }) => {
   const [receivedFollowId, setReceivedFollowId] = useState(null);
   const [checkError, setCheckError] = useState(false);
   const checkRef = useRef(0);
+  const actionRef = useRef(0);
+  const identityRef = useRef({ id, targetId });
+  identityRef.current = { id, targetId };
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = !!(id && validTarget && id === targetId);
@@ -80,12 +83,25 @@ const FriendRequestButton = ({ targetId }) => {
   }, [id, targetId, validTarget, isSelf]);
 
   useEffect(() => {
+    actionRef.current += 1;
+    setBusy(false);
     check();
+
+    return () => {
+      actionRef.current += 1;
+    };
   }, [check]);
 
   const sendRequest = async (e) => {
     e?.stopPropagation?.();
     if (!id || !validTarget || isSelf || busy) return;
+
+    const actionId = ++actionRef.current;
+    const actionIdentity = { id, targetId };
+    const isCurrent = () =>
+      actionRef.current === actionId &&
+      identityRef.current.id === actionIdentity.id &&
+      identityRef.current.targetId === actionIdentity.targetId;
 
     setBusy(true);
     setState("pending_sent");
@@ -93,32 +109,43 @@ const FriendRequestButton = ({ targetId }) => {
     try {
       const { error } = await sendFriendRequest(targetId);
       if (error) throw error;
-      setState("pending_sent");
+      if (isCurrent()) setState("pending_sent");
     } catch (err) {
+      if (!isCurrent()) return;
       console.error("[FriendRequestButton] send", err);
       showToast(`Demande impossible : ${err?.message || "erreur"}`, "error");
       await check();
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
 
   const acceptRequest = async (e) => {
     e?.stopPropagation?.();
     if (!id || busy || !receivedFollowId) return;
+
+    const actionId = ++actionRef.current;
+    const actionIdentity = { id, targetId };
+    const isCurrent = () =>
+      actionRef.current === actionId &&
+      identityRef.current.id === actionIdentity.id &&
+      identityRef.current.targetId === actionIdentity.targetId;
+
     setBusy(true);
     try {
       const { error } = await acceptFriendRequest(receivedFollowId);
       if (error) throw error;
+      if (!isCurrent()) return;
       setState("friends");
       setReceivedFollowId(null);
       showToast("Ami ajouté !", "success");
     } catch (err) {
+      if (!isCurrent()) return;
       console.error("[FriendRequestButton] accept", err);
       showToast(`Acceptation impossible : ${err?.message || "erreur"}`, "error");
       await check();
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
 
