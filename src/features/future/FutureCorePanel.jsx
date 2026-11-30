@@ -17,18 +17,33 @@ const MODULES = [
 export function FutureCorePanel({ user_id }) {
   const [prefs, setPrefs] = useState({});
   const [busy, setBusy] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     let active = true;
+    setNotice("");
+    setPrefs({});
+
     if (!user_id) {
-      setPrefs({});
+      setLoading(false);
       return () => { active = false; };
     }
+
+    setLoading(true);
+
     getFuturePreferences(user_id)
-      .then((data) => { if (active) setPrefs(data); })
+      .then((data) => {
+        if (active) setPrefs(data);
+      })
       .catch(() => {
-        if (active) setNotice("Impossible de charger les préférences des modules.");
+        if (active) {
+          setNotice("Impossible de charger les préférences des modules.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
+
     return () => { active = false; };
   }, [user_id]);
   async function toggle(moduleKey) {
@@ -72,16 +87,17 @@ export function FutureCorePanel({ user_id }) {
           <h2 className="text-lg font-bold text-white">BAARO Core Intelligence v2.0</h2>
           <p className="text-xs text-white/45">Contrôlez les capacités avancées et modules IA de votre compte.</p>
         </div>
-        <button onClick={exportData} disabled={busy === "export"} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-semibold text-white/75 disabled:opacity-40 transition hover:bg-white/10">
+        <button onClick={exportData} disabled={busy !== null || !user_id} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-semibold text-white/75 disabled:opacity-40 transition hover:bg-white/10">
           <Download size={15} /> Exporter mes données
         </button>
       </div>
-      {notice && <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-200">{notice}</div>}
+      {notice && <div role="status" aria-live="polite" className="rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-200">{notice}</div>}
+      {loading && <p role="status" className="text-xs text-white/50">Chargement des préférences...</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {MODULES.map(({ key, title, desc, icon: Icon }) => {
           const enabled = prefs[key] ?? true;
           return (
-            <button key={key} onClick={() => toggle(key)} disabled={busy === key} className="group text-left rounded-2xl border border-white/10 bg-white/[.025] p-4 transition hover:bg-white/[.055] disabled:opacity-50">
+            <button key={key} type="button" aria-pressed={enabled} onClick={() => toggle(key)} disabled={busy !== null || loading || !user_id} className="group text-left rounded-2xl border border-white/10 bg-white/[.025] p-4 transition hover:bg-white/[.055] disabled:opacity-50">
               <div className="flex items-center justify-between">
                 <span className="rounded-xl bg-cyan-300/10 p-2 text-cyan-300"><Icon size={18} /></span>
                 <span className={`h-2.5 w-2.5 rounded-full ${enabled ? "bg-emerald-400" : "bg-white/20"}`} />
