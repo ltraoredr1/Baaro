@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, X, Loader2 } from "lucide-react";
 import {
   supabase,
@@ -15,14 +15,19 @@ const FriendRequests = ({ onChanged }) => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const loadRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRef.current;
+
     if (!id) {
       setRequests([]);
       setLoading(false);
       return;
     }
+
     setLoading(true);
+
     try {
       const { data: rows, error } = await supabase
         .from("follows")
@@ -31,33 +36,44 @@ const FriendRequests = ({ onChanged }) => {
         .eq("is_friend", true)
         .eq("status", "pending")
         .order("created_at", { ascending: false });
-      if (error) throw error;
 
-      const ids = (rows || []).map((r) => r.follower_id);
+      if (error) throw error;
+      if (requestId !== loadRef.current) return;
+
+      const ids = [...new Set((rows || []).map((r) => r.follower_id).filter(Boolean))];
       let profiles = {};
+
       if (ids.length) {
-        const { data: profs } = await supabase
+        const { data: profs, error: profileError } = await supabase
           .from("profiles")
           .select("id, display_name, handle, avatar_url, flag")
           .in("id", ids);
+
+        if (profileError) throw profileError;
+        if (requestId !== loadRef.current) return;
+
         profiles = Object.fromEntries((profs || []).map((p) => [p.id, p]));
       }
+
       setRequests(
         (rows || []).map((r) => ({ ...r, profile: profiles[r.follower_id] }))
       );
     } catch (err) {
+      if (requestId !== loadRef.current) return;
       console.error("[FriendRequests] load", err);
+      setRequests([]);
       showToast(
         `Impossible de charger les demandes : ${err?.message || "erreur"}`,
         "error"
       );
     } finally {
-      setLoading(false);
+      if (requestId === loadRef.current) setLoading(false);
     }
   }, [id, showToast]);
 
   useEffect(() => {
     load();
+    return () => { loadRef.current += 1; };
   }, [load]);
 
   const answer = async (followId, accept) => {
