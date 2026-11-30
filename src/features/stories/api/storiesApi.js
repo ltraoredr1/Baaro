@@ -46,19 +46,40 @@ function friendlyError(error, fallback) {
 }
 
 // ---------- Lecture ----------
-export async function fetchActiveStories() {
+export async function fetchActiveStories(userId, followingIds = []) {
   const now = new Date().toISOString();
-  const { data, error } = await supabase
+  const priorityIds = [...new Set([userId, ...followingIds].filter(Boolean))];
+
+  const query = () => supabase
     .from('stories')
     .select(COLUMNS)
     .gt('expires_at', now)
-    .lte('publish_at', now)          // les programmées ne sont pas encore visibles
+    .lte('publish_at', now)
     .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(30);
-  if (error) throw error;
+    .order('created_at', { ascending: false });
 
-  const ids = [...new Set((data || []).map((s) => s.author_id).filter(Boolean))];
+  const requests = [
+    query().limit(30),
+  ];
+
+  // Récupère séparément les stories des abonnements et du propriétaire :
+  // elles ne sont plus exclues simplement parce que 30 stories récentes existent.
+  if (priorityIds.length) {
+    requests.push(query().in('author_id', priorityIds).limit(1000));
+  }
+
+  const results = await Promise.all(requests);
+  for (const result of results) {
+    if (result.error) throw result.error;
+  }
+
+  const unique = new Map();
+  for (const result of results) {
+    for (const story of result.data || []) unique.set(story.id, story);
+  }
+  const data = [...unique.values()];
+
+  const ids = [...new Set(data.map((s) => s.author_id).filter(Boolean))];
   let profiles = [];
   if (ids.length) {
     const { data: p, error: pe } = await supabase
@@ -69,7 +90,7 @@ export async function fetchActiveStories() {
     profiles = p || [];
   }
   const map = new Map(profiles.map((p) => [p.id, p]));
-  return (data || []).map((s) => ({ ...s, profiles: map.get(s.author_id) || null }));
+  return data.map((s) => ({ ...s, profiles: map.get(s.author_id) || null }));
 }
 
 export async function fetchFollowingIds(userId) {

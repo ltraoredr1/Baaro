@@ -20,10 +20,10 @@ export function useStories(userId, setError) {
     const version = ++requestVersion.current;
     if (initial) setLoading(true);
     try {
-      const [list, following] = await Promise.all([
-        api.fetchActiveStories(),
-        userId ? api.fetchFollowingIds(userId) : Promise.resolve(new Set()),
-      ]);
+      const following = userId
+        ? await api.fetchFollowingIds(userId)
+        : new Set();
+      const list = await api.fetchActiveStories(userId, [...following]);
       const reactions = userId && list.length
         ? await api.fetchMyReactions(userId, list.map((s) => s.id))
         : new Map();
