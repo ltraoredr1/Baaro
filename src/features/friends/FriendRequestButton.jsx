@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase, acceptFriendRequest, sendFriendRequest } from "../../supabaseClient.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
@@ -12,32 +12,47 @@ const FriendRequestButton = ({ targetId }) => {
   const [state, setState] = useState("loading");
   const [busy, setBusy] = useState(false);
   const [receivedFollowId, setReceivedFollowId] = useState(null);
+  const [checkError, setCheckError] = useState(false);
+  const checkRef = useRef(0);
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = !!(id && validTarget && id === targetId);
 
   const check = useCallback(async () => {
+    const requestId = ++checkRef.current;
+
     if (!id || !validTarget || isSelf) {
       setState("none");
       setReceivedFollowId(null);
+      setCheckError(false);
       return;
     }
 
+    setState("loading");
+    setCheckError(false);
+
     try {
-      const [{ data: sent }, { data: received }] = await Promise.all([
+      const [sentResult, receivedResult] = await Promise.all([
         supabase
           .from("follows")
-          .select("id, status, is_friend")
+          .select("id,status,is_friend")
           .eq("follower_id", id)
           .eq("followed_id", targetId)
           .maybeSingle(),
         supabase
           .from("follows")
-          .select("id, status, is_friend")
+          .select("id,status,is_friend")
           .eq("follower_id", targetId)
           .eq("followed_id", id)
           .maybeSingle(),
       ]);
+
+      if (requestId !== checkRef.current) return;
+      if (sentResult.error) throw sentResult.error;
+      if (receivedResult.error) throw receivedResult.error;
+
+      const sent = sentResult.data;
+      const received = receivedResult.data;
 
       if (
         (sent?.status === "accepted" && sent?.is_friend === true) ||
@@ -45,29 +60,24 @@ const FriendRequestButton = ({ targetId }) => {
       ) {
         setState("friends");
         setReceivedFollowId(null);
-        return;
-      }
-
-      if (sent?.status === "pending" && sent?.is_friend === true) {
+      } else if (sent?.status === "pending" && sent?.is_friend === true) {
         setState("pending_sent");
         setReceivedFollowId(null);
-        return;
-      }
-
-      if (received?.status === "pending" && received?.is_friend === true) {
+      } else if (received?.status === "pending" && received?.is_friend === true) {
         setState("pending_received");
         setReceivedFollowId(received.id);
-        return;
+      } else {
+        setState("none");
+        setReceivedFollowId(null);
       }
-
-      setState("none");
+    } catch (error) {
+      if (requestId !== checkRef.current) return;
+      console.error("[FriendRequestButton] check", error);
+      setState("unavailable");
       setReceivedFollowId(null);
-    } catch (e) {
-      console.error("[FriendRequestButton] check", e);
-      setState("none");
-      setReceivedFollowId(null);
+      setCheckError(true);
     }
-  }, [id, targetId, validTarget, isSelf, showToast]);
+  }, [id, targetId, validTarget, isSelf]);
 
   useEffect(() => {
     check();
@@ -112,7 +122,7 @@ const FriendRequestButton = ({ targetId }) => {
     }
   };
 
-  if (!validTarget || isSelf || state === "loading") return null;
+  if (!validTarget || isSelf || state === "loading") return null;\n  if (checkError || state === "unavailable") return (\n    <span className="px-4 py-1.5 rounded-full text-xs font-black" style={{ background: COLORS.surface2, color: COLORS.muted }}>\n      Indisponible\n    </span>\n  );
 
   if (state === "friends") {
     return (
