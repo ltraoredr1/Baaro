@@ -13,6 +13,88 @@ import { COLORS } from "../../theme.js";
 import { useContacts } from "../../hooks/useContacts.js";
 import FriendRequestButton from "../friends/FriendRequestButton.jsx";
 
+const UserRow = ({ u, onOpenProfile }) => (
+  <div
+    className="flex items-center gap-3 p-3 rounded-[14px] border-2"
+    style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+  >
+    <img
+      src={
+        u.avatar_url ||
+        `https://api.dicebear.com/7.x/initials/svg?seed=${u.display_name || "A"}`
+      }
+      alt=""
+      className="w-11 h-11 rounded-full object-cover cursor-pointer"
+      onClick={() => onOpenProfile?.(u.id)}
+    />
+    <div
+      className="flex-1 min-w-0 cursor-pointer"
+      onClick={() => onOpenProfile?.(u.id)}
+    >
+      <div
+        className="font-black text-[14px] truncate flex items-center gap-1"
+        style={{ color: COLORS.ivory }}
+      >
+        {u.display_name || "Membre"} {u.flag && <span>{u.flag}</span>}
+      </div>
+      <div
+        className="text-[11px] truncate flex items-center gap-1"
+        style={{ color: COLORS.muted }}
+      >
+        @{u.handle || "membre"}
+        {u.matched_via && (
+          <span>
+            • trouvé via {u.matched_via === "phone" ? "téléphone" : "e-mail"}
+          </span>
+        )}
+      </div>
+    </div>
+    <div className="flex gap-2 shrink-0">
+      <FriendRequestButton targetId={u.id} />
+    </div>
+  </div>
+);
+
+const UnmatchedRow = ({ c, inviteContact }) => {
+  const label = c.name?.[0] || c.tel?.[0] || c.email?.[0] || "Contact";
+  return (
+    <div
+      className="flex items-center gap-3 p-3 rounded-[14px] border-2"
+      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+    >
+      <div
+        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px]"
+        style={{ background: COLORS.surface, color: COLORS.muted }}
+      >
+        {(label[0] || "?").toUpperCase()}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div
+          className="font-black text-[14px] truncate"
+          style={{ color: COLORS.ivory }}
+        >
+          {label}
+        </div>
+        <div className="text-[11px] truncate" style={{ color: COLORS.muted }}>
+          {[c.tel?.[0], c.email?.[0]].filter(Boolean).join(" · ")}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => inviteContact(c)}
+        className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-[12px] font-black text-[12px]"
+        style={{
+          background: COLORS.surface,
+          color: COLORS.gold,
+          border: `1px solid ${COLORS.borderGold || COLORS.border}`,
+        }}
+      >
+        <Share2 size={14} /> Inviter
+      </button>
+    </div>
+  );
+};
+
 export default function ContactsTab({ onOpenProfile }) {
   const {
     syncing,
@@ -88,88 +170,6 @@ export default function ContactsTab({ onOpenProfile }) {
     }
   };
 
-  const UserRow = ({ u }) => (
-    <div
-      className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
-    >
-      <img
-        src={
-          u.avatar_url ||
-          `https://api.dicebear.com/7.x/initials/svg?seed=${u.display_name || "A"}`
-        }
-        alt=""
-        className="w-11 h-11 rounded-full object-cover cursor-pointer"
-        onClick={() => onOpenProfile?.(u.id)}
-      />
-      <div
-        className="flex-1 min-w-0 cursor-pointer"
-        onClick={() => onOpenProfile?.(u.id)}
-      >
-        <div
-          className="font-black text-[14px] truncate flex items-center gap-1"
-          style={{ color: COLORS.ivory }}
-        >
-          {u.display_name || "Membre"} {u.flag && <span>{u.flag}</span>}
-        </div>
-        <div
-          className="text-[11px] truncate flex items-center gap-1"
-          style={{ color: COLORS.muted }}
-        >
-          @{u.handle || "membre"}
-          {u.matched_via && (
-            <span>
-              • trouvé via {u.matched_via === "phone" ? "téléphone" : "e-mail"}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="flex gap-2 shrink-0">
-        <FriendRequestButton targetId={u.id} />
-      </div>
-    </div>
-  );
-
-  const UnmatchedRow = ({ c }) => {
-    const label = c.name?.[0] || c.tel?.[0] || c.email?.[0] || "Contact";
-    return (
-      <div
-        className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border }}
-      >
-        <div
-          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px]"
-          style={{ background: COLORS.surface, color: COLORS.muted }}
-        >
-          {(label[0] || "?").toUpperCase()}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div
-            className="font-black text-[14px] truncate"
-            style={{ color: COLORS.ivory }}
-          >
-            {label}
-          </div>
-          <div className="text-[11px] truncate" style={{ color: COLORS.muted }}>
-            {[c.tel?.[0], c.email?.[0]].filter(Boolean).join(" · ")}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => inviteContact(c)}
-          className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-[12px] font-black text-[12px]"
-          style={{
-            background: COLORS.surface,
-            color: COLORS.gold,
-            border: `1px solid ${COLORS.borderGold || COLORS.border}`,
-          }}
-        >
-          <Share2 size={14} /> Inviter
-        </button>
-      </div>
-    );
-  };
-
   return (
     <div className="p-3 space-y-6">
       <div className="space-y-2">
@@ -218,7 +218,7 @@ export default function ContactsTab({ onOpenProfile }) {
             Personne trouvée avec ce numéro/e-mail sur BAARO.
           </p>
         )}
-        {searchResult && <UserRow u={searchResult} />}
+        {searchResult && <UserRow u={searchResult} onOpenProfile={onOpenProfile} />}
       </div>
 
       <div className="space-y-2">
@@ -273,7 +273,7 @@ export default function ContactsTab({ onOpenProfile }) {
               BAARO
             </p>
             {matches.map((u) => (
-              <UserRow key={u.id} u={u} />
+              <UserRow key={u.id} u={u} onOpenProfile={onOpenProfile} />
             ))}
           </div>
         )}
@@ -288,7 +288,7 @@ export default function ContactsTab({ onOpenProfile }) {
               {unmatched.length > 1 ? "s" : ""} pas encore sur BAARO
             </p>
             {unmatched.slice(0, 50).map((c, idx) => (
-              <UnmatchedRow key={idx} c={c} />
+              <UnmatchedRow key={idx} c={c} inviteContact={inviteContact} />
             ))}
             {unmatched.length > 50 && (
               <p className="text-[11px]" style={{ color: COLORS.muted }}>

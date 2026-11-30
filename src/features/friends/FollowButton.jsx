@@ -3,6 +3,7 @@ import { supabase } from "../../supabaseClient.js";
 import { COLORS } from "../../theme.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { isValidAuthUserId } from "../../lib/currentUserId.js";
+import { emitRelationChange, useRelationChange } from "./relationEvents.js";
 
 function useCurrentUser() {
   const [id, setId] = useState(null);
@@ -38,7 +39,7 @@ function useCurrentUser() {
   return id;
 }
 
-const FollowButton = ({ targetId }) => {
+const FollowButton = ({ targetId, compact = false }) => {
   const id = useCurrentUser();
   const { showToast } = useToast();
   const [relation, setRelation] = useState(null);
@@ -46,6 +47,7 @@ const FollowButton = ({ targetId }) => {
   const [failed, setFailed] = useState(false);
   const checkRef = useRef(0);
   const mutationRef = useRef(false);
+  const loadedRef = useRef(null);
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = Boolean(id && validTarget && id === targetId);
@@ -60,7 +62,8 @@ const FollowButton = ({ targetId }) => {
       return;
     }
 
-    setLoading(true);
+    if (loadedRef.current !== `${id}:${targetId}`) setLoading(true);
+    loadedRef.current = `${id}:${targetId}`;
     setFailed(false);
 
     try {
@@ -92,10 +95,13 @@ const FollowButton = ({ targetId }) => {
     };
   }, [check]);
 
+  useRelationChange(check);
+
   const toggle = async (event) => {
     event.stopPropagation();
 
-    if (!id || !validTarget || isSelf || loading || failed || mutationRef.current) return;
+    if (failed) { check(); return; }
+    if (!id || !validTarget || isSelf || loading || mutationRef.current) return;
     if (relation?.is_friend || relation?.status === "pending") return;
 
     mutationRef.current = true;
@@ -115,6 +121,7 @@ const FollowButton = ({ targetId }) => {
     } finally {
       mutationRef.current = false;
       setLoading(false);
+      emitRelationChange();
     }
   };
 
@@ -128,14 +135,14 @@ const FollowButton = ({ targetId }) => {
     <button
       type="button"
       onClick={toggle}
-      disabled={loading || !id || failed || isFriend || isPending}
+      disabled={loading || !id || isFriend || isPending}
       aria-label={
         failed ? "État de l'abonnement indisponible" :
         isFriend ? "Déjà ami" :
         isPending ? "Demande en attente" :
         isFollowing ? "Se désabonner" : "S'abonner"
       }
-      className="px-4 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 hover:scale-105 shadow-lg"
+      className={`${compact ? "px-2.5 py-1 text-[10px]" : "px-4 py-1.5 text-xs"} rounded-full font-black transition-all active:scale-95 hover:scale-105 shadow-lg`}
       style={{
         background: isFollowing || isFriend || isPending
           ? COLORS.surface2
@@ -147,7 +154,7 @@ const FollowButton = ({ targetId }) => {
       }}
     >
       {loading ? "…" :
-        failed ? "Indisponible" :
+        failed ? "Réessayer" :
         isFriend ? "Ami" :
         isPending ? "En attente" :
         isFollowing ? "Abonné" : "S'abonner"}

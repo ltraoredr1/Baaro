@@ -1,12 +1,101 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Ban, UserMinus } from "lucide-react";
 import { useSocial } from "../../hooks/useSocial.js";
 import FriendRequests from "./FriendRequests.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
+import { useToast } from "../../components/ToastContext.jsx";
+import { supabase, removeFriend, cancelFriendRequest } from "../../supabaseClient.js";
+import { blockUser } from "../../lib/blocks.js";
 import { COLORS } from "../../theme.js";
+import { emitRelationChange, useRelationChange } from "./relationEvents.js";
+
+const avatar = (p) =>
+  p.avatar_url ||
+  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.display_name || "A")}`;
+
+const handleOf = (p) => `@${String(p.handle || "membre").replace(/^@/, "")}`;
+
+function Row({ person, onOpen, children }) {
+  return (
+    <li
+      className="flex items-center gap-3 p-3 rounded-[14px] border-2"
+      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+    >
+      <button type="button" onClick={onOpen} className="flex flex-1 min-w-0 items-center gap-3 text-left">
+        <img
+          src={avatar(person)}
+          alt=""
+          loading="lazy"
+          className="w-12 h-12 rounded-full object-cover border-2"
+          style={{ borderColor: COLORS.gold }}
+        />
+        <span className="min-w-0">
+          <span className="block font-black text-[14px] truncate" style={{ color: COLORS.ivory }}>
+            {person.display_name || "Membre BAARO"} {person.flag || ""}
+          </span>
+          <span className="block text-xs truncate" style={{ color: COLORS.muted }}>
+            {handleOf(person)}
+          </span>
+        </span>
+      </button>
+      {children}
+    </li>
+  );
+}
+
+function useSentRequests(id) {
+  const [sent, setSent] = useState([]);
+
+  const load = useCallback(async () => {
+    if (!id) return setSent([]);
+    const { data, error } = await supabase
+      .from("follows")
+      .select("followed_id")
+      .eq("follower_id", id)
+      .eq("is_friend", true)
+      .eq("status", "pending")
+      .limit(100);
+    if (error) return console.error("[FriendsTab] sent", error);
+    const ids = (data || []).map((r) => r.followed_id);
+    if (!ids.length) return setSent([]);
+    const { data: profiles, error: pErr } = await supabase
+      .from("profiles")
+      .select("id, display_name, handle, avatar_url, flag")
+      .in("id", ids);
+    if (pErr) return console.error("[FriendsTab] sent", pErr);
+    setSent(profiles || []);
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+  useRelationChange(load);
+
+  return sent;
+}
 
 export const FriendsTab = ({ onOpenProfile }) => {
   const { id } = useCurrentUser();
+  const { showToast } = useToast();
   const { friends, loading, error, reload } = useSocial(id);
+  const sent = useSentRequests(id);
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState(null);
+
+  useRelationChange(reload);
+
+  const run = async (personId, action, confirmText, success) => {
+    if (busyId || (confirmText && !window.confirm(confirmText))) return;
+    setBusyId(personId);
+    try {
+      const result = await action();
+      if (result?.error) throw new Error(result.error.message || result.error);
+      showToast(success, "success");
+    } catch (e) {
+      showToast(`Action impossible : ${e?.message || "erreur"}`, "error");
+    } finally {
+      setBusyId(null);
+      emitRelationChange();
+    }
+  };
 
   if (!id)
     return (
@@ -14,66 +103,95 @@ export const FriendsTab = ({ onOpenProfile }) => {
         Veuillez vous connecter pour voir vos amis.
       </div>
     );
-  if (loading)
-    return (
-      <div className="friends-tab-container p-4">
-        <FriendRequests onChanged={reload} />
-        <p className="text-center" style={{ color: COLORS.muted }}>
-          Chargement de la liste des amis...
-        </p>
-      </div>
-    );
-  if (error)
-    return (
-      <div className="friends-tab-container p-4">
-        <FriendRequests onChanged={reload} />
-        <p className="text-center" style={{ color: "#ff4444" }}>
-          Impossible de charger la liste des amis : {error}
-        </p>
-      </div>
-    );
+
+  const q = query.trim().toLowerCase().replace(/^@/, "");
+  const visible = q
+    ? friends.filter((f) => `${f.display_name || ""} ${f.handle || ""}`.toLowerCase().includes(q))
+    : friends;
 
   return (
-    <div className="friends-tab-container p-4">
-      <FriendRequests onChanged={reload} />
-      <h3 className="text-xl font-bold mb-4" style={{ color: COLORS.ivory }}>
-        Mes Amis ({friends.length})
-      </h3>
-      {friends.length === 0 ? (
-        <p style={{ color: COLORS.muted }}>Pas encore d'amis réciproques.</p>
-      ) : (
-        <ul className="friends-list space-y-2">
-          {friends.map((friend) => (
-            <li
-              key={friend.id}
-              className="friend-card flex items-center gap-3 p-3 rounded-[14px] border-2 cursor-pointer hover:border-amber-400/30"
-              style={{ background: COLORS.surface2, borderColor: COLORS.border }}
-              onClick={() => onOpenProfile?.(friend.id)}
-            >
-              <img
-                src={
-                  friend.avatar_url ||
-                  `https://api.dicebear.com/7.x/initials/svg?seed=${friend.display_name || "A"}`
-                }
-                alt={friend.display_name}
-                className="w-12 h-12 rounded-full object-cover border-2"
-                style={{ borderColor: COLORS.gold }}
-              />
-              <div className="flex-1 min-w-0">
-                <div
-                  className="font-black text-[14px] truncate"
-                  style={{ color: COLORS.ivory }}
+    <div className="p-4 space-y-5">
+      <FriendRequests />
+
+      <section>
+        <h3 className="text-xl font-bold mb-3" style={{ color: COLORS.ivory }}>
+          Mes Amis ({friends.length})
+        </h3>
+        {friends.length > 5 && (
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Rechercher un ami"
+            className="w-full mb-3 px-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
+            style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+          />
+        )}
+        {error ? (
+          <button type="button" onClick={reload} style={{ color: "#ff4444" }}>
+            Erreur : {error} — Réessayer
+          </button>
+        ) : loading && !friends.length ? (
+          <p style={{ color: COLORS.muted }}>Chargement...</p>
+        ) : !visible.length ? (
+          <p style={{ color: COLORS.muted }}>
+            {q ? "Aucun ami trouvé." : "Pas encore d'amis. Ajoutez-en depuis Contacts ou un profil."}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {visible.map((f) => (
+              <Row key={f.id} person={f} onOpen={() => onOpenProfile?.(f.id)}>
+                <button
+                  type="button"
+                  disabled={busyId === f.id}
+                  aria-label="Retirer des amis"
+                  title="Retirer des amis"
+                  onClick={() => run(f.id, () => removeFriend(f.id), "Retirer cet ami ?", "Ami retiré.")}
+                  className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center disabled:opacity-50"
+                  style={{ color: COLORS.muted, border: `1px solid ${COLORS.border}` }}
                 >
-                  {friend.display_name || friend.id}
-                </div>
-                <div className="text-xs truncate" style={{ color: COLORS.muted }}>
-                  @{friend.handle || "membre"}
-                </div>
-              </div>
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-            </li>
-          ))}
-        </ul>
+                  <UserMinus size={16} />
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === f.id}
+                  aria-label="Bloquer"
+                  title="Bloquer"
+                  onClick={() => run(f.id, async () => {
+                    const r = await blockUser(f.id);
+                    return r.ok ? {} : { error: r.error };
+                  }, "Bloquer cette personne ?", "Personne bloquée.")}
+                  className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center disabled:opacity-50"
+                  style={{ color: "#ef4444", border: `1px solid ${COLORS.border}` }}
+                >
+                  <Ban size={16} />
+                </button>
+              </Row>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {sent.length > 0 && (
+        <section>
+          <h3 className="text-sm font-black mb-2" style={{ color: COLORS.gold }}>
+            Demandes envoyées ({sent.length})
+          </h3>
+          <ul className="space-y-2">
+            {sent.map((p) => (
+              <Row key={p.id} person={p} onOpen={() => onOpenProfile?.(p.id)}>
+                <button
+                  type="button"
+                  disabled={busyId === p.id}
+                  onClick={() => run(p.id, () => cancelFriendRequest(p.id), null, "Demande annulée.")}
+                  className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+                  style={{ color: COLORS.muted, border: `1px solid ${COLORS.border}` }}
+                >
+                  Annuler
+                </button>
+              </Row>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

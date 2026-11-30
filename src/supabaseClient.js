@@ -169,6 +169,10 @@ export const rejectFriendRequest = async (followId) => {
   });
 };
 
+export const cancelFriendRequest = async (targetUserId) => {
+  return await supabase.rpc("cancel_friend_request", { p_target: targetUserId });
+};
+
 export const removeFriend = async (otherUserId) => {
   return await supabase.rpc("remove_friend", { p_user: otherUserId });
 };

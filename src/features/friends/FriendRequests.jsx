@@ -8,6 +8,7 @@ import {
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { COLORS } from "../../theme.js";
+import { emitRelationChange, useRelationChange } from "./relationEvents.js";
 
 const FriendRequests = ({ onChanged }) => {
   const { id } = useCurrentUser();
@@ -16,6 +17,7 @@ const FriendRequests = ({ onChanged }) => {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const loadRef = useRef(0);
+  const loadedRef = useRef(null);
   const userIdRef = useRef(id);
   userIdRef.current = id;
 
@@ -28,7 +30,7 @@ const FriendRequests = ({ onChanged }) => {
       return;
     }
 
-    setLoading(true);
+    if (loadedRef.current !== id) setLoading(true);
 
     try {
       const { data: rows, error } = await supabase
@@ -69,7 +71,10 @@ const FriendRequests = ({ onChanged }) => {
         "error"
       );
     } finally {
-      if (requestId === loadRef.current) setLoading(false);
+      if (requestId === loadRef.current) {
+        loadedRef.current = id;
+        setLoading(false);
+      }
     }
   }, [id, showToast]);
 
@@ -81,7 +86,7 @@ const FriendRequests = ({ onChanged }) => {
     }
 
     const channel = supabase
-      .channel(`friend-requests-${id}`)
+      .channel(`friend-requests-${id}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {
@@ -100,6 +105,8 @@ const FriendRequests = ({ onChanged }) => {
     };
   }, [id, load]);
 
+  useRelationChange(load);
+
   const answer = async (followId, accept) => {
     if (busyId) return;
     const actionUserId = id;
@@ -116,6 +123,7 @@ const FriendRequests = ({ onChanged }) => {
       setRequests((prev) => prev.filter((r) => r.id !== followId));
       showToast(accept ? "Ami ajouté !" : "Demande refusée.", "success");
       onChanged?.();
+      emitRelationChange();
     } catch (err) {
       if (userIdRef.current !== actionUserId) return;
       console.error("[FriendRequests] answer", err);

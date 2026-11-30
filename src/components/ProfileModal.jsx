@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Loader2,
   Edit3,
+  Ban,
 } from "lucide-react";
 
 import { useProfile, useProfileStats } from "../hooks/useProfile.js";
@@ -18,6 +19,8 @@ import { useToast } from "./ToastContext.jsx";
 import { COLORS } from "../theme.js";
 import InlineTranslate from "./InlineTranslate.jsx";
 import FriendRequestButton from "../features/friends/FriendRequestButton.jsx";
+import { blockUser } from "../lib/blocks.js";
+import { emitRelationChange } from "../features/friends/relationEvents.js";
 
 function formatDate(value) {
   if (!value) return null;
@@ -96,6 +99,17 @@ export function ProfileModal({
       return;
     }
     showToast?.("Messagerie ouverte", "info");
+  };
+
+  const handleBlock = async () => {
+    if (!window.confirm("Bloquer cette personne ? Amitié et abonnements seront supprimés.")) return;
+    const result = await blockUser(authorId);
+    if (!result.ok) {
+      setNotice({ type: "error", text: result.error || "Blocage impossible" });
+      return;
+    }
+    emitRelationChange();
+    setNotice({ type: "ok", text: "Personne bloquée. Débloquez-la dans les réglages." });
   };
 
   const handleBackdropClick = (event) => {
@@ -193,7 +207,7 @@ export function ProfileModal({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 pb-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
                   {isOwnProfile && !readOnly && onOpenSettings && (
                     <button
                       type="button"
@@ -208,7 +222,7 @@ export function ProfileModal({
 
                   {!isOwnProfile && (
                     <>
-                      <FollowButton targetId={authorId} currentUserId={currentUserId} />
+                      <FollowButton targetId={authorId} />
                       <FriendRequestButton targetId={authorId} />
                       <button
                         type="button"
@@ -218,6 +232,16 @@ export function ProfileModal({
                       >
                         <MessageCircle size={16} />
                         <span className="hidden xs:inline">Message</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBlock}
+                        aria-label="Bloquer"
+                        title="Bloquer"
+                        className="flex h-10 w-10 items-center justify-center rounded-full border"
+                        style={{ background: COLORS.surface, borderColor: COLORS.border, color: "#ef4444" }}
+                      >
+                        <Ban size={16} />
                       </button>
                     </>
                   )}

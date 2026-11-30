@@ -105,7 +105,8 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
 
       {hasMedia ? (
         story.media_type === 'video' ? (
-<>\n          <video
+<>
+          <video
             ref={videoRef}
             src={story.media_url}
             className="w-full h-full object-contain"

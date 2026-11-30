@@ -1,9 +1,17 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { supabase, acceptFriendRequest, sendFriendRequest } from "../../supabaseClient.js";
+import {
+  supabase,
+  acceptFriendRequest,
+  sendFriendRequest,
+  cancelFriendRequest,
+  rejectFriendRequest,
+  removeFriend,
+} from "../../supabaseClient.js";
+import { emitRelationChange, useRelationChange } from "./relationEvents.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { COLORS } from "../../theme.js";
-import { UserPlus, Clock, Users, Loader2 } from "lucide-react";
+import { UserPlus, Clock, Users, Loader2, X } from "lucide-react";
 import { isValidAuthUserId } from "../../lib/currentUserId.js";
 
 const FriendRequestButton = ({ targetId }) => {
@@ -14,9 +22,7 @@ const FriendRequestButton = ({ targetId }) => {
   const [receivedFollowId, setReceivedFollowId] = useState(null);
   const [checkError, setCheckError] = useState(false);
   const checkRef = useRef(0);
-  const actionRef = useRef(0);
-  const identityRef = useRef({ id, targetId });
-  identityRef.current = { id, targetId };
+  const loadedRef = useRef(null);
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = !!(id && validTarget && id === targetId);
@@ -31,7 +37,9 @@ const FriendRequestButton = ({ targetId }) => {
       return;
     }
 
-    setState("loading");
+    // Pas de clignotement quand on revérifie la même personne
+    if (loadedRef.current !== `${id}:${targetId}`) setState("loading");
+    loadedRef.current = `${id}:${targetId}`;
     setCheckError(false);
 
     try {
@@ -83,69 +91,28 @@ const FriendRequestButton = ({ targetId }) => {
   }, [id, targetId, validTarget, isSelf]);
 
   useEffect(() => {
-    actionRef.current += 1;
-    setBusy(false);
     check();
-
-    return () => {
-      actionRef.current += 1;
-    };
   }, [check]);
 
-  const sendRequest = async (e) => {
-    e?.stopPropagation?.();
+  useRelationChange(check);
+
+  useEffect(() => setBusy(false), [id, targetId]);
+
+  const run = async (event, action, confirmText) => {
+    event?.stopPropagation?.();
     if (!id || !validTarget || isSelf || busy) return;
-
-    const actionId = ++actionRef.current;
-    const actionIdentity = { id, targetId };
-    const isCurrent = () =>
-      actionRef.current === actionId &&
-      identityRef.current.id === actionIdentity.id &&
-      identityRef.current.targetId === actionIdentity.targetId;
-
-    setBusy(true);
-    setState("pending_sent");
-
-    try {
-      const { error } = await sendFriendRequest(targetId);
-      if (error) throw error;
-      if (isCurrent()) setState("pending_sent");
-    } catch (err) {
-      if (!isCurrent()) return;
-      console.error("[FriendRequestButton] send", err);
-      showToast(`Demande impossible : ${err?.message || "erreur"}`, "error");
-      await check();
-    } finally {
-      if (isCurrent()) setBusy(false);
-    }
-  };
-
-  const acceptRequest = async (e) => {
-    e?.stopPropagation?.();
-    if (!id || busy || !receivedFollowId) return;
-
-    const actionId = ++actionRef.current;
-    const actionIdentity = { id, targetId };
-    const isCurrent = () =>
-      actionRef.current === actionId &&
-      identityRef.current.id === actionIdentity.id &&
-      identityRef.current.targetId === actionIdentity.targetId;
+    if (confirmText && !window.confirm(confirmText)) return;
 
     setBusy(true);
     try {
-      const { error } = await acceptFriendRequest(receivedFollowId);
+      const { error } = await action();
       if (error) throw error;
-      if (!isCurrent()) return;
-      setState("friends");
-      setReceivedFollowId(null);
-      showToast("Ami ajouté !", "success");
     } catch (err) {
-      if (!isCurrent()) return;
-      console.error("[FriendRequestButton] accept", err);
-      showToast(`Acceptation impossible : ${err?.message || "erreur"}`, "error");
-      await check();
+      console.error("[FriendRequestButton]", err);
+      showToast(`Action impossible : ${err?.message || "erreur"}`, "error");
     } finally {
-      if (isCurrent()) setBusy(false);
+      setBusy(false);
+      emitRelationChange();
     }
   };
 
@@ -153,43 +120,54 @@ const FriendRequestButton = ({ targetId }) => {
 
   if (checkError || state === "unavailable") {
     return (
-      <span
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); check(); }}
         className="px-4 py-1.5 rounded-full text-xs font-black"
         style={{ background: COLORS.surface2, color: COLORS.muted }}
       >
-        Indisponible
-      </span>
+        Réessayer
+      </button>
     );
   }
 
   if (state === "friends") {
     return (
-      <span
+      <button
+        type="button"
+        disabled={busy}
+        onClick={(e) => run(e, () => removeFriend(targetId), "Retirer cette personne de vos amis ?")}
+        aria-label="Amis — retirer"
         className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5"
         style={{ background: "rgba(16,185,129,0.15)", color: "#10b981" }}
       >
         <Users size={13} /> Amis
-      </span>
+      </button>
     );
   }
 
   if (state === "pending_sent") {
     return (
-      <span
+      <button
+        type="button"
+        disabled={busy}
+        onClick={(e) => run(e, () => cancelFriendRequest(targetId), "Annuler la demande d'ami ?")}
+        aria-label="Demande envoyée — annuler"
         className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5"
         style={{ background: COLORS.surface2, color: COLORS.muted }}
       >
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
         Demande envoyée
-      </span>
+      </button>
     );
   }
 
   if (state === "pending_received") {
     return (
+      <span className="flex items-center gap-1.5">
       <button
         type="button"
-        onClick={acceptRequest}
+        onClick={(e) => receivedFollowId && run(e, () => acceptFriendRequest(receivedFollowId))}
         disabled={busy}
         className="px-4 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 shadow-lg flex items-center gap-1.5 disabled:opacity-50"
         style={{ background: "rgba(16,185,129,0.18)", color: "#10b981" }}
@@ -197,13 +175,24 @@ const FriendRequestButton = ({ targetId }) => {
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Users size={13} />}
         Accepter
       </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={(e) => receivedFollowId && run(e, () => rejectFriendRequest(receivedFollowId))}
+        aria-label="Refuser la demande"
+        className="h-7 w-7 rounded-full flex items-center justify-center disabled:opacity-50"
+        style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
+      >
+        <X size={13} />
+      </button>
+      </span>
     );
   }
 
   return (
     <button
       type="button"
-      onClick={sendRequest}
+      onClick={(e) => run(e, () => sendFriendRequest(targetId))}
       disabled={busy || !id}
       className="px-4 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 hover:scale-105 shadow-lg flex items-center gap-1.5 disabled:opacity-50"
       style={{

@@ -8,6 +8,7 @@ export const useSocial = (user_id) => {
   const [error, setError] = useState(null);
   const [loadedUserId, setLoadedUserId] = useState(null);
   const requestRef = useRef(0);
+  const loadedRef = useRef(null);
 
   const fetchFriends = useCallback(async () => {
     const requestId = ++requestRef.current;
@@ -19,9 +20,13 @@ export const useSocial = (user_id) => {
       setLoading(false);
       return;
     }
-    setLoadedUserId(null);
-    setFriends([]);
-    setLoading(true);
+    // On ne vide la liste qu'au changement de compte (pas à chaque rafraîchissement)
+    if (loadedRef.current !== user_id) {
+      loadedRef.current = user_id;
+      setLoadedUserId(null);
+      setFriends([]);
+      setLoading(true);
+    }
     setError(null);
     try {
       const { data, error: rpcError } = await supabase.rpc("get_user_friends", {
@@ -36,7 +41,7 @@ export const useSocial = (user_id) => {
             .map((f) => f.friend_id || f.followed_id || f.following_id)
             .filter((x) => isValidAuthUserId(x))
         ),
-      ].slice(0, 100);
+      ];
 
       if (!ids.length) {
         setFriends([]);
@@ -44,16 +49,21 @@ export const useSocial = (user_id) => {
         return;
       }
 
-      const { data: profiles, error: pErr } = await supabase
-        .from("profiles")
-        .select("id, display_name, handle, avatar_url, flag")
-        .in("id", ids);
-      if (pErr) throw pErr;
+      // Par lots : plus de limite à 100 amis
+      const profiles = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data: part, error: pErr } = await supabase
+          .from("profiles")
+          .select("id, display_name, handle, avatar_url, flag")
+          .in("id", ids.slice(i, i + 200));
+        if (pErr) throw pErr;
+        profiles.push(...(part || []));
+      }
       if (requestId !== requestRef.current) return;
 
       const uniqueProfiles = [...new Map(
-        (profiles || []).map((profile) => [profile.id, profile])
-      ).values()];
+        profiles.map((profile) => [profile.id, profile])
+      ).values()].sort((a, b) => (a.display_name || "").localeCompare(b.display_name || ""));
 
       setFriends(uniqueProfiles);
       setLoadedUserId(user_id);
@@ -78,9 +88,10 @@ export const useSocial = (user_id) => {
     }
 
     const refresh = () => fetchFriends();
+    const suffix = Math.random().toString(36).slice(2);
 
     const outgoingChannel = supabase
-      .channel(`social-friends-out-${user_id}`)
+      .channel(`social-friends-out-${user_id}-${suffix}`)
       .on(
         "postgres_changes",
         {
@@ -94,7 +105,7 @@ export const useSocial = (user_id) => {
       .subscribe();
 
     const incomingChannel = supabase
-      .channel(`social-friends-in-${user_id}`)
+      .channel(`social-friends-in-${user_id}-${suffix}`)
       .on(
         "postgres_changes",
         {
