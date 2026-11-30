@@ -23,6 +23,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   const [publishAt, setPublishAt] = useState('');
   const [creating, setCreating] = useState(false);
   const previewUrls = useRef(new Set());
+  const submitLock = useRef(false);
 
   const hasPoll = !!(pollData?.question && pollData?.options?.some((o) => o.trim()));
   const isEmpty = !caption.trim() && mediaItems.length === 0 && !audio && !hasPoll && !product && stickers.length === 0;
@@ -112,7 +113,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   };
 
   const submit = async () => {
-    if (creating) return;
+    if (creating || submitLock.current) return;
     setError('');
     if (isEmpty) return setError('Ajoute du texte, un média, un sondage, un produit, un sticker ou une musique');
     if (!userId) return setError('Tu dois être connecté');
@@ -129,6 +130,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       return setError(`Chaque média doit faire au maximum ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} Mo`);
     }
 
+    submitLock.current = true;
     setCreating(true);
     const uploaded = [];
     let insertStarted = false;
@@ -164,6 +166,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       }
       setError('Erreur : ' + (e.message || 'Impossible de créer la story'));
     } finally {
+      submitLock.current = false;
       setCreating(false);
     }
   };
