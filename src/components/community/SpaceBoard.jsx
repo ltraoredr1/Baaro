@@ -10,21 +10,34 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [taskBusyId, setTaskBusyId] = useState(null);
   const [error, setError] = useState("");
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [taskForm, setTaskForm] = useState(emptyTask);
 
   const reload = useCallback(async () => {
-    if (!groupId) return;
+    if (!groupId) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError("");
-    const query = tool === "events"
-      ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id").eq("group_id", groupId).order("starts_at", { ascending: true })
-      : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at").eq("group_id", groupId).order("created_at", { ascending: false });
-    const { data, error: loadError } = await query;
-    if (loadError) setError(loadError.message || "Chargement impossible");
-    else setItems(data || []);
-    setLoading(false);
+
+    try {
+      const query = tool === "events"
+        ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id").eq("group_id", groupId).order("starts_at", { ascending: true })
+        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at").eq("group_id", groupId).order("created_at", { ascending: false });
+
+      const { data, error: loadError } = await query;
+      if (loadError) throw loadError;
+      setItems(data || []);
+    } catch (loadError) {
+      setError(loadError?.message || "Chargement impossible");
+    } finally {
+      setLoading(false);
+    }
   }, [groupId, tool]);
 
   useEffect(() => { reload(); }, [reload]);
@@ -32,50 +45,112 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const submitEvent = async (event) => {
     event.preventDefault();
     if (!eventForm.title.trim() || !eventForm.startsAt || !canManageEvents || saving) return;
+
+    const startsAt = new Date(eventForm.startsAt);
+    if (Number.isNaN(startsAt.getTime())) {
+      setError("La date de l’événement est invalide.");
+      return;
+    }
+
     setSaving(true);
     setError("");
-    const { error: saveError } = await supabase.from("community_events").insert({
-      group_id: groupId,
-      organizer_id: userId,
-      title: eventForm.title.trim().slice(0, 120),
-      description: eventForm.description.trim().slice(0, 1000) || null,
-      location: eventForm.location.trim().slice(0, 200) || null,
-      starts_at: new Date(eventForm.startsAt).toISOString(),
-      status: "published",
-    });
-    if (saveError) setError(saveError.message || "Création impossible");
-    else { setEventForm(emptyEvent); await reload(); }
-    setSaving(false);
+
+    try {
+      const { error: saveError } = await supabase.from("community_events").insert({
+        group_id: groupId,
+        organizer_id: userId,
+        title: eventForm.title.trim().slice(0, 120),
+        description: eventForm.description.trim().slice(0, 1000) || null,
+        location: eventForm.location.trim().slice(0, 200) || null,
+        starts_at: startsAt.toISOString(),
+        status: "published",
+      });
+
+      if (saveError) throw saveError;
+      setEventForm(emptyEvent);
+      await reload();
+    } catch (saveError) {
+      setError(saveError?.message || "Création impossible");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const submitTask = async (event) => {
     event.preventDefault();
-    if (!taskForm.title.trim() || saving) return;
+    if (!taskForm.title.trim() || !userId || saving) return;
+
+    const dueAt = taskForm.dueAt ? new Date(taskForm.dueAt) : null;
+    if (dueAt && Number.isNaN(dueAt.getTime())) {
+      setError("La date d’échéance est invalide.");
+      return;
+    }
+
     setSaving(true);
     setError("");
-    const { error: saveError } = await supabase.from("community_space_tasks").insert({
-      group_id: groupId,
-      created_by: userId,
-      title: taskForm.title.trim().slice(0, 120),
-      description: taskForm.description.trim().slice(0, 1000) || null,
-      due_at: taskForm.dueAt ? new Date(taskForm.dueAt).toISOString() : null,
-    });
-    if (saveError) setError(saveError.message || "Création impossible");
-    else { setTaskForm(emptyTask); await reload(); }
-    setSaving(false);
+
+    try {
+      const { error: saveError } = await supabase.from("community_space_tasks").insert({
+        group_id: groupId,
+        created_by: userId,
+        title: taskForm.title.trim().slice(0, 120),
+        description: taskForm.description.trim().slice(0, 1000) || null,
+        due_at: dueAt ? dueAt.toISOString() : null,
+      });
+
+      if (saveError) throw saveError;
+      setTaskForm(emptyTask);
+      await reload();
+    } catch (saveError) {
+      setError(saveError?.message || "Création impossible");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const advanceTask = async (task) => {
+    if (taskBusyId || !task?.id) return;
+
     const nextStatus = task.status === "open" ? "in_progress" : task.status === "in_progress" ? "done" : "open";
-    const { error: updateError } = await supabase.from("community_space_tasks").update({ status: nextStatus }).eq("id", task.id).eq("group_id", groupId);
-    if (updateError) setError(updateError.message || "Mise à jour impossible");
-    else setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
+    setTaskBusyId(task.id);
+    setError("");
+
+    try {
+      const { error: updateError } = await supabase
+        .from("community_space_tasks")
+        .update({ status: nextStatus })
+        .eq("id", task.id)
+        .eq("group_id", groupId);
+
+      if (updateError) throw updateError;
+      setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
+    } catch (updateError) {
+      setError(updateError?.message || "Mise à jour impossible");
+    } finally {
+      setTaskBusyId(null);
+    }
   };
 
   const removeTask = async (task) => {
-    const { error: deleteError } = await supabase.from("community_space_tasks").delete().eq("id", task.id).eq("group_id", groupId);
-    if (deleteError) setError(deleteError.message || "Suppression impossible");
-    else setItems((current) => current.filter((item) => item.id !== task.id));
+    if (taskBusyId || !task?.id) return;
+
+    setTaskBusyId(task.id);
+    setError("");
+
+    try {
+      const { error: deleteError } = await supabase
+        .from("community_space_tasks")
+        .delete()
+        .eq("id", task.id)
+        .eq("group_id", groupId);
+
+      if (deleteError) throw deleteError;
+      setItems((current) => current.filter((item) => item.id !== task.id));
+    } catch (deleteError) {
+      setError(deleteError?.message || "Suppression impossible");
+    } finally {
+      setTaskBusyId(null);
+    }
   };
 
   const fieldStyle = { background: C.surface, borderColor: C.border, color: C.ivory };
@@ -119,7 +194,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         ) : items.map((item) => (
           <article key={item.id} className="p-3 rounded-xl border" style={{ borderColor: C.border, background: C.surface2 }}>
             <div className="flex items-start gap-2">
-              {!isEvents && <button type="button" onClick={() => advanceTask(item)} className="mt-0.5" aria-label={`État : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
+              {!isEvents && <button type="button" onClick={() => advanceTask(item)} disabled={Boolean(taskBusyId)} className="mt-0.5 disabled:opacity-50" aria-label={`État : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
               <div className="min-w-0 flex-1">
                 <h3 className={`text-sm font-bold break-words ${item.status === "done" ? "line-through opacity-70" : ""}`}>{item.title}</h3>
                 {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
@@ -128,7 +203,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                   {isEvents && item.location ? ` · ${item.location}` : ""}
                 </p>
               </div>
-              {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} className="text-[10px] underline text-red-400">Supprimer</button>}
+              {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} disabled={Boolean(taskBusyId)} className="text-[10px] underline text-red-400 disabled:opacity-50">Supprimer</button>}
             </div>
           </article>
         ))}
