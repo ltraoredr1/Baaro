@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ViewerHeader } from './ViewerHeader.jsx';
 import { ViewerContent } from './ViewerContent.jsx';
 import { ViewerActions } from './ViewerActions.jsx';
@@ -14,7 +14,19 @@ export function StoryViewer({
   readOnly = false, onOpenEngagement, onOpenInsights, onAddHighlight, onOpenProfile, onOpenProduct,
 }) {
   const videoRef = useRef(null);
+  const audioRef = useRef(null);
   const story = viewer.currentStory;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (viewer.isPaused) {
+      audio.pause();
+    } else {
+      audio.play().catch(() => {});
+    }
+  }, [story?.id, story?.audio_url, viewer.isPaused]);
+
   if (!story) return null;
   const isMine = story.author_id === userId;
   const msg = actions?.modalMsg;
@@ -35,7 +47,7 @@ export function StoryViewer({
         onTouchStart={() => viewer.setIsPaused(true)}
         onTouchEnd={() => viewer.setIsPaused(false)}
       >
-        {story.audio_url && <audio src={story.audio_url} autoPlay loop muted={viewer.isPaused} />}
+        {story.audio_url && <audio ref={audioRef} src={story.audio_url} loop preload="auto" />}
 
         <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} onClose={viewer.close} />
         <ViewerContent
