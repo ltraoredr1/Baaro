@@ -67,7 +67,7 @@ const FriendRequestButton = ({ targetId }) => {
       setState("none");
       setReceivedFollowId(null);
     }
-  }, [id, targetId, validTarget, isSelf]);
+  }, [id, targetId, validTarget, isSelf, showToast]);
 
   useEffect(() => {
     check();
