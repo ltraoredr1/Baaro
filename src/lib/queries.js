@@ -196,7 +196,9 @@ export async function acceptFriendRequest(followId, opts = {}) {
     supabase
       .from("follows")
       .update({ status: "accepted", is_friend: true })
-      .eq("follower_id", followId)
+      .eq("id", followId)
+      .eq("is_friend", true)
+      .eq("status", "pending")
       .select()
       .single(),
     { ...opts, fallback: "Erreur acceptation" }
@@ -208,7 +210,9 @@ export async function rejectFriendRequest(followId, opts = {}) {
     supabase
       .from("follows")
       .update({ status: "rejected", is_friend: false })
-      .eq("follower_id", followId)
+      .eq("id", followId)
+      .eq("is_friend", true)
+      .eq("status", "pending")
       .select()
       .single(),
     { ...opts, fallback: "Erreur refus" }
