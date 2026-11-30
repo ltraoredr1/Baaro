@@ -67,85 +67,65 @@ export const isFollowing = async (targetUserId) => {
   return Boolean(data);
 };
 
+
 export const sendFriendRequest = async (targetUserId) => {
-  const user_id = await getCurrentUserId();
-  if (!targetUserId || targetUserId === user_id) throw new Error("Cible invalide");
-
-  // Une demande reçue de cette personne : on l'accepte au lieu d'en créer une seconde.
-  const { data: incoming } = await supabase.from("follows").select("status,is_friend").eq("follower_id", targetUserId).eq("followed_id", user_id).maybeSingle();
-  if (incoming?.is_friend && incoming.status === "pending") return acceptFriendRequest(targetUserId);
-  if (incoming?.is_friend && incoming.status === "accepted") return { data: incoming, error: null };
-
-  // Déjà amis ou demande déjà envoyée : aucune nouvelle demande.
-  const { data: existing } = await supabase.from("follows").select("status,is_friend").eq("follower_id", user_id).eq("followed_id", targetUserId).maybeSingle();
-  if (existing?.is_friend && (existing.status === "accepted" || existing.status === "pending")) return { data: existing, error: null };
-
-  const { data, error } = await supabase.from("follows").upsert(
-    { follower_id: user_id, followed_id: targetUserId, status: "pending", is_friend: true },
-    { onConflict: "follower_id,followed_id" }
-  ).select().single();
+  const { data, error } = await supabase.rpc("send_friend_request", {
+    p_target: targetUserId,
+  });
   if (!error) {
     import("./lib/notifyInteraction.js")
       .then((m) =>
-        m.notifyInteraction({ contentType: "user", interactionType: "friend_request", targetId: targetUserId })
+        m.notifyInteraction({
+          contentType: "user",
+          interactionType: "friend_request",
+          targetId: targetUserId,
+        })
       )
       .catch(() => {});
   }
   return { data, error };
 };
 
-export const acceptFriendRequest = async (followerId) => {
-  const user_id = await getCurrentUserId();
-  const result = await supabase.from("follows").update({ status: "accepted", is_friend: true }).eq("follower_id", followerId).eq("followed_id", user_id).eq("status", "pending").select().single();
-  if (result.error) return result;
-  // Ligne réciproque : l'amitié devient symétrique (liste d'amis des deux côtés).
-  const { error: reciprocalError } = await supabase.from("follows").upsert(
-    { follower_id: user_id, followed_id: followerId, status: "accepted", is_friend: true },
-    { onConflict: "follower_id,followed_id" }
-  );
-  if (reciprocalError) console.warn("[friends] ligne réciproque non créée :", reciprocalError.message);
-  import("./lib/notifyInteraction.js")
-    .then((m) =>
-      m.notifyInteraction({ contentType: "user", interactionType: "friend_accepted", targetId: followerId })
-    )
-    .catch(() => {});
-  return result;
+export const acceptFriendRequest = async (followId) => {
+  const { data, error } = await supabase.rpc("accept_friend_request", {
+    p_follow_id: followId,
+  });
+  if (!error) {
+    import("./lib/notifyInteraction.js")
+      .then((m) =>
+        m.notifyInteraction({
+          contentType: "user",
+          interactionType: "friend_accepted",
+          targetId: followId,
+        })
+      )
+      .catch(() => {});
+  }
+  return { data, error };
 };
 
-export const rejectFriendRequest = async (followerId) => {
-  const user_id = await getCurrentUserId();
-  return await supabase.from("follows").update({ status: "rejected", is_friend: false }).eq("follower_id", followerId).eq("followed_id", user_id).eq("status", "pending").select().single();
+export const rejectFriendRequest = async (followId) => {
+  return await supabase.rpc("reject_friend_request", {
+    p_follow_id: followId,
+  });
 };
 
-export const getFollowing = async () => {
-  const user_id = await getCurrentUserId();
-  const { data, error } = await supabase.from("follows").select("followed_id").eq("follower_id", user_id).eq("status", "accepted");
-  return { data: (data || []).map((f) => f.followed_id), error };
-};
-
-export const getFollowers = async () => {
-  const user_id = await getCurrentUserId();
-  const { data, error } = await supabase.from("follows").select("follower_id").eq("followed_id", user_id).eq("status", "accepted");
-  return { data: (data || []).map((f) => f.follower_id), error };
+export const removeFriend = async (otherUserId) => {
+  return await supabase.rpc("remove_friend", { p_user: otherUserId });
 };
 
 export const getFriends = async () => {
-  const user_id = await getCurrentUserId();
-  const { data, error } = await supabase
-    .from("follows")
-    .select("follower_id,followed_id")
-    .eq("is_friend", true)
-    .eq("status", "accepted")
-    .or(`follower_id.eq.${user_id},followed_id.eq.${user_id}`);
-  const ids = (data || []).map((row) => (row.follower_id === user_id ? row.followed_id : row.follower_id));
-  return { data: [...new Set(ids)], error };
+  const { data, error } = await supabase.rpc("get_friends");
+  return { data: (data || []).map((r) => r.friend_id), error };
 };
 
 export const getPendingRequests = async () => {
   const user_id = await getCurrentUserId();
   return await supabase
     .from("follows")
-    .select("follower_id,created_at,profiles!follows_follower_id_fkey(display_name,handle,flag,avatar_url)")
+    .select(
+      "id, follower_id, created_at, profiles!follows_follower_id_fkey(display_name,handle,flag,avatar_url)"
+    )
     .eq("followed_id", user_id)
     .eq("is_friend", true)
     .eq("status", "pending")

@@ -2,10 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabaseClient.js";
 import { isValidAuthUserId } from "../lib/currentUserId.js";
 
-/**
- * Liste les amis d'un utilisateur.
- * user_id = auth.users.id uniquement.
- */
 export const useSocial = (user_id) => {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(false);

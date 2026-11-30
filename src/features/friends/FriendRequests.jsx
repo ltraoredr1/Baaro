@@ -9,8 +9,6 @@ import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { COLORS } from "../../theme.js";
 
-// Demandes d'ami REÇUES : liste + boutons Accepter / Refuser.
-// L'envoi est géré par FriendRequestButton.jsx.
 const FriendRequests = ({ onChanged }) => {
   const { id } = useCurrentUser();
   const { showToast } = useToast();
@@ -28,7 +26,7 @@ const FriendRequests = ({ onChanged }) => {
     try {
       const { data: rows, error } = await supabase
         .from("follows")
-        .select("follower_id, created_at")
+        .select("id, follower_id, created_at")
         .eq("followed_id", id)
         .eq("is_friend", true)
         .eq("status", "pending")
@@ -45,13 +43,13 @@ const FriendRequests = ({ onChanged }) => {
         profiles = Object.fromEntries((profs || []).map((p) => [p.id, p]));
       }
       setRequests(
-        (rows || []).map((r) => ({ ...r, profile: profiles[r.follower_id] })),
+        (rows || []).map((r) => ({ ...r, profile: profiles[r.follower_id] }))
       );
     } catch (err) {
       console.error("[FriendRequests] load", err);
       showToast(
         `Impossible de charger les demandes : ${err?.message || "erreur"}`,
-        "error",
+        "error"
       );
     } finally {
       setLoading(false);
@@ -62,23 +60,20 @@ const FriendRequests = ({ onChanged }) => {
     load();
   }, [load]);
 
-  const answer = async (requesterId, accept) => {
+  const answer = async (followId, accept) => {
     if (busyId) return;
-    setBusyId(requesterId);
+    setBusyId(followId);
     try {
       const { error } = accept
-        ? await acceptFriendRequest(requesterId)
-        : await rejectFriendRequest(requesterId);
+        ? await acceptFriendRequest(followId)
+        : await rejectFriendRequest(followId);
       if (error) throw error;
-      setRequests((prev) => prev.filter((r) => r.follower_id !== requesterId));
+      setRequests((prev) => prev.filter((r) => r.id !== followId));
       showToast(accept ? "Ami ajouté !" : "Demande refusée.", "success");
       onChanged?.();
     } catch (err) {
       console.error("[FriendRequests] answer", err);
-      showToast(
-        `Action impossible : ${err?.message || "erreur"} (vérifie les policies RLS de la table follows)`,
-        "error",
-      );
+      showToast(`Action impossible : ${err?.message || "erreur"}`, "error");
     } finally {
       setBusyId(null);
     }
@@ -94,10 +89,10 @@ const FriendRequests = ({ onChanged }) => {
       <ul className="space-y-2">
         {requests.map((r) => {
           const p = r.profile || {};
-          const busy = busyId === r.follower_id;
+          const busy = busyId === r.id;
           return (
             <li
-              key={r.follower_id}
+              key={r.id}
               className="flex items-center gap-3 p-3 rounded-[14px] border-2"
               style={{ background: COLORS.surface2, borderColor: COLORS.border }}
             >
@@ -127,7 +122,7 @@ const FriendRequests = ({ onChanged }) => {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => answer(r.follower_id, true)}
+                    onClick={() => answer(r.id, true)}
                     className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
                     style={{ background: "rgba(16,185,129,0.18)", color: "#10b981" }}
                     aria-label="Accepter"
@@ -136,7 +131,7 @@ const FriendRequests = ({ onChanged }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => answer(r.follower_id, false)}
+                    onClick={() => answer(r.id, false)}
                     className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
                     style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
                     aria-label="Refuser"
