@@ -50,7 +50,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
     if (!showRelation) return null;
     const { data, error } = await supabase
       .from('follows')
-      .select('follower_id,followed_id,status,is_friend')
+      .select('id,follower_id,followed_id,status,is_friend')
       .or(`and(follower_id.eq.${userId},followed_id.eq.${authorId}),and(follower_id.eq.${authorId},followed_id.eq.${userId})`);
     if (error) throw error;
     const mine = data?.find((r) => r.follower_id === userId);
@@ -59,7 +59,11 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
     if ((mine?.is_friend && mine.status === 'accepted') || (theirs?.is_friend && theirs.status === 'accepted')) friend = 'friends';
     else if (mine?.is_friend && mine.status === 'pending') friend = 'pending_out';
     else if (theirs?.is_friend && theirs.status === 'pending') friend = 'pending_in';
-    return { following: mine?.status === 'accepted', friend };
+    return {
+      following: mine?.status === 'accepted',
+      friend,
+      receivedFollowId: friend === 'pending_in' ? theirs?.id || null : null,
+    };
   }, [showRelation, userId, authorId]);
 
   useEffect(() => {
@@ -195,7 +199,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
             </button>
           )}
           {rel.friend === 'pending_in' && (
-            <button type="button" disabled={relBusy} className={pillOn} onClick={() => runRelation(() => acceptFriendRequest(authorId))}>
+            <button type="button" disabled={relBusy} className={pillOn} onClick={() => runRelation(() => acceptFriendRequest(rel.receivedFollowId))}>
               Accepter
             </button>
           )}
