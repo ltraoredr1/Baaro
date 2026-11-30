@@ -40,6 +40,7 @@ export const useSocial = (user_id) => {
 
       if (!ids.length) {
         setFriends([]);
+        setLoadedUserId(user_id);
         return;
       }
 
@@ -59,6 +60,7 @@ export const useSocial = (user_id) => {
     } catch (e) {
       if (requestId !== requestRef.current) return;
       console.error("[useSocial]", e);
+      setLoadedUserId(user_id);
       setError(e.message || "Erreur chargement amis");
       setFriends([]);
     } finally {
