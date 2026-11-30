@@ -416,6 +416,53 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
   );
 }
 
+function useFeedDialogAccessibility(open, { dialogRef, initialFocusRef, triggerRef, onClose }) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return undefined;
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    const controls = () => [...dialog.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked, textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((element) => element.getAttribute("aria-hidden") !== "true");
+    const list = controls();
+    (initialFocusRef.current || list[0] || dialog).focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const currentControls = controls();
+      if (!currentControls.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = currentControls[0];
+      const last = currentControls[currentControls.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (triggerRef.current?.isConnected) triggerRef.current.focus();
+      triggerRef.current = null;
+    };
+  }, [open, dialogRef, initialFocusRef, triggerRef]);
+}
+
 async function buildAudioWaveform(blob, bars = 48) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass || !blob) return null;
@@ -851,6 +898,24 @@ export function FeedTab({
   const [quotePost, setQuotePost] = useState(null);
   const [quoteText, setQuoteText] = useState("");
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const quoteDialogRef = useRef(null);
+  const quoteTriggerRef = useRef(null);
+  const quoteInitialFocusRef = useRef(null);
+  const performanceDialogRef = useRef(null);
+  const performanceTriggerRef = useRef(null);
+  const performanceInitialFocusRef = useRef(null);
+  useFeedDialogAccessibility(Boolean(quotePost), {
+    dialogRef: quoteDialogRef,
+    initialFocusRef: quoteInitialFocusRef,
+    triggerRef: quoteTriggerRef,
+    onClose: () => setQuotePost(null),
+  });
+  useFeedDialogAccessibility(Boolean(performancePost), {
+    dialogRef: performanceDialogRef,
+    initialFocusRef: performanceInitialFocusRef,
+    triggerRef: performanceTriggerRef,
+    onClose: () => setPerformancePost(null),
+  });
 
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
@@ -1563,11 +1628,13 @@ export function FeedTab({
     }
   };
 
-  const openQuoteComposer = (post) => {
+  const openQuoteComposer = (post, event) => {
     if (!activeUserId) {
       showToast("Connectez-vous pour citer une publication", "info");
       return;
     }
+    quoteTriggerRef.current = event?.currentTarget || null;
+    setPerformancePost(null);
     setQuotePost(post);
     setQuoteText("");
   };
@@ -2769,7 +2836,7 @@ export function FeedTab({
 
                 <button
                   type="button"
-                  onClick={() => openQuoteComposer(post)}
+                  onClick={(event) => openQuoteComposer(post, event)}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 transition active:scale-95 hover:bg-white/5"
                   style={{ color: COLORS.muted }}
                   aria-label="Citer cette publication"
@@ -2812,7 +2879,11 @@ export function FeedTab({
                     <span>·</span>
                     <button
                       type="button"
-                      onClick={() => setPerformancePost(post)}
+                      onClick={(event) => {
+                        performanceTriggerRef.current = event.currentTarget;
+                        setQuotePost(null);
+                        setPerformancePost(post);
+                      }}
                       className="text-[10px] underline hover:text-white"
                     >
                       Performance
@@ -3086,9 +3157,11 @@ export function FeedTab({
       {quotePost && (
         <div className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setQuotePost(null)}>
           <div
+            ref={quoteDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="quote-post-title"
+            tabIndex={-1}
             className="w-full max-w-md rounded-2xl border p-4 flex flex-col gap-3"
             style={{ background: COLORS.surface, borderColor: COLORS.border }}
             onClick={(event) => event.stopPropagation()}
@@ -3099,6 +3172,7 @@ export function FeedTab({
               <span>{getPostMedia(quotePost).length ? `${getPostMedia(quotePost).length} média(s)` : "Publication texte"}</span>
             </div>
             <textarea
+              ref={quoteInitialFocusRef}
               value={quoteText}
               aria-label="Commentaire de la citation"
               onChange={(event) => setQuoteText(event.target.value)}
@@ -3122,10 +3196,19 @@ export function FeedTab({
 
       {performancePost && performancePost.author_id === activeUserId && (
         <div className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setPerformancePost(null)}>
-          <div className="w-full max-w-sm rounded-2xl border p-4" style={{ background: COLORS.surface, borderColor: COLORS.border }} onClick={(event) => event.stopPropagation()}>
+          <div
+            ref={performanceDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="performance-dialog-title"
+            tabIndex={-1}
+            className="w-full max-w-sm rounded-2xl border p-4"
+            style={{ background: COLORS.surface, borderColor: COLORS.border }}
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-sm" style={{ color: COLORS.ivory }}>Performance de votre post</h3>
-              <button type="button" onClick={() => setPerformancePost(null)} aria-label="Fermer" className="p-1"><X size={18} /></button>
+              <h3 id="performance-dialog-title" className="font-bold text-sm" style={{ color: COLORS.ivory }}>Performance de votre post</h3>
+              <button ref={performanceInitialFocusRef} type="button" onClick={() => setPerformancePost(null)} aria-label="Fermer" className="p-1"><X size={18} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[

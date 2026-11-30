@@ -2,8 +2,10 @@ import { supabase } from "../supabaseClient.js";
 import { withRetry } from "./perf.js";
 import { FOLLOWS } from "../features/stories/constants.js";
 import { attachRepostCounts } from "./feedState.js";
+import { rankRows, scorePost } from "./feedRanking.js";
+export { rankRows, scorePost };
 
-// Nombre de posts chronologiques récupérés à chaque page, puis classés entre eux.
+// Taille d’une page chronologique; useCursorFeed classe toutes les lignes chargées.
 const PAGE_SIZE = 30;
 
 const BASE_COLUMNS = `
@@ -65,38 +67,11 @@ async function getFollowingIds() {
   }
 }
 
-/** Score d'un post : engagement pondéré, dégradé avec l'âge, bonus abonnements et nouveauté. */
-export function scorePost(post, { userId, following, now = Date.now() }) {
-  const ageHours = Math.max(0, (now - new Date(post.created_at).getTime()) / 3_600_000);
-
-  const engagement =
-    (post.likes_count || 0) * 1 +
-    (post.comments_count || 0) * 3 +
-    (post.reposts_count || 0) * 4 +
-    Math.log1p(post.views_count || 0) * 0.5;
-
-  // Décroissance type « Hacker News » : l'engagement compte, mais le temps l'érode
-  let score = (engagement + 1) / Math.pow(ageHours + 2, 1.5);
-
-  if (post.author_id && following.has(post.author_id)) score *= 1.6; // personnes suivies
-  if (userId && post.author_id === userId) score *= 1.2; // mes propres posts
-  if (ageHours < 1) score += 0.6; // un nouveau post reste visible en haut
-
-  return score;
-}
-
-export function rankRows(rows, ctx) {
-  return rows
-    .map((row) => ({ row, score: scorePost(row, ctx) }))
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.row);
-}
-
 /* =========================================================
    PAGINATION
    Le curseur reste chronologique (created_at, id) : aucune
    publication n'est sautée ni répétée entre deux pages.
-   Seul l'ordre à l'intérieur d'une page est classé.
+   Le curseur est indépendant du score; le hook reclasse tous les posts chargés.
    ========================================================= */
 
 function buildQuery(columns, cursor, pageSize) {
@@ -160,9 +135,10 @@ export async function fetchFeedPage({
       }
 
       const { userId, ids } = await getFollowingIds();
-      const rows = rankRows(rowsForRanking, { userId, following: ids });
+      const rankingContext = { userId, following: ids, now: Date.now() };
+      const rows = rankRows(rowsForRanking, rankingContext);
 
-      return { rows, nextCursor };
+      return { rows, nextCursor, rankingContext };
     },
     { retries: 2, baseMs: 400 }
   );

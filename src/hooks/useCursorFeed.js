@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import { fetchFeedPage } from "../lib/feedPagination.js";
+import { rankRows } from "../lib/feedRanking.js";
 import { dedupeFeedRows, mergeFeedRows, mergeLatestFeedRows } from "../lib/feedState.js";
 
 /**
@@ -38,7 +39,7 @@ export function useCursorFeed({ onError } = {}) {
     if (!reset) setLoadingMore(true);
 
     try {
-      const { rows = [], nextCursor = null } = await fetchFeedPage({
+      const { rows = [], nextCursor = null, rankingContext } = await fetchFeedPage({
         cursor: requestedCursor,
       });
 
@@ -46,9 +47,13 @@ export function useCursorFeed({ onError } = {}) {
       if (!reset && cursorRef.current !== requestedCursor) return null;
 
       if (reset) {
-        setPosts(dedupeFeedRows(rows));
+        const page = dedupeFeedRows(rows);
+        setPosts(rankingContext ? rankRows(page, rankingContext) : page);
       } else {
-        setPosts((previous) => mergeFeedRows(previous, rows));
+        setPosts((previous) => {
+          const loaded = mergeFeedRows(previous, rows);
+          return rankingContext ? rankRows(loaded, rankingContext) : loaded;
+        });
       }
       cursorRef.current = nextCursor;
       setHasMore(Boolean(nextCursor));
@@ -77,13 +82,16 @@ export function useCursorFeed({ onError } = {}) {
     setError(null);
 
     try {
-      const { rows = [], nextCursor = null } = await fetchFeedPage({ cursor: null });
+      const { rows = [], nextCursor = null, rankingContext } = await fetchFeedPage({ cursor: null });
       if (
         generation !== generationRef.current ||
         refreshVersion !== refreshVersionRef.current
       ) return null;
 
-      setPosts((previous) => mergeLatestFeedRows(previous, rows));
+      setPosts((previous) => {
+        const loaded = mergeLatestFeedRows(previous, rows);
+        return rankingContext ? rankRows(loaded, rankingContext) : loaded;
+      });
       if (!cursorRef.current) cursorRef.current = nextCursor;
       setHasMore(Boolean(cursorRef.current));
       return rows;
