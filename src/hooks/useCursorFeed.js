@@ -66,33 +66,55 @@ export function useCursorFeed({ onError } = {}) {
       // En cas d'échec du reset, conserver le fil et son curseur précédents.
       return null;
     } finally {
-      if (!reset) loadMoreBusyRef.current = false;
+      if (!reset) {
+        loadMoreBusyRef.current = false;
+        setLoadingMore(false);
+      }
       if (generation === generationRef.current) {
         if (reset) setLoading(false);
-        setLoadingMore(false);
       }
     }
   }, []);
 
   // Charge les nouveautés en parallèle d'une pagination éventuelle, sans
   // modifier le curseur des pages déjà parcourues.
-  const refreshLatest = useCallback(async () => {
+  const refreshLatest = useCallback(async (untilCreatedAt = null) => {
     const generation = generationRef.current;
     const refreshVersion = ++refreshVersionRef.current;
     setError(null);
 
     try {
-      const { rows = [], nextCursor = null, rankingContext } = await fetchFeedPage({ cursor: null });
-      if (
-        generation !== generationRef.current ||
-        refreshVersion !== refreshVersionRef.current
-      ) return null;
+      const rows = [];
+      let cursor = null;
+      let firstPageCursor = null;
+      let rankingContext = null;
+      let reachedBoundary = false;
+
+      do {
+        const page = await fetchFeedPage({ cursor });
+        if (
+          generation !== generationRef.current ||
+          refreshVersion !== refreshVersionRef.current
+        ) return null;
+
+        const pageRows = page.rows || [];
+        rows.push(...pageRows);
+        rankingContext = page.rankingContext || rankingContext;
+        if (cursor === null) firstPageCursor = page.nextCursor || null;
+        reachedBoundary = Boolean(
+          untilCreatedAt && pageRows.some((row) =>
+            row.created_at && row.created_at <= untilCreatedAt
+          )
+        );
+        if (!page.nextCursor || !untilCreatedAt || reachedBoundary) break;
+        cursor = page.nextCursor;
+      } while (true);
 
       // Les nouveautés restent en tête
       setPosts((previous) =>
         mergeLatestFeedRows(previous, rankingContext ? rankRows(rows, rankingContext) : rows)
       );
-      if (!cursorRef.current) cursorRef.current = nextCursor;
+      if (!cursorRef.current) cursorRef.current = firstPageCursor;
       setHasMore(Boolean(cursorRef.current));
       return rows;
     } catch (e) {

@@ -891,7 +891,8 @@ export function FeedTab({
   isCreateOpenRef.current = Boolean(isCreateOpen);
 
   const [commentRec, setCommentRec] = useState(EMPTY_REC);
-  const [sendingComment, setSendingComment] = useState(false);
+  const [sendingComments, setSendingComments] = useState(() => new Set());
+  const sendingCommentsRef = useRef(new Set());
   const commentRecorderRef = useRef(null);
   const commentStreamRef = useRef(null);
   const commentChunksRef = useRef([]);
@@ -1024,7 +1025,8 @@ export function FeedTab({
 
   const checkForNewPosts = useCallback(async () => {
     if (!newestPostCreatedAt) {
-      await loadPosts({ silent: true });
+      const rows = await loadPosts({ silent: true });
+      if (Array.isArray(rows) && rows.length === 0) setNewPostsCount(0);
       return;
     }
     try {
@@ -1040,11 +1042,11 @@ export function FeedTab({
   }, [loadPosts, newestPostCreatedAt]);
 
   const showNewPosts = useCallback(async () => {
-    const freshRows = await refreshLatest();
+    const freshRows = await refreshLatest(newestPostCreatedAt);
     if (freshRows === null) return;
     setNewPostsCount(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [refreshLatest]);
+  }, [newestPostCreatedAt, refreshLatest]);
 
   useEffect(() => () => releaseOfflinePostUrls(), [releaseOfflinePostUrls]);
 
@@ -1656,8 +1658,17 @@ export function FeedTab({
     const text = `${quoteText.trim()}\n\n↪ @${handle} : « ${excerpt}${excerpt.length >= 500 ? "…" : ""} »\n\n${sourceUrl.toString()}`;
     setQuoteSubmitting(true);
     try {
-      const { data: source } = await supabase.from("posts").select("audience").eq("id", quotePost.id).maybeSingle();
-      if (source?.audience === "subscribers") {
+      const { data: source, error: sourceError } = await supabase
+        .from("posts")
+        .select("audience")
+        .eq("id", quotePost.id)
+        .maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) {
+        showToast("Cette publication n’est plus disponible pour être citée", "info");
+        return;
+      }
+      if (source.audience === "subscribers" || quotePost.audience === "subscribers") {
         showToast("Une publication réservée aux abonnés ne peut pas être citée", "info");
         return;
       }
@@ -1801,9 +1812,10 @@ export function FeedTab({
       showToast("Vous devez être connecté", "error");
       return;
     }
-    if (sendingComment) return;
+    if (sendingCommentsRef.current.has(postId)) return;
 
-    setSendingComment(true);
+    sendingCommentsRef.current.add(postId);
+    setSendingComments(new Set(sendingCommentsRef.current));
     let uploadedVoicePath = null;
     try {
       let text = typed;
@@ -1861,7 +1873,8 @@ export function FeedTab({
       if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
       handleDbError(error, showToast, "Impossible de commenter");
     } finally {
-      setSendingComment(false);
+      sendingCommentsRef.current.delete(postId);
+      setSendingComments(new Set(sendingCommentsRef.current));
     }
   };
 
@@ -3096,7 +3109,7 @@ export function FeedTab({
                     <button
                       type="button"
                       onClick={() => handleAddComment(post.id)}
-                      disabled={sendingComment}
+                      disabled={sendingComments.has(post.id)}
                       aria-label="Envoyer le commentaire"
                       className="p-1.5 rounded-lg disabled:opacity-50"
                       style={{ background: COLORS.gold, color: "#000" }}
