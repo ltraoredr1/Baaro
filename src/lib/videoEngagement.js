@@ -70,70 +70,14 @@ export async function listGiftCatalog() {
   return data || [];
 }
 
-/**
- * Démarre un checkout cadeau via le flux monétisation existant.
- * Le serveur doit créer un intent tip/gift avec metadata.
- * Fallback : tip générique avec metadata gift_code.
- */
-export async function startGiftCheckout({
-  videoId,
-  giftCode,
-  creatorId,
-  provider = "cinetpay",
-}) {
-  const { data: sessionData } = await supabase.auth.getSession();
-  const token = sessionData?.session?.access_token;
-  if (!token) throw new Error("AUTH_REQUIRED");
-
-  // Préférer un produit catalogue dédié si présent, sinon tip avec metadata
-  const { data: intent, error } = await supabase.rpc(
-    "start_monetization_checkout",
-    {
-      p_product_code: `video_gift_${giftCode}`,
-      p_metadata: {
-        source: "video_gift",
-        video_id: videoId,
-        gift_code: giftCode,
-        creator_id: creatorId,
-      },
-    },
-  );
-
-  // Si le produit gift n'existe pas encore, on tente un tip standard
-  if (error) {
-    const { data: tipIntent, error: tipError } = await supabase.rpc(
-      "start_monetization_checkout",
-      {
-        p_product_code: "tip_custom",
-        p_metadata: {
-          source: "video_gift",
-          video_id: videoId,
-          gift_code: giftCode,
-          creator_id: creatorId,
-        },
-      },
-    );
-    if (tipError) throw tipError;
-    return { intent: tipIntent, provider };
-  }
-
-  return { intent, provider };
-}
-
-/** Enregistre l'événement cadeau après paiement (appelé côté serveur idéalement). */
-export async function recordGiftEvent({
-  videoId,
-  giftCode,
-  checkoutIntentId = null,
-}) {
-  const { data, error } = await supabase.rpc("record_video_gift", {
+/** Crée le checkout d'un cadeau (prix et créateur fixés côté serveur). */
+export async function startGiftCheckout({ videoId, giftCode, provider = "cinetpay" }) {
+  const { data, error } = await supabase.rpc("start_video_gift_checkout", {
     p_video_id: videoId,
-    p_sender_id: (await supabase.auth.getUser()).data?.user?.id,
     p_gift_code: giftCode,
-    p_checkout_intent_id: checkoutIntentId,
   });
   if (error) throw error;
-  return data;
+  return { intent: data, provider };
 }
 
 export async function getCreatorTopGifters(creatorId, days = 30, limit = 20) {

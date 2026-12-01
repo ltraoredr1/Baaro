@@ -12,7 +12,8 @@ const OPTIONS = [
 ];
 
 const PROVIDERS = [
-  { id: 'stripe', label: 'Carte bancaire' },
+  { id: 'cinetpay', label: 'Mobile Money / Carte' },
+  { id: 'stripe', label: 'Carte internationale' },
   { id: 'paypal', label: 'PayPal' },
 ];
 
@@ -37,7 +38,7 @@ export function TipButton({ recipientId, postId = null, liveId = null, compact =
       if (!payment?.payment_url) throw new Error('URL de paiement manquante.');
       window.location.href = payment.payment_url;
     } catch (e) {
-      setError(userError(e, 'Pourboire impossible.'));
+      setError(e?.message?.includes('USER_BLOCKED') ? 'Pourboire impossible entre comptes bloqués.' : userError(e, 'Pourboire impossible.'));
       setBusy(false);
     }
   }

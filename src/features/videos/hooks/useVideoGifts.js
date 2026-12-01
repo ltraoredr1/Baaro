@@ -19,7 +19,6 @@ export function useVideoGifts({ user }) {
   const [catalog, setCatalog] = useState([]);
   const [pickerVideo, setPickerVideo] = useState(null);
   const [busyCode, setBusyCode] = useState(null);
-  const [flyingGift, setFlyingGift] = useState(null);
   const [topGifters, setTopGifters] = useState([]);
   const [topForCreator, setTopForCreator] = useState(null);
 
@@ -48,53 +47,26 @@ export function useVideoGifts({ user }) {
   const sendGift = useCallback(
     async (gift) => {
       if (!pickerVideo || !gift?.code || !user) return;
-      const creatorId = pickerVideo.author_id || pickerVideo.user_id;
       setBusyCode(gift.code);
 
       try {
         const { intent, provider } = await startGiftCheckout({
           videoId: pickerVideo.id,
           giftCode: gift.code,
-          creatorId,
         });
-
-        // Affiche l'animation tout de suite (feedback UX) ;
-        // le paiement réel est confirmé côté serveur.
-        setFlyingGift({
-          emoji: gift.emoji || "🎁",
-          name: gift.name,
-          animationKey: gift.animation_key || "sparkle",
-          videoId: pickerVideo.id,
-        });
-        window.setTimeout(() => setFlyingGift(null), 2800);
-
-        if (intent?.id) {
-          const payment = await createPayment({
-            provider: provider || "cinetpay",
-            checkoutIntentId: intent.id,
-          });
-          if (payment?.payment_url) {
-            window.location.href = payment.payment_url;
-            return;
-          }
-        }
-
-        // Si pas d'URL (dev / mock), on garde l'animation
-        showToast(`${gift.emoji || "🎁"} ${gift.name} envoyé !`, "success");
-        setPickerVideo(null);
+        const payment = await createPayment({ provider, checkoutIntentId: intent.id });
+        if (!payment?.payment_url) throw new Error("PAYMENT_URL_MISSING");
+        // Le cadeau n'est enregistré qu'après confirmation du paiement
+        window.location.href = payment.payment_url;
       } catch (error) {
         console.error("[video-gift]", error);
         const msg = error?.message || "";
-        if (msg.includes("PRODUCT_NOT_FOUND") || msg.includes("tip_custom")) {
-          showToast(
-            "Cadeau indisponible pour le moment. Les tips classiques restent actifs.",
-            "error",
-          );
-        } else if (msg === "AUTH_REQUIRED") {
-          showToast("Connecte-toi pour offrir un cadeau.", "error");
-        } else {
-          showToast("Impossible d'envoyer ce cadeau.", "error");
-        }
+        showToast(
+          msg.includes("USER_BLOCKED")
+            ? "Cadeau impossible entre comptes bloqués."
+            : "Impossible d'envoyer ce cadeau.",
+          "error",
+        );
       } finally {
         setBusyCode(null);
       }
@@ -125,7 +97,7 @@ export function useVideoGifts({ user }) {
     closeGiftPicker,
     sendGift,
     busyCode,
-    flyingGift,
+    flyingGift: null,
     topGifters,
     topForCreator,
     loadTopGifters,

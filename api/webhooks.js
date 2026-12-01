@@ -827,7 +827,8 @@ async function fulfillPayment(supabase, { paymentRef, kind, userId, provider, am
     if (intentError) throw intentError;
     if (!intent) throw new Error('CHECKOUT_NOT_FOUND');
     if (intent.status === 'paid') return;
-    if (!['pending', 'processing'].includes(intent.status)) throw new Error('CHECKOUT_NOT_PAYABLE');
+    // Paiement vérifié chez le fournisseur : on livre même après le délai local
+    if (!['pending', 'processing', 'expired', 'failed'].includes(intent.status)) throw new Error('CHECKOUT_NOT_PAYABLE');
     const expected = Number(intent.amount_minor);
     const expectedCurrency = String(intent.currency || 'XOF').toUpperCase();
     if (provider === 'paypal') {
