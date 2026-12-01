@@ -62,7 +62,8 @@ export const followUser = async (targetUserId) => {
         error: new Error("Une relation d'amitié ou une demande existe déjà"),
       };
     }
-    return { data: existing, error: null };
+    // Un ancien refus doit pouvoir redevenir un abonnement en un clic.
+    if (existing.status !== "rejected") return { data: existing, error: null };
   }
 
   const { data, error } = await supabase.rpc("toggle_follow", {

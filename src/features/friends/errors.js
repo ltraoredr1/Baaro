@@ -12,6 +12,7 @@ const MESSAGES = {
   NetworkError: "Pas de connexion. Vérifiez votre réseau.",
   "Load failed": "Pas de connexion. Vérifiez votre réseau.",
   TOO_MANY_PENDING_REQUESTS: "Trop de demandes en attente. Annulez-en avant d'en envoyer.",
+  TOO_MANY_FRIEND_REQUESTS: "Vous avez envoyé trop de demandes récemment. Réessayez dans une heure.",
 };
 
 export function friendError(error) {
