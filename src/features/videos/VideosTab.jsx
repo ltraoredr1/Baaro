@@ -395,7 +395,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
       const videoId = new URLSearchParams(event.detail?.search || "").get("video");
       if (!videoId) return;
       setSharedVideoId(videoId);
-      loadVideos();
+      loadVideos({ sharedVideoId: videoId });
     };
     window.addEventListener("baaro:open-shared-link", onSharedLink);
     return () => window.removeEventListener("baaro:open-shared-link", onSharedLink);
@@ -1208,9 +1208,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
               (activeVideo.author_id || activeVideo.user_id || activeVideo.profiles?.id) === user.id && (
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm("Supprimer cette vidéo ?")) actions.handleDelete(activeVideo.id);
-                }}
+                onClick={() => actions.handleDelete(activeVideo.id)}
                 className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold !text-red-300 hover:bg-red-500/20"
                 aria-label="Supprimer cette vidéo"
               >
@@ -1229,7 +1227,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
         className="baaro-noscroll h-full w-full snap-y snap-mandatory overflow-y-scroll overscroll-contain bg-black"
         style={{ WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}
       >
-        {loadError ? (
+        {loadError && videos.length === 0 ? (
           <div className="flex h-full items-center justify-center">
             <FeedError
               message={loadError}
@@ -1241,7 +1239,20 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
             <FeedEmpty onPublish={openUpload} />
           </div>
         ) : (
-          visibleVideos.map((video, index) => {
+          <>
+          {loadError && (
+            <div className="sticky top-2 z-30 mx-3 mt-2 rounded-xl bg-black/85 p-3 text-center text-sm text-white">
+              <p>{loadError}</p>
+              <button
+                type="button"
+                onClick={() => loadVideos()}
+                className="mt-2 rounded-lg bg-white px-3 py-1 font-bold text-black"
+              >
+                Réessayer
+              </button>
+            </div>
+          )}
+          {visibleVideos.map((video, index) => {
             const mounted =
               Math.abs(index - activeIndex) <= RENDER_WINDOW;
 
@@ -1299,7 +1310,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
                 )}
               </div>
             );
-          })
+          })}
+          </>
         )}
       </div>
 

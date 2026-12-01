@@ -178,9 +178,6 @@ export function useVideoActions({
 
         if (error) throw error;
 
-        // Récupérer l'auteur pour acheminer correctement la notification
-        const currentVideo = setVideos.length ? null : null; // Référence
-        
         // Notifier l'auteur après l'enregistrement du like.
         await notifyVideoInteraction({
           contentId: videoId,

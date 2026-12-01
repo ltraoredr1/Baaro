@@ -129,6 +129,7 @@ export function useVideoFeed() {
         if (!hasMore || loadingMoreRef.current) return;
         loadingMoreRef.current = true;
         setLoadingMore(true);
+        setLoadError(null);
       }
 
       try {
@@ -151,9 +152,9 @@ export function useVideoFeed() {
         // Lien partagé : injecter la vidéo en tête si absente (uniquement sur reset)
         if (reset) {
           const sharedVideoId =
-            typeof window !== "undefined"
+            options.sharedVideoId || (typeof window !== "undefined"
               ? new URLSearchParams(window.location.search).get("video")
-              : null;
+              : null);
 
           if (
             sharedVideoId &&
@@ -281,7 +282,12 @@ export function useVideoFeed() {
       } catch (error) {
         if (requestId !== requestSequence.current) return;
         console.error("[useVideoFeed] loadVideos:", error);
-        setLoadError(userError(error, "Impossible de charger les vidéos"));
+        // Une panne de pagination ne doit pas faire disparaître les cartes déjà chargées.
+        if (reset || videosRef.current.length === 0) {
+          setLoadError(userError(error, "Impossible de charger les vidéos"));
+        } else {
+          setLoadError(userError(error, "Impossible de charger la suite des vidéos"));
+        }
       } finally {
         if (requestId === requestSequence.current) {
           setLoading(false);
