@@ -38,7 +38,9 @@ const TYPING_THROTTLE_MS = 2000;
 const NO_RECIPIENT_KEY =
   "Ce contact n’a pas encore de clé publique. Il doit ouvrir BAARO une fois pour activer la messagerie sécurisée.";
 
-const byDate = (a, b) => new Date(a.created_at) - new Date(b.created_at);
+const byDate = (a, b) =>
+  new Date(a.created_at) - new Date(b.created_at) ||
+  String(a.id || "").localeCompare(String(b.id || ""));
 const isTmp = (id) => String(id || "").startsWith("tmp-");
 
 function sameMessage(a, b) {
@@ -80,6 +82,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
   const [sendError, setSendError] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderLoadError, setOlderLoadError] = useState(null);
   const [otherTyping, setOtherTyping] = useState(false);
 
   const {
@@ -125,6 +128,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
     setMessages([]);
     setLoading(true);
     setLoadError(null);
+    setOlderLoadError(null);
     setHasMore(false);
     setOtherTyping(false);
   }, [conversation_id]);
@@ -202,6 +206,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
         .select("*, sender:sender_id(display_name, flag, avatar_url)")
         .eq("conversation_id", conversation_id)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(PAGE_FIRST);
 
       if (error) {
@@ -237,13 +242,16 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
     const sync = async () => {
       if (cancelled || (typeof document !== "undefined" && document.hidden)) return;
       const real = messagesRef.current.filter((m) => !isTmp(m.id) && m.created_at);
-      let cursor = real[real.length - 1]?.created_at || null;
+      let cursor = real.length
+        ? { created_at: real[real.length - 1].created_at, id: real[real.length - 1].id }
+        : null;
 
       for (let page = 0; page < 5; page++) {
         let q = supabase.from("messages").select("*").eq("conversation_id", conversation_id);
         q = cursor
-          ? q.gt("created_at", cursor).order("created_at", { ascending: true }).limit(50)
-          : q.order("created_at", { ascending: false }).limit(50);
+          ? q.or(`created_at.gt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.gt.${cursor.id})`)
+            .order("created_at", { ascending: true }).order("id", { ascending: true }).limit(50)
+          : q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50);
         const { data, error } = await q;
         if (error || cancelled || !data?.length) return;
         const rows = cursor ? data : data.slice().reverse();
@@ -251,7 +259,8 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
         if (cancelled) return;
         setMessages((prev) => mergeMessages(prev, dec.filter((m) => !m.expired)));
         if (!cursor || data.length < 50) return;
-        cursor = rows[rows.length - 1].created_at;
+        const last = rows[rows.length - 1];
+        cursor = { created_at: last.created_at, id: last.id };
       }
     };
 
@@ -379,17 +388,22 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
         .from("messages")
         .select("*")
         .eq("conversation_id", conversation_id)
-        .lt("created_at", oldest.created_at)
+        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(PAGE_OLDER);
       if (error) throw error;
       const decrypted = await Promise.all((data || []).slice().reverse().map(decryptOne));
       if (conversationRef.current !== convAtStart) return 0; // on a changé de conversation entre-temps
       setMessages((prev) => mergeMessages(prev, decrypted.filter((m) => !m.expired)));
       setHasMore((data || []).length >= PAGE_OLDER);
+      setOlderLoadError(null);
       return decrypted.length;
     } catch (e) {
       console.warn("[useMessaging] loadOlder:", e);
+      if (conversationRef.current === convAtStart) {
+        setOlderLoadError(userError(e, "Chargement des messages précédents impossible."));
+      }
       return 0;
     } finally {
       loadingOlderRef.current = false;
@@ -770,6 +784,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
     otherTyping,
     sendError,
     loadError,
+    olderLoadError,
     keysReady,
     keysError,
     keysMode,

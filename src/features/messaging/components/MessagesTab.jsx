@@ -1534,9 +1534,14 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                       style={{ borderColor: C.borderGold, color: C.gold, background: C.surface }}
                     >
                       {messaging.loadingOlder && <Loader2 size={14} className="animate-spin" />}
-                      Messages précédents
+                      {messaging.olderLoadError ? "Réessayer" : "Messages précédents"}
                     </button>
                   </div>
+                )}
+                {messaging.olderLoadError && (
+                  <p className="pb-2 text-center text-xs" style={{ color: C.muted }}>
+                    {messaging.olderLoadError}
+                  </p>
                 )}
 
                 {messaging.loading && messages.length === 0 && (
