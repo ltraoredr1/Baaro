@@ -744,7 +744,7 @@ export function MainShell() {
           <button
             onClick={() => setShowUi((prev) => !prev)}
             aria-label={showUi ? "Masquer les menus" : "Afficher les menus"}
-            className="h-9 w-9 justify-center rounded-2xl bg-black/40 backdrop-blur-xl border border-white/20 text-white font-semibold shadow-lg hover:bg-black/60 transition-all flex items-center"
+            className="h-9 w-9 justify-center rounded-2xl bg-transparent text-white font-semibold [text-shadow:0_1px_3px_rgb(0_0_0/90%)] active:bg-white/15 transition-all flex items-center"
             title={showUi ? "Masquer les menus" : "Afficher les menus"}
           >
             <span className="text-base leading-none">{showUi ? "✕" : "☰"}</span>
