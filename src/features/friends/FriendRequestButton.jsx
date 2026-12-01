@@ -202,7 +202,7 @@ const FriendRequestButton = ({ targetId }) => {
       }}
     >
       {busy ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
-      Ajouter
+      Ajouter en ami
     </button>
   );
 };

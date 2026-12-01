@@ -98,7 +98,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
             Pourquoi rester sur BAARO ?
           </h2>
           <p className="text-xs mt-1.5" style={{ color: COLORS.muted }}>
-            En 10 secondes, ce qui change tout.
+            Après, choisis une visite guidée ou pose une question.
           </p>
         </div>
 
@@ -167,7 +167,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               color: COLORS.bg,
             }}
           >
-            Commencer et gagner mes premiers points
+            Continuer
             <ChevronRight size={18} />
           </button>
           <button

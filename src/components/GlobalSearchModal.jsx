@@ -449,7 +449,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             maxLength={80}
             className="flex-1 bg-transparent text-[0.95rem] outline-none"
             style={{ color: COLORS.ivory }}
-            placeholder="Personnes, posts, vidéos, boutiques, groupes, débats, #hashtags…"
+            placeholder="Personnes, publications, vidéos, boutiques, communautés, débats, mots-clés…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}

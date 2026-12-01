@@ -89,6 +89,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
             <button
               key={item.id}
               data-guide-tab={item.id}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => goTo(item.id)}
               {...warm(item.id)}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 group ${
@@ -165,6 +166,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               <button
                 key={item.id}
                 data-guide-tab={item.id}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
                 className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-all duration-300 ${
@@ -244,6 +246,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
+                aria-label="Fermer le menu"
                 className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition text-white/70 cursor-pointer"
               >
                 <X size={20} />

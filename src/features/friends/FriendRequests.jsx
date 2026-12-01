@@ -168,21 +168,23 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
                     type="button"
                     onClick={() => answer(r.id, true)}
                     disabled={Boolean(busyId)}
-                    className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
+                    className="min-h-[44px] px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95"
                     style={{ background: "rgba(16,185,129,0.18)", color: "#10b981" }}
                     aria-label="Accepter"
                   >
-                    <Check size={18} />
+                    <Check size={16} />
+                    Accepter
                   </button>
                   <button
                     type="button"
                     onClick={() => answer(r.id, false)}
                     disabled={Boolean(busyId)}
-                    className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
+                    className="min-h-[44px] px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95"
                     style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
                     aria-label="Refuser"
                   >
-                    <X size={18} />
+                    <X size={16} />
+                    Refuser
                   </button>
                 </div>
               )}

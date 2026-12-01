@@ -144,7 +144,7 @@ export function OfflineBanner() {
   }
 
   const tips = [
-    t("offline.tip_queue", "Tes actions sont mises en file et partiront au retour du réseau"),
+    t("offline.tip_queue", "Certaines actions sont gardées en attente. Si tu ne vois pas de confirmation, réessaie après le retour du réseau."),
     t("offline.tip_check", "Vérifie le Wi‑Fi ou les données mobiles de ton téléphone"),
     t("offline.tip_open", "Les écrans déjà ouverts restent consultables"),
   ];

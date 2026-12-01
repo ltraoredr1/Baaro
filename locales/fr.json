@@ -50,11 +50,12 @@
     "view_translation": "Voir la traduction"
   },
   "nav": {
-    "feed": "Fil",
+    "feed": "Accueil",
+    "stories": "Histoires",
     "videos": "Vidéos",
-    "messages": "Chat",
+    "messages": "Messages",
     "debates": "Débats",
-    "shop": "Shop",
+    "shop": "Boutique",
     "discover": "Découvrir",
     "companies": "Entreprises",
     "community": "Espaces",
