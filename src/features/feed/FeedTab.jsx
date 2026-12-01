@@ -160,13 +160,15 @@ function getPostMedia(post) {
 }
 
 function formatPost(post) {
-  const profile = post.profiles || {};
+  const shadow = post.is_shadow === true;
+  const profile = shadow ? {} : post.profiles || {};
   const rawHandle = profile.handle || "membre";
   const cleanHandle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`;
 
   return {
     id: post.id,
     author_id: post.author_id,
+    audience: post.audience || "public",
     is_shadow: post.is_shadow === true,
     shadow_village: post.shadow_village || "",
     text: post.text,
@@ -179,9 +181,9 @@ function formatPost(post) {
     reposts_count: post.reposts_count || 0,
     comments_count: post.comments_count || 0,
     views_count: post.views_count || 0,
-    display_name: profile.display_name || "Membre BAARO",
-    handle: cleanHandle,
-    flag: profile.flag || "🌍",
+    display_name: shadow ? "Ombre" : profile.display_name || "Membre BAARO",
+    handle: shadow ? post.shadow_village || "" : cleanHandle,
+    flag: shadow ? "" : profile.flag || "🌍",
     avatar: profile.avatar_url || "",
   };
 }
@@ -937,8 +939,6 @@ export function FeedTab({
   const [newCommentText, setNewCommentText] = useState({});
   const [translatedMap, setTranslatedMap] = useState({});
 
-  const [viewCounts, setViewCounts] = useState({});
-
   const fileInputRef = useRef(null);
   const mediaItemsRef = useRef([]);
   const uploadProgressRef = useRef(new Map());
@@ -1148,10 +1148,18 @@ export function FeedTab({
     return list;
   }, [feedTab, posts, followingIds, activeUserId, tagFilter, countryFilter, languageFilter]);
 
-  const interactionMap = useFeedInteractions(
+  const [interactionMap, patchInteraction] = useFeedInteractions(
     visiblePosts.map((post) => post.id),
     activeUserId
   );
+
+  const handleInteraction = useCallback((postId, changes, likeDelta = 0) => {
+    patchInteraction(postId, changes);
+    if (!likeDelta) return;
+    setPosts((previous) => previous.map((p) => p.id === postId
+      ? { ...p, likes_count: Math.max(0, Number(p.likes_count || 0) + likeDelta) }
+      : p));
+  }, [patchInteraction, setPosts]);
 
   const handleHashtagClick = useCallback((tag) => {
     if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(tag || "")) return;
@@ -1216,21 +1224,21 @@ export function FeedTab({
     };
   }, [audioPreviewUrl]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(() => () => {
+    const recorder = commentRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
       try {
-        if (
-          commentRecorderRef.current &&
-          commentRecorderRef.current.state !== "inactive"
-        ) {
-          commentRecorderRef.current.stop();
-        }
+        if (recorder.state !== "inactive") recorder.stop();
       } catch {
         // Le composant peut être démonté pendant l'arrêt du MediaRecorder.
       }
-      commentStreamRef.current?.getTracks().forEach((track) => track.stop());
-      if (commentRec.url) URL.revokeObjectURL(commentRec.url);
-    };
+    }
+    commentStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  useEffect(() => () => {
+    if (commentRec.url) URL.revokeObjectURL(commentRec.url);
   }, [commentRec.url]);
 
   const stopComposerRecorder = () => {
@@ -1380,14 +1388,14 @@ export function FeedTab({
     let cancelled = false;
     let retryOnOnline = null;
     (async () => {
-      const withMedia = "id, text, media_url, media_type, media_urls, is_shadow, shadow_village, created_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
-      const withoutMedia = withMedia.replace("media_urls, ", "");
+      const withMedia = "id, text, media_url, media_type, media_urls, audience, is_shadow, shadow_village, created_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
+      const withoutMedia = withMedia.replace("media_urls, ", "").replace("audience, ", "");
       let result = await supabase
         .from("posts")
         .select(withMedia)
         .eq("id", sharedPostId)
         .maybeSingle();
-      if (result.error && /media_urls/i.test(result.error.message || "")) {
+      if (result.error && /media_urls|audience/i.test(result.error.message || "")) {
         result = await supabase
           .from("posts")
           .select(withoutMedia)
@@ -1479,30 +1487,6 @@ export function FeedTab({
     };
   }, [activeUserId, visibleKey]);
 
-  /* ---------- Compteur de vues de mes publications ---------- */
-  useEffect(() => {
-    if (!activeUserId || !postIdsKey) return undefined;
-    const mine = posts.filter((p) => p.author_id === activeUserId).map((p) => p.id);
-    if (!mine.length) return undefined;
-    let cancelled = false;
-    supabase
-      .from("post_views")
-      .select("post_id")
-      .in("post_id", mine)
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        const counts = {};
-        data.forEach((r) => {
-          counts[r.post_id] = (counts[r.post_id] || 0) + 1;
-        });
-        setViewCounts(counts);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeUserId, postIdsKey]);
-
   /* ---------- Défilement infini ---------- */
   useEffect(() => {
     const el = sentinelRef.current;
@@ -1558,6 +1542,7 @@ export function FeedTab({
         prev.map((p) => (p.id === postId ? { ...p, text: editText.trim() } : p))
       );
       setEditingId(null);
+      setTranslatedMap((prev) => ({ ...prev, [postId]: null }));
       showToast("Publication mise à jour", "success");
     } catch (err) {
       handleDbError(err, showToast, "Échec de la modification");
@@ -1567,7 +1552,11 @@ export function FeedTab({
   };
 
   const handleSendReport = async () => {
-    if (!reportPost || !activeUserId) return;
+    if (!reportPost) return;
+    if (!activeUserId) {
+      showToast("Connectez-vous pour signaler", "info");
+      return;
+    }
     try {
       const { error } = await supabase.from("post_reports").insert({
         post_id: reportPost.id,
@@ -1815,6 +1804,7 @@ export function FeedTab({
     if (sendingComment) return;
 
     setSendingComment(true);
+    let uploadedVoicePath = null;
     try {
       let text = typed;
 
@@ -1828,6 +1818,7 @@ export function FeedTab({
           user_id: activeUserId,
           maxBytes: MAX_MEDIA_BYTES,
         });
+        uploadedVoicePath = up.path;
         text = `${VOICE_PREFIX}${up.url}${typed ? `\n${typed}` : ""}`;
       }
 
@@ -1837,6 +1828,7 @@ export function FeedTab({
         .select("id")
         .single();
       if (error) throw error;
+      uploadedVoicePath = null;
 
       const newComment = {
         id: created?.id || `c_${Date.now()}`,
@@ -1866,6 +1858,7 @@ export function FeedTab({
         created?.id
       );
     } catch (error) {
+      if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
       handleDbError(error, showToast, "Impossible de commenter");
     } finally {
       setSendingComment(false);
@@ -1876,13 +1869,14 @@ export function FeedTab({
     if (!activeUserId) return;
     if (!window.confirm("Supprimer ce commentaire ?")) return;
     try {
-      const { error } = await supabase
+      const { data: removed, error } = await supabase
         .from("comments")
         .delete()
         .eq("id", commentId)
         .eq("post_id", postId)
-        .eq("author_id", activeUserId);
+        .select("id");
       if (error) throw error;
+      if (!removed?.length) throw new Error("Suppression non autorisée");
       setCommentsMap((prev) => ({
         ...prev,
         [postId]: (prev[postId] || []).filter((c) => c.id !== commentId),
@@ -2637,7 +2631,7 @@ export function FeedTab({
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onOpenProfile?.(post.author_id)}
+                  onClick={() => !post.is_shadow && onOpenProfile?.(post.author_id)}
                   className="w-10 h-10 rounded-full overflow-hidden border flex items-center justify-center font-bold text-sm shrink-0"
                   style={{
                     borderColor: COLORS.borderGold,
@@ -2673,6 +2667,11 @@ export function FeedTab({
                     >
                       {formatDate(post.created_at)}
                     </span>
+                    {post.audience === "subscribers" && (
+                      <span className="rounded-full border px-1.5 text-[9px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+                        Abonnés
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs" style={{ color: COLORS.muted }}>
                     {post.handle}
@@ -2856,12 +2855,13 @@ export function FeedTab({
             <SocialPostEnhancements
               post={post}
               user_id={activeUserId}
-              interaction={interactionMap.get(post.id) || {
+              interaction={{
                 reactionCount: Number(post.likes_count || 0),
-                shareCount: Number(post.shares_count || 0),
-                saved: false,
-                reaction: null,
+                shareCount: interactionMap.get(post.id)?.shareCount || 0,
+                saved: interactionMap.get(post.id)?.saved || false,
+                reaction: interactionMap.get(post.id)?.reaction || null,
               }}
+              onInteraction={handleInteraction}
               isFollowing={
                 followingIds ? followingIds.has(post.author_id) : null
               }
@@ -2928,7 +2928,7 @@ export function FeedTab({
                       }
                       className="text-[10px] underline hover:text-white flex items-center gap-0.5"
                     >
-                      <Eye size={11} /> {viewCounts[post.id] ?? post.views_count ?? 0}
+                      <Eye size={11} /> {post.views_count ?? 0}
                     </button>
                     <span>·</span>
                     <button
@@ -2979,7 +2979,7 @@ export function FeedTab({
                   text={typeof post.text === "string" ? post.text : ""}
                 />
 
-                {post.author_id !== activeUserId && (
+                {post.author_id !== activeUserId && !post.is_shadow && (
                   <TipButton
                     recipientId={post.author_id}
                     postId={post.id}
@@ -3019,7 +3019,7 @@ export function FeedTab({
                           />
                         )}
                       </div>
-                      {c.author_id === activeUserId && (
+                      {(c.author_id === activeUserId || post.author_id === activeUserId) && (
                         <button
                           type="button"
                           onClick={() => handleDeleteComment(post.id, c.id)}
@@ -3266,7 +3266,7 @@ export function FeedTab({
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
-                ["Vues", viewCounts[performancePost.id] ?? performancePost.views_count ?? 0],
+                ["Vues", performancePost.views_count ?? 0],
                 ["J’aime", performancePost.likes_count ?? 0],
                 ["Reposts", performancePost.reposts_count ?? 0],
                 ["Commentaires", performancePost.comments_count ?? 0],

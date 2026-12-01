@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabaseClient.js";
 import { buildInteractionMap } from "./feedInteractionState.js";
 
@@ -17,21 +17,33 @@ export async function fetchFeedInteractions(postIds, userId) {
   const ids = [...new Set((postIds || []).filter(Boolean))];
   if (!ids.length) return new Map();
 
-  const [likesResult, sharesResult, bookmarksResult] = await Promise.all([
-    supabase.from("post_likes").select("post_id,user_id").in("post_id", ids),
-    supabase.rpc("get_post_share_counts", { p_post_ids: ids }),
-    isUuid(userId)
-      ? supabase.from("post_bookmarks").select("post_id").eq("user_id", userId).in("post_id", ids)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (likesResult.error) throw likesResult.error;
-  if (sharesResult.error && !isMissingPostSharesCounter(sharesResult.error)) throw sharesResult.error;
-  if (bookmarksResult.error) throw bookmarksResult.error;
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+  const empty = Promise.resolve({ data: [], error: null });
+
+  const results = await Promise.all(chunks.map((chunk) => Promise.all([
+    // Seulement mes j'aime : le total vient de posts.likes_count
+    isUuid(userId) ? supabase.from("post_likes").select("post_id,user_id").eq("user_id", userId).in("post_id", chunk) : empty,
+    supabase.rpc("get_post_share_counts", { p_post_ids: chunk }),
+    isUuid(userId) ? supabase.from("post_bookmarks").select("post_id").eq("user_id", userId).in("post_id", chunk) : empty,
+  ])));
+
+  const likes = [];
+  const shares = [];
+  const bookmarks = [];
+  for (const [likesResult, sharesResult, bookmarksResult] of results) {
+    if (likesResult.error) throw likesResult.error;
+    if (sharesResult.error && !isMissingPostSharesCounter(sharesResult.error)) throw sharesResult.error;
+    if (bookmarksResult.error) throw bookmarksResult.error;
+    likes.push(...(likesResult.data || []));
+    shares.push(...(sharesResult.error ? [] : sharesResult.data || []));
+    bookmarks.push(...(bookmarksResult.data || []));
+  }
 
   const map = buildInteractionMap({
-    likes: likesResult.data || [],
-    shares: sharesResult.error ? [] : sharesResult.data || [],
-    bookmarks: bookmarksResult.data || [],
+    likes,
+    shares,
+    bookmarks,
     userId,
   });
   return map;
@@ -48,8 +60,15 @@ export function useFeedInteractions(postIds, userId) {
     }
     fetchFeedInteractions(key.split(","), userId)
       .then((next) => { if (!cancelled) setInteractions(next); })
-      .catch(() => { if (!cancelled) setInteractions(new Map()); });
+      .catch((error) => { console.warn("[feed] interactions", error); });
     return () => { cancelled = true; };
   }, [key, userId]);
-  return interactions;
+  // Mise à jour locale pour que l'état survive aux changements d'onglet
+  const patch = useCallback((postId, changes) => {
+    setInteractions((previous) => new Map(previous).set(postId, {
+      reactionCount: 0, reaction: null, shareCount: 0, saved: false,
+      ...previous.get(postId), ...changes,
+    }));
+  }, []);
+  return [interactions, patch];
 }

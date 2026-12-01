@@ -498,6 +498,7 @@ export const SocialPostEnhancements = memo(
     onLiked,
     onSaved,
     onShared,
+    onInteraction,
   }) {
     const { showToast } = useToast();
 
@@ -576,6 +577,7 @@ export const SocialPostEnhancements = memo(
           }
           setReaction(null);
           setReactionCount((count) => Math.max(0, count - 1));
+          onInteraction?.(post.id, { reaction: null }, -1);
           return;
         }
 
@@ -583,13 +585,14 @@ export const SocialPostEnhancements = memo(
         if (result?.offline) {
           showToast("J'aime enregistré — sync au retour du réseau", "info");
         } else {
-          await sendNotification("like");
+          void sendNotification("like"); // sans bloquer le bouton
           void recordFeedEvent(post.id, "like");
         }
 
         setReaction("like");
         setReactionCount((count) => count + 1);
         onLiked?.(post.id);
+        onInteraction?.(post.id, { reaction: "like" }, 1);
       } catch (error) {
         console.error("[BAARO] Erreur enregistrement like :", error);
         showToast("Impossible d’enregistrer la réaction", "error");
@@ -620,18 +623,20 @@ export const SocialPostEnhancements = memo(
           if (error) throw error;
 
           setSaved(false);
+          onInteraction?.(post.id, { saved: false });
           void removeCachedPublication(user_id, post.id).catch(() => {});
         } else {
           const { error } = await supabase
             .from("post_bookmarks")
             .upsert(
               { post_id: post.id, user_id },
-              { onConflict: "post_id,user_id" }
+              { onConflict: "post_id,user_id", ignoreDuplicates: true }
             );
 
           if (error) throw error;
 
           setSaved(true);
+          onInteraction?.(post.id, { saved: true });
           onSaved?.(post.id);
           showToast("Favori enregistré. Préparation de sa copie hors ligne…", "info");
           void cacheSavedPublication(user_id, post)
@@ -731,6 +736,7 @@ export const SocialPostEnhancements = memo(
         }
 
         setShareCount((count) => count + 1);
+        onInteraction?.(post.id, { shareCount: shareCount + 1 });
         onShared?.(post.id);
       } catch (error) {
         console.error("[BAARO] Erreur partage :", error);
@@ -823,7 +829,7 @@ export const SocialPostEnhancements = memo(
 
     return (
       <div className="flex w-full flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        {post?.author_id && post.author_id !== user_id ? (
+        {post?.author_id && post.author_id !== user_id && !post.is_shadow ? (
           <button
             type="button"
             onClick={follow}

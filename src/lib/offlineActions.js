@@ -20,7 +20,7 @@ const HANDLERS = {
     if (!post_id || !user_id) throw new Error("post_id et user_id requis");
     const { error } = await supabase.from("post_likes").upsert(
       { post_id, user_id },
-      { onConflict: "post_id,user_id" }
+      { onConflict: "post_id,user_id", ignoreDuplicates: true }
     );
     if (error) throw error;
   },

@@ -28,6 +28,12 @@ const BASE_COLUMNS = `
 const COLUMNS_WITH_MEDIA_URLS = BASE_COLUMNS.replace("media_type,", "media_type,\n  media_urls,");
 
 let useMediaUrls = true; // passe à false si la colonne n'existe pas dans la base
+let useAudience = true; // idem pour audience (publications réservées aux abonnés)
+
+function feedColumns() {
+  const columns = useMediaUrls ? COLUMNS_WITH_MEDIA_URLS : BASE_COLUMNS;
+  return useAudience ? columns.replace("author_id,", "author_id,\n  audience,") : columns;
+}
 
 /* =========================================================
    CLASSEMENT
@@ -98,16 +104,14 @@ export async function fetchFeedPage({
 } = {}) {
   return withRetry(
     async () => {
-      let { data, error } = await buildQuery(
-        useMediaUrls ? COLUMNS_WITH_MEDIA_URLS : BASE_COLUMNS,
-        cursor,
-        pageSize
-      );
+      let { data, error } = await buildQuery(feedColumns(), cursor, pageSize);
 
-      // Colonne media_urls absente : on réessaie sans elle (et on s'en souvient)
-      if (error && useMediaUrls && /media_urls/i.test(error.message || "")) {
-        useMediaUrls = false;
-        ({ data, error } = await buildQuery(BASE_COLUMNS, cursor, pageSize));
+      // Colonne facultative absente : on réessaie sans elle (et on s'en souvient)
+      for (let attempt = 0; error && attempt < 2; attempt += 1) {
+        if (useMediaUrls && /media_urls/i.test(error.message || "")) useMediaUrls = false;
+        else if (useAudience && /audience/i.test(error.message || "")) useAudience = false;
+        else break;
+        ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize));
       }
       if (error) throw error;
 

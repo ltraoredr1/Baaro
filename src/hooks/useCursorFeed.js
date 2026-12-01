@@ -50,10 +50,10 @@ export function useCursorFeed({ onError } = {}) {
         const page = dedupeFeedRows(rows);
         setPosts(rankingContext ? rankRows(page, rankingContext) : page);
       } else {
-        setPosts((previous) => {
-          const loaded = mergeFeedRows(previous, rows);
-          return rankingContext ? rankRows(loaded, rankingContext) : loaded;
-        });
+        // Seule la nouvelle page est classée : les posts déjà vus ne bougent pas
+        setPosts((previous) =>
+          mergeFeedRows(previous, rankingContext ? rankRows(rows, rankingContext) : rows)
+        );
       }
       cursorRef.current = nextCursor;
       setHasMore(Boolean(nextCursor));
@@ -88,10 +88,10 @@ export function useCursorFeed({ onError } = {}) {
         refreshVersion !== refreshVersionRef.current
       ) return null;
 
-      setPosts((previous) => {
-        const loaded = mergeLatestFeedRows(previous, rows);
-        return rankingContext ? rankRows(loaded, rankingContext) : loaded;
-      });
+      // Les nouveautés restent en tête
+      setPosts((previous) =>
+        mergeLatestFeedRows(previous, rankingContext ? rankRows(rows, rankingContext) : rows)
+      );
       if (!cursorRef.current) cursorRef.current = nextCursor;
       setHasMore(Boolean(cursorRef.current));
       return rows;
