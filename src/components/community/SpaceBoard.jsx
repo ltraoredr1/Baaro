@@ -1,9 +1,10 @@
+import EventTicket from "../../features/economy/EventTicket.jsx";
 import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Loader2, Plus } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
 
-const emptyEvent = { title: "", description: "", location: "", startsAt: "" };
+const emptyEvent = { title: "", description: "", location: "", startsAt: "", price: "", url: "" };
 const emptyTask = { title: "", description: "", dueAt: "" };
 const STATUS_LABELS = { open: "À faire", in_progress: "En cours", done: "Terminée" };
 
@@ -28,7 +29,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
 
     try {
       const query = tool === "events"
-        ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id").eq("group_id", groupId).order("starts_at", { ascending: true })
+        ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id,ticket_price_minor").eq("group_id", groupId).order("starts_at", { ascending: true })
         : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at").eq("group_id", groupId).order("created_at", { ascending: false });
 
       const { data, error: loadError } = await query;
@@ -53,11 +54,26 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       return;
     }
 
+    const price = eventForm.price ? Number(eventForm.price) : 0;
+    if (price && (!Number.isInteger(price) || price < 500 || price > 50000)) {
+      setError("Le billet doit coûter entre 500 et 50 000 FCFA.");
+      return;
+    }
+    const url = eventForm.url.trim();
+    if (url && !url.startsWith("https://")) {
+      setError("Le lien du direct doit commencer par https://");
+      return;
+    }
+    if (price && !url) {
+      setError("Ajoutez le lien du direct pour vendre des billets.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
     try {
-      const { error: saveError } = await supabase.from("community_events").insert({
+      const { data: created, error: saveError } = await supabase.from("community_events").insert({
         group_id: groupId,
         organizer_id: userId,
         title: eventForm.title.trim().slice(0, 120),
@@ -65,9 +81,18 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         location: eventForm.location.trim().slice(0, 200) || null,
         starts_at: startsAt.toISOString(),
         status: "published",
-      });
+        ...(price ? { ticket_price_minor: price * 100 } : {}),
+      }).select("id").single();
 
       if (saveError) throw saveError;
+      if (url) {
+        const { error: linkError } = await supabase.from("community_event_access").insert({ event_id: created.id, url });
+        if (linkError) {
+          // pas d'événement payant sans lien
+          await supabase.from("community_events").delete().eq("id", created.id);
+          throw linkError;
+        }
+      }
       setEventForm(emptyEvent);
       await reload();
     } catch (saveError) {
@@ -176,7 +201,9 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
               <input required maxLength={120} value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} placeholder="Nom de l’événement" className={inputClass} style={fieldStyle} />
               <textarea maxLength={1000} value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} placeholder="Description (facultatif)" rows={2} className={inputClass} style={fieldStyle} />
               <input required type="datetime-local" value={eventForm.startsAt} onChange={(e) => setEventForm({ ...eventForm, startsAt: e.target.value })} className={inputClass} style={fieldStyle} />
-              <input maxLength={200} value={eventForm.location} onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })} placeholder="Lieu ou lien (facultatif)" className={inputClass} style={fieldStyle} />
+              <input maxLength={200} value={eventForm.location} onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })} placeholder="Lieu (facultatif)" className={inputClass} style={fieldStyle} />
+              <input type="url" maxLength={500} value={eventForm.url} onChange={(e) => setEventForm({ ...eventForm, url: e.target.value })} placeholder="Lien du direct https:// (facultatif)" className={inputClass} style={fieldStyle} />
+              <input type="number" inputMode="numeric" min={500} max={50000} value={eventForm.price} onChange={(e) => setEventForm({ ...eventForm, price: e.target.value })} placeholder="Prix du billet en FCFA (vide = gratuit)" className={inputClass} style={fieldStyle} />
               <button disabled={saving} className="w-full flex justify-center items-center gap-2 py-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}><Plus size={16} />{saving ? "Enregistrement…" : "Publier l’événement"}</button>
             </form>
           ) : <p className="text-xs p-3 rounded-xl" style={{ color: C.muted, background: C.surface2 }}>La création d’événements est réservée aux responsables de l’espace.</p>
@@ -203,6 +230,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                   {isEvents ? new Date(item.starts_at).toLocaleString() : `${STATUS_LABELS[item.status] || "À faire"}${item.due_at ? ` · échéance ${new Date(item.due_at).toLocaleString()}` : ""}`}
                   {isEvents && item.location ? ` · ${item.location}` : ""}
                 </p>
+                {isEvents && <EventTicket event={item} userId={userId} C={C} />}
               </div>
               {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} disabled={Boolean(taskBusyId)} className="text-[10px] underline text-red-400 disabled:opacity-50">Supprimer</button>}
             </div>

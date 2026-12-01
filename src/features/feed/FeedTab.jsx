@@ -1,3 +1,6 @@
+import { userError } from "../../lib/userError.js";
+import SponsoredPosts from "../economy/SponsoredPosts.jsx";
+import { payCheckout } from "../../lib/payCheckout.js";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import {
   X,
@@ -2619,6 +2622,9 @@ export function FeedTab({
       )}
 
       <div className="flex flex-col gap-4">
+        {feedTab === "foryou" && !tagFilter && (
+          <SponsoredPosts onOpenProfile={onOpenProfile} />
+        )}
         {visiblePosts.map((post) => (
           <article
             key={post.id}
@@ -2733,6 +2739,31 @@ export function FeedTab({
                         >
                           <Pencil size={14} /> Modifier
                         </button>
+                        {!post.is_shadow && post.audience !== "subscribers" && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={async () => {
+                              setMenuOpenId(null);
+                              if (!window.confirm("Mettre cette publication en avant pendant 24 h ? Le prix s'affiche sur la page de paiement.")) return;
+                              try {
+                                await payCheckout("start_post_boost_checkout", { p_post_id: post.id });
+                              } catch (error) {
+                                const code = error?.message || "";
+                                showToast(
+                                  /ALREADY_BOOSTED/.test(code) ? "Cette publication est déjà boostée"
+                                    : /POST_NOT_BOOSTABLE/.test(code) ? "Cette publication ne peut pas être boostée"
+                                    : userError(error, "Boost impossible pour le moment."),
+                                  "error"
+                                );
+                              }
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
+                            style={{ color: COLORS.gold }}
+                          >
+                            Booster 24 h
+                          </button>
+                        )}
                         <button
                           type="button"
                           role="menuitem"
