@@ -462,7 +462,7 @@ export default function VideoCard({
         />
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-black/30 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
 
       {/* Animation cœur au double-tap */}
       {showHeartAnim && (
@@ -510,14 +510,14 @@ export default function VideoCard({
 
       {!isImage && !isPlaying && !videoErrors[video.id] && (
         <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-          <span className="h-16 w-16 rounded-full bg-black/45 backdrop-blur-md flex items-center justify-center">
+          <span className="h-16 w-16 rounded-full bg-black/20 flex items-center justify-center">
             <Play size={30} fill="white" className="ml-1" />
           </span>
         </div>
       )}
 
       {video.is_repost && (
-        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-yellow-400/30 text-yellow-300 text-[10px] font-black flex items-center gap-1.5">
+        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 border border-yellow-400/30 text-yellow-300 text-[10px] font-black flex items-center gap-1.5">
           <Repeat2 size={12} />
           REPOST
         </div>
@@ -525,7 +525,7 @@ export default function VideoCard({
 
       {/* Infos auteur + légende + son */}
       <div
-        className="absolute left-3 right-20 bottom-28 z-20"
+        className="absolute left-3 right-20 bottom-28 z-20 [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -568,8 +568,7 @@ export default function VideoCard({
           <button
             type="button"
             onClick={() => onOpenSeries?.()}
-            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black shadow-lg active:scale-95"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-[11px] font-black text-white active:scale-95"
             aria-label="Voir toutes les parties de la série"
           >
             <span className="truncate">
@@ -625,8 +624,7 @@ export default function VideoCard({
           <button
             type="button"
             onClick={() => onUseSound?.(video, sound)}
-            className="shrink-0 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-black shadow-lg active:scale-95"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="shrink-0 flex items-center gap-1 rounded-full border border-white/30 bg-black/20 px-3 py-1.5 text-[11px] font-black text-white active:scale-95"
             aria-label="Utiliser ce son pour créer une vidéo"
           >
             <Music2 size={12} />
@@ -651,7 +649,7 @@ export default function VideoCard({
 
       {/* Colonne d'actions (droite) */}
       <div
-        className="absolute right-3 bottom-28 z-30 flex w-11 flex-col items-center gap-3"
+        className="absolute right-3 bottom-28 z-30 flex w-11 flex-col items-center gap-3 [&_svg]:drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] [&_span]:[text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -661,8 +659,8 @@ export default function VideoCard({
           aria-label="J'aime"
         >
           <span
-            className={`h-11 w-11 rounded-full backdrop-blur-md flex items-center justify-center ${
-              liked ? "bg-pink-500/25" : "bg-white/10"
+            className={`h-11 w-11 rounded-full flex items-center justify-center ${
+              liked ? "bg-pink-500/15" : "bg-transparent"
             }`}
           >
             <Heart
@@ -682,7 +680,7 @@ export default function VideoCard({
           className="flex flex-col items-center"
           aria-label="Commentaires"
         >
-          <span className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
+          <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
             <MessageCircle size={21} />
           </span>
           <span className="text-[10px] font-black mt-1">
@@ -693,7 +691,7 @@ export default function VideoCard({
         <button
           type="button"
           onClick={() => handleRepost(video)}
-          className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center"
+          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
           aria-label="Reposter"
         >
           <Repeat2 size={21} />
@@ -702,7 +700,7 @@ export default function VideoCard({
         <button
           type="button"
           onClick={() => handleShare(video)}
-          className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center"
+          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
           aria-label="Partager"
         >
           {shareId === video.id ? (
@@ -723,7 +721,7 @@ export default function VideoCard({
               <button
                 type="button"
                 onClick={handleAirPlay}
-                className="mt-2 h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center"
+                className="mt-2 h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
                 aria-label="Diffuser avec AirPlay"
                 title="AirPlay"
               >
@@ -737,7 +735,7 @@ export default function VideoCard({
           <button
             type="button"
             onClick={() => toggleFullscreen(video.id)}
-            className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center"
+            className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
             aria-label="Plein écran"
           >
             <Expand size={20} />
@@ -752,7 +750,7 @@ export default function VideoCard({
             className="flex flex-col items-center disabled:opacity-50"
             aria-label="Publier en story"
           >
-            <span className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
+            <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
               <PlusCircle size={21} />
             </span>
             <span className="text-[10px] font-black mt-1">Story</span>
@@ -765,7 +763,7 @@ export default function VideoCard({
             onClick={() => {
               if (window.confirm("Supprimer cette vidéo ?")) handleDelete(video.id);
             }}
-            className="mt-3 h-11 w-11 rounded-full bg-red-500/20 backdrop-blur-md flex items-center justify-center"
+            className="mt-3 h-11 w-11 rounded-full bg-transparent active:bg-red-500/20 flex items-center justify-center"
             aria-label="Supprimer"
           >
             <Trash2 size={19} className="text-red-300" />
@@ -838,7 +836,7 @@ export default function VideoCard({
             <button
               type="button"
               onClick={() => toggleMute()}
-              className="h-8 w-8 rounded-full bg-black/35 backdrop-blur-md flex items-center justify-center"
+              className="h-8 w-8 rounded-full bg-transparent flex items-center justify-center"
               aria-label={muted ? "Activer le son" : "Couper le son"}
             >
               {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}

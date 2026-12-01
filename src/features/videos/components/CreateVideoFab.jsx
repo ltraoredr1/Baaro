@@ -215,18 +215,18 @@ export default function CreateVideoFab({ onClick, onCreatePoll, onAddProduct, ca
     >
       {!dragging && (
         <span
-          className="absolute inset-0 rounded-full animate-ping opacity-40"
+          className="absolute inset-0 rounded-full animate-ping opacity-15"
           style={{ background: COLORS.gold }}
         />
       )}
 
       <span
-        className="relative flex h-full w-full items-center justify-center rounded-full border border-white/70 text-black active:scale-95"
+        className="relative flex h-full w-full items-center justify-center rounded-full border border-white/50 text-white active:scale-95"
         style={{
-          background: `linear-gradient(135deg, ${COLORS.gold}, #ff8a00)`,
+          background: "rgba(0,0,0,0.25)",
           boxShadow: dragging
-            ? "0 10px 24px rgba(0,0,0,0.55), 0 0 0 4px rgba(255,200,0,0.25)"
-            : "0 5px 14px rgba(0,0,0,0.5), 0 0 10px rgba(255,190,0,0.5)",
+            ? "0 0 0 4px rgba(255,255,255,0.2)"
+            : "none",
         }}
       >
         {menuOpen ? <X size={21} strokeWidth={3.5} /> : <Plus size={22} strokeWidth={3.5} />}
@@ -240,7 +240,7 @@ export default function CreateVideoFab({ onClick, onCreatePoll, onAddProduct, ca
     </button>
     {menuOpen && !dragging && (
       <div
-        className={`absolute z-[70] w-52 rounded-2xl border border-white/15 bg-zinc-950/95 p-2 shadow-2xl backdrop-blur-xl ${
+        className={`absolute z-[70] w-52 rounded-2xl border border-white/15 bg-black/60 p-2 shadow-2xl backdrop-blur-md ${
           pos && pos.x > getBounds().w / 2 ? "right-0" : "left-0"
         }`}
         style={{ top: Math.min((pos?.y ?? TOP_LIMIT) + SIZE + 10, getBounds().h - 190) }}

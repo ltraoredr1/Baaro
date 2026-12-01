@@ -75,10 +75,10 @@ export default function VideoPollWidget({ video, user, isOwner, openCreateReques
   if(loading||(!poll&&!isOwner))return null;
   if (!poll && !open) return null;
   return <div className="mt-2" onClick={e=>e.stopPropagation()}>
-    {poll && <button type="button" onClick={()=>setOpen(x=>!x)} className="inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-black/70 px-3 py-2 text-xs font-bold text-yellow-200">
+    {poll && <button type="button" onClick={()=>setOpen(x=>!x)} className="inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-black/20 px-3 py-2 text-xs font-bold text-yellow-200">
       <BarChart3 size={15}/>Sondage
     </button>}
-    {open&&<div className="mt-2 rounded-2xl border border-white/15 bg-black/95 p-3 shadow-xl">
+    {open&&<div className="mt-2 rounded-2xl border border-white/15 bg-black/60 backdrop-blur-md p-3 shadow-xl">
       {!poll?<div className="space-y-2">
         <input value={question} onChange={e=>setQuestion(e.target.value)} maxLength={240} placeholder="Pose ta question…" className="w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white"/>
         {options.map((v,i)=><input key={i} value={v} maxLength={80} onChange={e=>setOptions(old=>old.map((x,j)=>j===i?e.target.value:x))} placeholder={`Choix ${i+1}`} className="w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white"/>)}

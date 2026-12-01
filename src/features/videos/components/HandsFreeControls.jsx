@@ -564,8 +564,8 @@ export default function HandsFreeControls({
             type="button"
             onClick={() => setExpanded(true)}
             aria-label="Ouvrir les commandes mains libres"
-            className={`relative flex h-11 w-11 items-center justify-center rounded-full border border-white/20 shadow-lg backdrop-blur-xl transition-all active:scale-95 ${
-              active ? "bg-yellow-400 text-black" : "bg-black/40 text-white"
+            className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-all [&_svg]:drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] active:scale-95 ${
+              active ? "bg-yellow-400/40 text-white" : "bg-transparent text-white"
             }`}
           >
             <Sparkles size={20} />
@@ -593,7 +593,7 @@ export default function HandsFreeControls({
       )}
 
       {expanded && (
-        <section style={{ top: "calc(max(0.75rem, env(safe-area-inset-top, 0px)) + 4.25rem)" }} className="fixed right-3 z-[60] w-[min(250px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-zinc-950/90 p-3 text-white shadow-2xl backdrop-blur-xl">
+        <section style={{ top: "calc(max(0.75rem, env(safe-area-inset-top, 0px)) + 4.25rem)" }} className="fixed right-3 z-[60] w-[min(250px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-black/60 backdrop-blur-md p-3 text-white shadow-2xl backdrop-blur-xl">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-yellow-400 text-black">
               <Sparkles size={16} />

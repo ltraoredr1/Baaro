@@ -132,7 +132,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
             const image = product.images?.[0] || product.image_url;
             const out = product.type !== "service" && Number(product.stock ?? 0) <= 0;
             return (
-              <div key={product.id} className="flex items-center gap-2 rounded-xl border border-emerald-300/30 bg-black/75 p-2">
+              <div key={product.id} className="flex items-center gap-2 rounded-xl border border-emerald-300/30 bg-black/30 p-2">
                 {image ? <img src={image} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/10"><ShoppingBag size={18}/></span>}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-white">{product.name}</p>
@@ -152,7 +152,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
         </div>
       )}
       {open && (
-        <div className="mt-2 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-black/95 p-3">
+        <div className="mt-2 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-black/60 backdrop-blur-md p-3">
           <div className="flex items-center justify-between"><p className="text-xs font-bold text-white">Tes produits disponibles</p><button onClick={() => setOpen(false)} className="p-1 text-white/60"><X size={15}/></button></div>
           {ownProducts.filter((p) => !linked.some((x) => x.id === p.id)).map((product) => (
             <button key={product.id} type="button" disabled={busy} onClick={() => attach(product)} className="flex w-full items-center gap-2 rounded-lg bg-white/5 p-2 text-left">

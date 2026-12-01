@@ -30,7 +30,7 @@ export default function CollabBadge({ video, onOpenSource }) {
   const cfg = map[mode] || {
     label: mode.toUpperCase(),
     icon: Clapperboard,
-    className: "text-white/70 border-white/20 bg-black/40",
+    className: "text-white/70 border-white/20 bg-black/20",
   };
   const Icon = cfg.icon;
 
@@ -41,7 +41,7 @@ export default function CollabBadge({ video, onOpenSource }) {
         e.stopPropagation();
         onOpenSource?.(video);
       }}
-      className={`absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full backdrop-blur-md border text-[10px] font-black flex items-center gap-1.5 ${cfg.className}`}
+      className={`absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full border text-[10px] font-black flex items-center gap-1.5 ${cfg.className}`}
     >
       <Icon size={12} />
       {cfg.label}

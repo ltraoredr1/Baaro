@@ -399,8 +399,8 @@ export function VideoTranslateControls({
         className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition disabled:opacity-40"
         style={{
           color: COLORS.ivory,
-          borderColor: COLORS.borderGold,
-          background: COLORS.surface2,
+          borderColor: "rgba(255,255,255,0.25)",
+          background: "rgba(0,0,0,0.2)",
         }}
       >
         {loading ? (
