@@ -895,6 +895,7 @@ export function FeedTab({
   const sendingCommentsRef = useRef(new Set());
   const [commentRecordingPending, setCommentRecordingPending] = useState(false);
   const commentRecordingStartRef = useRef(false);
+  const commentRecordingRequestRef = useRef(0);
   const commentRecorderRef = useRef(null);
   const commentStreamRef = useRef(null);
   const commentChunksRef = useRef([]);
@@ -1229,6 +1230,8 @@ export function FeedTab({
   }, [audioPreviewUrl]);
 
   useEffect(() => () => {
+    commentRecordingRequestRef.current += 1;
+    commentRecordingStartRef.current = false;
     const recorder = commentRecorderRef.current;
     if (recorder) {
       recorder.onstop = null;
@@ -1752,9 +1755,14 @@ export function FeedTab({
     }
 
     commentRecordingStartRef.current = true;
+    const requestId = ++commentRecordingRequestRef.current;
     setCommentRecordingPending(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (requestId !== commentRecordingRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       commentStreamRef.current = stream;
       const mime = pickCommentRecorderMime();
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -1798,6 +1806,7 @@ export function FeedTab({
       rec.start(250);
       setCommentRec({ postId, recording: true, blob: null, url: null });
     } catch (err) {
+      if (requestId !== commentRecordingRequestRef.current) return;
       commentStreamRef.current?.getTracks().forEach((track) => track.stop());
       commentStreamRef.current = null;
       commentRecordingStartRef.current = false;
