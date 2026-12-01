@@ -11,12 +11,13 @@ import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
 import { friendError } from "./errors.js";
 
-const FriendRequests = ({ onChanged }) => {
+const FriendRequests = ({ onChanged, onOpenProfile }) => {
   const { id } = useCurrentUser();
   const { showToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [mutuals, setMutuals] = useState({});
   const loadRef = useRef(0);
   const loadedRef = useRef(null);
   const userIdRef = useRef(id);
@@ -60,13 +61,20 @@ const FriendRequests = ({ onChanged }) => {
         profiles = Object.fromEntries((profs || []).map((p) => [p.id, p]));
       }
 
+      if (ids.length) {
+        // Facultatif : ignoré tant que la migration n'est pas appliquée
+        const { data: counts } = await supabase.rpc("get_mutual_friend_counts", { p_ids: ids.slice(0, 100) });
+        if (requestId !== loadRef.current) return;
+        setMutuals(Object.fromEntries((counts || []).map((c) => [c.id, Number(c.mutual_count)])));
+      }
+
       setRequests(
         (rows || []).map((r) => ({ ...r, profile: profiles[r.follower_id] }))
       );
     } catch (err) {
       if (requestId !== loadRef.current) return;
       console.error("[FriendRequests] load", err);
-      setRequests([]);
+      if (loadedRef.current !== id) setRequests([]);
       showToast(friendError(err), "error");
     } finally {
       if (requestId === loadRef.current) {
@@ -78,30 +86,8 @@ const FriendRequests = ({ onChanged }) => {
 
   useEffect(() => {
     load();
-
-    if (!id) {
-      return () => { loadRef.current += 1; };
-    }
-
-    const channel = supabase
-      .channel(`friend-requests-${id}-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "follows",
-          filter: `followed_id=eq.${id}`,
-        },
-        () => load()
-      )
-      .subscribe();
-
-    return () => {
-      loadRef.current += 1;
-      supabase.removeChannel(channel);
-    };
-  }, [id, load]);
+    return () => { loadRef.current += 1; };
+  }, [load]);
 
   useRelationChange(load);
 
@@ -132,7 +118,7 @@ const FriendRequests = ({ onChanged }) => {
     }
   };
 
-  if (!id || loading || requests.length === 0) return null;
+  if (!id || loading || loadedRef.current !== id || requests.length === 0) return null;
 
   return (
     <div className="mb-5">
@@ -149,26 +135,31 @@ const FriendRequests = ({ onChanged }) => {
               className="flex items-center gap-3 p-3 rounded-[14px] border-2"
               style={{ background: COLORS.surface2, borderColor: COLORS.border }}
             >
-              <img
-                src={
-                  p.avatar_url ||
-                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.display_name || "A")}`
-                }
-                alt=""
-                className="w-11 h-11 rounded-full object-cover border-2"
-                style={{ borderColor: COLORS.gold }}
-              />
-              <div className="flex-1 min-w-0">
-                <div
-                  className="font-black text-[14px] truncate"
-                  style={{ color: COLORS.ivory }}
-                >
-                  {p.display_name || "Membre BAARO"} {p.flag || ""}
-                </div>
-                <div className="text-xs truncate" style={{ color: COLORS.muted }}>
-                  @{(p.handle || "membre").replace(/^@/, "")}
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => onOpenProfile?.(r.follower_id)}
+                className="flex flex-1 min-w-0 items-center gap-3 text-left"
+              >
+                <img
+                  src={
+                    p.avatar_url ||
+                    `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.display_name || "A")}`
+                  }
+                  alt=""
+                  loading="lazy"
+                  className="w-11 h-11 rounded-full object-cover border-2"
+                  style={{ borderColor: COLORS.gold }}
+                />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-black text-[14px] truncate" style={{ color: COLORS.ivory }}>
+                    {p.display_name || "Membre BAARO"} {p.flag || ""}
+                  </span>
+                  <span className="block text-xs truncate" style={{ color: COLORS.muted }}>
+                    @{(p.handle || "membre").replace(/^@/, "")}
+                    {mutuals[r.follower_id] > 0 && ` · ${mutuals[r.follower_id]} en commun`}
+                  </span>
+                </span>
+              </button>
               {busy ? (
                 <Loader2 size={18} className="animate-spin" />
               ) : (
@@ -176,6 +167,7 @@ const FriendRequests = ({ onChanged }) => {
                   <button
                     type="button"
                     onClick={() => answer(r.id, true)}
+                    disabled={Boolean(busyId)}
                     className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
                     style={{ background: "rgba(16,185,129,0.18)", color: "#10b981" }}
                     aria-label="Accepter"
@@ -185,6 +177,7 @@ const FriendRequests = ({ onChanged }) => {
                   <button
                     type="button"
                     onClick={() => answer(r.id, false)}
+                    disabled={Boolean(busyId)}
                     className="h-9 w-9 rounded-full flex items-center justify-center active:scale-95"
                     style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
                     aria-label="Refuser"

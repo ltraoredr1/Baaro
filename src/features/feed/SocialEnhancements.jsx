@@ -13,6 +13,7 @@ import { isTransientOfflineError, runOrEnqueue } from "../../lib/offlineActions.
 import { recordFeedEvent } from "../../lib/feedEvents.js";
 import { cacheSavedPublication, removeCachedPublication } from "../../lib/offlineContentCache.js";
 import { friendError } from "../friends/errors.js";
+import { emitRelationChange } from "../friends/relationEvents.js";
 
 function isValidAuthUserId(value) {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -82,6 +83,7 @@ async function applyFollow(followerId, targetId, wantFollow) {
   });
 
   if (!error) {
+    emitRelationChange();
     const next = typeof data === "boolean" ? data : wantFollow;
     return { changed: next !== current, following: next };
   }

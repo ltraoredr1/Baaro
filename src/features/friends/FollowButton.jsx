@@ -109,11 +109,23 @@ const FollowButton = ({ targetId, compact = false }) => {
     setLoading(true);
 
     try {
-      const { error } = await supabase.rpc("toggle_follow", {
-        p_target: targetId,
-      });
+      // Un autre écran a pu changer l'état : on ne bascule jamais à l'aveugle
+      const { data: fresh, error: freshError } = await supabase
+        .from("follows")
+        .select("status,is_friend")
+        .eq("follower_id", id)
+        .eq("followed_id", targetId)
+        .maybeSingle();
+      if (freshError) throw freshError;
 
-      if (error) throw error;
+      const shown = relation?.status === "accepted";
+      const actual = fresh?.status === "accepted";
+      if (shown === actual && !fresh?.is_friend && fresh?.status !== "pending") {
+        const { error } = await supabase.rpc("toggle_follow", {
+          p_target: targetId,
+        });
+        if (error) throw error;
+      }
       await check();
     } catch (error) {
       console.error("[FollowButton] toggle:", error);

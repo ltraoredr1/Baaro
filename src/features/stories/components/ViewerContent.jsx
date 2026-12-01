@@ -11,6 +11,7 @@ import { ProductCTA } from './ProductCTA.jsx';
 import { StickerLayer } from './StickerLayer.jsx';
 import { supabase, followUser, unfollowUser, sendFriendRequest, acceptFriendRequest } from '../../../supabaseClient.js';
 import { friendError } from "../../friends/errors.js";
+import { emitRelationChange } from "../../friends/relationEvents.js";
 
 const pill = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-md border disabled:opacity-60';
 const pillOff = `${pill} bg-white/15 text-white border-white/25 hover:bg-white/25`;
@@ -85,6 +86,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
       const result = await action();
       if (result?.error) throw result.error;
       setRel(await loadRelation());
+      emitRelationChange();
     } catch (e) {
       setRelError(friendError(e));
     } finally {

@@ -33,6 +33,7 @@ import {
   useCurrentUser,
 } from "../hooks/useCommunity.js";
 import { FriendsTab } from "../features/friends/index.js";
+import { usePendingRequestCount } from "../features/friends/usePendingRequestCount.js";
 import ContactsTab from "../features/contacts/ContactsTab.jsx";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import ChannelItem from "./communityChannelItem.jsx";
@@ -173,6 +174,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
 export default function CommunityTab({ onOpenProfile }) {
   const C = { ...FALLBACK, ...(THEME_COLORS || {}) };
   const { id, loadingUser } = useCurrentUser() || {};
+  const pendingRequests = usePendingRequestCount(id);
   const {
     groups = [], loading, error,
     createGroup, createChannel, joinGroup, leaveGroup, loadAll,
@@ -628,6 +630,11 @@ export default function CommunityTab({ onOpenProfile }) {
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold"
               style={{ background: active ? "rgba(217,174,82,0.15)" : "transparent", color: active ? C.gold : C.muted }}>
               <Icon size={16} /> {t.label}
+              {t.id === "friends" && pendingRequests > 0 && (
+                <span aria-label={`${pendingRequests} demandes d'amis`} className="min-w-[1.1rem] px-1 rounded-full text-[10px] leading-4 text-center text-white" style={{ background: "#ef4444" }}>
+                  {pendingRequests > 99 ? "99+" : pendingRequests}
+                </span>
+              )}
             </button>
           );
         })}
@@ -1153,7 +1160,12 @@ export default function CommunityTab({ onOpenProfile }) {
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); setMobileView(tab.id === "groups" ? "groups" : tab.id); }}
-                className="flex flex-col items-center py-1.5 px-3 min-w-[4rem]">
+                className="relative flex flex-col items-center py-1.5 px-3 min-w-[4rem]">
+                {tab.id === "friends" && pendingRequests > 0 && (
+                  <span aria-label={`${pendingRequests} demandes d'amis`} className="absolute top-0 right-2 min-w-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-4 text-center text-white" style={{ background: "#ef4444" }}>
+                    {pendingRequests > 99 ? "99+" : pendingRequests}
+                  </span>
+                )}
                 <Icon size={18} style={{ color: active ? C.gold : C.muted }} />
                 <span className="text-[10px] font-bold" style={{ color: active ? C.gold : C.muted }}>{tab.label}</span>
               </button>

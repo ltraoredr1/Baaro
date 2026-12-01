@@ -150,7 +150,7 @@ export const acceptFriendRequest = async (followId) => {
 
   if (lookupError) return { data: null, error: lookupError };
   if (!request?.follower_id) {
-    return { data: null, error: new Error("Demande d'ami introuvable") };
+    return { data: null, error: new Error("FRIEND_REQUEST_NOT_FOUND") };
   }
 
   const { data, error } = await supabase.rpc("accept_friend_request", {

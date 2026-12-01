@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Ban, UserMinus } from "lucide-react";
 import { useSocial } from "../../hooks/useSocial.js";
 import FriendSuggestions from "./FriendSuggestions.jsx";
@@ -45,10 +45,15 @@ function Row({ person, onOpen, children }) {
   );
 }
 
+const fold = (text) =>
+  String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function useSentRequests(id) {
   const [sent, setSent] = useState([]);
+  const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++requestRef.current;
     if (!id) return setSent([]);
     const { data, error } = await supabase
       .from("follows")
@@ -57,6 +62,7 @@ function useSentRequests(id) {
       .eq("is_friend", true)
       .eq("status", "pending")
       .limit(100);
+    if (requestId !== requestRef.current) return;
     if (error) return console.error("[FriendsTab] sent", error);
     const ids = (data || []).map((r) => r.followed_id);
     if (!ids.length) return setSent([]);
@@ -64,6 +70,7 @@ function useSentRequests(id) {
       .from("profiles")
       .select("id, display_name, handle, avatar_url, flag")
       .in("id", ids);
+    if (requestId !== requestRef.current) return;
     if (pErr) return console.error("[FriendsTab] sent", pErr);
     setSent(profiles || []);
   }, [id]);
@@ -81,8 +88,6 @@ export const FriendsTab = ({ onOpenProfile }) => {
   const sent = useSentRequests(id);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
-
-  useRelationChange(reload);
 
   const run = async (personId, action, confirmText, success) => {
     if (busyId || (confirmText && !window.confirm(confirmText))) return;
@@ -106,20 +111,20 @@ export const FriendsTab = ({ onOpenProfile }) => {
       </div>
     );
 
-  const q = query.trim().toLowerCase().replace(/^@/, "");
+  const q = fold(query.trim()).replace(/^@/, "");
   const visible = q
-    ? friends.filter((f) => `${f.display_name || ""} ${f.handle || ""}`.toLowerCase().includes(q))
+    ? friends.filter((f) => fold(`${f.display_name || ""} ${f.handle || ""}`).includes(q))
     : friends;
 
   return (
     <div className="p-4 space-y-5">
-      <FriendRequests />
+      <FriendRequests onOpenProfile={onOpenProfile} />
 
       <section>
         <h3 className="text-xl font-bold mb-3" style={{ color: COLORS.ivory }}>
-          Mes Amis ({friends.length})
+          Mes Amis{loading && !friends.length ? "" : ` (${friends.length})`}
         </h3>
-        {friends.length > 5 && (
+        {(friends.length > 5 || query) && (
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -128,7 +133,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
             style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
           />
         )}
-        {error ? (
+        {error && !friends.length ? (
           <button type="button" onClick={reload} style={{ color: "#ff4444" }}>
             {friendError(error)} Toucher pour réessayer.
           </button>

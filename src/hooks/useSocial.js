@@ -1,7 +1,7 @@
-import { userError } from "../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabaseClient.js";
 import { isValidAuthUserId } from "../lib/currentUserId.js";
+import { useRelationChange, useRelationRealtime } from "../features/friends/relationEvents.js";
 
 export const useSocial = (user_id) => {
   const [friends, setFriends] = useState([]);
@@ -72,8 +72,7 @@ export const useSocial = (user_id) => {
       if (requestId !== requestRef.current) return;
       console.error("[useSocial]", e);
       setLoadedUserId(user_id);
-      setError(userError(e, "Erreur chargement amis"));
-      setFriends([]);
+      setError(e);
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
@@ -81,50 +80,13 @@ export const useSocial = (user_id) => {
 
   useEffect(() => {
     fetchFriends();
-
-    if (!isValidAuthUserId(user_id)) {
-      return () => {
-        requestRef.current += 1;
-      };
-    }
-
-    const refresh = () => fetchFriends();
-    const suffix = Math.random().toString(36).slice(2);
-
-    const outgoingChannel = supabase
-      .channel(`social-friends-out-${user_id}-${suffix}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "follows",
-          filter: `follower_id=eq.${user_id}`,
-        },
-        refresh
-      )
-      .subscribe();
-
-    const incomingChannel = supabase
-      .channel(`social-friends-in-${user_id}-${suffix}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "follows",
-          filter: `followed_id=eq.${user_id}`,
-        },
-        refresh
-      )
-      .subscribe();
-
     return () => {
       requestRef.current += 1;
-      supabase.removeChannel(outgoingChannel);
-      supabase.removeChannel(incomingChannel);
     };
-  }, [fetchFriends, user_id]);
+  }, [fetchFriends]);
+
+  useRelationChange(fetchFriends);
+  useRelationRealtime(isValidAuthUserId(user_id) ? user_id : null);
 
   const currentUserLoaded = loadedUserId === user_id;
 
