@@ -46,7 +46,6 @@ export default function AuthScreen() {
   const [isLogin, setIsLogin] = useState(true);
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [downloadingNativeApp, setDownloadingNativeApp] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -64,92 +63,11 @@ export default function AuthScreen() {
     setSuccess("Connexion réussie ! Bienvenue sur BAARO.");
   };
 
-  const downloadNativeApp = async () => {
-    if (downloadingNativeApp) return;
-
-    setDownloadingNativeApp(true);
+  // Navigation directe : le serveur trouve l'APK publié et redirige.
+  // (Un fetch du navigateur vers GitHub est bloqué : « Failed to fetch ».)
+  const downloadNativeApp = () => {
     setError(null);
-    try {
-      const response = await fetch(
-        "https://api.github.com/repos/ltraoredr1/Baaro/releases/latest",
-        {
-          cache: "no-store",
-          headers: { Accept: "application/vnd.github+json" },
-        }
-      );
-      if (!response.ok) {
-        throw new Error("Impossible de récupérer la dernière version Android de BAARO.");
-      }
-
-      const release = await response.json();
-      const versionMatch = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name || "");
-      if (release.draft || release.prerelease || !versionMatch) {
-        throw new Error("Aucune version Android stable n’est disponible pour le moment.");
-      }
-
-      const version = versionMatch[1];
-      const assetName = `baaro-v${version}.apk`;
-      const manifestAsset = release.assets?.find(
-        (item) => item.name === "manifest.json"
-      );
-      const manifestUrl = manifestAsset?.browser_download_url;
-      const expectedManifestPath =
-        `/ltraoredr1/Baaro/releases/download/v${version}/manifest.json`;
-
-      if (!manifestUrl) {
-        throw new Error("Le manifeste de la version publiée est absent.");
-      }
-
-      const parsedManifestUrl = new URL(manifestUrl);
-      if (
-        parsedManifestUrl.protocol !== "https:" ||
-        parsedManifestUrl.hostname !== "github.com" ||
-        parsedManifestUrl.pathname !== expectedManifestPath
-      ) {
-        throw new Error("Le lien du manifeste de la version publiée est invalide.");
-      }
-
-      const manifestResponse = await fetch(manifestUrl, { cache: "no-store" });
-      if (!manifestResponse.ok) {
-        throw new Error("Impossible de lire le manifeste de la version publiée.");
-      }
-
-      const manifest = await manifestResponse.json();
-      const expectedDownloadUrl =
-        `https://github.com/ltraoredr1/Baaro/releases/download/v${version}/${assetName}`;
-      const asset = release.assets?.find((item) => item.name === assetName);
-      const downloadUrl = asset?.browser_download_url;
-
-      if (
-        manifest.appId !== "com.baaro.app" ||
-        manifest.version !== version ||
-        manifest.sha256?.match(/^[a-f0-9]{64}$/i) == null ||
-        manifest.apkUrl !== expectedDownloadUrl ||
-        downloadUrl !== manifest.apkUrl
-      ) {
-        throw new Error("Le manifeste ne correspond pas à l’APK publié.");
-      }
-
-      const parsedUrl = new URL(downloadUrl);
-      if (
-        parsedUrl.protocol !== "https:" ||
-        parsedUrl.hostname !== "github.com" ||
-        parsedUrl.pathname !== `/ltraoredr1/Baaro/releases/download/v${version}/${assetName}`
-      ) {
-        throw new Error("Le lien de téléchargement de l’APK publié est invalide.");
-      }
-
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.rel = "noopener";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (downloadError) {
-      setError(downloadError?.message || "Le téléchargement de l’application a échoué.");
-    } finally {
-      setDownloadingNativeApp(false);
-    }
+    window.location.assign("/api/android-download");
   };
 
   // Enregistre l'acceptation des documents légaux (sans bloquer la connexion)
@@ -498,15 +416,10 @@ export default function AuthScreen() {
                 <button
                   type="button"
                   onClick={downloadNativeApp}
-                  disabled={downloadingNativeApp}
-                  className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-all active:scale-[0.98] disabled:opacity-60"
+                  className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-all active:scale-[0.98]"
                 >
                   <Download size={17} />
-                  <span>
-                    {downloadingNativeApp
-                      ? "Recherche de la version publiée..."
-                      : "Télécharger l’application Android"}
-                  </span>
+                  <span>Télécharger l’application Android</span>
                 </button>
                 <span className="text-[10px] text-slate-500">
                   Version Android publiée officiellement

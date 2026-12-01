@@ -34,6 +34,10 @@
       "destination": "/api/live"
     },
     {
+      "source": "/api/android-download",
+      "destination": "/api/referral?route=android"
+    },
+    {
       "source": "/api/invite",
       "destination": "/api/referral"
     },

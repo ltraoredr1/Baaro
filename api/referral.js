@@ -232,7 +232,30 @@ async function handleGroupInvite(admin, user, code, res) {
   return jsonError(res, 404, "Code invalide");
 }
 
+const RELEASES = "https://github.com/ltraoredr1/Baaro/releases";
+
+/** Redirige vers l'APK de la dernière version publiée, sinon vers la page des versions. */
+async function redirectToAndroidApk(res) {
+  let target = `${RELEASES}/latest`;
+  try {
+    const response = await fetch("https://api.github.com/repos/ltraoredr1/Baaro/releases/latest", {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "baaro-web" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) {
+      const release = await response.json();
+      const apk = release.assets?.find((a) => /^baaro-v\d+\.\d+\.\d+\.apk$/.test(a.name));
+      if (apk?.browser_download_url?.startsWith(`${RELEASES}/download/`)) target = apk.browser_download_url;
+    }
+  } catch (error) {
+    console.error("[android-download]", error?.message);
+  }
+  res.writeHead(302, { Location: target });
+  return res.end();
+}
+
 export default async function handler(req, res) {
+  if (req.method === "GET" && req.query?.route === "android") return redirectToAndroidApk(res);
   if (applyCors(req, res)) return;
 
   if (req.method !== "GET" && req.method !== "POST") {
