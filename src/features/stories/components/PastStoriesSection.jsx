@@ -1,5 +1,5 @@
 import { userError } from "../../../lib/userError.js";
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { History, Eye, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
 import { fetchMyPastStories, fetchStoryCountsBatch } from '../api/storiesApi.js';
@@ -16,27 +16,44 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
   const [counts, setCounts] = useState({});
   const [error, setError] = useState('');
   const [loadedOnce, setLoadedOnce] = useState(false);
+  const [itemsUserId, setItemsUserId] = useState(null);
+  const requestId = useRef(0);
 
   const load = useCallback(async () => {
     if (!userId) return;
+    const current = ++requestId.current;
     setLoading(true);
     setError('');
     try {
       const list = await fetchMyPastStories(userId, { days: 14, limit: 40 });
+      if (current !== requestId.current) return;
       setItems(list);
+      setItemsUserId(userId);
       if (list.length) {
         const batch = await fetchStoryCountsBatch(list.map((s) => s.id));
+        if (current !== requestId.current) return;
         setCounts(batch);
       } else {
         setCounts({});
       }
       setLoadedOnce(true);
     } catch (e) {
+      if (current !== requestId.current) return;
       console.error('[Stories] past:', e);
       setError(userError(e, 'Impossible de charger l’historique'));
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
+  }, [userId]);
+
+  useEffect(() => {
+    requestId.current += 1;
+    setItems([]);
+    setItemsUserId(null);
+    setCounts({});
+    setError('');
+    setLoadedOnce(false);
+    setLoading(false);
   }, [userId]);
 
   useEffect(() => {
@@ -44,6 +61,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
   }, [open, loadedOnce, userId, load]);
 
   if (!userId) return null;
+  const visibleItems = itemsUserId === userId ? items : [];
 
   return (
     <div className="rounded-2xl border overflow-hidden" style={{ borderColor: C.border }}>
@@ -70,14 +88,14 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
           {!loading && error && (
             <p className="text-sm text-red-300">{error}</p>
           )}
-          {!loading && !error && items.length === 0 && (
+          {!loading && !error && visibleItems.length === 0 && (
             <p className="text-sm" style={{ color: C.muted }}>
               Aucune story expirée sur les 14 derniers jours.
             </p>
           )}
           {!loading &&
             !error &&
-            items.map((story) => {
+            visibleItems.map((story) => {
               const c = counts[story.id];
               const thumb =
                 story.media_type === 'image' && story.media_url
