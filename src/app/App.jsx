@@ -10,6 +10,7 @@ import { applyNativeSettings } from "../lib/nativeSettings.js";
 import { unlockAudio } from "../lib/callRingtone.js";
 import { getPushState } from "../lib/pushState.js";
 import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
+import { openNotificationUrl } from "../lib/openNotificationTarget.js";
 
 // ---------------------------------------------------------------
 // Chargement à la demande : le bundle de démarrage ne contient plus
@@ -85,6 +86,15 @@ function AppShell() {
   useEffect(() => {
     if (loading || !user?.id) return;
     try {
+      const pendingNotificationUrl = sessionStorage.getItem(
+        "baaro:pending_notification_url"
+      );
+      if (pendingNotificationUrl) {
+        sessionStorage.removeItem("baaro:pending_notification_url");
+        navigate("/", { replace: true });
+        window.setTimeout(() => openNotificationUrl(pendingNotificationUrl), 0);
+        return;
+      }
       const pending = localStorage.getItem("pending_invite_code");
       if (pending) {
         localStorage.removeItem("pending_invite_code");
@@ -104,6 +114,10 @@ function AppShell() {
         const l = await CapApp.addListener("appUrlOpen", (event) => {
           try {
             const url = new URL(event.url);
+            const isTrustedLink =
+              (url.protocol === "https:" && url.hostname === "baaro-xi.vercel.app") ||
+              url.protocol === "com.baaro.app:";
+            if (!isTrustedLink) return;
             let code = null;
             if (url.pathname.startsWith("/invite/")) {
               code = url.pathname.split("/").pop();
@@ -122,6 +136,20 @@ function AppShell() {
                   detail: { search: url.search },
                 })
               );
+            } else if (
+              ["open_message", "open_debate", "open_profile", "open_shop"].some(
+                (key) => url.searchParams.has(key)
+              ) || url.searchParams.get("open") === "call"
+            ) {
+              if (loading || !user?.id) {
+                try {
+                  sessionStorage.setItem("baaro:pending_notification_url", url.href);
+                } catch {}
+                navigate("/", { replace: true });
+                return;
+              }
+              navigate("/", { replace: true });
+              window.setTimeout(() => openNotificationUrl(url.href), 0);
             }
           } catch {}
         });
@@ -137,7 +165,7 @@ function AppShell() {
       cancelled = true;
       listener?.remove();
     };
-  }, [navigate]);
+  }, [loading, navigate, user?.id]);
 
   // 3. Stories programmées
   // Premier passage retardé de 5 s : il ne concurrence plus le chargement initial.

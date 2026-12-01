@@ -16,11 +16,15 @@ export function openNotificationUrl(url) {
   } else if (q.get("open_message")) {
     emit("baaro:open-message", { conversationId: q.get("conversation") });
   } else if (q.get("open_debate")) {
-    emit("baaro:open-debate", { roomId: q.get("open_debate") });
+    const roomId = q.get("open_debate");
+    try { sessionStorage.setItem("baaro:open_debate", roomId); } catch {}
+    emit("baaro:open-tab", { tab: "debates" });
+    emit("baaro:open-debate", { roomId });
   } else if (q.get("open_profile")) {
     emit("baaro:open-profile", { userId: q.get("open_profile") });
   } else if (q.get("open_shop")) {
     try { sessionStorage.setItem("baaro:shop_mode", "orders-seller"); } catch {}
+    emit("baaro:open-tab", { tab: "shop" });
     emit("baaro:open-shop");
   } else if (q.get("open") === "call") {
     emit("baaro:open-call", { callId: q.get("call_id") });

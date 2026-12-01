@@ -41,6 +41,7 @@ export async function dispatchDatabaseNotifications(admin) {
   let offset = 0;
   let dispatched = 0;
   let queuedAny = false;
+  let dispatchError = null;
   const since = new Date(Date.now() - MAX_AGE_MS).toISOString();
 
   while (true) {
@@ -125,6 +126,7 @@ export async function dispatchDatabaseNotifications(admin) {
             row.notification_id,
             result?.error || "Erreur inconnue"
           );
+          dispatchError ||= result?.error || "Échec de mise en file.";
           continue;
         }
 
@@ -140,6 +142,7 @@ export async function dispatchDatabaseNotifications(admin) {
   }
 
   if (queuedAny) await flushPushQueue(admin, 3);
+  if (dispatchError) throw new Error(String(dispatchError));
 
   return dispatched;
 }

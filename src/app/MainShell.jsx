@@ -323,12 +323,17 @@ export function MainShell() {
       setProfileReadOnly(true);
       setInspectingProfileId(event.detail.userId);
     };
+    const onOpenTab = (event) => {
+      const tab = event.detail?.tab;
+      if (tab === "debates" || tab === "shop") setActiveTab(tab);
+    };
     const onPushOpen = (event) => {
       const url = event.detail?.url;
       // Les appels sont déjà traités par useIncomingCallFromPush.
       if (url?.includes("open=call") || (url && openNotificationUrl(url))) event.preventDefault();
     };
     window.addEventListener("baaro:open-profile", onOpenProfile);
+    window.addEventListener("baaro:open-tab", onOpenTab);
     window.addEventListener("baaro:push-open", onPushOpen);
     try {
       const params = new URLSearchParams(window.location.search);
@@ -343,6 +348,7 @@ export function MainShell() {
     } catch {}
     return () => {
       window.removeEventListener("baaro:open-profile", onOpenProfile);
+      window.removeEventListener("baaro:open-tab", onOpenTab);
       window.removeEventListener("baaro:push-open", onPushOpen);
     };
   }, []);

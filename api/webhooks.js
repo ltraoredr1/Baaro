@@ -154,16 +154,24 @@ export default async function handler(req, res) {
     try {
       const pushAdmin = getAdminClient();
       // Push des notifications créées par la base, puis traitement de la file.
-      await dispatchDatabaseNotifications(pushAdmin).catch((error) => logError('push-dispatch', error));
+      let dispatchError = null;
+      try {
+        await dispatchDatabaseNotifications(pushAdmin);
+      } catch (error) {
+        dispatchError = error;
+        logError('push-dispatch', error);
+      }
       const result = await processPushNotificationQueue(pushAdmin);
 
-      if (!result.ok || result.errors > 0) {
+      if (dispatchError || !result.ok || result.errors > 0) {
         logError('push-queue', new Error('Traitement incomplet'), result);
         return res.status(500).json({
           ok: false,
           claimed: result.claimed || 0,
-          errors: result.errors || 0,
-          error: result.error || 'Certains jobs n’ont pas pu être finalisés.',
+          errors: (result.errors || 0) + (dispatchError ? 1 : 0),
+          error: dispatchError
+            ? 'Échec de la distribution des notifications.'
+            : result.error || 'Certains jobs n’ont pas pu être finalisés.',
         });
       }
 
