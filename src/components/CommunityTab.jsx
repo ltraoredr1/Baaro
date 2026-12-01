@@ -224,6 +224,7 @@ export default function CommunityTab({ onOpenProfile }) {
   const voiceStreamRef = useRef(null);
   const voiceChunksRef = useRef([]);
   const voiceStartedAtRef = useRef(0);
+  const voicePreviewUrlRef = useRef("");
 
   /* ── Messages du canal (avec pagination) ── */
   const {
@@ -304,6 +305,7 @@ export default function CommunityTab({ onOpenProfile }) {
   const role = selectedGroup ? myRole?.(selectedGroup) : null;
   const member = selectedGroup ? isMember?.(selectedGroup) : false;
   const admin = selectedGroup ? isAdmin?.(selectedGroup) : false;
+  const canModerate = admin || role === "moderator";
   const canPost = selectedGroup && selectedChannel ? canPostInChannel?.(selectedGroup, selectedChannel) : false;
 
   /* ── Handlers ── */
@@ -466,10 +468,13 @@ export default function CommunityTab({ onOpenProfile }) {
         });
 
         setVoiceBlob(blob);
-        setVoicePreviewUrl(URL.createObjectURL(blob));
+        const previewUrl = URL.createObjectURL(blob);
+        voicePreviewUrlRef.current = previewUrl;
+        setVoicePreviewUrl(previewUrl);
 
         stream.getTracks().forEach((track) => track.stop());
         voiceStreamRef.current = null;
+        if (voiceRecorderRef.current === recorder) voiceRecorderRef.current = null;
       };
 
       recorder.start();
@@ -488,23 +493,45 @@ export default function CommunityTab({ onOpenProfile }) {
     setVoiceRecording(false);
   };
 
-  const discardVoiceRecording = () => {
-    voiceRecorderRef.current?.stop?.();
+  const discardVoiceRecording = useCallback(() => {
+    const recorder = voiceRecorderRef.current;
+    if (recorder?.state === "recording") {
+      recorder.onstop = null;
+      recorder.ondataavailable = null;
+      try { recorder.stop(); } catch {}
+    }
     voiceStreamRef.current?.getTracks?.().forEach((track) => track.stop());
-
     voiceRecorderRef.current = null;
+    voiceStreamRef.current = null;
     voiceChunksRef.current = [];
 
     setVoiceRecording(false);
     setVoiceBlob(null);
 
-    if (voicePreviewUrl) {
-      URL.revokeObjectURL(voicePreviewUrl);
+    if (voicePreviewUrlRef.current) {
+      URL.revokeObjectURL(voicePreviewUrlRef.current);
     }
-
+    voicePreviewUrlRef.current = "";
     setVoicePreviewUrl("");
     setVoiceSeconds(0);
-  };
+  }, []);
+
+  useEffect(() => {
+    setMsgText("");
+    setMessageTranslations({});
+    discardVoiceRecording();
+  }, [selectedChannel?.id, discardVoiceRecording]);
+
+  useEffect(() => () => {
+    const recorder = voiceRecorderRef.current;
+    if (recorder?.state === "recording") {
+      recorder.onstop = null;
+      recorder.ondataavailable = null;
+      try { recorder.stop(); } catch {}
+    }
+    voiceStreamRef.current?.getTracks?.().forEach((track) => track.stop());
+    if (voicePreviewUrlRef.current) URL.revokeObjectURL(voicePreviewUrlRef.current);
+  }, []);
 
   const sendRecordedVoice = async () => {
     if (!voiceBlob || voiceSending || !canPost) return;
@@ -740,12 +767,13 @@ export default function CommunityTab({ onOpenProfile }) {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold" style={{ color: C.gold }}>CANAUX</span>
-                    {admin && (
+                    {canModerate && (
                       <div className="flex gap-1">
                         <button type="button" onClick={() => setShowModeration((v) => !v)}
                           className="p-1 rounded-lg" style={{ color: "#ef4444" }} title="Modération">
                           <Shield size={16} />
                         </button>
+                        {admin && <>
                         <button type="button" onClick={() => setShowInvites((v) => !v)}
                           className="p-1 rounded-lg" style={{ color: C.teal }} title="Invitations">
                           <Link2 size={16} />
@@ -754,6 +782,7 @@ export default function CommunityTab({ onOpenProfile }) {
                           className="p-1 rounded-lg" style={{ color: C.gold }} title="Nouveau canal">
                           <Plus size={16} />
                         </button>
+                        </>}
                       </div>
                     )}
                   </div>
@@ -1197,8 +1226,8 @@ export default function CommunityTab({ onOpenProfile }) {
       )}
 
       {/* ── Modal : Modération ── */}
-      {showModeration && admin && selectedGroup && (
-        <GroupModerationPanel groupId={selectedGroup.id} onClose={() => setShowModeration(false)} C={C} />
+      {showModeration && canModerate && selectedGroup && (
+        <GroupModerationPanel groupId={selectedGroup.id} userId={id} onClose={() => setShowModeration(false)} C={C} />
       )}
     </div>
   );
