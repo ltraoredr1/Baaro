@@ -132,6 +132,10 @@ export function useProfile(user_id, showToast) {
           const { error: privateError } = await supabase.rpc("update_my_private_profile", privatePayload);
           if (privateError) throw privateError;
         }
+        if (has("birth_date") && !updates.birth_date) {
+          const { error: clearBirthDateError } = await supabase.rpc("clear_my_birth_date");
+          if (clearBirthDateError) throw clearBirthDateError;
+        }
 
         const { data, error } = await supabase
           .from("profiles")

@@ -300,17 +300,27 @@ export default function SettingsTab({
 
         // phone et birth_date ne sont plus lisibles directement : colonnes
         // privées, lues uniquement par le propriétaire via get_my_private_profile.
-        const { data: profile } = await supabase
+        const { data: profileData, error: profileError } = await supabase
           .from("profiles")
           .select(
             "id, display_name, handle, flag, bio, avatar_url, cover_url, country, registered_country, country_changed_at, country_change_available_at, location, is_verified, created_at"
           )
           .eq("id", data.user.id)
           .maybeSingle();
+        if (profileError) throw profileError;
+        const shortId = data.user.id.replace(/-/g, "").slice(0, 12);
+        const profile = profileData || {
+          id: data.user.id,
+          display_name: data.user.email?.split("@")[0] || "Membre BAARO",
+          handle: `@user_${shortId}`,
+          flag: "🌍",
+          bio: "",
+        };
 
         let birthDate: string | null = null;
         try {
-          const { data: priv } = await supabase.rpc("get_my_private_profile");
+          const { data: priv, error: privateError } = await supabase.rpc("get_my_private_profile");
+          if (privateError) throw privateError;
           const privateRow = Array.isArray(priv) ? priv[0] : priv;
           birthDate = privateRow?.birth_date ?? null;
           if (privateRow) {
@@ -321,7 +331,7 @@ export default function SettingsTab({
           /* fonction non installée : la date reste vide */
         }
 
-        if (!cancelled && profile) {
+        if (!cancelled) {
           setUserProfile?.({
             ...(userProfile || {}),
             ...profile,
@@ -534,13 +544,19 @@ export default function SettingsTab({
 
       const { error: privateError } = await supabase.rpc("update_my_private_profile", {
         p_phone: null, p_first_name: editFirstName.trim(), p_last_name: editLastName.trim(),
-        p_birth_date: editBirthDate || userProfile?.birth_date || null,
+        p_birth_date: editBirthDate || null,
       });
       if (privateError) throw privateError;
+      if (!editBirthDate && userProfile?.birth_date) {
+        const { error: clearBirthDateError } = await supabase.rpc("clear_my_birth_date");
+        if (clearBirthDateError) throw clearBirthDateError;
+      }
       const updated = {
         ...userProfile,
         display_name: name,
-        birth_date: editBirthDate || userProfile?.birth_date || null,
+        first_name: editFirstName.trim(),
+        last_name: editLastName.trim(),
+        birth_date: editBirthDate || null,
         location: editLocation.trim(),
         country: editCountry || null,
         flag: derivedFlag,
