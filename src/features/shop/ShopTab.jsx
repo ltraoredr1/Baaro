@@ -1,3 +1,4 @@
+import BillingStatus from "../economy/BillingStatus.jsx";
 import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Store, PlusCircle, Package, ClipboardList, Loader2, ShoppingCart, Shield } from "lucide-react";
@@ -155,7 +156,7 @@ export default function ShopTab({ id }) {
       case "directory": return <LocalShopDirectory onSelectShop={handleShopSelect} />;
       case "detail": return selectedShopId ? <ShopDetail shopId={selectedShopId} id={id} onBack={handleDetailBack} /> : null;
       case "register": return <ShopRegistrationForm onRegistered={handleRegistrationComplete} />;
-      case "manage": return myShop ? <div className="flex flex-col gap-4"><ShopProfileEditor key={myShop.id} shopId={myShop.id} user_id={id} /><ShopProductManager shopId={myShop.id} shopCurrency={myShop.currency} user_id={id} /></div> : <p className="text-sm" style={{ color: COLORS.muted }}>Aucune boutique trouvée. Créez-en une d'abord.</p>;
+      case "manage": return myShop ? <div className="flex flex-col gap-4"><BillingStatus kind="shop" entityId={myShop.id} /><ShopProfileEditor key={myShop.id} shopId={myShop.id} user_id={id} /><ShopProductManager shopId={myShop.id} shopCurrency={myShop.currency} user_id={id} /></div> : <p className="text-sm" style={{ color: COLORS.muted }}>Aucune boutique trouvée. Créez-en une d'abord.</p>;
       case "orders-seller": return myShop ? <OrdersSeller shopId={myShop.id} /> : null;
       case "orders-buyer": return id ? <OrdersBuyer id={id} /> : null;
       case "checkout": {

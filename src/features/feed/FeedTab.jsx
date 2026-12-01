@@ -873,6 +873,8 @@ export function FeedTab({
   const [mediaItems, setMediaItems] = useState([]);
   const [textToolsOpen, setTextToolsOpen] = useState(false);
   const [alsoStory, setAlsoStory] = useState(false);
+  const [subscribersOnly, setSubscribersOnly] = useState(false);
+  const [canRestrict, setCanRestrict] = useState(false);
 
   const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState(null);
@@ -944,6 +946,12 @@ export function FeedTab({
   const autoLoadsRef = useRef(0);
 
   const activeUserId = currentUserId || propUserId || null;
+
+  useEffect(() => {
+    if (!activeUserId) return setCanRestrict(false);
+    supabase.from("creator_monetization").select("enabled").eq("creator_id", activeUserId).maybeSingle()
+      .then(({ data }) => setCanRestrict(Boolean(data?.enabled)));
+  }, [activeUserId]);
   const feedDraftKey = activeUserId ? `baaro:draft:feed-post:${activeUserId}` : null;
   useEffect(() => {
     let active = true;
@@ -1656,6 +1664,11 @@ export function FeedTab({
     const text = `${quoteText.trim()}\n\n↪ @${handle} : « ${excerpt}${excerpt.length >= 500 ? "…" : ""} »\n\n${sourceUrl.toString()}`;
     setQuoteSubmitting(true);
     try {
+      const { data: source } = await supabase.from("posts").select("audience").eq("id", quotePost.id).maybeSingle();
+      if (source?.audience === "subscribers") {
+        showToast("Une publication réservée aux abonnés ne peut pas être citée", "info");
+        return;
+      }
       const { data, error } = await supabase
         .from("posts")
         .insert([{ author_id: activeUserId, text }])
@@ -1985,6 +1998,7 @@ export function FeedTab({
     setAudioPreviewUrl(null);
     setTextToolsOpen(false);
     setAlsoStory(false);
+    setSubscribersOnly(false);
   };
 
   const openCreate = () => setIsCreateOpen?.(true);
@@ -2051,6 +2065,8 @@ export function FeedTab({
       media_url: first?.url || null,
       media_type: first?.type || null,
       media_urls: uploaded,
+      // envoyé seulement si demandé ; jamais en mode Ombre
+      ...(subscribersOnly && !isShadow ? { audience: "subscribers" } : {}),
     };
 
     let legacyMode = false;
@@ -2094,7 +2110,8 @@ export function FeedTab({
       }
     }
 
-    if (alsoStory) {
+    // une story est publique : pas de copie d'un contenu réservé
+    if (alsoStory && !subscribersOnly) {
       const storyMedia = uploaded.filter(
         (m) => m.type === "image" || m.type === "video"
       );
@@ -2281,6 +2298,12 @@ export function FeedTab({
                 </p>
               )}
 
+              {canRestrict && !isShadow && (
+                <label className="flex items-center gap-2 text-xs select-none" style={{ color: COLORS.ivory }}>
+                  <input type="checkbox" checked={subscribersOnly} disabled={submitting} onChange={(e) => setSubscribersOnly(e.target.checked)} />
+                  <span>Réservé à mes abonnés payants</span>
+                </label>
+              )}
               <label
                 className="flex items-center gap-2 text-xs select-none"
                 style={{
@@ -2290,8 +2313,8 @@ export function FeedTab({
               >
                 <input
                   type="checkbox"
-                  checked={alsoStory && mediaItems.length > 0}
-                  disabled={mediaItems.length === 0 || submitting}
+                  checked={alsoStory && mediaItems.length > 0 && !subscribersOnly}
+                  disabled={mediaItems.length === 0 || submitting || subscribersOnly}
                   onChange={(e) => setAlsoStory(e.target.checked)}
                 />
                 <span>

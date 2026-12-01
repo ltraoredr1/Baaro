@@ -1,3 +1,4 @@
+import CreatorSubscribeButton from "../features/economy/CreatorSubscribeButton.jsx";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -258,6 +259,8 @@ export function ProfileModal({
                   {profile?.handle ? (profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`) : "@membre"}
                 </p>
               </div>
+
+              {!isOwnProfile && !readOnly && <CreatorSubscribeButton creatorId={authorId} />}
 
               {profile?.bio && (
                 <InlineTranslate

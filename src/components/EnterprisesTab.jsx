@@ -1,3 +1,4 @@
+import BillingStatus from "../features/economy/BillingStatus.jsx";
 import { userError } from "../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import { Building2, Plus, Search, Loader2, ArrowLeft } from "lucide-react";
@@ -104,6 +105,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
         >
           <ArrowLeft size={14} /> Retour à l’annuaire
         </button>
+        <BillingStatus kind="company" entityId={myCompany.id} />
         <CompanyManager
           companyId={myCompany.id}
           companyCurrency={myCompany.currency || "XOF"}
