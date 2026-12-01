@@ -113,7 +113,7 @@ export const sendFriendRequest = async (targetUserId) => {
   const { data, error } = await supabase.rpc("send_friend_request", {
     p_target: targetUserId,
   });
-  if (!error) {
+  if (!error && data === true) {
     // Si l'autre avait déjà envoyé une demande, la RPC accepte directement
     const me = await getSessionUserId().catch(() => null);
     const { data: row } = await supabase
