@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '../supabaseClient';
 import { useCurrentUser } from './useCommunity';
@@ -60,6 +60,17 @@ export function useContacts() {
   const [progressLabel, setProgressLabel] = useState('');
   const [matches, setMatches] = useState([]);
   const [unmatched, setUnmatched] = useState([]);
+  const syncLockRef = useRef(false);
+  const syncGenerationRef = useRef(0);
+
+  useEffect(() => {
+    syncGenerationRef.current += 1;
+    syncLockRef.current = false;
+    setSyncing(false);
+    setProgressLabel('');
+    setMatches([]);
+    setUnmatched([]);
+  }, [id]);
 
   const isNative = Capacitor.isNativePlatform();
   const [webSupported] = useState(
@@ -147,7 +158,7 @@ export function useContacts() {
     return pickWebContacts();
   }, [isNative, pickNativeContacts, pickWebContacts]);
 
-  const findMatches = useCallback(async (rawContacts) => {
+  const findMatches = useCallback(async (rawContacts, runId = syncGenerationRef.current) => {
     setSyncing(true);
     setProgressLabel(`Analyse de ${rawContacts.length} contact${rawContacts.length > 1 ? 's' : ''}…`);
     try {
@@ -175,6 +186,7 @@ export function useContacts() {
       }
 
       const hashList = await Promise.all(variants.map(sha256Hex));
+      if (runId !== syncGenerationRef.current) return [];
       const hashToVariant = new Map(hashList.map((h, i) => [h, variants[i]]));
       const uniqueHashes = [...new Set(hashList)];
 
@@ -194,6 +206,7 @@ export function useContacts() {
           })
         )
       ).flat();
+      if (runId !== syncGenerationRef.current) return [];
 
       const byId = new Map();
       const matchedIdx = new Set();
@@ -214,19 +227,35 @@ export function useContacts() {
       setUnmatched(notYetThere);
       return merged;
     } finally {
-      setSyncing(false);
-      setProgressLabel('');
+      if (runId === syncGenerationRef.current) {
+        setSyncing(false);
+        setProgressLabel('');
+      }
     }
   }, []);
 
   const syncDeviceContacts = useCallback(async () => {
-    const raw = await pickDeviceContacts();
-    if (!raw.length) {
-      setMatches([]);
-      setUnmatched([]);
-      return [];
+    if (syncLockRef.current) return [];
+    syncLockRef.current = true;
+    const runId = ++syncGenerationRef.current;
+    setSyncing(true);
+    setProgressLabel('Sélection des contacts…');
+    try {
+      const raw = await pickDeviceContacts();
+      if (runId !== syncGenerationRef.current) return [];
+      if (!raw.length) {
+        setMatches([]);
+        setUnmatched([]);
+        return [];
+      }
+      return await findMatches(raw, runId);
+    } finally {
+      if (runId === syncGenerationRef.current) {
+        syncLockRef.current = false;
+        setSyncing(false);
+        setProgressLabel('');
+      }
     }
-    return findMatches(raw);
   }, [pickDeviceContacts, findMatches]);
 
   const searchByIdentifier = useCallback(async (value) => {

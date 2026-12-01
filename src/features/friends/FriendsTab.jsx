@@ -50,42 +50,71 @@ const fold = (text) =>
 
 function useSentRequests(id) {
   const [sent, setSent] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const requestRef = useRef(0);
+  const loadedIdRef = useRef(null);
 
   const load = useCallback(async () => {
     const requestId = ++requestRef.current;
-    if (!id) return setSent([]);
-    const { data, error } = await supabase
-      .from("follows")
-      .select("followed_id")
-      .eq("follower_id", id)
-      .eq("is_friend", true)
-      .eq("status", "pending")
-      .limit(100);
-    if (requestId !== requestRef.current) return;
-    if (error) return console.error("[FriendsTab] sent", error);
-    const ids = (data || []).map((r) => r.followed_id);
-    if (!ids.length) return setSent([]);
-    const { data: profiles, error: pErr } = await supabase
-      .from("profiles")
-      .select("id, display_name, handle, avatar_url, flag")
-      .in("id", ids);
-    if (requestId !== requestRef.current) return;
-    if (pErr) return console.error("[FriendsTab] sent", pErr);
-    setSent(profiles || []);
+    if (!id) {
+      loadedIdRef.current = null;
+      setSent([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    if (loadedIdRef.current !== id) {
+      loadedIdRef.current = null;
+      setSent([]);
+      setLoading(true);
+    }
+    setError(null);
+    try {
+      const { data, error: requestError } = await supabase
+        .from("follows")
+        .select("followed_id")
+        .eq("follower_id", id)
+        .eq("is_friend", true)
+        .eq("status", "pending")
+        .limit(100);
+      if (requestError) throw requestError;
+      if (requestId !== requestRef.current) return;
+      const ids = (data || []).map((r) => r.followed_id);
+      if (!ids.length) {
+        setSent([]);
+        loadedIdRef.current = id;
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, display_name, handle, avatar_url, flag")
+        .in("id", ids);
+      if (profileError) throw profileError;
+      if (requestId !== requestRef.current) return;
+      setSent(profiles || []);
+      loadedIdRef.current = id;
+    } catch (loadError) {
+      if (requestId !== requestRef.current) return;
+      console.error("[FriendsTab] sent", loadError);
+      setError(friendError(loadError));
+    } finally {
+      if (requestId === requestRef.current) setLoading(false);
+    }
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
   useRelationChange(load);
 
-  return sent;
+  return { sent, loading, error, reload: load };
 }
 
 export const FriendsTab = ({ onOpenProfile }) => {
   const { id } = useCurrentUser();
   const { showToast } = useToast();
   const { friends, loading, error, reload } = useSocial(id);
-  const sent = useSentRequests(id);
+  const sentRequests = useSentRequests(id);
+  const { sent, loading: sentLoading, error: sentError, reload: reloadSent } = sentRequests;
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
 
@@ -180,11 +209,22 @@ export const FriendsTab = ({ onOpenProfile }) => {
 
       <FriendSuggestions onOpenProfile={onOpenProfile} />
 
-      {sent.length > 0 && (
+      {(sent.length > 0 || sentLoading || sentError) && (
         <section>
           <h3 className="text-sm font-black mb-2" style={{ color: COLORS.gold }}>
             Demandes envoyées ({sent.length})
           </h3>
+          {sentError && (
+            <p className="mb-2 text-sm" style={{ color: "#ef4444" }}>
+              {sentError} {" "}
+              <button type="button" onClick={reloadSent} className="underline">
+                Réessayer
+              </button>
+            </p>
+          )}
+          {sentLoading && !sent.length && (
+            <p className="mb-2 text-sm" style={{ color: COLORS.muted }}>Chargement…</p>
+          )}
           <ul className="space-y-2">
             {sent.map((p) => (
               <Row key={p.id} person={p} onOpen={() => onOpenProfile?.(p.id)}>
