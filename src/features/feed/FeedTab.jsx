@@ -893,6 +893,8 @@ export function FeedTab({
   const [commentRec, setCommentRec] = useState(EMPTY_REC);
   const [sendingComments, setSendingComments] = useState(() => new Set());
   const sendingCommentsRef = useRef(new Set());
+  const [commentRecordingPending, setCommentRecordingPending] = useState(false);
+  const commentRecordingStartRef = useRef(false);
   const commentRecorderRef = useRef(null);
   const commentStreamRef = useRef(null);
   const commentChunksRef = useRef([]);
@@ -1736,7 +1738,11 @@ export function FeedTab({
   };
 
   const startCommentRecording = async (postId) => {
-    if (commentRec.recording) return;
+    if (
+      commentRec.recording ||
+      commentRecordingStartRef.current ||
+      (commentRec.blob && commentRec.postId !== postId)
+    ) return;
     if (
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
@@ -1745,6 +1751,8 @@ export function FeedTab({
       return;
     }
 
+    commentRecordingStartRef.current = true;
+    setCommentRecordingPending(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       commentStreamRef.current = stream;
@@ -1757,10 +1765,14 @@ export function FeedTab({
       rec.onerror = () => {
         commentStreamRef.current?.getTracks().forEach((track) => track.stop());
         commentStreamRef.current = null;
+        commentRecordingStartRef.current = false;
+        setCommentRecordingPending(false);
         setCommentRec(EMPTY_REC);
         showToast("Erreur pendant l'enregistrement vocal.", "error");
       };
       rec.onstop = () => {
+        commentRecordingStartRef.current = false;
+        setCommentRecordingPending(false);
         const blob = new Blob(commentChunksRef.current, {
           type: rec.mimeType || commentChunksRef.current[0]?.type || "audio/webm",
         });
@@ -1788,6 +1800,8 @@ export function FeedTab({
     } catch (err) {
       commentStreamRef.current?.getTracks().forEach((track) => track.stop());
       commentStreamRef.current = null;
+      commentRecordingStartRef.current = false;
+      setCommentRecordingPending(false);
       console.error("Erreur accès micro commentaire :", err);
       showToast("Impossible d'accéder au microphone. Vérifiez les permissions.", "error");
     }
@@ -2498,6 +2512,7 @@ export function FeedTab({
         <SocialSuggestions
           user_id={activeUserId}
           followingIds={followingIds}
+          onFollowChange={handleFollowChange}
           onOpenProfile={onOpenProfile}
         />
       )}
@@ -3098,9 +3113,18 @@ export function FeedTab({
                       <button
                         type="button"
                         onClick={() => startCommentRecording(post.id)}
-                        className="p-1.5 rounded-lg"
+                        disabled={
+                          commentRecordingPending ||
+                          (commentRec.recording && commentRec.postId !== post.id) ||
+                          (commentRec.blob && commentRec.postId !== post.id)
+                        }
+                        className="p-1.5 rounded-lg disabled:opacity-40"
                         style={{ color: COLORS.teal }}
-                        aria-label="Enregistrer un vocal"
+                        aria-label={
+                          commentRecordingPending || commentRec.recording || commentRec.blob
+                            ? "Enregistrement vocal indisponible pour cette publication"
+                            : "Enregistrer un vocal"
+                        }
                       >
                         <Mic size={13} />
                       </button>

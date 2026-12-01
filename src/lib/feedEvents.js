@@ -38,6 +38,27 @@ async function currentUserId() {
   if (error) throw error;
   return data?.session?.user?.id || null;
 }
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function createEventId() {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+async function insertFeedEvent(userId, item, eventId) {
+  const { error } = await supabase.from("feed_events").upsert(
+    { id: eventId, post_id: item.p_post_id, user_id: userId, event_type: item.p_event_type },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
+  if (error) throw error;
+}
 function schedule(delay) {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = setTimeout(() => { retryTimer = null; void flushOfflineEvents(); }, delay);
@@ -48,9 +69,11 @@ async function enqueue(userId, payload) {
   await withOfflineQueueLock(`offline-feed-events:${userId}`, async () => {
     const queue = loadQueue(userId);
     if (queue.length >= MAX_QUEUE) throw new Error("File des événements offline pleine : synchronisez-la avant de continuer.");
+    const eventId = UUID_RE.test(payload.event_id || "") ? payload.event_id : createEventId();
     queue.push({
       ...payload,
-      id: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+      id: eventId,
+      event_id: eventId,
       user_id: userId,
       enqueued_at: Date.now(),
       attempts: 0,
@@ -68,8 +91,16 @@ async function performFlush(expectedUserId) {
   if (expectedUserId && userId !== expectedUserId) {
     return { flushed: 0, remaining: loadQueue(expectedUserId).length, userChanged: true };
   }
-  const queue = loadQueue(userId);
+  let queue = loadQueue(userId);
   if (!queue.length) return { flushed: 0, remaining: 0, dead: 0 };
+  let migrated = false;
+  queue = queue.map((item) => {
+    if (!item || typeof item !== "object" || UUID_RE.test(item.event_id || "")) return item;
+    migrated = true;
+    return { ...item, event_id: createEventId() };
+  });
+  // Persist the idempotency key before the network request, including for v2 entries.
+  if (migrated) saveQueue(userId, queue);
   const remaining = [];
   let flushed = 0;
   let dead = 0;
@@ -93,28 +124,27 @@ async function performFlush(expectedUserId) {
     }
     const wait = Math.max(0, Number(item.next_attempt_at || 0) - Date.now());
     if (wait) { remaining.push(item); nextDelay = Math.min(nextDelay, wait); continue; }
+    const eventId = UUID_RE.test(item.event_id || "") ? item.event_id : createEventId();
+    const queuedItem = { ...item, event_id: eventId };
     try {
-      const { error } = await supabase.rpc("record_feed_event", {
-        p_post_id: item.p_post_id,
-        p_event_type: item.p_event_type,
-        p_duration_seconds: item.p_duration_seconds,
-      });
-      if (error) throw error;
+      // Le même id de ligne rend les tentatives répétées idempotentes.
+      // RLS refuse l’écriture si la session n’est plus celle du propriétaire.
+      await insertFeedEvent(userId, queuedItem, eventId);
       flushed += 1;
     } catch (error) {
       const ownerAfterError = await currentUserId().catch(() => null);
       if (ownerAfterError !== userId) {
-        remaining.push(item, ...queue.slice(index + 1));
+        remaining.push(queuedItem, ...queue.slice(index + 1));
         break;
       }
       const attempts = (item.attempts || 0) + 1;
       if (attempts >= MAX_ATTEMPTS || !isTransientOfflineError(error)) {
-        remaining.push({ ...item, attempts, status: "dead", last_error: String(error?.message || "sync_failed").slice(0, 180) });
+        remaining.push({ ...queuedItem, attempts, status: "dead", last_error: String(error?.message || "sync_failed").slice(0, 180) });
         dead += 1;
       } else {
         const baseDelay = Math.min(300_000, 1_000 * (2 ** (attempts - 1)));
         const delay = Math.round(baseDelay * (0.85 + Math.random() * 0.3));
-        remaining.push({ ...item, attempts, next_attempt_at: Date.now() + delay, last_error: String(error?.message || "network_error").slice(0, 180) });
+        remaining.push({ ...queuedItem, attempts, next_attempt_at: Date.now() + delay, last_error: String(error?.message || "network_error").slice(0, 180) });
         nextDelay = Math.min(nextDelay, delay);
       }
     }
@@ -140,6 +170,7 @@ export async function recordFeedEvent(postId, eventType, durationSeconds = 0) {
     p_post_id: postId,
     p_event_type: eventType,
     p_duration_seconds: Math.max(0, Math.min(Number(durationSeconds) || 0, 86400)),
+    event_id: createEventId(),
   };
   let userId;
   try { userId = await currentUserId(); }
@@ -150,9 +181,8 @@ export async function recordFeedEvent(postId, eventType, durationSeconds = 0) {
     catch (error) { return { data: null, error }; }
   }
   try {
-    const result = await supabase.rpc("record_feed_event", payload);
-    if (result?.error) throw result.error;
-    return result;
+    await insertFeedEvent(userId, payload, payload.event_id);
+    return { data: { id: payload.event_id }, error: null };
   } catch (error) {
     if (syncEnabled() && isTransientOfflineError(error)) {
       try { await enqueue(userId, payload); return { data: { offline: true, queued: true }, error: null }; }

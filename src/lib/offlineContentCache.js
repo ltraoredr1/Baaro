@@ -11,6 +11,7 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_PHOTOS_PER_POST = 8;
 let writeQueue = Promise.resolve();
 const cacheJobs = new Map();
+const cachePendingPosts = new Map();
 const cacheGenerations = new Map();
 const removalJobs = new Map();
 
@@ -208,9 +209,40 @@ export function cacheSavedPublication(userId, inputPost) {
   if (removalJobs.has(jobKey)) {
     return removalJobs.get(jobKey).then(() => cacheSavedPublication(userId, inputPost));
   }
-  if (cacheJobs.has(jobKey)) return cacheJobs.get(jobKey);
+  const active = cacheJobs.get(jobKey);
+  if (active) {
+    cachePendingPosts.set(jobKey, inputPost);
+    return active;
+  }
   const generation = cacheGenerations.get(jobKey) || 0;
-  const job = cacheSavedPublicationImpl(userId, inputPost, generation).finally(() => cacheJobs.delete(jobKey));
+  const run = async () => {
+    let nextPost = inputPost;
+    let result;
+    while (nextPost) {
+      cachePendingPosts.delete(jobKey);
+      try {
+        result = await cacheSavedPublicationImpl(userId, nextPost, generation);
+      } catch (error) {
+        nextPost = cachePendingPosts.get(jobKey) || null;
+        if (!nextPost) throw error;
+        continue;
+      }
+      nextPost = cachePendingPosts.get(jobKey) || null;
+      if (!nextPost) {
+        if (cacheJobs.get(jobKey) === job) cacheJobs.delete(jobKey);
+        cachePendingPosts.delete(jobKey);
+        return result;
+      }
+    }
+    return result;
+  };
+  let job;
+  job = run().finally(() => {
+    if (cacheJobs.get(jobKey) === job) {
+      cacheJobs.delete(jobKey);
+      cachePendingPosts.delete(jobKey);
+    }
+  });
   cacheJobs.set(jobKey, job);
   return job;
 }
