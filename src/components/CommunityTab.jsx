@@ -663,8 +663,8 @@ export default function CommunityTab({ onOpenProfile }) {
 
           {/* Colonne 1 : Liste des groupes */}
           <div className={`w-full md:w-72 border-r flex flex-col min-h-0 ${
-            mobileView === "groups" || mobileView === "channels" ? "" : "hidden md:flex"
-          } ${mobileView === "chat" ? "hidden md:flex" : ""}`} style={{ borderColor: C.border }}>
+            mobileView === "groups" ? "" : "hidden md:flex"
+          }`} style={{ borderColor: C.border }}>
             <div className="px-3 pt-3 pb-1 shrink-0">
               <h1 className="text-base font-extrabold" style={{ color: C.gold }}>Espaces BAARO</h1>
               <p className="text-[10px] mt-1" style={{ color: C.muted }}>Un espace pour échanger et avancer ensemble.</p>
