@@ -119,6 +119,8 @@ export function useVideoFeed() {
 
       if (reset) {
         setLoading(true);
+        setLoadingMore(false);
+        loadingMoreRef.current = false;
         setLoadError(null);
         setHasMore(true);
         cursorRef.current = null;
