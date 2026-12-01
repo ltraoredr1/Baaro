@@ -22,11 +22,6 @@ const PAYPAL_API_BASE =
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
 const FLW_SECRET_KEY = process.env.FLUTTERWAVE_SECRET_KEY || "";
-const PAWAPAY_API_KEY = process.env.PAWAPAY_API_KEY || "";
-const PAWAPAY_BASE =
-  process.env.PAWAPAY_ENV === "live"
-    ? "https://api.pawapay.io"
-    : "https://api.sandbox.pawapay.io";
 
 const PUBLIC_APP_URL = (
   process.env.PUBLIC_APP_URL ||
@@ -574,80 +569,6 @@ async function createFlutterwavePayment({ user, payment, body }) {
   };
 }
 
-// --- PAWAPAY ---
-async function createPawaPayPayment({ user, payment, body }) {
-  if (!PAWAPAY_API_KEY) {
-    return { error: "PawaPay non configuré.", status: 503 };
-  }
-
-  const channelMap = {
-    orange_money: "ORANGE_MONEY",
-    mtn: "MTN_MOMO",
-    mpesa: "MPESA",
-    airtel_money: "AIRTEL_MONEY",
-    wave: "WAVE",
-    moov: "MOOV_MONEY",
-    orange_money_direct: "ORANGE_MONEY",
-  };
-
-  const channel = String(body.channel || body.provider || "orange_money")
-    .trim()
-    .toLowerCase();
-
-  const providerCode = channelMap[channel] || "ORANGE_MONEY";
-  const phone = String(body.phone || user.phone || "").trim();
-
-  if (!phone) {
-    // Preserve the existing fallback behavior.
-    return createFlutterwavePayment({ user, payment, body });
-  }
-
-  const payload = {
-    depositId: payment.paymentRef,
-    returnUrl: paymentReturnUrl(payment.paymentRef),
-    amount: String(minorToMajor(payment.amount, payment.currency)),
-    currency: String(payment.currency || "XOF").toUpperCase(),
-    country: String(body.country || "ML").toUpperCase(),
-    correspondent: providerCode,
-    payer: {
-      type: "MSISDN",
-      address: { value: phone },
-    },
-    customerTimestamp: new Date().toISOString(),
-    statementDescription: `BAARO ${payment.description}`.slice(0, 22),
-  };
-
-  const response = await fetch(`${PAWAPAY_BASE}/v2/deposits`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${PAWAPAY_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    // Do not send raw provider payloads back to the client.
-    return {
-      error: result.message || "Erreur PawaPay.",
-      status: 502,
-    };
-  }
-
-  return {
-    ok: true,
-    provider: "pawapay",
-    transaction_id: payment.paymentRef,
-    kind: payment.kind,
-    depositId: payload.depositId,
-    status: result.status || "ACCEPTED",
-    message: `Confirmez sur votre téléphone ${phone} - ${providerCode}`,
-    requiresPhoneConfirmation: true,
-  };
-}
-
 // --- HANDLER ---
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
@@ -810,7 +731,9 @@ export default async function handler(req, res) {
     } else if (provider === "flutterwave") {
       result = await createFlutterwavePayment({ user, payment, body });
     } else if (provider === "pawapay") {
-      result = await createPawaPayPayment({ user, payment, body });
+      // PawaPay direct désactivé : requête non conforme à l'API v2 et aucun
+      // retour de confirmation (client débité sans livraison).
+      result = await createFlutterwavePayment({ user, payment, body });
     } else {
       result = {
         error: "Fournisseur de paiement non pris en charge.",

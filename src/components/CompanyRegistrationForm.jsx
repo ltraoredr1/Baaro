@@ -136,7 +136,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
           trial_ends_at: trialEnds.toISOString(),
         });
 
-        await supabase.from("company_subscriptions").insert({
+        const { error: subError1 } = await supabase.from("company_subscriptions").insert({
           company_id: company.id,
           amount: 0,
           currency: COUNTRY_CURRENCY[country] || "XOF",
@@ -145,6 +145,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
           payment_ref: `trial_${company.id}_${Date.now()}`,
           status: "trial",
         });
+        if (subError1) throw subError1;
 
         onRegistered?.(company);
         return;
@@ -174,7 +175,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
       });
 
       const paymentRef = `company_${company.id}_${Date.now()}`;
-      await supabase.from("company_subscriptions").insert({
+      const { error: subError2 } = await supabase.from("company_subscriptions").insert({
         company_id: company.id,
         amount: price,
         currency,
@@ -183,6 +184,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         payment_ref: paymentRef,
         status: "pending",
       });
+        if (subError2) throw subError2;
 
       const paymentData = await createPayment({
         provider: selectedProvider.id,

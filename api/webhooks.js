@@ -9,6 +9,7 @@ import {
   logError,
   logWarn,
   getAdminClient,
+  getStripe,
 } from './_shared.js';
 import { processPushNotificationQueue } from './_lib/push.js';
 import { dispatchDatabaseNotifications } from './_lib/notification-dispatch.js';
@@ -384,6 +385,19 @@ async function handleStripeWebhook(req, res, signature) {
         return res.status(200).json({ received: true, expired: true });
       }
 
+      case 'charge.refunded':
+      case 'charge.dispute.created': {
+        const claim = await claimWebhookEvent(supabase, { provider: 'stripe', eventId: event.id, rawBody });
+        if (claim.duplicate) return res.status(claim.processing ? 409 : 200).json({ received: true, duplicate: true });
+        const object = event.data.object;
+        const sessions = await getStripe().checkout.sessions.list({ payment_intent: String(object.payment_intent), limit: 1 });
+        const ref = sessions.data[0]?.client_reference_id;
+        const ratio = event.type === 'charge.refunded' ? Number(object.amount_refunded) / Number(object.amount) : 1;
+        if (ref) await reversePayment(supabase, ref, ratio, event.type);
+        await completeWebhookEvent(supabase, 'stripe', event.id);
+        return res.status(200).json({ received: true, reversed: Boolean(ref) });
+      }
+
       case 'payment_intent.payment_failed': {
         const pi = event.data.object;
         const claim = await claimWebhookEvent(supabase, {
@@ -597,6 +611,24 @@ async function handlePayPalWebhook(req, res) {
       return res.status(200).json({ received: true, kind, paymentRef });
     }
 
+    case 'PAYMENT.CAPTURE.REFUNDED':
+    case 'PAYMENT.CAPTURE.REVERSED': {
+      const ref = String(resource.custom_id || '');
+      if (ref) {
+        let ratio = 1;
+        if (event.event_type === 'PAYMENT.CAPTURE.REFUNDED') {
+          const refunded = Number(resource.seller_payable_breakdown?.total_refunded_amount?.value ?? resource.amount?.value);
+          const paid = await paypalExpectedAmount(supabase, ref);
+          // tolérance : arrondi de conversion XOF → EUR
+          ratio = paid > 0 ? (refunded >= paid - 0.02 ? 1 : refunded / paid) : 0;
+          if (!paid) throw new Error('MONTANT_ORIGINE_INTROUVABLE');
+        }
+        await reversePayment(supabase, ref, ratio, event.event_type);
+      }
+      await completeWebhookEvent(supabase, 'paypal', eventId);
+      return res.status(200).json({ received: true, reversed: Boolean(ref) });
+    }
+
     case 'PAYMENT.CAPTURE.DENIED':
     case 'PAYMENT.CAPTURE.DECLINED': {
       await markPaymentFailed(supabase, resource.custom_id);
@@ -799,6 +831,24 @@ function paypalAmountMatches(paypalPaid, expectedMinor, expectedCurrency) {
     String(paypalPaid.currency_code).toUpperCase() === expected.currency_code &&
     Math.abs(paid - Number(expected.value)) < 0.005
   );
+}
+
+async function reversePayment(supabase, paymentRef, ratio, reason) {
+  const { error } = await supabase.rpc('reverse_payment', { p_payment_ref: paymentRef, p_ratio: ratio, p_reason: reason });
+  if (error) throw error;
+}
+
+// Montant attendu chez PayPal, dans la devise réellement débitée
+async function paypalExpectedAmount(supabase, ref) {
+  let query;
+  if (ref.startsWith('checkout_')) query = supabase.from('monetization_checkout_intents').select('amount_minor,currency').eq('id', ref.slice(9));
+  else if (ref.startsWith('order_')) query = supabase.from('orders').select('total_amount,currency').eq('id', ref.slice(6, 42));
+  else query = supabase.from(ref.startsWith('company_') ? 'company_subscriptions' : 'shop_subscriptions').select('amount,currency').eq('payment_ref', ref);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!data) return 0;
+  const major = data.amount_minor != null ? Number(data.amount_minor) / 100 : Number(data.total_amount ?? data.amount);
+  return ['XOF', 'XAF'].includes(String(data.currency).toUpperCase()) ? Math.round((major / 655.957) * 100) / 100 : major;
 }
 
 function inferKind(ref) {
