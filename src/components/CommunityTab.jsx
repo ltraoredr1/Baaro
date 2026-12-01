@@ -1,3 +1,4 @@
+import VipGroupPanel from "../features/economy/VipGroupPanel.jsx";
 import { userError } from "../lib/userError.js";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
@@ -183,6 +184,7 @@ export default function CommunityTab({ onOpenProfile }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [selectedChannel, setSelectedChannel] = useState(null);
   const [spaceTool, setSpaceTool] = useState(null);
+  const [vipPrice, setVipPrice] = useState(null);
   const [radioChannel, setRadioChannel] = useState(null);
   const [activeTab, setActiveTab] = useState("groups");
   const [mobileView, setMobileView] = useState("groups");
@@ -386,7 +388,15 @@ export default function CommunityTab({ onOpenProfile }) {
         const g = groups.find((x) => x.id === res.group_id);
         if (g) handleSelectGroup(g); else setTimeout(() => loadAll?.(true), 200);
       }
-    } catch (err) { showToast(userError(err, "Impossible de rejoindre")); }
+    } catch (err) {
+      if (/VIP_PAYMENT_REQUIRED/.test(err?.message || "")) {
+        const g = groups.find((x) => x.id === group?.id);
+        if (g) handleSelectGroup(g);
+        showToast("Groupe payant : paie l'accès pour le rejoindre");
+        return;
+      }
+      showToast(userError(err, "Impossible de rejoindre"));
+    }
   };
 
   const handleLeave = async () => {
@@ -788,7 +798,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     )}
                   </div>
                   {selectedGroup.description ? <InlineTranslate text={selectedGroup.description} as="p" className="text-[10px] mt-1" style={{ color: C.muted }} /> : <p className="text-[10px] mt-1" style={{ color: C.muted }}>—</p>}
-                  <button
+                  {(member || !vipPrice) && (<button
                     type="button"
                     onClick={handleOpenRadio}
                     className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-transform active:scale-[0.98]"
@@ -800,8 +810,9 @@ export default function CommunityTab({ onOpenProfile }) {
                   >
                     <Radio size={15} />
                     🎙️ Parler
-                  </button>
-                  {!member && (
+                  </button>)}
+                  <VipGroupPanel group={selectedGroup} userId={id} role={role} onPrice={setVipPrice} C={C} />
+                  {!member && !vipPrice && (
                     <button type="button" onClick={() => handleJoin(selectedGroup)}
                       className="mt-2 w-full py-1.5 rounded-lg text-xs font-bold" style={{ background: C.teal, color: "#000" }}>
                       Rejoindre
