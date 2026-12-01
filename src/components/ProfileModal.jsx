@@ -210,7 +210,7 @@ export function ProfileModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
-                  {isOwnProfile && !readOnly && onOpenSettings && (
+                  {!readOnly && isOwnProfile && onOpenSettings && (
                     <button
                       type="button"
                       onClick={onOpenSettings}
@@ -222,7 +222,7 @@ export function ProfileModal({
                     </button>
                   )}
 
-                  {!isOwnProfile && (
+                  {!readOnly && !isOwnProfile && (
                     <>
                       <FollowButton targetId={authorId} />
                       <FriendRequestButton targetId={authorId} />
@@ -313,7 +313,7 @@ export function ProfileModal({
                 <ProfileContactLinksView contacts={contacts} links={links} socials={socials} />
               </div>
 
-              {isOwnProfile && (
+              {isOwnProfile && !readOnly && (
                 <div className="mt-5 space-y-4">
                   <div className="rounded-2xl border p-4" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
                     <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: COLORS.gold }}>

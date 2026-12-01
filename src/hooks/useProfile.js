@@ -1,21 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabaseClient.js";
 import { handleDbError } from "../lib/dbErrors.js";
 
-// Colonnes PUBLIQUES + PRIVÉES maintenant dans UNE SEULE TABLE: profiles
+// Projection publique. Les données privées restent dans profile_private via RPC.
 const PROFILE_SELECT =
   "id, display_name, handle, flag, bio, avatar_url, cover_url, location, country, updated_at, created_at";
-
-// Champs privés (visibles seulement par owner via RLS)
-const PRIVATE_FIELDS = ["first_name", "last_name", "birth_date", "phone"];
-
-function pickPrivate(source) {
-  const out = {};
-  for (const k of PRIVATE_FIELDS) {
-    if (source && source[k] !== undefined) out[k] = source[k];
-  }
-  return out;
-}
 
 function assert_user_id(user_id) {
   if (!user_id || typeof user_id !== "string") return false;
@@ -30,8 +19,11 @@ export function useProfile(user_id, showToast) {
   const [socials, setSocials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
+    const isCurrent = () => loadVersion.current === version;
     if (!assert_user_id(user_id)) {
       setProfile(null);
       setContacts({ phones: [], emails: [] });
@@ -54,30 +46,36 @@ export function useProfile(user_id, showToast) {
       if (linksRes.error && linksRes.error.code !== "42P01") throw linksRes.error;
       if (socialsRes.error && socialsRes.error.code !== "42P01") throw socialsRes.error;
 
+      if (!isCurrent()) return;
       let profileData = profileRes.data;
       if (!profileData) {
-        const fallback = {
-          id: user_id,
-          display_name: "Nouveau membre",
-          handle: null,
-          flag: "🌍",
-          bio: "",
-          avatar_url: null,
-          cover_url: null,
-          updated_at: new Date().toISOString(),
-        };
-        const { data: created, error: createErr } = await supabase
-          .from("profiles")
-          .upsert(fallback, { onConflict: "id" })
-          .select(PROFILE_SELECT)
-          .single();
-        if (createErr) {
-          console.error("[BAARO] Création profil échouée:", createErr);
-        } else {
-          profileData = created;
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!isCurrent()) return;
+        if (user?.id === user_id) {
+          const fallback = {
+            id: user_id,
+            display_name: "Nouveau membre",
+            handle: `membre-${user_id.slice(0, 8)}`,
+            flag: "🌍",
+            bio: "",
+            avatar_url: null,
+            cover_url: null,
+            updated_at: new Date().toISOString(),
+          };
+          const { data: created, error: createErr } = await supabase
+            .from("profiles")
+            .upsert(fallback, { onConflict: "id" })
+            .select(PROFILE_SELECT)
+            .single();
+          if (createErr) {
+            console.error("[BAARO] Création profil échouée:", createErr);
+          } else {
+            profileData = created;
+          }
         }
       }
 
+      if (!isCurrent()) return;
       setProfile(profileData || { id: user_id, display_name: "Nouveau membre", handle: null, flag: "🌍", bio: "", avatar_url: null, cover_url: null });
 
       const allContacts = contactsRes.data || [];
@@ -88,15 +86,21 @@ export function useProfile(user_id, showToast) {
       setLinks(linksRes.data || []);
       setSocials(socialsRes.data || []);
     } catch (error) {
-      handleDbError(error, showToast, "Erreur chargement profil");
-      setProfile(null);
+      if (isCurrent()) {
+        handleDbError(error, showToast, "Erreur chargement profil");
+        setProfile(null);
+        setContacts({ phones: [], emails: [] });
+        setLinks([]);
+        setSocials([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [user_id, showToast]);
 
   useEffect(() => {
-    load();
+    void load();
+    return () => { loadVersion.current += 1; };
   }, [load]);
 
   const updateProfile = useCallback(
@@ -119,17 +123,13 @@ export function useProfile(user_id, showToast) {
         if (has("location")) payload.location = updates.location?.trim() || null;
         if (has("country")) payload.country = updates.country || null;
 
-        const privatePayload = {
-          phone: has("phone") ? updates.phone?.trim() || null : undefined,
-          first_name: has("first_name") ? updates.first_name?.trim() || null : undefined,
-          last_name: has("last_name") ? updates.last_name?.trim() || null : undefined,
-          birth_date: has("birth_date") ? updates.birth_date || null : undefined,
-        };
-        if (Object.values(privatePayload).some((value) => value !== undefined)) {
-          const { error: privateError } = await supabase.rpc("update_my_private_profile", {
-            p_phone: privatePayload.phone ?? null, p_first_name: privatePayload.first_name ?? null,
-            p_last_name: privatePayload.last_name ?? null, p_birth_date: privatePayload.birth_date ?? null,
-          });
+        const privatePayload = {};
+        if (has("phone")) privatePayload.p_phone = String(updates.phone ?? "").trim();
+        if (has("first_name")) privatePayload.p_first_name = String(updates.first_name ?? "").trim();
+        if (has("last_name")) privatePayload.p_last_name = String(updates.last_name ?? "").trim();
+        if (has("birth_date")) privatePayload.p_birth_date = updates.birth_date || null;
+        if (Object.keys(privatePayload).length) {
+          const { error: privateError } = await supabase.rpc("update_my_private_profile", privatePayload);
           if (privateError) throw privateError;
         }
 
@@ -161,32 +161,33 @@ export function useProfile(user_id, showToast) {
 export function useProfileStats(user_id) {
   const [stats, setStats] = useState({ followers: 0, following: 0, friends: 0, posts: 0, likes: 0 });
   useEffect(() => {
+    let active = true;
+    setStats({ followers: 0, following: 0, friends: 0, posts: 0, likes: 0 });
     if (!assert_user_id(user_id)) {
-      setStats({ followers: 0, following: 0, friends: 0, posts: 0, likes: 0 });
-      return;
+      return () => { active = false; };
     }
     (async () => {
       try {
         const { data, error } = await supabase.rpc("get_profile_stats", { p_user_id: user_id });
         if (error) throw error;
         const row = Array.isArray(data) ? data[0] : data;
-        setStats({ followers: Number(row?.followers || 0), following: Number(row?.following || 0), friends: Number(row?.friends || 0), posts: Number(row?.posts || 0), likes: Number(row?.likes || 0) });
+        if (active) setStats({ followers: Number(row?.followers || 0), following: Number(row?.following || 0), friends: Number(row?.friends || 0), posts: Number(row?.posts || 0), likes: Number(row?.likes || 0) });
       } catch {
         try {
-          const [fol, wing, friends, posts, postRows] = await Promise.all([
+          const [fol, wing, friends, posts, likes] = await Promise.all([
             supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", user_id).eq("status", "accepted"),
             supabase.from("follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", user_id).eq("status", "accepted"),
             supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", user_id).eq("status", "accepted").eq("is_friend", true),
             supabase.from("posts").select("id", { count: "exact", head: true }).eq("author_id", user_id),
-            supabase.from("posts").select("id").eq("author_id", user_id),
+            supabase.from("post_likes").select("post_id, posts!inner(author_id)", { count: "exact", head: true }).eq("posts.author_id", user_id),
           ]);
-          const ids = (postRows.data || []).map((x) => x.id);
-          let likesCount = 0;
-          if (ids.length) { const r = await supabase.from("post_likes").select("post_id", { count: "exact", head: true }).in("post_id", ids); likesCount = r.count || 0; }
-          setStats({ followers: fol.count || 0, following: wing.count || 0, friends: friends.count || 0, posts: posts.count || 0, likes: likesCount });
+          const failed = [fol, wing, friends, posts, likes].find((result) => result.error);
+          if (failed) throw failed.error;
+          if (active) setStats({ followers: fol.count || 0, following: wing.count || 0, friends: friends.count || 0, posts: posts.count || 0, likes: likes.count || 0 });
         } catch {}
       }
     })();
+    return () => { active = false; };
   }, [user_id]);
   return stats;
 }

@@ -1,5 +1,5 @@
 import { userError } from "../lib/userError.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Globe,
   Plus,
@@ -14,6 +14,11 @@ import {
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
 import { useToast } from "./ToastContext.jsx";
+import {
+  isProfileUserId,
+  isValidProfilePhone,
+  normalizeProfileWebUrl,
+} from "../lib/profileValidation.js";
 
 const SOCIALS = [
   ["facebook", "Facebook", Facebook],
@@ -28,21 +33,6 @@ const SOCIALS = [
   ["snapchat", "Snapchat", MessageCircle],
 ];
 
-const cleanUrl = (value) => {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-};
-
-const validUrl = (value) => {
-  try {
-    const u = new URL(cleanUrl(value));
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
 export default function ProfileContactsLinks({ user_id }) {
   const { showToast } = useToast();
   const [phones, setPhones] = useState([]);
@@ -51,10 +41,24 @@ export default function ProfileContactsLinks({ user_id }) {
   const [socials, setSocials] = useState([]);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const loadVersion = useRef(0);
 
   const load = async () => {
-    if (!user_id) return;
+    const version = ++loadVersion.current;
+    const isCurrent = () => loadVersion.current === version;
+    if (!isProfileUserId(user_id)) {
+      setPhones([]);
+      setEmails([]);
+      setLinks([]);
+      setSocials([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setPhones([]);
+    setEmails([]);
+    setLinks([]);
+    setSocials([]);
     try {
       const [c, l, s] = await Promise.all([
         supabase.from("profile_contacts").select("*").eq("user_id", user_id).order("position"),
@@ -64,19 +68,24 @@ export default function ProfileContactsLinks({ user_id }) {
       if (c.error) throw c.error;
       if (l.error) throw l.error;
       if (s.error) throw s.error;
+      if (!isCurrent()) return;
       setPhones((c.data || []).filter((x) => x.contact_type === "phone"));
       setEmails((c.data || []).filter((x) => x.contact_type === "email"));
       setLinks(l.data || []);
       setSocials(s.data || []);
     } catch (e) {
+      if (!isCurrent()) return;
       console.error("[BAARO] profile contacts load", e);
       showToast?.("Impossible de charger les coordonnées", "error");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, [user_id]);
+  useEffect(() => {
+    void load();
+    return () => { loadVersion.current += 1; };
+  }, [user_id]);
 
   const addContact = (type) => {
     const setter = type === "phone" ? setPhones : setEmails;
@@ -96,7 +105,7 @@ export default function ProfileContactsLinks({ user_id }) {
   };
 
   const save = async () => {
-    if (!user_id || saving) return;
+    if (!isProfileUserId(user_id) || saving) return;
     setSaving(true);
     try {
       if (phones.length > 3 || emails.length > 3) {
@@ -108,12 +117,16 @@ export default function ProfileContactsLinks({ user_id }) {
         ...emails.map((x, i) => ({ ...x, contact_type: "email", position: i + 1, is_primary: i === 0 })),
       ].map(({ id, ...x }) => ({
         ...x,
+        ...(id && !String(id).startsWith("new-") ? { id } : {}),
         user_id: user_id,
         value: x.value.trim(),
         label: x.label?.trim() || "",
       }));
 
       if (contactRows.some((x) => !x.value)) throw new Error("Tous les contacts ajoutés doivent être remplis.");
+      if (phones.some((x) => !isValidProfilePhone(x.value))) {
+        throw new Error("Un numéro de téléphone n'est pas valide.");
+      }
       if (emails.some((x) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.value.trim()))) {
         throw new Error("Un e-mail n'est pas valide.");
       }
@@ -123,39 +136,56 @@ export default function ProfileContactsLinks({ user_id }) {
         user_id: user_id,
         link_type: x.link_type || "link",
         label: x.label?.trim() || "Lien",
-        url: cleanUrl(x.url),
+        url: normalizeProfileWebUrl(x.url) || "",
         position: i + 1,
       }));
-      if (linkRows.some((x) => !validUrl(x.url))) throw new Error("Un lien n'est pas valide.");
+      if (linkRows.some((x) => !x.url)) throw new Error("Un lien n'est pas valide.");
 
       const socialRows = socials.map((x) => ({
         ...(x.id && !String(x.id).startsWith("new-") ? { id: x.id } : {}),
         user_id: user_id,
         platform: x.platform,
         username: x.username?.trim() || "",
-        url: cleanUrl(x.url),
+        url: normalizeProfileWebUrl(x.url) || "",
         position: 1,
       }));
-      if (socialRows.some((x) => !validUrl(x.url))) throw new Error("Un réseau social contient un lien invalide.");
+      if (socialRows.some((x) => !x.url)) throw new Error("Un réseau social contient un lien invalide.");
 
-      const deletes = await Promise.all([
-        supabase.from("profile_contacts").delete().eq("user_id", user_id),
-        supabase.from("profile_links").delete().eq("user_id", user_id),
-        supabase.from("profile_social_links").delete().eq("user_id", user_id),
-      ]);
-      const deleteError = deletes.find((result) => result.error)?.error;
-      if (deleteError) throw deleteError;
+      const previousRows = {
+        profile_contacts: [...phones, ...emails],
+        profile_links: links,
+        profile_social_links: socials,
+      };
+      const nextRows = {
+        profile_contacts: contactRows,
+        profile_links: linkRows,
+        profile_social_links: socialRows,
+      };
+      const tables = Object.keys(nextRows);
 
-      const inserts = [
-        contactRows.length ? supabase.from("profile_contacts").insert(contactRows) : null,
-        linkRows.length ? supabase.from("profile_links").insert(linkRows) : null,
-        socialRows.length ? supabase.from("profile_social_links").insert(socialRows) : null,
-      ].filter(Boolean);
+      // D'abord enregistrer toutes les lignes valides. En cas d'échec, les
+      // anciennes lignes restent en place et l'utilisateur peut réessayer.
+      const writes = await Promise.all(tables.map((table) => {
+        const rows = nextRows[table];
+        return rows.length
+          ? supabase.from(table).upsert(rows, { onConflict: "id" })
+          : Promise.resolve({ error: null });
+      }));
+      const writeError = writes.find((result) => result.error)?.error;
+      if (writeError) throw writeError;
 
-      for (const request of inserts) {
-        const { error } = await request;
-        if (error) throw error;
-      }
+      // Ne retirer que les anciennes lignes réellement supprimées dans l'éditeur.
+      const removals = await Promise.all(tables.map((table) => {
+        const keptIds = new Set(nextRows[table].map((row) => row.id).filter(Boolean));
+        const removedIds = previousRows[table]
+          .map((row) => row.id)
+          .filter((id) => id && !String(id).startsWith("new-") && !keptIds.has(id));
+        return removedIds.length
+          ? supabase.from(table).delete().eq("user_id", user_id).in("id", removedIds)
+          : Promise.resolve({ error: null });
+      }));
+      const removeError = removals.find((result) => result.error)?.error;
+      if (removeError) throw removeError;
 
       showToast?.("Coordonnées et réseaux enregistrés", "success");
       await load();
@@ -193,7 +223,7 @@ export default function ProfileContactsLinks({ user_id }) {
               style={inputStyle}
             />
           </div>
-          <button type="button" onClick={() => setRows(rows.filter((x) => x.id !== row.id))}
+          <button type="button" aria-label={`Supprimer ${type === "phone" ? "ce numéro" : "cet e-mail"}`} onClick={() => setRows(rows.filter((x) => x.id !== row.id))}
             className="p-2 rounded-xl border" style={{ borderColor: COLORS.border, color: COLORS.muted }}>
             <Trash2 size={16} />
           </button>
@@ -208,11 +238,12 @@ export default function ProfileContactsLinks({ user_id }) {
   );
 
 
-  if (!user_id) return null;
+  if (!isProfileUserId(user_id)) return null;
   if (loading) return <div className="text-sm" style={{ color: COLORS.muted }}>Chargement...</div>;
 
   return (
     <div className="flex flex-col gap-5">
+      <fieldset disabled={saving} className="contents">
       <section className="rounded-2xl border p-4" style={{ borderColor: COLORS.border }}>
         <h3 className="font-bold mb-3" style={{ color: COLORS.ivory }}>Téléphones</h3>
         <ContactRows type="phone" rows={phones} setRows={setPhones} />
@@ -274,6 +305,7 @@ export default function ProfileContactsLinks({ user_id }) {
         style={{background:COLORS.gold,color:COLORS.bg,opacity:saving?.6:1}}>
         <Save size={17}/> {saving ? "Enregistrement..." : "Enregistrer"}
       </button>
+      </fieldset>
     </div>
   );
 }

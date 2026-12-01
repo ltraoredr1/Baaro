@@ -10,6 +10,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { COLORS } from "../theme.js";
+import { isValidProfilePhone, normalizeProfileWebUrl } from "../lib/profileValidation.js";
 
 const PLATFORM_META = {
   facebook: { label: "Facebook", Icon: Facebook },
@@ -30,21 +31,9 @@ const PLATFORM_META = {
  * Une adresse sans protocole reçoit https:// ; tout le reste (javascript:, data:…)
  * est rejeté et le lien n'est pas affiché.
  */
-function safeWebUrl(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return null;
-  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  try {
-    const url = new URL(withProtocol);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
 function telHref(value) {
-  const digits = String(value || "").replace(/[^\d+]/g, "");
-  return digits ? `tel:${digits}` : null;
+  const compact = String(value || "").trim().replace(/[\s().-]/g, "");
+  return isValidProfilePhone(value) ? `tel:${compact}` : null;
 }
 
 function mailHref(value) {
@@ -68,10 +57,10 @@ export default function ProfileContactLinksView({
     .map((x) => ({ ...x, href: mailHref(x.value) }))
     .filter((x) => x.href);
   const safeLinks = links
-    .map((x) => ({ ...x, href: safeWebUrl(x.url) }))
+    .map((x) => ({ ...x, href: normalizeProfileWebUrl(x.url) }))
     .filter((x) => x.href);
   const safeSocials = socials
-    .map((x) => ({ ...x, href: safeWebUrl(x.url) }))
+    .map((x) => ({ ...x, href: normalizeProfileWebUrl(x.url) }))
     .filter((x) => x.href);
 
   const hasAnything =

@@ -12,16 +12,9 @@ import { Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { COLORS } from "../theme.js";
 import { supabase } from "../supabaseClient.js";
 import { uploadProfileMedia } from "../lib/profileMedia.js";
+import { isProfileUserId } from "../lib/profileValidation.js";
 import { useToast } from "./ToastContext.jsx";
 import { LazyImage } from "./LazyMedia.jsx";
-
-function isAuthUserId(id) {
-  if (!id || typeof id !== "string") return false;
-  // Refuser handle (@xxx) ou email comme "identité"
-  if (id.startsWith("@")) return false;
-  if (id.includes("@") && id.includes(".")) return false;
-  return id.length >= 32;
-}
 
 export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
   const { showToast } = useToast();
@@ -31,14 +24,14 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
   const [coverUrl, setCoverUrl] = useState(profile?.cover_url || null);
   const [busy, setBusy] = useState(null); // 'avatar' | 'cover' | null
 
-  // Resync quand le profil est rechargé (profiles.id = auth.users.id)
+  // Resync si l'éditeur est réutilisé pour un autre compte ou profil.
   useEffect(() => {
     setAvatarUrl(profile?.avatar_url || null);
     setCoverUrl(profile?.cover_url || null);
-  }, [profile?.avatar_url, profile?.cover_url]);
+  }, [user_id, profile?.id, profile?.avatar_url, profile?.cover_url]);
 
   async function persist(patch) {
-    if (!isAuthUserId(user_id)) {
+    if (!isProfileUserId(user_id)) {
       throw new Error("Identité invalide : auth.users.id requis");
     }
     const { data, error } = await supabase
@@ -53,7 +46,8 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
 
   async function onPick(kind, file) {
     if (!file) return;
-    if (!isAuthUserId(user_id)) {
+    if (busy) return;
+    if (!isProfileUserId(user_id)) {
       showToast?.("Connexion requise", "error");
       return;
     }
@@ -86,7 +80,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
   }
 
   async function clear(kind) {
-    if (!isAuthUserId(user_id)) return;
+    if (busy || !isProfileUserId(user_id)) return;
     const previous = kind === "avatar" ? avatarUrl : coverUrl;
     setBusy(kind);
     try {
@@ -236,7 +230,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             </button>
           )}
           <p className="text-[10px]" style={{ color: COLORS.muted }}>
-            JPEG, PNG, WebP · max 5 Mo
+            JPEG, PNG, WebP, GIF · max 5 Mo
           </p>
         </div>
 

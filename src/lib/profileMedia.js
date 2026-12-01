@@ -5,6 +5,7 @@
  */
 import { uploadExternalMedia } from "./externalMedia.js";
 import { compressImage } from "./imageCompress.js";
+import { isProfileUserId } from "./profileValidation.js";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED = [
@@ -20,25 +21,18 @@ export async function uploadProfileMedia(
 ) {
   if (!file) throw new Error("Fichier manquant");
 
-  if (!user_id || typeof user_id !== "string") {
-    throw new Error("user_id requis (auth.users.id)");
-  }
-
-  if (
-    user_id.startsWith("@") ||
-    user_id.includes("@") ||
-    user_id.length < 32
-  ) {
+  if (!isProfileUserId(user_id)) {
     throw new Error(
       "Identité invalide : utiliser auth.users.id uniquement"
     );
   }
 
-  if (
-    !ALLOWED.includes(file.type) &&
-    !file.type.startsWith("image/")
-  ) {
+  if (!ALLOWED.includes(file.type)) {
     throw new Error("Formats acceptés : JPEG, PNG, WebP, GIF");
+  }
+
+  if (!["avatar", "cover"].includes(kind)) {
+    throw new Error("Type de photo invalide");
   }
 
   if (file.size > MAX_SIZE * 3) {
