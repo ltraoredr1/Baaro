@@ -11,7 +11,6 @@ import {
   PlusCircle,
   Repeat2,
   Share2,
-  Trash2,
   Volume2,
   VolumeX,
   Radio,
@@ -82,7 +81,6 @@ export default function VideoCard({
     openComments,
     handleRepost,
     handleShare,
-    handleDelete,
     handleStory,
     storyBusyId,
     shareId,
@@ -754,19 +752,6 @@ export default function VideoCard({
               <PlusCircle size={21} />
             </span>
             <span className="text-[10px] font-black mt-1">Story</span>
-          </button>
-        )}
-
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm("Supprimer cette vidéo ?")) handleDelete(video.id);
-            }}
-            className="mt-3 h-11 w-11 rounded-full bg-transparent active:bg-red-500/20 flex items-center justify-center"
-            aria-label="Supprimer"
-          >
-            <Trash2 size={19} className="text-red-300" />
           </button>
         )}
       </div>

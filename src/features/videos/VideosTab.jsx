@@ -43,7 +43,9 @@ import SeriesSheet from "./components/SeriesSheet.jsx";
 import { useToast } from "../../components/ToastContext.jsx";
 import { EngagementList } from "../../components/EngagementList.jsx";
 
-import { Gauge, Leaf, History, BarChart3 } from "lucide-react";
+import { Gauge, Leaf, History, BarChart3,
+  Trash2,
+} from "lucide-react";
 
 const IMAGE_DURATION_MS = 6000;
 
@@ -1201,6 +1203,21 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
             >
               <Leaf size={16} />
             </button>
+
+            {activeVideo && user?.id &&
+              (activeVideo.author_id || activeVideo.user_id || activeVideo.profiles?.id) === user.id && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("Supprimer cette vidéo ?")) actions.handleDelete(activeVideo.id);
+                }}
+                className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold !text-red-300 hover:bg-red-500/20"
+                aria-label="Supprimer cette vidéo"
+              >
+                <Trash2 size={16} />
+                Supprimer
+              </button>
+            )}
           </>
         )}
       />
