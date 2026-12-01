@@ -38,48 +38,6 @@ export default function GuideTour({
   const [rect, setRect] = useState(null);
   const [speaking, setSpeaking] = useState(false);
 
-  const speakStep = () => {
-    if (!("speechSynthesis" in window)) return;
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(
-      [text.title, text.body, text.tip].filter(Boolean).join(". ")
-    );
-    utterance.lang = String(lang).toLowerCase().startsWith("en") ? "en-US" : "fr-FR";
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  useEffect(() => {
-    setSpeaking(false);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    return () => {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    };
-  }, [stepIndex]);
-  const [speaking, setSpeaking] = useState(false);
-  const speakStep = () => {
-    if (!("speechSynthesis" in window)) return;
-    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
-    const u = new SpeechSynthesisUtterance([text.title,text.body,text.tip].filter(Boolean).join(". "));
-    u.lang = String(lang).startsWith("en") ? "en-US" : "fr-FR";
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  };
-  useEffect(() => () => {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  }, [stepIndex]);
-  const [speaking, setSpeaking] = useState(false);
-
   const stopSpeech = () => {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeaking(false);
@@ -91,13 +49,13 @@ export default function GuideTour({
       stopSpeech();
       return;
     }
-    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(
       [text.title, text.body, text.tip].filter(Boolean).join(". ")
     );
     utterance.lang = String(lang).toLowerCase().startsWith("en") ? "en-US" : "fr-FR";
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
@@ -109,9 +67,6 @@ export default function GuideTour({
     };
   }, [stepIndex]);
 
-  // Ouvre l'onglet de l'étape. On garde onNavigate dans une ref : le parent le
-  // recrée à chaque rendu, et on ne veut naviguer qu'au changement d'étape
-  // (sinon la visite ramènerait l'utilisateur sur l'étape à chaque rendu).
   const navigateRef = useRef(onNavigate);
   navigateRef.current = onNavigate;
   useEffect(() => {
