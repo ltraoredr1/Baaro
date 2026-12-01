@@ -38,11 +38,14 @@ export default function DiscoverabilityCard({
     setBusy(true);
     try {
       await action();
-      await load();
     } catch (e) {
       showToast(friendError(e), "error");
     } finally {
-      setBusy(false);
+      try {
+        await load();
+      } finally {
+        setBusy(false);
+      }
     }
   };
 

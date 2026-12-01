@@ -106,7 +106,7 @@ export function useContacts() {
     const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
     if (error) throw error;
     const { error: privateError } = await supabase.rpc('update_my_private_profile', { p_phone: phone });
-    if (privateError) console.warn('[contacts] numéro privé', privateError);
+    if (privateError) throw privateError;
   }, []);
 
   const pickNativeContacts = useCallback(async () => {

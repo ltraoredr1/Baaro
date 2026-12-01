@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { friendError } from "../friends/errors.js";
 import {
   Search,
@@ -114,6 +114,7 @@ export default function ContactsTab({ onOpenProfile }) {
   const [query, setQuery] = useState("");
   const [searchResult, setSearchResult] = useState(undefined);
   const [searching, setSearching] = useState(false);
+  const searchRequestRef = useRef(0);
 
   const handleSync = async () => {
     try {
@@ -124,15 +125,18 @@ export default function ContactsTab({ onOpenProfile }) {
   };
 
   const handleSearch = async () => {
-    if (!query.trim()) return;
+    const value = query.trim();
+    if (!value || searching) return;
+    const requestId = ++searchRequestRef.current;
+    setSearchResult(undefined);
     setSearching(true);
     try {
-      const r = await searchByIdentifier(query.trim());
-      setSearchResult(r);
+      const r = await searchByIdentifier(value);
+      if (requestId === searchRequestRef.current) setSearchResult(r);
     } catch (e) {
-      alert(friendError(e));
+      if (requestId === searchRequestRef.current) alert(friendError(e));
     } finally {
-      setSearching(false);
+      if (requestId === searchRequestRef.current) setSearching(false);
     }
   };
 
@@ -154,7 +158,12 @@ export default function ContactsTab({ onOpenProfile }) {
             />
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                searchRequestRef.current += 1;
+                setQuery(e.target.value);
+                setSearchResult(undefined);
+                setSearching(false);
+              }}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               placeholder="+223 70 00 00 00 ou nom@exemple.com"
               className="w-full pl-10 pr-3 py-3 rounded-[14px] text-[14px] font-medium outline-none border"
