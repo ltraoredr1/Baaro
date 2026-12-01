@@ -169,7 +169,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
-                className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-all duration-300 ${
+                className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 ${
                   isActive ? "scale-105" : "hover:opacity-100 opacity-70"
                 }`}
                 style={{
@@ -186,7 +186,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                     </span>
                   )}
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-semibold tracking-tight">
+                <span className="text-[11px] font-semibold tracking-tight">
                   {t(`nav.${item.id}`, item.label)}
                 </span>
               </button>
@@ -200,14 +200,14 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               e.stopPropagation();
               setMoreOpen(true);
             }}
-            className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-all duration-300 cursor-pointer ${
+            className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
               MORE_ITEMS.some((m) => m.id === activeTab) || moreOpen ? "text-amber-400 scale-105" : "text-white/50 hover:text-white"
             }`}
           >
             <div className="p-1 rounded-xl bg-white/5">
               <Menu size={19} />
             </div>
-            <span className="text-[9px] sm:text-[10px] font-semibold tracking-tight">
+            <span className="text-[11px] font-semibold tracking-tight">
               {t("nav.more", "Plus")}
             </span>
           </button>

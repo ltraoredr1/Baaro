@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, X, Volume2, Square } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { STEPS, stepText, ui } from "./guideContent.js";
 
@@ -36,6 +36,78 @@ export default function GuideTour({
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === STEPS.length - 1;
   const [rect, setRect] = useState(null);
+  const [speaking, setSpeaking] = useState(false);
+
+  const speakStep = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(
+      [text.title, text.body, text.tip].filter(Boolean).join(". ")
+    );
+    utterance.lang = String(lang).toLowerCase().startsWith("en") ? "en-US" : "fr-FR";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  useEffect(() => {
+    setSpeaking(false);
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    return () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, [stepIndex]);
+  const [speaking, setSpeaking] = useState(false);
+  const speakStep = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
+    const u = new SpeechSynthesisUtterance([text.title,text.body,text.tip].filter(Boolean).join(". "));
+    u.lang = String(lang).startsWith("en") ? "en-US" : "fr-FR";
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  };
+  useEffect(() => () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }, [stepIndex]);
+  const [speaking, setSpeaking] = useState(false);
+
+  const stopSpeech = () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+
+  const speakStep = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) {
+      stopSpeech();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      [text.title, text.body, text.tip].filter(Boolean).join(". ")
+    );
+    utterance.lang = String(lang).toLowerCase().startsWith("en") ? "en-US" : "fr-FR";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, [stepIndex]);
 
   // Ouvre l'onglet de l'étape. On garde onNavigate dans une ref : le parent le
   // recrée à chaque rendu, et on ne veut naviguer qu'au changement d'étape
@@ -150,6 +222,16 @@ export default function GuideTour({
         <p className="text-sm mt-1.5 leading-relaxed" style={{ color: COLORS.mutedLight }}>
           {text.body}
         </p>
+        <button
+          type="button"
+          onClick={speakStep}
+          className="mt-3 min-h-11 px-4 rounded-xl border inline-flex items-center justify-center gap-2 text-sm font-semibold"
+          style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+          aria-label={speaking ? "Arrêter la lecture" : "Écouter les explications"}
+        >
+          {speaking ? <Square size={17} /> : <Volume2 size={18} />}
+          {speaking ? "Arrêter" : "Écouter"}
+        </button>
         {text.tip && (
           <p
             className="text-xs mt-2.5 px-3 py-2 rounded-xl leading-relaxed"

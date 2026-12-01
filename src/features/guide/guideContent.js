@@ -40,12 +40,12 @@ export const STEPS = [
     fr: {
       title: "Bienvenue sur BAARO",
       body: "BAARO est un réseau social où tu publies, discutes en privé, débats en live et peux générer des revenus. Cette visite te montre chaque espace en moins de 2 minutes.",
-      tip: "Tu peux quitter à tout moment et reprendre avec le bouton « ? ».",
+      tip: "Tu peux quitter à tout moment. Pour retrouver le guide, ouvre le bouton rond de l’assistant.",
     },
     en: {
       title: "Welcome to BAARO",
       body: "BAARO is a social network where you post, chat privately, debate live and can earn revenue. This tour shows you every area in under 2 minutes.",
-      tip: "You can quit anytime and resume with the “?” button.",
+      tip: "You can quit anytime. To reopen the guide, tap the round assistant button.",
     },
   },
   {
@@ -272,12 +272,12 @@ export const STEPS = [
     keywords: [],
     fr: {
       title: "Tu es prêt !",
-      body: "Tu connais maintenant les espaces de BAARO. Un doute plus tard ? Le bouton « ? » relance la visite ou ouvre le Guide IA.",
+      body: "Tu connais maintenant les espaces de BAARO. Un doute plus tard ? Ouvre le bouton rond de l’assistant pour retrouver le guide.",
       tip: "Astuce : demande au Guide IA « emmène-moi aux Revenus » et il t'y conduit.",
     },
     en: {
       title: "You're all set!",
-      body: "You now know BAARO's areas. Questions later? The “?” button restarts the tour or opens the AI Guide.",
+      body: "You now know BAARO's areas. Questions later? Tap the round assistant button to reopen the guide.",
       tip: "Tip: ask the AI Guide “take me to Earnings” and it will take you there.",
     },
   },
@@ -304,7 +304,7 @@ const UI = {
     aiName: "Guide IA",
     aiDesc: "Pose tes questions. L'IA t'explique et t'emmène directement sur le bon écran.",
     later: "Plus tard",
-    laterDesc: "Je me débrouille. Le bouton « ? » reste disponible.",
+    laterDesc: "Je me débrouille. Je pourrai retrouver le guide avec le bouton de l’assistant.",
     prev: "Précédent",
     next: "Suivant",
     finish: "Terminer",
@@ -338,7 +338,7 @@ const UI = {
     aiName: "AI Guide",
     aiDesc: "Ask questions. The AI explains and takes you straight to the right screen.",
     later: "Later",
-    laterDesc: "I'll figure it out. The “?” button stays available.",
+    laterDesc: "I'll figure it out. I can reopen the guide with the assistant button.",
     prev: "Previous",
     next: "Next",
     finish: "Finish",
