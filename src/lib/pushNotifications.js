@@ -487,7 +487,7 @@ async function ensureAndroidChannel(PushNotifications) {
     {
       id: ANDROID_CHANNEL_ID,
       name: "Notifications BAARO",
-      description: "Abonnés, messages, lives et activité de votre compte",
+      description: "Nouveaux abonnés, messages, lives et activité de votre compte",
       importance: 5,
       visibility: 1,
       vibration: true,
@@ -500,7 +500,7 @@ async function ensureAndroidChannel(PushNotifications) {
         ? {
             id: channel.id,
             name: channel.name,
-            description: "Abonnés, messages, lives et activité de votre compte",
+            description: "Nouveaux abonnés, messages, lives et activité de votre compte",
             importance: 5,
             visibility: 1,
             vibration: true,

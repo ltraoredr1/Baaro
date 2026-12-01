@@ -104,7 +104,7 @@ export function ProfileModal({
   };
 
   const handleBlock = async () => {
-    if (!window.confirm("Bloquer cette personne ? Amitié et abonnements seront supprimés.")) return;
+    if (!window.confirm("Bloquer cette personne ? Le lien d’amitié et le suivi seront supprimés.")) return;
     const result = await blockUser(authorId);
     if (!result.ok) {
       setNotice({ type: "error", text: friendError(result.error) });
@@ -301,7 +301,7 @@ export function ProfileModal({
                 </div>
                 <div className="flex flex-col items-center px-2 py-4">
                   <strong className="text-lg">{stats.following}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Abonnements</span>
+                  <span className="text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
                 </div>
                 <div className="flex flex-col items-center px-2 py-4 sm:border-l" style={{ borderColor: COLORS.border }}>
                   <strong className="text-lg">{stats.friends}</strong>

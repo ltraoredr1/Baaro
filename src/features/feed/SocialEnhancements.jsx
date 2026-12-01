@@ -803,7 +803,7 @@ export const SocialPostEnhancements = memo(
           try {
             const queued = await runOrEnqueue(wantFollow ? "follow_user" : "unfollow_user", { followed_id: target });
             if (queued.ok) {
-              showToast(queued.queued ? "Abonnement conservé — synchronisation au retour du réseau." : "Abonnement mis à jour.", queued.queued ? "info" : "success");
+              showToast(queued.queued ? "Suivi enregistré — synchronisation au retour du réseau." : "Suivi mis à jour.", queued.queued ? "info" : "success");
               return;
             }
           } catch (queueError) {
@@ -817,7 +817,7 @@ export const SocialPostEnhancements = memo(
         showToast(
           error?.message === "FRIEND_RELATION_EXISTS" ? friendError(error) :
           error?.message === "SOCIAL_RATE_LIMIT"
-            ? "Trop d'abonnements d'affilée, réessayez dans un instant."
+            ? "Vous suivez trop de comptes d'affilée. Réessayez dans un instant."
             : friendError(error),
           "error"
         );
@@ -842,7 +842,7 @@ export const SocialPostEnhancements = memo(
             }}
           >
             {following ? <Check size={14} /> : <UserPlus size={14} />}
-            <span>{following ? "Abonné" : "Suivre"}</span>
+            <span>{following ? "Suivi" : "Suivre"}</span>
           </button>
         ) : (
           <div />
@@ -987,7 +987,7 @@ export const SocialSuggestions = memo(
         const remaining = items.filter((entry) => entry.id !== target);
         setItems(remaining);
         showToast(
-          result.changed ? "Abonnement ajouté" : "Vous suivez déjà ce compte",
+          result.changed ? "Vous suivez maintenant ce compte" : "Vous suivez déjà ce compte",
           result.changed ? "success" : "info"
         );
 
@@ -997,7 +997,7 @@ export const SocialSuggestions = memo(
 
         showToast(
           error?.message === "SOCIAL_RATE_LIMIT"
-            ? "Trop d'abonnements d'affilée, réessayez dans un instant."
+            ? "Vous suivez trop de comptes d'affilée. Réessayez dans un instant."
             : friendError(error),
           "error"
         );

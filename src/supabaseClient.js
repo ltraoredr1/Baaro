@@ -92,7 +92,7 @@ export const unfollowUser = async (targetUserId) => {
   return {
     data,
     error: error || (!data?.length
-      ? new Error("Aucun abonnement simple à supprimer")
+      ? new Error("Vous ne suivez pas ce compte.")
       : null),
   };
 };

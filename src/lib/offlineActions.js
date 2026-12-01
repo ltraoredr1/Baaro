@@ -42,7 +42,7 @@ const HANDLERS = {
 };
 
 async function setFollowState(userId, targetId, wanted) {
-  if (!userId || !targetId || userId === targetId) throw new Error("Cible d’abonnement invalide.");
+  if (!userId || !targetId || userId === targetId) throw new Error("Cible de suivi invalide.");
   const { data, error } = await supabase.from("follows")
     .select("status,is_friend")
     .eq("follower_id", userId)

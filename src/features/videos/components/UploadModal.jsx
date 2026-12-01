@@ -218,7 +218,7 @@ export default function UploadModal({
               <div className="mt-2 flex items-center justify-between gap-3">
                 <p className="text-[11px] text-white/45">
                   Gardez l'application ouverte. Plus léger = envoi plus rapide
-                  et moins de data pour vos abonnés.
+                  et moins de data pour les personnes qui vous suivent.
                 </p>
                 <button
                   type="button"

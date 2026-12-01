@@ -193,7 +193,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
               className={rel.following ? pillOn : pillOff}
               onClick={() => runRelation(() => (rel.following ? unfollowUser(authorId) : followUser(authorId)))}
             >
-              {rel.following ? '✓ Abonné' : "+ S'abonner"}
+              {rel.following ? '✓ Suivi' : '+ Suivre'}
             </button>
           )}
 

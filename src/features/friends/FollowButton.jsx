@@ -150,10 +150,10 @@ const FollowButton = ({ targetId, compact = false }) => {
       onClick={toggle}
       disabled={loading || !id || isFriend || isPending}
       aria-label={
-        failed ? "État de l'abonnement indisponible" :
+        failed ? "État du suivi indisponible" :
         isFriend ? "Déjà ami" :
         isPending ? "Demande en attente" :
-        isFollowing ? "Se désabonner" : "S'abonner"
+        isFollowing ? "Ne plus suivre" : "Suivre"
       }
       className={`${compact ? "px-2.5 py-1 text-[10px]" : "px-4 py-1.5 text-xs"} rounded-full font-black transition-all active:scale-95 hover:scale-105 shadow-lg`}
       style={{
@@ -170,7 +170,7 @@ const FollowButton = ({ targetId, compact = false }) => {
         failed ? "Réessayer" :
         isFriend ? "Ami" :
         isPending ? "En attente" :
-        isFollowing ? "Abonné" : "S'abonner"}
+        isFollowing ? "Suivi" : "Suivre"}
     </button>
   );
 };

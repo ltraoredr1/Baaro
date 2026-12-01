@@ -82,7 +82,7 @@ export async function followUser(current_user_id, targetUserId, opts = {}) {
   }
   return run(
     supabase.rpc("toggle_follow", { p_target: targetUserId }),
-    { ...opts, fallback: "Erreur abonnement" }
+    { ...opts, fallback: "Erreur de suivi" }
   );
 }
 
@@ -102,12 +102,12 @@ export async function unfollowUser(current_user_id, targetUserId, opts = {}) {
 
   if (error) {
     return run(Promise.resolve({ data: null, error }), {
-      ...opts, fallback: "Erreur désabonnement"
+      ...opts, fallback: "Erreur lors de l’arrêt du suivi"
     });
   }
 
   if (!data?.length) {
-    return { data: null, error: { message: "Aucun abonnement simple à supprimer" } };
+    return { data: null, error: { message: "Vous ne suivez pas ce compte." } };
   }
 
   return { data, error: null };

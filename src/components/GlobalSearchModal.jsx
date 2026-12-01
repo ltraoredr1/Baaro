@@ -648,7 +648,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                 <div className="grid grid-cols-2 gap-2 text-center">
                   {[
                     ['followers', 'Abonnés'],
-                    ['following', 'Abonnements'],
+                    ['following', 'Comptes suivis'],
                     ['friends', 'Amis'],
                     ['posts', 'Publications'],
                     ['likes', 'Likes'],

@@ -109,7 +109,7 @@ function pickCommentRecorderMime() {
 
 const FEED_TABS = [
   ["foryou", "Pour toi"],
-  ["following", "Abonnés"],
+  ["following", "Suivis"],
 ];
 
 const REPORT_REASONS = [
@@ -1065,7 +1065,7 @@ export function FeedTab({
   const storyProducts = useMyProducts(activeUserId);
   const storyCart = useCartQuantities();
 
-  /* ---------- Onglets « Pour toi / Abonnés » ---------- */
+  /* ---------- Onglets « Pour toi / Suivis » ---------- */
   const [feedTab, setFeedTab] = useState("foryou");
   const [followingIds, setFollowingIds] = useState(null);
 
@@ -1674,7 +1674,7 @@ export function FeedTab({
         return;
       }
       if (source.audience === "subscribers" || quotePost.audience === "subscribers") {
-        showToast("Une publication réservée aux abonnés ne peut pas être citée", "info");
+        showToast("Une publication réservée aux abonnés payants ne peut pas être citée", "info");
         return;
       }
       const { data, error } = await supabase
@@ -2706,7 +2706,7 @@ export function FeedTab({
                     </span>
                     {post.audience === "subscribers" && (
                       <span className="rounded-full border px-1.5 text-[9px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
-                        Abonnés
+                        Abonnés payants
                       </span>
                     )}
                   </div>
@@ -3162,7 +3162,7 @@ export function FeedTab({
                 : tagFilter ? `Aucune publication avec #${tagFilter} pour l'instant.`
                 : countryFilter ? `Aucune publication chargée pour ${COUNTRY_BY_FLAG.get(countryFilter)?.label || "ce pays"}.`
                   : languageFilter ? `Aucune publication chargée correspondant à la langue ${POST_LANGUAGE_OPTIONS.find(([code]) => code === languageFilter)?.[1] || "choisie"}.`
-                    : feedTab === "following" ? "Aucune publication de vos abonnements pour l'instant."
+                    : feedTab === "following" ? "Aucune publication des comptes que vous suivez pour l'instant."
                       : "Aucune publication disponible pour le moment."}
             </p>
           )}
