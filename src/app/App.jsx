@@ -9,6 +9,7 @@ import { usePushNotifications } from "../hooks/usePushNotifications.js";
 import { applyNativeSettings } from "../lib/nativeSettings.js";
 import { unlockAudio } from "../lib/callRingtone.js";
 import { getPushState } from "../lib/pushState.js";
+import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
 
 // ---------------------------------------------------------------
 // Chargement à la demande : le bundle de démarrage ne contient plus
@@ -228,6 +229,7 @@ export default function App() {
           <Route path="/*" element={<AppShell />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <NativeAppPrompt />
       </Suspense>
     </ErrorBoundary>
   );
