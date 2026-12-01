@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useRef, useEffect } from "react";
 import {
   Languages,
@@ -368,7 +369,7 @@ export function VideoTranslateControls({
       }
     } catch (err) {
       console.error("Erreur Traduction Vidéo:", err);
-      showToast(err.message || t("video_translate.failed"), "error");
+      showToast(userError(err, t("video_translate.failed")), "error");
     } finally {
       setLoading(false);
     }

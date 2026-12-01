@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import ShopCard from "./components/ShopCard.jsx";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, MapPin, Store, Plus, Package, Edit3, Trash2, Loader2, AlertCircle, Eye, EyeOff, Tag, BadgeCheck } from "lucide-react";
@@ -36,7 +37,7 @@ export function LocalShopDirectory({ onSelectShop }) {
       setShops(data);
       fetchPromoShopIds(data.map((s) => s.id)).then((ids) => { if (request === requestRef.current) setPromoIds(ids); }).catch(() => {});
     } catch (e) {
-      if (request === requestRef.current) setError(e.message || "Impossible de charger les boutiques.");
+      if (request === requestRef.current) setError(userError(e, "Impossible de charger les boutiques."));
     } finally { if (request === requestRef.current) setLoading(false); }
   }, [filters, category, verified]);
 
@@ -111,7 +112,7 @@ export function ShopProductManager({ shopId, shopCurrency, user_id }) {
       const { data, error: fetchError } = await supabase.from("shop_products").select("*").eq("shop_id", shopId).order("created_at", { ascending: false });
       if (fetchError) throw fetchError;
       setProducts(data || []);
-    } catch (e) { setError(e.message || "Impossible de charger les produits."); } finally { setLoading(false); }
+    } catch (e) { setError(userError(e, "Impossible de charger les produits.")); } finally { setLoading(false); }
   }, [shopId]);
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
@@ -143,7 +144,7 @@ export function ShopProductManager({ shopId, shopCurrency, user_id }) {
       if (error) throw error;
       showToast("Produit supprimé", "success");
       await loadProducts();
-    } catch (e) { showToast(e.message || "Suppression impossible", "error"); }
+    } catch (e) { showToast(userError(e, "Suppression impossible"), "error"); }
   };
 
   const toggleAvailability = async (product) => {
@@ -159,7 +160,7 @@ export function ShopProductManager({ shopId, shopCurrency, user_id }) {
       if (error) throw error;
       showToast(newAvailability ? "Produit disponible" : "Produit masqué", "success");
       await loadProducts();
-    } catch (e) { showToast(e.message || "Erreur de mise à jour", "error"); }
+    } catch (e) { showToast(userError(e, "Erreur de mise à jour"), "error"); }
   };
 
   const filteredProducts = products.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.sku && p.sku.toLowerCase().includes(searchQuery.toLowerCase())) || (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase())));

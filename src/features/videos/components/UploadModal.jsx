@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useRef, useState } from "react";
 import { Leaf, X, BarChart3, ShoppingBag, Plus } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
@@ -80,7 +81,7 @@ export default function UploadModal({
       }
       setAiPlan(plan);
     } catch (error) {
-      setAiPlanError(error?.message || "Impossible de générer le plan IA.");
+      setAiPlanError(userError(error, "Impossible de générer le plan IA."));
     } finally {
       setAiPlanLoading(false);
     }

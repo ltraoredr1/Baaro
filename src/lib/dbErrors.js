@@ -1,3 +1,4 @@
+import { userError } from "./userError.js";
 /**
  * Transforme les erreurs Supabase / Postgres en messages clairs (FR).
  */
@@ -64,12 +65,7 @@ export function getDbErrorMessage(error) {
     return "Problème de connexion. Vérifiez votre réseau.";
   }
 
-  // Message Postgres brut parfois utile
-  if (error.message && error.message.length < 120) {
-    return error.message;
-  }
-
-  return "Erreur base de données. Réessayez.";
+  return userError(error, "Erreur base de données. Réessayez.");
 }
 
 /**

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { friendError } from "../friends/errors.js";
 import { Loader2 } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { useToast } from "../../components/ToastContext.jsx";
@@ -39,7 +40,7 @@ export default function DiscoverabilityCard({
       await action();
       await load();
     } catch (e) {
-      showToast(`Action impossible : ${e?.message || "erreur"}`, "error");
+      showToast(friendError(e), "error");
     } finally {
       setBusy(false);
     }

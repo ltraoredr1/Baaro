@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Hash, Trophy } from "lucide-react";
 import { COLORS } from "../../../theme.js";
@@ -36,7 +37,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
           ),
         );
       } catch (e) {
-        if (!cancelled) setError(e.message || "Chargement impossible");
+        if (!cancelled) setError(userError(e, "Chargement impossible"));
       } finally {
         if (!cancelled) setLoading(false);
       }

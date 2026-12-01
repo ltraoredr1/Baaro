@@ -8,6 +8,7 @@ import {
   removeFriend,
 } from "../../supabaseClient.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
+import { friendError } from "./errors.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { COLORS } from "../../theme.js";
@@ -109,7 +110,7 @@ const FriendRequestButton = ({ targetId }) => {
       if (error) throw error;
     } catch (err) {
       console.error("[FriendRequestButton]", err);
-      showToast(`Action impossible : ${err?.message || "erreur"}`, "error");
+      showToast(friendError(err), "error");
     } finally {
       setBusy(false);
       emitRelationChange();

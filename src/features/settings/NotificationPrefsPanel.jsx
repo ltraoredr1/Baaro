@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "../../theme.js";
 import { QuietHours } from "./QuietHours.jsx";
@@ -52,11 +53,11 @@ export function NotificationPrefsPanel() {
         setPrefs(loaded);
         if (res.local && res.error) {
           setMsgWarn(true);
-          setMsg(res.error || tx.error);
+          setMsg(userError(res.error, tx.error));
         }
       } else if (!res.ok) {
         setMsgWarn(true);
-        setMsg(res.error || tx.error);
+        setMsg(userError(res.error, tx.error));
       }
 
       setLoading(false);
@@ -112,7 +113,7 @@ export function NotificationPrefsPanel() {
           prefsRef.current = reverted;
           setPrefs(reverted);
           setMsgWarn(true);
-          setMsg(res.error || tx.error);
+          setMsg(userError(res.error, tx.error));
         }
       })
       .catch((error) => {
@@ -121,7 +122,7 @@ export function NotificationPrefsPanel() {
         prefsRef.current = reverted;
         setPrefs(reverted);
         setMsgWarn(true);
-        setMsg(error?.message || tx.error);
+        setMsg(userError(error, tx.error));
       })
       .finally(() => {
         pendingCountRef.current -= 1;

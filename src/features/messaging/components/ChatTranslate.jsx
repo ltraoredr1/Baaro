@@ -15,6 +15,7 @@
  * message l'envoie, lui seul, au service de traduction de BAARO (sans mise en
  * cache côté serveur). Le mode direct n'existe qu'après un consentement explicite.
  */
+import { userError } from "../../../lib/userError.js";
 import React, { useEffect, useRef, useState } from "react";
 import { Languages, Loader2 } from "lucide-react";
 import { langLabel } from "../../../lib/translateApi.js";
@@ -80,7 +81,7 @@ export function ChatTranslate({ text, isMe = false }) {
         setPhase("idle");
         return;
       }
-      setError(e?.message || "Traduction impossible.");
+      setError(userError(e, "Traduction impossible."));
       setPhase("error");
     }
   };

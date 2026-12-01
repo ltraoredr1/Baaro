@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/ToastContext.jsx";
 import {
@@ -239,7 +240,7 @@ export function useVideoCreator({
     } catch (error) {
       console.error(error);
       showToast(
-        `Création impossible : ${error.message || "erreur de rendu"}`,
+        userError(error, "Création impossible."),
         "error",
       );
     } finally {

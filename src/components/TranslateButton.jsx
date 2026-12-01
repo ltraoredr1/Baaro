@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -79,7 +80,7 @@ export function TranslateButton({
         cached: data.cached,
       });
     } catch (err) {
-      showToast(err.message || t("video_translate.failed"), "error");
+      showToast(userError(err, t("video_translate.failed")), "error");
     } finally {
       setLoading(false);
     }

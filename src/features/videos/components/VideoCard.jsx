@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useRef, useEffect } from "react";
 import {
   Check,
@@ -240,7 +241,7 @@ export default function VideoCard({
       await startGoogleCast(videoEl, keepLocal);
       if (!keepLocal) audioRefs.current[video.id]?.pause();
     } catch (error) {
-      window.alert(error?.message || "Impossible de démarrer la diffusion.");
+      window.alert(userError(error, "Impossible de démarrer la diffusion."));
     } finally {
       setCastBusy(false);
     }
@@ -267,7 +268,7 @@ export default function VideoCard({
     try {
       openAirPlay(videoRefs.current[video.id]);
     } catch (error) {
-      window.alert(error?.message || "AirPlay indisponible.");
+      window.alert(userError(error, "AirPlay indisponible."));
     }
   };
 

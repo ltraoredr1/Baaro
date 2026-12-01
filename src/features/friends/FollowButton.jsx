@@ -4,6 +4,7 @@ import { COLORS } from "../../theme.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { isValidAuthUserId } from "../../lib/currentUserId.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
+import { friendError } from "./errors.js";
 
 function useCurrentUser() {
   const [id, setId] = useState(null);
@@ -116,7 +117,7 @@ const FollowButton = ({ targetId, compact = false }) => {
       await check();
     } catch (error) {
       console.error("[FollowButton] toggle:", error);
-      showToast(`Abonnement impossible : ${error?.message || "erreur"}`, "error");
+      showToast(friendError(error), "error");
       await check();
     } finally {
       mutationRef.current = false;

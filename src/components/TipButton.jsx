@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Gift } from 'lucide-react';
@@ -36,7 +37,7 @@ export function TipButton({ recipientId, postId = null, liveId = null, compact =
       if (!payment?.payment_url) throw new Error('URL de paiement manquante.');
       window.location.href = payment.payment_url;
     } catch (e) {
-      setError(e.message || 'Pourboire impossible.');
+      setError(userError(e, 'Pourboire impossible.'));
       setBusy(false);
     }
   }

@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import {
@@ -466,7 +467,7 @@ export function useCryptoKeys(userId) {
           setPrivateKey(null);
           setPublicKeyJwk(null);
           setReady(false);
-          setError(err?.message || "Erreur d'initialisation cryptographique.");
+          setError(userError(err, "Erreur d'initialisation cryptographique."));
         }
       }
     }

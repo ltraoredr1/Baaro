@@ -1,4 +1,5 @@
 
+import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useState } from "react";
 import {
   Mic,
@@ -81,7 +82,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
       refreshParticipants();
     } catch (err) {
       console.error("[community voice] join:", err);
-      setError(err?.message || "Impossible de rejoindre le canal vocal.");
+      setError(userError(err, "Impossible de rejoindre le canal vocal."));
 
       try {
         await leaveCall();
@@ -101,7 +102,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
       await leaveCall();
     } catch (err) {
       console.error("[community voice] leave:", err);
-      setError(err?.message || "Erreur lors de la déconnexion.");
+      setError(userError(err, "Erreur lors de la déconnexion."));
     } finally {
       setJoined(false);
       setMuted(true);
@@ -117,7 +118,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
       refreshParticipants();
     } catch (err) {
       console.error("[community voice] microphone:", err);
-      setError(err?.message || "Impossible de modifier le microphone.");
+      setError(userError(err, "Impossible de modifier le microphone."));
     }
   };
 

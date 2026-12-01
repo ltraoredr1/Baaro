@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_MEDIA_ITEMS, MAX_SCHEDULE_DAYS, MAX_UPLOAD_BYTES } from '../constants.js';
 import { discardUploadedMedia } from '../../../lib/externalMedia.js';
@@ -167,7 +168,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       if (!insertStarted || e?.safeToDiscard) {
         await Promise.allSettled(uploaded.map((asset) => discardUploadedMedia(asset?.path || asset?.object_key)));
       }
-      setError('Erreur : ' + (e.message || 'Impossible de créer la story'));
+      setError('Erreur : ' + (userError(e, 'Impossible de créer la story')));
     } finally {
       submitLock.current = false;
       setCreating(false);

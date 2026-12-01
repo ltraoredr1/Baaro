@@ -10,6 +10,7 @@ import { useLiveProduct } from '../hooks/useLiveProduct.js';
 import { ProductCTA } from './ProductCTA.jsx';
 import { StickerLayer } from './StickerLayer.jsx';
 import { supabase, followUser, unfollowUser, sendFriendRequest, acceptFriendRequest } from '../../../supabaseClient.js';
+import { friendError } from "../../friends/errors.js";
 
 const pill = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-md border disabled:opacity-60';
 const pillOff = `${pill} bg-white/15 text-white border-white/25 hover:bg-white/25`;
@@ -72,7 +73,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
     setRelError('');
     loadRelation()
       .then((r) => alive && setRel(r))
-      .catch((e) => alive && setRelError(e?.message || 'Relations indisponibles'));
+      .catch((e) => alive && setRelError(friendError(e)));
     return () => { alive = false; };
   }, [loadRelation]);
 
@@ -85,7 +86,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
       if (result?.error) throw result.error;
       setRel(await loadRelation());
     } catch (e) {
-      setRelError(e?.message || 'Action impossible. Réessaie.');
+      setRelError(friendError(e));
     } finally {
       setRelBusy(false);
     }

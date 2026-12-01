@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { answerSticker, sendReply } from '../api/storiesApi.js';
@@ -64,7 +65,7 @@ export function useStoryActions({
   const fail = (prefix, e) =>
     setModalMsg({
       type: 'error',
-      text: `${prefix} : ${e?.message || 'erreur'}`,
+      text: `${prefix} : ${userError(e, 'réessayez.')}`,
     });
 
   const needLogin = (what) => {

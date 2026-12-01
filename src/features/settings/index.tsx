@@ -16,6 +16,7 @@
 // - Section « Utilisateurs bloqués ».
 // - Date de naissance lue via get_my_private_profile (phone / birth_date privés).
 // - Code mort supprimé, réinitialisation complète (cloud + profil privé).
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   User,
@@ -389,7 +390,7 @@ export default function SettingsTab({
     const res = await updateSettings(patch as Record<string, unknown>);
 
     if (res && !res.ok && !res.localOnly) {
-      setMessage("❌ " + (res.error || t("profile_error")));
+      setMessage("❌ " + userError(res.error, t("profile_error")));
     }
     // La synchro cloud est affichée par le bandeau d'état (syncStatus).
   }
@@ -424,7 +425,7 @@ export default function SettingsTab({
       const up = await uploadExternalMedia(file, "theme");
       updateCustomTheme({ bgImage: up.url });
     } catch (err) {
-      setMessage("❌ " + (err instanceof Error ? err.message : t("custom_image_invalid")));
+      setMessage("❌ " + userError(err, t("custom_image_invalid")));
     } finally {
       setCustomUploading(false);
     }
@@ -587,7 +588,7 @@ export default function SettingsTab({
       }
       setSecureMessage(t("secure_check_mail"));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error";
+      const msg = userError(err, t("action_error"));
       setSecureMessage("❌ " + msg);
     } finally {
       setSecureLoading(false);
@@ -607,7 +608,7 @@ export default function SettingsTab({
       if (error) throw error;
       window.location.reload();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error";
+      const msg = userError(err, t("action_error"));
       setSecureMessage("❌ " + msg);
     } finally {
       setSecureLoading(false);
@@ -625,7 +626,7 @@ export default function SettingsTab({
       if (error) throw error;
       setSecureMessage(t("reset_sent"));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error";
+      const msg = userError(err, t("action_error"));
       setSecureMessage("❌ " + msg);
     } finally {
       setSecureLoading(false);
@@ -643,7 +644,7 @@ export default function SettingsTab({
       });
       if (error) throw error;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error";
+      const msg = userError(err, t("action_error"));
       setSecureMessage("❌ " + msg);
       setSecureOauthLoading(null);
     }
@@ -654,7 +655,7 @@ export default function SettingsTab({
     if (!window.confirm(t("reset_confirm"))) return;
     const res = await resetAllPreferences(resetSettings);
     if (res && !res.ok && !res.localOnly) {
-      setMessage("❌ " + (res.error || t("action_error")));
+      setMessage("❌ " + userError(res.error, t("action_error")));
       return;
     }
     setResetKey((k) => k + 1); // remonte les panneaux de notifications

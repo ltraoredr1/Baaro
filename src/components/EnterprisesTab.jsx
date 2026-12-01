@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import { Building2, Plus, Search, Loader2, ArrowLeft } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -43,7 +44,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
       setCompanies(list || []);
       setMyCompany(mine);
     } catch (e) {
-      setError(e?.message || "Impossible de charger les entreprises.");
+      setError(userError(e, "Impossible de charger les entreprises."));
       setCompanies([]);
     } finally {
       setLoading(false);

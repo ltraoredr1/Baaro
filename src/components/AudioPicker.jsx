@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -109,7 +110,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
         setHasMore(rows.length >= limit);
       } catch (err) {
         console.error("[AudioPicker]", err);
-        setError(err?.message || "Impossible de charger la library");
+        setError(userError(err, "Impossible de charger la library"));
         if (reset) setAudioLibrary([]);
       } finally {
         setIsLoading(false);

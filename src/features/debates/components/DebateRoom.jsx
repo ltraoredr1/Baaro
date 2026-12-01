@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { getRoomByCodeOrId, joinDebateByCode, useDebateLive } from "../hooks/useDebates.js";
 import * as liveRoles from "../../../lib/liveRoles.js";
 import { useState, useEffect, useRef, useCallback, memo } from "react";
@@ -260,7 +261,7 @@ export function DebateRoom({ inviteCode, onBack }) {
         window.addEventListener("focus", onWake);
         window.addEventListener("online", onWake);
       } catch (e) {
-        if (mounted) setError(e.message || "Salle introuvable");
+        if (mounted) setError(userError(e, "Salle introuvable"));
       } finally {
         if (mounted) setLoading(false);
       }
@@ -408,7 +409,7 @@ export function DebateRoom({ inviteCode, onBack }) {
       .single();
     if (sendErr) {
       setNewMessage(text);
-      setSendError(sendErr.message || "Message non envoyé");
+      setSendError(userError(sendErr, "Message non envoyé"));
       console.error(sendErr.message);
       return;
     }
@@ -519,7 +520,7 @@ export function DebateRoom({ inviteCode, onBack }) {
       if (roomError) throw roomError;
       setRoom((prev) => (prev ? { ...prev, status: "active" } : prev));
     } catch (err) {
-      setReopenError(err.message || "Impossible de relancer la salle");
+      setReopenError(userError(err, "Impossible de relancer la salle"));
     }
     setReopening(false);
   };

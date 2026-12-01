@@ -2,6 +2,7 @@
  * src/features/messaging/hooks/useConversations.js
  * Utilise messageService pour alimenter l'UI
  */
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { messageService } from "../lib/messageService.js";
 
@@ -26,7 +27,7 @@ export function useConversations(currentUserId) {
         const data = await messageService.getConversations(currentUserId);
         if (request === requestRef.current) setConversations(data || []);
       } catch (e) {
-        if (request === requestRef.current) setError(e?.message || "Erreur de chargement");
+        if (request === requestRef.current) setError(userError(e, "Erreur de chargement"));
       } finally {
         if (!silent) setLoading(false);
       }

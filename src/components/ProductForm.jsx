@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { uploadExternalMedia } from "../lib/externalMedia.js";
 import { useState, useRef } from "react";
 import { COLORS } from "../theme.js";
@@ -75,8 +76,8 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
       }
       setImages((prev) => [...prev, ...newUrls]);
     } catch (err) {
-      setError(err.message);
-      showToast(err.message, "error");
+      setError(userError(err));
+      showToast(userError(err), "error");
     } finally {
       setUploading(false);
     }
@@ -119,8 +120,8 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
       onSaved?.();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Erreur lors de l'enregistrement");
-      showToast(err.message || "Erreur", "error");
+      setError(userError(err, "Erreur lors de l'enregistrement"));
+      showToast(userError(err, "Erreur"), "error");
     } finally {
       setSaving(false);
     }

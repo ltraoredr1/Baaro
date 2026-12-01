@@ -44,11 +44,13 @@ const HANDLERS = {
 async function setFollowState(userId, targetId, wanted) {
   if (!userId || !targetId || userId === targetId) throw new Error("Cible d’abonnement invalide.");
   const { data, error } = await supabase.from("follows")
-    .select("status")
+    .select("status,is_friend")
     .eq("follower_id", userId)
     .eq("followed_id", targetId)
     .maybeSingle();
   if (error) throw error;
+  // Amitié ou demande en cours : toggle_follow refuse, l'action resterait bloquée en file
+  if (data?.is_friend || data?.status === "pending") return;
   const current = Boolean(data && (!data.status || data.status === "accepted"));
   if (current === wanted) return;
   const { error: toggleError } = await supabase.rpc("toggle_follow", { p_target: targetId });

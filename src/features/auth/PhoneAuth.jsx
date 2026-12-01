@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useRef } from 'react';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
@@ -272,7 +273,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       }
     } catch (err) {
       console.error('Erreur vérification:', err);
-      setError(err?.message || 'Vérification du numéro impossible. Réessaie.');
+      setError(userError(err, 'Vérification du numéro impossible. Réessaie.'));
     } finally {
       setLoading(false);
     }
@@ -338,7 +339,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       startExpiryTimer();
     } catch (err) {
       console.error('Erreur SMS:', err);
-      setError(err.message || "Impossible d'envoyer le code SMS.");
+      setError(userError(err, "Impossible d'envoyer le code SMS."));
     } finally {
       setLoading(false);
     }
@@ -404,7 +405,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
     } catch (err) {
       clearFresh();
       console.error('Erreur vérification OTP:', err);
-      setError(err?.message || 'Code incorrect ou expiré.');
+      setError(userError(err, 'Code incorrect ou expiré.'));
     } finally {
       setLoading(false);
     }
@@ -427,7 +428,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       startCooldown();
       startExpiryTimer();
     } catch (err) {
-      setError(err?.message || "Impossible d'envoyer le code de récupération.");
+      setError(userError(err, "Impossible d'envoyer le code de récupération."));
     } finally {
       setLoading(false);
     }
@@ -445,7 +446,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       startExpiryTimer();
       setError('Nouveau code envoyé.');
     } catch (err) {
-      setError(err?.message || "Impossible de renvoyer le code.");
+      setError(userError(err, "Impossible de renvoyer le code."));
     } finally {
       setLoading(false);
     }

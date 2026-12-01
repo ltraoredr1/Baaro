@@ -1,4 +1,5 @@
 
+import { userError } from "../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 
@@ -19,7 +20,7 @@ import {
 } from "../nearby.js";
 
 function getErrorMessage(error) {
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) return userError(error);
   if (typeof error === "string") return error;
   return "Une erreur inattendue est survenue avec Nearby.";
 }

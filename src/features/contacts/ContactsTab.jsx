@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { friendError } from "../friends/errors.js";
 import {
   Search,
   RefreshCw,
@@ -118,7 +119,7 @@ export default function ContactsTab({ onOpenProfile }) {
     try {
       await syncDeviceContacts();
     } catch (e) {
-      alert("Synchronisation impossible : " + (e.message || ""));
+      alert(friendError(e));
     }
   };
 
@@ -129,7 +130,7 @@ export default function ContactsTab({ onOpenProfile }) {
       const r = await searchByIdentifier(query.trim());
       setSearchResult(r);
     } catch (e) {
-      alert("Recherche impossible : " + (e.message || ""));
+      alert(friendError(e));
     } finally {
       setSearching(false);
     }

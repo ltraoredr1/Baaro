@@ -9,6 +9,7 @@
  * - Médias : pas de gros fichiers dans Supabase, media_url pointe vers R2
  * - Récupération des clés E2E : keysMode / setupKeys / unlockKeys / resetKeys (voir useCryptoKeys)
  */
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import {
@@ -216,7 +217,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
 
       if (cancelled) return;
       if (error) {
-        setLoadError(error.message || "Chargement impossible");
+        setLoadError(userError(error, "Chargement impossible"));
         setLoading(false);
         return;
       }

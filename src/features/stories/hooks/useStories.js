@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../api/storiesApi.js';
 
@@ -34,7 +35,7 @@ export function useStories(userId, setError) {
     } catch (e) {
       if (version !== requestVersion.current) return;
       console.error('[Stories] load:', e);
-      setError('Chargement impossible : ' + (e.message || 'erreur inconnue'));
+      setError('Chargement impossible : ' + (userError(e, 'erreur inconnue')));
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }

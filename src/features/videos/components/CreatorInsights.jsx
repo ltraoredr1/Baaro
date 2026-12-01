@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, Clock3, Eye, Heart, MessageCircle, Share2, TrendingUp, X } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
@@ -24,7 +25,7 @@ export default function CreatorInsights({user,onClose}) {
       setLoading(true);setError("");
       const {data,error:e}=await supabase.from("videos").select("id,title,duration,views,likes,comments_count,shares_count,watch_ratio_sum,watch_ratio_count,created_at").eq("author_id",user.id).order("created_at",{ascending:false}).limit(500);
       if(!active)return;
-      if(e){setError(e.message||"Chargement impossible.");setVideos([]);}else setVideos(data||[]);
+      if(e){setError(userError(e, "Chargement impossible."));setVideos([]);}else setVideos(data||[]);
       setLoading(false);
     })();
     return ()=>{active=false;};

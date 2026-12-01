@@ -5,6 +5,7 @@
  * Le brouillon est stocké CHIFFRÉ (jamais en clair dans localStorage).
  * L'enregistrement vocal est géré ICI uniquement (MessagesTab reçoit le résultat via onSendVoice).
  */
+import { userError } from "../../../lib/userError.js";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Mic, Send, Paperclip, Square, Trash2, Reply, X, Phone, Video } from "lucide-react";
 import { getSecureItem, setSecureItem } from "../../../lib/messageOutbox.js";
@@ -156,7 +157,7 @@ export function ChatInput({
           return "";
         });
       })
-      .catch((error) => report(error?.message || "Impossible d'envoyer le message"))
+      .catch((error) => report(userError(error, "Impossible d'envoyer le message")))
       .finally(() => setSendingText(false));
   };
 

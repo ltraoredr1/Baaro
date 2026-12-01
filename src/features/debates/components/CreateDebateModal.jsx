@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -96,7 +97,7 @@ export function CreateDebateModal(props) {
       if (onSuccess) onSuccess(result.room);
     } catch (err) {
       console.error("Création débat:", err);
-      setError(err?.message || "Impossible de créer le débat.");
+      setError(userError(err, "Impossible de créer le débat."));
     } finally { setLoading(false); }
   }
 

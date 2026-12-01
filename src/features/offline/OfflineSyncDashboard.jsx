@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, HardDrive, Image, MessageCircle, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { COLORS } from "../../theme.js";
@@ -147,7 +148,7 @@ export function OfflineSyncDashboard({ userId }) {
       else if (remainingErrors) showToast(`${flushed} élément(s) confirmé(s) par le serveur ; ${remainingErrors} erreur(s) à examiner.`, "info");
       else showToast(`${flushed} action(s)/événement(s) confirmés par le serveur.`, "success");
     } catch (error) {
-      showToast(error?.message || "Synchronisation partielle ; les éléments non confirmés restent en attente.", "error");
+      showToast(userError(error, "Synchronisation partielle ; les éléments non confirmés restent en attente."), "error");
     } finally {
       setProgress(null);
       setBusy(false);
@@ -161,7 +162,7 @@ export function OfflineSyncDashboard({ userId }) {
       setCacheStats(await getOfflineCacheStats(userId));
       showToast(`Limite du cache fixée à ${next.limitMb} Mo.`, "success");
     } catch (error) {
-      showToast(error?.message || "Impossible de changer la limite du cache.", "error");
+      showToast(userError(error, "Impossible de changer la limite du cache."), "error");
     }
   };
 
@@ -172,7 +173,7 @@ export function OfflineSyncDashboard({ userId }) {
       setCacheStats(await getOfflineCacheStats(userId));
       showToast("Copies hors ligne supprimées de cet appareil.", "success");
     } catch (error) {
-      showToast(error?.message || "Impossible de vider le cache.", "error");
+      showToast(userError(error, "Impossible de vider le cache."), "error");
     }
   };
 

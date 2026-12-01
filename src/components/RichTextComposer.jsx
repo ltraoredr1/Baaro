@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeText, analyzeText, transformText } from "@/lib/pythonEngine.js";
 import {
@@ -313,7 +314,7 @@ export default function RichTextComposer({
           updateText(result.text);
           setPythonMessage(`Traitement Python réussi · ${result.provider}`);
         } catch (error) {
-          setPythonMessage(error.message || "Traitement Python indisponible.");
+          setPythonMessage(userError(error, "Traitement Python indisponible."));
         } finally {
           setPythonBusy(false);
         }

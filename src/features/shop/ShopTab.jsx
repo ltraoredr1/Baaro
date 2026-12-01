@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Store, PlusCircle, Package, ClipboardList, Loader2, ShoppingCart, Shield } from "lucide-react";
 import { COLORS } from "../../theme.js";
@@ -58,7 +59,7 @@ export default function ShopTab({ id }) {
         if (!cancelled) setMyShop(data || null);
       } catch (err) {
         console.error("Erreur chargement boutique:", err);
-        if (!cancelled) setError(err.message);
+        if (!cancelled) setError(userError(err));
       } finally {
         if (!cancelled) setLoadingShop(false);
       }

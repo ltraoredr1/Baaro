@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { useSocial } from "../../../hooks/useSocial.js";
@@ -278,7 +279,7 @@ export function useVideoFeed() {
       } catch (error) {
         if (requestId !== requestSequence.current) return;
         console.error("[useVideoFeed] loadVideos:", error);
-        setLoadError(error?.message || "Impossible de charger les vidéos");
+        setLoadError(userError(error, "Impossible de charger les vidéos"));
       } finally {
         if (requestId === requestSequence.current) {
           setLoading(false);

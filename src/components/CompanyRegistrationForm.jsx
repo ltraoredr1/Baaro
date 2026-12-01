@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
@@ -199,7 +200,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         setError("Paiement créé mais URL manquante.");
       }
     } catch (err) {
-      setError(err.message || "Erreur lors de l'inscription");
+      setError(userError(err, "Erreur lors de l'inscription"));
     } finally {
       setLoading(false);
     }

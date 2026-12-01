@@ -1,4 +1,5 @@
 
+import { userError } from "./userError.js";
 import { Capacitor } from "@capacitor/core";
 import { NearbyChat } from "../../native-plugins/nearby/src/index.ts";
 
@@ -30,7 +31,7 @@ function isNativePluginRegistered() {
 }
 
 function getErrorMessage(error) {
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) return userError(error);
   if (typeof error === "string") return error;
   return "Une erreur inattendue est survenue avec Nearby.";
 }

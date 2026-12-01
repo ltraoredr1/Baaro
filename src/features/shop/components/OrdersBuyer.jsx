@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.jsx";
 import { useToast } from "../../../components/ToastContext.jsx";
@@ -32,7 +33,7 @@ export default function OrdersBuyer({ id }) {
       setOrders(data || []);
     } catch (err) {
       console.error("Erreur commandes:", err);
-      setError(err.message || "Impossible de charger vos commandes");
+      setError(userError(err, "Impossible de charger vos commandes"));
     } finally { setLoading(false); }
   };
 
@@ -45,7 +46,7 @@ export default function OrdersBuyer({ id }) {
       await cancelOrder(orderId, "Annulée par l'acheteur");
       showToast("Commande annulée", "success");
     } catch (err) {
-      showToast(err.message === "CANNOT_CANCEL_SHIPPED" ? "Commande déjà expédiée" : err.message || "Annulation impossible", "error");
+      showToast(err.message === "CANNOT_CANCEL_SHIPPED" ? "Commande déjà expédiée" : userError(err, "Annulation impossible"), "error");
     } finally {
       setCancelling(false);
       await loadOrders();

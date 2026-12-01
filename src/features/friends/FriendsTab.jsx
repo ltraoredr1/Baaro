@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Ban, UserMinus } from "lucide-react";
 import { useSocial } from "../../hooks/useSocial.js";
+import FriendSuggestions from "./FriendSuggestions.jsx";
 import FriendRequests from "./FriendRequests.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
@@ -8,6 +9,7 @@ import { supabase, removeFriend, cancelFriendRequest } from "../../supabaseClien
 import { blockUser } from "../../lib/blocks.js";
 import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
+import { friendError } from "./errors.js";
 
 const avatar = (p) =>
   p.avatar_url ||
@@ -90,7 +92,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
       if (result?.error) throw new Error(result.error.message || result.error);
       showToast(success, "success");
     } catch (e) {
-      showToast(`Action impossible : ${e?.message || "erreur"}`, "error");
+      showToast(friendError(e), "error");
     } finally {
       setBusyId(null);
       emitRelationChange();
@@ -128,7 +130,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
         )}
         {error ? (
           <button type="button" onClick={reload} style={{ color: "#ff4444" }}>
-            Erreur : {error} — Réessayer
+            {friendError(error)} Toucher pour réessayer.
           </button>
         ) : loading && !friends.length ? (
           <p style={{ color: COLORS.muted }}>Chargement...</p>
@@ -170,6 +172,8 @@ export const FriendsTab = ({ onOpenProfile }) => {
           </ul>
         )}
       </section>
+
+      <FriendSuggestions onOpenProfile={onOpenProfile} />
 
       {sent.length > 0 && (
         <section>

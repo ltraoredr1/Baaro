@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
   Compass,
@@ -82,7 +83,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
     try {
       setInvites(await listInvites(groupId));
     } catch (e) {
-      setErr(e.message || "Erreur");
+      setErr(userError(e, "Erreur"));
     } finally {
       setLoading(false);
     }
@@ -100,7 +101,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
       setLastCode(row?.code || "");
       await reload();
     } catch (e) {
-      setErr(e.message || "Création impossible");
+      setErr(userError(e, "Création impossible"));
     }
   };
 
@@ -360,7 +361,7 @@ export default function CommunityTab({ onOpenProfile }) {
       setShowCreateGroup(false); setGName(""); setGDesc(""); setGPublic(true); setGCategory("community");
       showToast("Espace créé");
       setTimeout(() => loadAll?.(true), 100);
-    } catch (err) { setFormError(err.message || "Création impossible"); }
+    } catch (err) { setFormError(userError(err, "Création impossible")); }
     finally { setCreating(false); }
   };
 
@@ -373,7 +374,7 @@ export default function CommunityTab({ onOpenProfile }) {
       await createChannel(selectedGroup.id, { name: cName, type: cType, description: cDesc });
       setShowCreateChannel(false); setCName(""); setCType("text"); setCDesc("");
       showToast("Canal créé");
-    } catch (err) { setFormError(err.message || "Création canal impossible"); }
+    } catch (err) { setFormError(userError(err, "Création canal impossible")); }
     finally { setCreating(false); }
   };
 
@@ -385,7 +386,7 @@ export default function CommunityTab({ onOpenProfile }) {
         const g = groups.find((x) => x.id === res.group_id);
         if (g) handleSelectGroup(g); else setTimeout(() => loadAll?.(true), 200);
       }
-    } catch (err) { showToast(err.message || "Impossible de rejoindre"); }
+    } catch (err) { showToast(userError(err, "Impossible de rejoindre")); }
   };
 
   const handleLeave = async () => {
@@ -395,7 +396,7 @@ export default function CommunityTab({ onOpenProfile }) {
       await leaveGroup(selectedGroup.id);
       showToast("Groupe quitté");
       setSelectedGroup(null); setSelectedChannel(null); setMobileView("groups");
-    } catch (err) { showToast(err.message || "Erreur"); }
+    } catch (err) { showToast(userError(err, "Erreur")); }
   };
 
   const handleSend = async (e) => {
@@ -403,7 +404,7 @@ export default function CommunityTab({ onOpenProfile }) {
     if (!msgText.trim() || sending || !canPost) return;
     setSending(true);
     try { await sendMessage(msgText); setMsgText(""); }
-    catch (err) { showToast(err.message || "Envoi impossible"); }
+    catch (err) { showToast(userError(err, "Envoi impossible")); }
     finally { setSending(false); }
   };
 
@@ -543,7 +544,7 @@ export default function CommunityTab({ onOpenProfile }) {
       discardVoiceRecording();
       showToast("Vocal envoyé — il disparaîtra dans 24 h");
     } catch (error) {
-      showToast(error.message || "Envoi du vocal impossible");
+      showToast(userError(error, "Envoi du vocal impossible"));
     } finally {
       setVoiceSending(false);
     }
@@ -563,7 +564,7 @@ export default function CommunityTab({ onOpenProfile }) {
       showToast(res?.already_member ? "Déjà membre" : "Espace rejoint");
       setInviteCode(""); setPeek(null); setActiveTab("groups"); setMobileView("groups");
       try { const url = new URL(window.location.href); url.searchParams.delete("invite"); window.history.replaceState({}, "", url.pathname + url.search); } catch {}
-    } catch (e) { showToast(e.message || "Invitation invalide"); }
+    } catch (e) { showToast(userError(e, "Invitation invalide")); }
   };
 
   /* ── États de chargement / non-connecté ── */

@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
@@ -11,7 +12,7 @@ export function HighlightPicker({ story, highlights, onClose }) {
   const run = async (fn, okText) => {
     setBusy(true); setMsg(null);
     try { await fn(); setMsg({ ok: true, text: okText }); setTitle(''); }
-    catch (e) { setMsg({ ok: false, text: e.message || 'Erreur' }); }
+    catch (e) { setMsg({ ok: false, text: userError(e, 'Erreur') }); }
     finally { setBusy(false); }
   };
 

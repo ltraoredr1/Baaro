@@ -5,6 +5,7 @@
  * mode "unlock" : nouvel appareil → saisir la phrase pour retrouver l'historique
  * mode "reset"  : aucune sauvegarde → nouvelle clé (anciens messages illisibles)
  */
+import { userError } from "../../../lib/userError.js";
 import { useState } from "react";
 import { Loader2, Lock } from "lucide-react";
 
@@ -56,7 +57,7 @@ export function KeyRecoveryPanel({ mode, C, onSetup, onUnlock, onReset }) {
       setPass("");
       setPass2("");
     } catch (error) {
-      setErr(error?.message || "Opération impossible.");
+      setErr(userError(error, "Opération impossible."));
     } finally {
       setBusy(false);
     }

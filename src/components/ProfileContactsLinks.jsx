@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useState } from "react";
 import {
   Globe,
@@ -159,7 +160,7 @@ export default function ProfileContactsLinks({ user_id }) {
       showToast?.("Coordonnées et réseaux enregistrés", "success");
       await load();
     } catch (e) {
-      showToast?.(e.message || "Impossible d'enregistrer", "error");
+      showToast?.(userError(e, "Impossible d'enregistrer"), "error");
     } finally {
       setSaving(false);
     }

@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
@@ -26,7 +27,7 @@ export function HighlightsRow({ highlights, userId, canManage = false, onOpenPro
 
   const confirmRemove = async (h) => {
     if (!window.confirm(`Supprimer « ${h.title} » ?`)) return;
-    try { await remove(h.id); } catch (e) { window.alert('Suppression impossible : ' + (e.message || 'erreur')); }
+    try { await remove(h.id); } catch (e) { window.alert('Suppression impossible : ' + (userError(e, 'erreur'))); }
   };
 
   return (

@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -62,7 +63,7 @@ function formatClock(totalSeconds) {
 }
 
 function errorText(error) {
-  return error instanceof Error ? error.message : "Action impossible.";
+  return userError(error, "Action impossible.");
 }
 
 function progressPercent(transfer, fallbackTotal = 0) {

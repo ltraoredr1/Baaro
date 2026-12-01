@@ -61,7 +61,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
       );
     } catch (err) {
       console.error("[blocked] chargement :", err);
-      if (mountedRef.current) setError(err?.message || t("action_error"));
+      if (mountedRef.current) setError(t("action_error"));
     } finally {
       if (mountedRef.current) setLoading(false);
     }
@@ -86,7 +86,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
 
     if (!res.ok) {
       setItems(previous);
-      setError(res.error || t("action_error"));
+      setError(t("action_error"));
     }
   };
 

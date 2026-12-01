@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabaseClient.js";
 import { isValidAuthUserId } from "../lib/currentUserId.js";
@@ -71,7 +72,7 @@ export const useSocial = (user_id) => {
       if (requestId !== requestRef.current) return;
       console.error("[useSocial]", e);
       setLoadedUserId(user_id);
-      setError(e.message || "Erreur chargement amis");
+      setError(userError(e, "Erreur chargement amis"));
       setFriends([]);
     } finally {
       if (requestId === requestRef.current) setLoading(false);

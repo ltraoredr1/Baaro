@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect } from "react";
 import { 
   Store, Package, AlertTriangle, CheckCircle, XCircle, 
@@ -58,7 +59,7 @@ export default function ShopAdmin() {
       showToast(`Boutique ${action === "approve" ? "approuvée" : "rejetée"}`, "success");
       loadData();
     } catch (err) {
-      showToast(err.message || "Erreur de modération", "error");
+      showToast(userError(err, "Erreur de modération"), "error");
     }
   };
 
@@ -68,7 +69,7 @@ export default function ShopAdmin() {
       showToast(`Vendeur ${verified ? "vérifié" : "non vérifié"}`, "success");
       loadData();
     } catch (err) {
-      showToast(err.message || "Erreur de vérification", "error");
+      showToast(userError(err, "Erreur de vérification"), "error");
     }
   };
 
@@ -78,7 +79,7 @@ export default function ShopAdmin() {
       showToast(`Signalement ${action === "disable" ? "traité" : "rejeté"}`, "success");
       loadData();
     } catch (err) {
-      showToast(err.message || "Erreur de traitement", "error");
+      showToast(userError(err, "Erreur de traitement"), "error");
     }
   };
 
@@ -88,7 +89,7 @@ export default function ShopAdmin() {
       showToast("Litige résolu", "success");
       loadData();
     } catch (err) {
-      showToast(err.message || "Erreur de résolution", "error");
+      showToast(userError(err, "Erreur de résolution"), "error");
     }
   };
 

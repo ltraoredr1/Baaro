@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useState } from 'react';
 import { History, Eye, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
@@ -32,7 +33,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
       setLoadedOnce(true);
     } catch (e) {
       console.error('[Stories] past:', e);
-      setError(e?.message || 'Impossible de charger l’historique');
+      setError(userError(e, 'Impossible de charger l’historique'));
     } finally {
       setLoading(false);
     }

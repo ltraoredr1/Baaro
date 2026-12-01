@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import { ArrowLeft, ShoppingCart, Loader2 } from "lucide-react";
 import { COLORS } from "../../../theme.js";
@@ -25,7 +26,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
         const [s, p] = await Promise.all([fetchShopById(shopId), fetchShopProducts(shopId)]);
         if (!cancelled) { setShop(s); setProducts(p || []); }
       } catch (e) {
-        if (!cancelled) setError(e.message || "Impossible de charger la boutique.");
+        if (!cancelled) setError(userError(e, "Impossible de charger la boutique."));
       } finally { if (!cancelled) setLoading(false); }
     })();
     return () => { cancelled = true; };
@@ -94,7 +95,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
       showToast(`${product.name} ajouté au panier`, "success");
     } catch (e) {
       console.error("Erreur ajout panier:", e);
-      showToast(e.message || "Impossible d'ajouter au panier", "error");
+      showToast(userError(e, "Impossible d'ajouter au panier"), "error");
     }
   }, [id, showToast, loadCart]);
 
@@ -117,7 +118,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
       await loadCart();
     } catch (e) {
       console.error("Erreur mise à jour panier:", e);
-      showToast(e.message || "Erreur de mise à jour", "error");
+      showToast(userError(e, "Erreur de mise à jour"), "error");
     }
   }, [id, cart, products, showToast, loadCart]);
 

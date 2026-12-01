@@ -5,6 +5,7 @@
  * (Français / Bambara) directement sur l'appareil, via Whisper (voir
  * src/lib/whisperTranscribe.js). Utile en classe, au marché, dans les transports…
  */
+import { userError } from "../../../lib/userError.js";
 import React, { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Copy, X, RotateCw } from "lucide-react";
 import {
@@ -64,7 +65,7 @@ export function VoiceTranscript({ src, isMe = false }) {
       setPhase("done");
     } catch (e) {
       if (!aliveRef.current) return;
-      setError(e?.message || "Transcription impossible.");
+      setError(userError(e, "Transcription impossible."));
       setPhase("error");
     }
   };
@@ -193,7 +194,7 @@ export function VoiceTranscript({ src, isMe = false }) {
       }
     } catch (e) {
       if (aliveRef.current) {
-        setTranslateError(e?.message || "Traduction impossible.");
+        setTranslateError(userError(e, "Traduction impossible."));
       }
     } finally {
       if (aliveRef.current) setTranslating(false);

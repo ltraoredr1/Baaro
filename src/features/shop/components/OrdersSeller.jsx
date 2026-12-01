@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect } from "react";
 import { Loader2, Package, CheckCircle, Truck, XCircle, AlertCircle } from "lucide-react";
 import { COLORS } from "../../../theme.js";
@@ -22,7 +23,7 @@ export default function OrdersSeller({ shopId }) {
       setOrders(data || []);
     } catch (err) {
       console.error("Erreur commandes vendeur:", err);
-      setError(err.message || "Impossible de charger les commandes");
+      setError(userError(err, "Impossible de charger les commandes"));
     } finally { setLoading(false); }
   };
 
@@ -33,7 +34,7 @@ export default function OrdersSeller({ shopId }) {
       showToast(`Commande ${newStatus === 'delivered' ? 'livrée' : 'mise à jour'}`, "success");
       await loadOrders();
     } catch (err) {
-      showToast(err.message || "Erreur de mise à jour", "error");
+      showToast(userError(err, "Erreur de mise à jour"), "error");
     } finally { setUpdatingId(null); }
   };
 

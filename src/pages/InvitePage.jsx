@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
@@ -48,7 +49,7 @@ export default function InvitePage() {
 
       } catch (e) {
         setStatus('error')
-        setError(e.message)
+        setError(userError(e))
       }
     }
     handleInvite()

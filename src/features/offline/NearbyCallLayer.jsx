@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useEffect, useRef, useState } from "react";
 import { Phone, PhoneOff, Mic, MicOff, Volume2, VolumeX, Video } from "lucide-react";
 import { COLORS } from "../../theme.js";
@@ -31,7 +32,7 @@ function formatDuration(totalSeconds) {
 }
 
 function errorText(error) {
-  return error instanceof Error ? error.message : "Action impossible.";
+  return userError(error, "Action impossible.");
 }
 
 /**

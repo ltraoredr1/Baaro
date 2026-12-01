@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useState } from "react";
 import { COLORS } from "../theme.js";
 import {
@@ -102,7 +103,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
       showToast("Programme ajouté", "success");
       await reload();
     } catch (err) {
-      showToast(err.message || "Erreur", "error");
+      showToast(userError(err, "Erreur"), "error");
     } finally {
       setSaving(false);
     }
@@ -128,7 +129,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
       showToast("Tarif ajouté", "success");
       await reload();
     } catch (err) {
-      showToast(err.message || "Erreur", "error");
+      showToast(userError(err, "Erreur"), "error");
     } finally {
       setSaving(false);
     }
@@ -149,7 +150,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
       showToast("Info ajoutée", "success");
       await reload();
     } catch (err) {
-      showToast(err.message || "Erreur", "error");
+      showToast(userError(err, "Erreur"), "error");
     } finally {
       setSaving(false);
     }

@@ -6,6 +6,7 @@
  * Usage : <ProfilePhotosEditor user_id={id} profile={profile} onUpdated={fn} />
  * onUpdated reçoit le patch appliqué (par exemple { avatar_url }).
  */
+import { userError } from "../lib/userError.js";
 import { useRef, useState, useEffect } from "react";
 import { Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -78,7 +79,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
       // Enregistrement échoué : on revient à l'ancienne image
       if (kind === "avatar") setAvatarUrl(previous);
       else setCoverUrl(previous);
-      showToast?.(e.message || "Échec de l'envoi", "error");
+      showToast?.(userError(e, "Échec de l'envoi"), "error");
     } finally {
       setBusy(null);
     }
@@ -100,7 +101,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
     } catch (e) {
       if (kind === "avatar") setAvatarUrl(previous);
       else setCoverUrl(previous);
-      showToast?.(e.message || "Erreur", "error");
+      showToast?.(userError(e, "Erreur"), "error");
     } finally {
       setBusy(null);
     }

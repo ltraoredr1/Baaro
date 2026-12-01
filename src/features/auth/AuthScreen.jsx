@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useEffect, useState } from "react";
 import {
   Coins,
@@ -295,7 +296,7 @@ export default function AuthScreen() {
       clearFresh();
       console.error("Erreur authentification email :", err);
       setError(
-        err?.message || "Une erreur s'est produite lors de l'authentification."
+        userError(err, "Une erreur s'est produite lors de l'authentification.")
       );
     } finally {
       setLoading(false);

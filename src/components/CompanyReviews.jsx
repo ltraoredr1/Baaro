@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useState } from "react";
 import TranslateButton from "./TranslateButton.jsx";
 import { Star } from "lucide-react";
@@ -89,7 +90,7 @@ export default function CompanyReviews({ companyId, user_id }) {
       }
       await load();
     } catch (err) {
-      showToast(err.message || "Erreur", "error");
+      showToast(userError(err, "Erreur"), "error");
     } finally {
       setSubmitting(false);
     }

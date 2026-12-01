@@ -9,6 +9,7 @@ import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
 import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
+import { friendError } from "./errors.js";
 
 const FriendRequests = ({ onChanged }) => {
   const { id } = useCurrentUser();
@@ -66,10 +67,7 @@ const FriendRequests = ({ onChanged }) => {
       if (requestId !== loadRef.current) return;
       console.error("[FriendRequests] load", err);
       setRequests([]);
-      showToast(
-        `Impossible de charger les demandes : ${err?.message || "erreur"}`,
-        "error"
-      );
+      showToast(friendError(err), "error");
     } finally {
       if (requestId === loadRef.current) {
         loadedRef.current = id;
@@ -127,7 +125,8 @@ const FriendRequests = ({ onChanged }) => {
     } catch (err) {
       if (userIdRef.current !== actionUserId) return;
       console.error("[FriendRequests] answer", err);
-      showToast(`Action impossible : ${err?.message || "erreur"}`, "error");
+      showToast(friendError(err), "error");
+      load();
     } finally {
       if (userIdRef.current === actionUserId) setBusyId(null);
     }
@@ -153,7 +152,7 @@ const FriendRequests = ({ onChanged }) => {
               <img
                 src={
                   p.avatar_url ||
-                  `https://api.dicebear.com/7.x/initials/svg?seed=${p.display_name || "A"}`
+                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.display_name || "A")}`
                 }
                 alt=""
                 className="w-11 h-11 rounded-full object-cover border-2"

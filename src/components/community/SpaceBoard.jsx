@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Loader2, Plus } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
@@ -34,7 +35,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       if (loadError) throw loadError;
       setItems(data || []);
     } catch (loadError) {
-      setError(loadError?.message || "Chargement impossible");
+      setError(userError(loadError, "Chargement impossible"));
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       setEventForm(emptyEvent);
       await reload();
     } catch (saveError) {
-      setError(saveError?.message || "Création impossible");
+      setError(userError(saveError, "Création impossible"));
     } finally {
       setSaving(false);
     }
@@ -102,7 +103,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       setTaskForm(emptyTask);
       await reload();
     } catch (saveError) {
-      setError(saveError?.message || "Création impossible");
+      setError(userError(saveError, "Création impossible"));
     } finally {
       setSaving(false);
     }
@@ -125,7 +126,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       if (updateError) throw updateError;
       setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
     } catch (updateError) {
-      setError(updateError?.message || "Mise à jour impossible");
+      setError(userError(updateError, "Mise à jour impossible"));
     } finally {
       setTaskBusyId(null);
     }
@@ -147,7 +148,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       if (deleteError) throw deleteError;
       setItems((current) => current.filter((item) => item.id !== task.id));
     } catch (deleteError) {
-      setError(deleteError?.message || "Suppression impossible");
+      setError(userError(deleteError, "Suppression impossible"));
     } finally {
       setTaskBusyId(null);
     }

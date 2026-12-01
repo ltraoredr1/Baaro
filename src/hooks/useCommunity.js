@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { supabase } from "../supabaseClient.js";
 import { isValidAuthUserId } from "../lib/currentUserId.js";
@@ -186,7 +187,7 @@ export function useCommunity(externalId) {
       } catch (e) {
         if (requestId !== loadRequestRef.current) return;
         console.error("[community] loadAll", e);
-        setError(e?.message || "Erreur chargement communauté");
+        setError(userError(e, "Erreur chargement communauté"));
         setGroups([]);
       } finally {
         if (requestId === loadRequestRef.current) setLoading(false);
@@ -520,7 +521,7 @@ export function useChannelMessages(channelId) {
         setRows((prev) => mergeMessages(prev, list));
         ensureProfiles(list);
       } else {
-        setError(error.message || "Impossible de charger les messages.");
+        setError(userError(error, "Impossible de charger les messages."));
       }
       setLoading(false);
     })();
@@ -557,7 +558,7 @@ export function useChannelMessages(channelId) {
       setRows((prev) => mergeMessages(prev, list));
       ensureProfiles(list);
     } else {
-      setError(error.message || "Impossible de charger les anciens messages.");
+      setError(userError(error, "Impossible de charger les anciens messages."));
     }
     setLoadingOlder(false);
   }, [channelId, hasMore, loadingOlder, rows, ensureProfiles]);

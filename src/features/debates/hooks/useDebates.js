@@ -1,4 +1,5 @@
 // src/features/debates/hooks/useDebates.js
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { API_BASE } from "../../../config.js";
@@ -355,7 +356,7 @@ export function useDebates(user_id) {
         callSocial("debate_started", { room_id: room.id }).catch((e) => console.warn("Notification live non envoyée :", e?.message || e));
         return { ok: true, room };
       } catch (error) {
-        return { ok: false, reason: error?.message || "Création du débat impossible." };
+        return { ok: false, reason: userError(error, "Création du débat impossible.") };
       }
     },
     [user_id, loadRooms]
@@ -369,7 +370,7 @@ export function useDebates(user_id) {
         await loadRooms();
         return { ok: true, room };
       } catch (error) {
-        return { ok: false, reason: error?.message || "Impossible de rejoindre." };
+        return { ok: false, reason: userError(error, "Impossible de rejoindre.") };
       }
     },
     [user_id, loadRooms]
@@ -753,7 +754,7 @@ export function useDebateLive(room, user_id, isHost) {
         await destroyExistingCall();
         callRef.current = null;
         if (aliveRef.current) {
-          setError(e.message || "Erreur join live");
+          setError(userError(e, "Erreur join live"));
           setJoined(false);
         }
       } finally {

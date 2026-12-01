@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -31,7 +32,7 @@ export function PushSettings() {
     setBusy(true);
     try {
       const res = await fn();
-      if (res?.ok === false) showToast(res.error || "Erreur", "error");
+      if (res?.ok === false) showToast(userError(res.error, "Erreur"), "error");
       else showToast(okMsg, okKind);
     } finally {
       setBusy(false);

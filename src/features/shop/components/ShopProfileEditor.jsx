@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useState } from "react";
 import { COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -50,7 +51,7 @@ export default function ShopProfileEditor({ shopId, user_id }) {
       await load();
     } catch (err) {
       const known = { NAME_CHANGE_TOO_SOON: "Le nom ne peut changer qu'une fois par an", LOGO_CHANGE_TOO_SOON: "La photo ne peut changer que tous les 6 mois" };
-      showToast(known[err.message] || err.message || "Erreur de mise à jour", "error");
+      showToast(known[err.message] || userError(err, "Erreur de mise à jour"), "error");
     } finally { setSaving(false); }
   };
 

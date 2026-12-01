@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
@@ -231,7 +232,7 @@ export default function HandsFreeControls({
           });
         } catch (err) {
           if (!disposed) {
-            setError(`Reconnaissance vocale : ${err?.message || "démarrage impossible"}`);
+            setError(`Reconnaissance vocale : ${userError(err, "démarrage impossible")}`);
             setVoiceEnabled(false);
           }
         }
@@ -279,7 +280,7 @@ export default function HandsFreeControls({
           await startListening();
         } catch (err) {
           if (!disposed) {
-            setError(err?.message || "Impossible de démarrer le microphone.");
+            setError(userError(err, "Impossible de démarrer le microphone."));
             setVoiceEnabled(false);
           }
         }

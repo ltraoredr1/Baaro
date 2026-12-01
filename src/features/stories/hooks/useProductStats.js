@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useState } from 'react';
 import { fetchProductStats } from '../api/storiesApi.js';
 
@@ -9,7 +10,7 @@ export function useProductStats(enabled) {
   const reload = useCallback(async () => {
     setLoading(true); setError('');
     try { setRows(await fetchProductStats()); }
-    catch (e) { setError(e.message || 'Statistiques indisponibles'); }
+    catch (e) { setError(userError(e, 'Statistiques indisponibles')); }
     finally { setLoading(false); }
   }, []);
 

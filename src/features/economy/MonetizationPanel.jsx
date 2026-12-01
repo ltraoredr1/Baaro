@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../supabaseClient.js";
@@ -13,7 +14,7 @@ export function MonetizationPanel(){
  const [data,setData]=useState(null),[busy,setBusy]=useState(null),[notice,setNotice]=useState(""),[provider,setProvider]=useState("cinetpay");
  const load=async()=>{const {data:d,error}=await supabase.rpc("get_monetization_dashboard");if(error)setNotice("Le catalogue de monétisation est temporairement indisponible.");else setData(d)};
  useEffect(()=>{load()},[]);
- const start=async(code)=>{setBusy(code);setNotice("");try{const {data:d,error}=await supabase.rpc("start_monetization_checkout",{p_product_code:code,p_metadata:{source:"economy"}});if(error)throw error;const payment=await createPayment({provider,checkoutIntentId:d.id});if(payment?.payment_url){window.location.href=payment.payment_url;return}throw new Error("URL de paiement manquante.")}catch(error){setNotice(error.message?.includes("PRODUCT_NOT_FOUND")?"Produit indisponible.":error.message||"Impossible de préparer le paiement.")}finally{setBusy(null);load()}};
+ const start=async(code)=>{setBusy(code);setNotice("");try{const {data:d,error}=await supabase.rpc("start_monetization_checkout",{p_product_code:code,p_metadata:{source:"economy"}});if(error)throw error;const payment=await createPayment({provider,checkoutIntentId:d.id});if(payment?.payment_url){window.location.href=payment.payment_url;return}throw new Error("URL de paiement manquante.")}catch(error){setNotice(error.message?.includes("PRODUCT_NOT_FOUND")?"Produit indisponible.":userError(error, "Impossible de préparer le paiement."))}finally{setBusy(null);load()}};
  const products=(data?.products||[]);
  return <section className="space-y-4">
   <div className="rounded-3xl border border-orange-300/15 bg-gradient-to-br from-orange-300/[.10] via-white/[.03] to-transparent p-5">

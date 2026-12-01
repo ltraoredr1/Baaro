@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import ImageUpload from "../../components/ImageUpload.jsx";
 import { useState, useEffect } from "react";
 import { supabase } from "../../supabaseClient.js";
@@ -242,7 +243,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         setError("Paiement créé mais URL manquante. Contactez le support.");
       }
     } catch (err) {
-      setError(err.message || "Erreur lors de l'inscription");
+      setError(userError(err, "Erreur lors de l'inscription"));
     } finally {
       setLoading(false);
     }

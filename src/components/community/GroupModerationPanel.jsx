@@ -1,4 +1,5 @@
 
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import {
   Shield,
@@ -59,7 +60,7 @@ export default function GroupModerationPanel({
     } catch (error) {
       console.error("[moderation] load reports:", error);
       setReportsError(
-        error?.message || "Impossible de charger les signalements."
+        userError(error, "Impossible de charger les signalements.")
       );
     } finally {
       setLoadingReports(false);
@@ -86,7 +87,7 @@ export default function GroupModerationPanel({
       setNotice("Membre banni.");
     } catch (error) {
       console.error("[moderation] ban:", error);
-      setNotice(error?.message || "Impossible de bannir ce membre.");
+      setNotice(userError(error, "Impossible de bannir ce membre."));
     } finally {
       setActionLoading(null);
     }
@@ -102,7 +103,7 @@ export default function GroupModerationPanel({
       setNotice("Rôle du membre mis à jour.");
     } catch (error) {
       console.error("[moderation] role:", error);
-      setNotice(error?.message || "Impossible de modifier ce rôle.");
+      setNotice(userError(error, "Impossible de modifier ce rôle."));
     } finally {
       setActionLoading(null);
     }
@@ -134,7 +135,7 @@ export default function GroupModerationPanel({
       setNotice("Signalement marqué comme résolu.");
     } catch (error) {
       console.error("[moderation] resolve report:", error);
-      setNotice(error?.message || "Impossible de résoudre le signalement.");
+      setNotice(userError(error, "Impossible de résoudre le signalement."));
     } finally {
       setActionLoading(null);
     }

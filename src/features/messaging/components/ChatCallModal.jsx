@@ -19,6 +19,7 @@
  * - Indicateur de micro coupé de l'interlocuteur n'est pas ajouté (dépend de lib/chatCalls)
  * - Prévisualisation caméra locale pendant la sonnerie d'un appel vidéo sortant
  */
+import { userError } from "../../../lib/userError.js";
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   Phone,
@@ -388,7 +389,7 @@ export function ChatCallModal({
         if (!cancelled && mountedRef.current) {
           alert(
             "Connexion à l'appel impossible : " +
-              (e?.errorMsg || e?.message || JSON.stringify(e))
+              userError(e?.errorMsg || e, "Réessayez.")
           );
           onCloseRef.current?.();
         }
@@ -441,7 +442,7 @@ export function ChatCallModal({
       console.error(e);
       alert(
         "Connexion à l'appel impossible : " +
-          (e?.errorMsg || e?.message || JSON.stringify(e))
+          userError(e?.errorMsg || e, "Réessayez.")
       );
       onCloseRef.current?.();
       return;
@@ -530,7 +531,7 @@ export function ChatCallModal({
       outputSinkId = target.deviceId;
       setSpeakerOn(next);
     } catch (e) {
-      alert("Changement de sortie audio impossible : " + (e?.message || e));
+      alert("Changement de sortie audio impossible.");
     }
   };
 

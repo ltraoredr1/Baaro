@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useState } from "react";
 import { Languages, Loader2, X } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -26,7 +27,7 @@ export function ImageTranslateControls({ mediaUrl }) {
 
       setResult(data);
     } catch (error) {
-      showToast(error.message || "Traduction de l'image impossible", "error");
+      showToast(userError(error, "Traduction de l'image impossible"), "error");
     } finally {
       setLoading(false);
     }

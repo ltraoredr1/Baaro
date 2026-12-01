@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useRef, useState, useEffect } from "react";
 import { Camera, X, Loader2 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../theme.js";
@@ -65,7 +66,7 @@ export default function ImageUpload({
         objectUrlRef.current = null;
       }
       setPreview(value || null);
-      showToast?.(err.message || "Échec de l'upload", "error");
+      showToast?.(userError(err, "Échec de l'upload"), "error");
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";

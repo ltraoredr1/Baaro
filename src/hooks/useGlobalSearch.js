@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import {
@@ -61,7 +62,7 @@ export function useGlobalSearch(query, delay = 300, limit = 8) {
       } catch (e) {
         if (cancelled) return;
         setResults(EMPTY_RESULTS);
-        setError(e?.message || 'Recherche indisponible');
+        setError(userError(e, 'Recherche indisponible'));
       } finally {
         if (!cancelled) setLoading(false);
       }

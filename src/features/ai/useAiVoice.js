@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
@@ -170,7 +171,7 @@ export function useAiVoice({ isGriot, griotVoice, onTranscript, showToast }) {
       } catch (error) {
         done();
         if (force) {
-          showToast(error?.message || "Impossible de lire cette réponse à voix haute", "error");
+          showToast(userError(error, "Impossible de lire cette réponse à voix haute"), "error");
         }
       }
     },
@@ -235,7 +236,7 @@ export function useAiVoice({ isGriot, griotVoice, onTranscript, showToast }) {
       } catch (error) {
         recognitionRef.current = null;
         setIsListening(false);
-        showToast(error?.message || "Impossible d'activer le micro", "error");
+        showToast(userError(error, "Impossible d'activer le micro"), "error");
       }
       return;
     }

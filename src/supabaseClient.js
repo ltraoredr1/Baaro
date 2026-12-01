@@ -114,11 +114,20 @@ export const sendFriendRequest = async (targetUserId) => {
     p_target: targetUserId,
   });
   if (!error) {
+    // Si l'autre avait déjà envoyé une demande, la RPC accepte directement
+    const me = await getSessionUserId().catch(() => null);
+    const { data: row } = await supabase
+      .from("follows")
+      .select("status")
+      .eq("follower_id", me)
+      .eq("followed_id", targetUserId)
+      .maybeSingle();
+    const interactionType = row?.status === "accepted" ? "friend_accepted" : "friend_request";
     import("./lib/notifyInteraction.js")
       .then((m) =>
         m.notifyInteraction({
           contentType: "user",
-          interactionType: "friend_request",
+          interactionType,
           targetId: targetUserId,
         })
       )

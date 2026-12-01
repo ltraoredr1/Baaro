@@ -21,6 +21,7 @@ import InlineTranslate from "./InlineTranslate.jsx";
 import FriendRequestButton from "../features/friends/FriendRequestButton.jsx";
 import { blockUser } from "../lib/blocks.js";
 import { emitRelationChange } from "../features/friends/relationEvents.js";
+import { friendError } from "../features/friends/errors.js";
 
 function formatDate(value) {
   if (!value) return null;
@@ -105,7 +106,7 @@ export function ProfileModal({
     if (!window.confirm("Bloquer cette personne ? Amitié et abonnements seront supprimés.")) return;
     const result = await blockUser(authorId);
     if (!result.ok) {
-      setNotice({ type: "error", text: result.error || "Blocage impossible" });
+      setNotice({ type: "error", text: friendError(result.error) });
       return;
     }
     emitRelationChange();

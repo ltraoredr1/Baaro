@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
 import {
   Swords,
@@ -255,7 +256,7 @@ export default function DebatesTab({
         .order("created_at", { ascending: false })
         .limit(40);
       if (qErr) {
-        setError(qErr.message);
+        setError(userError(qErr));
       } else {
         setError(null);
         // Garde les salles ajoutées localement qui ne seraient pas encore visibles
@@ -272,7 +273,7 @@ export default function DebatesTab({
         });
       }
     } catch (err) {
-      setError(err.message);
+      setError(userError(err));
     } finally {
       setLoading(false);
     }
@@ -317,7 +318,7 @@ export default function DebatesTab({
       setJoinCode("");
       fetchDebates();
     } catch (err) {
-      setError(err.message || "Impossible de rejoindre");
+      setError(userError(err, "Impossible de rejoindre"));
     } finally {
       setJoining(false);
     }

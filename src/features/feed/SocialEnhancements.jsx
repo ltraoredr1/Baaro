@@ -1,3 +1,4 @@
+import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import { Bookmark, Check, Share2, UserPlus, X, Zap } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
@@ -11,6 +12,7 @@ import { checkRateLimit, rateLimitMessage } from "../../lib/rateLimit.js";
 import { isTransientOfflineError, runOrEnqueue } from "../../lib/offlineActions.js";
 import { recordFeedEvent } from "../../lib/feedEvents.js";
 import { cacheSavedPublication, removeCachedPublication } from "../../lib/offlineContentCache.js";
+import { friendError } from "../friends/errors.js";
 
 function isValidAuthUserId(value) {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -50,14 +52,18 @@ const followInFlight = new Set();
 async function readFollowState(followerId, targetId) {
   const { data, error } = await supabase
     .from("follows")
-    .select("status")
+    .select("status,is_friend")
     .eq("follower_id", followerId)
     .eq("followed_id", targetId)
     .maybeSingle();
 
   if (error) throw error;
 
-  return Boolean(data && (!data.status || data.status === "accepted"));
+  return {
+    following: Boolean(data && (!data.status || data.status === "accepted")),
+    locked: Boolean(data?.is_friend || data?.status === "pending"),
+    pending: data?.status === "pending",
+  };
 }
 
 /**
@@ -65,10 +71,11 @@ async function readFollowState(followerId, targetId) {
  * @returns {{ changed: boolean, following: boolean }}
  */
 async function applyFollow(followerId, targetId, wantFollow) {
-  const current = await readFollowState(followerId, targetId);
+  const { following: current, locked, pending } = await readFollowState(followerId, targetId);
 
   // Déjà dans l'état voulu : on ne touche à rien (pas de bascule, pas de notification).
-  if (current === wantFollow) return { changed: false, following: current };
+  if (current === wantFollow || (pending && wantFollow)) return { changed: false, following: current };
+  if (locked) throw new Error("FRIEND_RELATION_EXISTS");
 
   const { data, error } = await supabase.rpc("toggle_follow", {
     p_target: targetId,
@@ -210,7 +217,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
       showToast(
         error?.message === "SOCIAL_RATE_LIMIT"
           ? "Trop d'actions, réessayez."
-          : `Vote impossible : ${error?.message || "erreur inconnue"}`,
+          : "Vote impossible. Réessayez.",
         "error"
       );
     } finally {
@@ -637,7 +644,7 @@ export const SocialPostEnhancements = memo(
                 showToast(`Publication et ${result.cachedPhotos} photo(s) enregistrées hors ligne.`, "success");
               }
             })
-            .catch((cacheError) => showToast(cacheError?.message || "Favori enregistré, mais le cache hors ligne a échoué.", "info"));
+            .catch((cacheError) => showToast(userError(cacheError, "Favori enregistré, mais le cache hors ligne a échoué."), "info"));
         }
       } catch (error) {
         console.error("[BAARO] Erreur favori :", error);
@@ -766,7 +773,7 @@ export const SocialPostEnhancements = memo(
         if (!result.changed) {
           showToast(
             wantFollow
-              ? "Vous suivez déjà ce compte"
+              ? result.following ? "Vous suivez déjà ce compte" : "Demande d'ami déjà en attente"
               : "Vous ne suiviez déjà plus ce compte",
             "info"
           );
@@ -800,9 +807,10 @@ export const SocialPostEnhancements = memo(
         onFollowChange?.(target, isFollowing === true);
 
         showToast(
+          error?.message === "FRIEND_RELATION_EXISTS" ? friendError(error) :
           error?.message === "SOCIAL_RATE_LIMIT"
             ? "Trop d'abonnements d'affilée, réessayez dans un instant."
-            : `Abonnement impossible : ${error?.message || "erreur inconnue"}`,
+            : friendError(error),
           "error"
         );
       } finally {
@@ -982,7 +990,7 @@ export const SocialSuggestions = memo(
         showToast(
           error?.message === "SOCIAL_RATE_LIMIT"
             ? "Trop d'abonnements d'affilée, réessayez dans un instant."
-            : `Abonnement impossible : ${error?.message || "erreur inconnue"}`,
+            : friendError(error),
           "error"
         );
       } finally {

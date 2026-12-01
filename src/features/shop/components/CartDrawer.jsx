@@ -1,3 +1,4 @@
+import { userError } from "../../../lib/userError.js";
 import { useState, useEffect, useCallback } from "react";
 import { X, Trash2, Loader2, ShoppingCart, AlertTriangle } from "lucide-react";
 import { COLORS } from "../../../theme.js";
@@ -35,7 +36,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
         .filter((row) => row.product && row.product.is_available));
     } catch (err) {
       console.error("Erreur chargement panier:", err);
-      showToast(err.message || "Impossible de charger le panier", "error");
+      showToast(userError(err, "Impossible de charger le panier"), "error");
       setCartItems([]);
     } finally { setLoading(false); }
   }, [id, showToast]);
@@ -55,7 +56,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
         if (error) throw error;
       }
       await loadCart();
-    } catch (err) { console.error(err); showToast(err.message || "Erreur de mise à jour", "error"); }
+    } catch (err) { console.error(err); showToast(userError(err, "Erreur de mise à jour"), "error"); }
   };
 
   const removeFromCart = async (cartId) => {
@@ -64,7 +65,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
       if (error) throw error;
       await loadCart();
       showToast("Article retiré", "success");
-    } catch (err) { console.error(err); showToast(err.message || "Erreur de suppression", "error"); }
+    } catch (err) { console.error(err); showToast(userError(err, "Erreur de suppression"), "error"); }
   };
 
   // Un groupe = une boutique + une devise = une commande
@@ -100,7 +101,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
       onCheckout?.(queue);
     } catch (err) {
       console.error(err);
-      showToast(err.message || "Erreur lors de la préparation de la commande", "error");
+      showToast(userError(err, "Erreur lors de la préparation de la commande"), "error");
     } finally { setPreparing(false); }
   };
 

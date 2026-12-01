@@ -1,6 +1,7 @@
 /**
  * BAARO MessagesTab — messagerie (texte E2E, médias, vocal via Cloudflare R2, appels)
  */
+import { userError } from "../../../lib/userError.js";
 import { useMessaging } from "../hooks/useMessaging.js";
 import { useMessageExtras } from "../hooks/useMessageExtras.js";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
@@ -353,7 +354,7 @@ function PinForgotPanel({ C, onSendCode, onReset, onBack, onClose }) {
         setDone("Nouveau PIN enregistré ✅ Tes conversations sont conservées.");
       }
     } catch (error) {
-      setErr(error?.message || "Opération impossible.");
+      setErr(userError(error, "Opération impossible."));
     } finally {
       setBusy(false);
     }
@@ -487,7 +488,7 @@ function PinManagePanel({
       setNewPin("");
       setNewPin2("");
     } catch (error) {
-      setErr(error?.message || "Opération impossible.");
+      setErr(userError(error, "Opération impossible."));
       setOldPin("");
     } finally {
       setBusy(false);
@@ -1026,7 +1027,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             return;
           }
         }
-        notify(error.message || "Impossible de créer la conversation");
+        notify(userError(error, "Impossible de créer la conversation"));
         return;
       }
 
@@ -1036,7 +1037,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       }
     } catch (e) {
       console.error("openConversation error:", e);
-      notify(e?.message || "Impossible d'ouvrir la conversation");
+      notify(userError(e, "Impossible d'ouvrir la conversation"));
     }
   };
 
@@ -1066,7 +1067,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       }
       return result;
     } catch (e) {
-      notify(e?.message || "Impossible d'envoyer le message");
+      notify(userError(e, "Impossible d'envoyer le message"));
       return { ok: false, error: e?.message || "Impossible d'envoyer le message" };
     }
   };
@@ -1128,7 +1129,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       fetchConversations(true);
     } catch (err) {
       console.error("[MessagesTab] handleSendMedia error:", err);
-      notify(err?.message || "Échec de l’envoi du fichier");
+      notify(userError(err, "Échec de l’envoi du fichier"));
     } finally {
       setUploading(false);
     }
@@ -1161,7 +1162,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       fetchConversations(true);
     } catch (err) {
       console.error("[MessagesTab] handleSendVoice error:", err);
-      notify(err?.message || "Échec de l’envoi du message vocal");
+      notify(userError(err, "Échec de l’envoi du message vocal"));
     } finally {
       setUploading(false);
     }
@@ -1210,7 +1211,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         },
       });
     } catch (e) {
-      notify(e?.message || "Impossible de démarrer l'appel");
+      notify(userError(e, "Impossible de démarrer l'appel"));
     } finally {
       setCallStarting(false);
     }

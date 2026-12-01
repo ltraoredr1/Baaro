@@ -1,3 +1,4 @@
+import { userError } from "../lib/userError.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { groupNotifications } from "../lib/groupNotifications.js";
 import { supabase } from "../supabaseClient";
@@ -198,7 +199,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
       setHasMore(enriched.length === limit);
     } catch (err) {
       console.error("Erreur chargement notifications:", err);
-      setError(err?.message || "Erreur inconnue");
+      setError(userError(err, "Erreur inconnue"));
       if (!silent) setNotifs([]);
     } finally {
       setLoading(false);
