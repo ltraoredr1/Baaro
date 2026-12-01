@@ -99,7 +99,11 @@ export async function enablePush() {
   const res = await enablePushNotifications();
   if (res.ok) {
     const saved = await saveNotificationPreferences({ push_enabled: true });
-    res.accountSaved = !!saved?.ok && !saved?.error;
+    res.accountSaved = !!saved?.ok && !saved?.local && !saved?.error;
+    if (!res.accountSaved) {
+      res.ok = false;
+      res.error = saved?.error || "Impossible d’activer les notifications pour ce compte.";
+    }
   }
   emit();
   return res;

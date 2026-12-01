@@ -243,6 +243,10 @@ export function MainShell() {
       ]);
       if (!alive) return;
       setUnreadMessages((conversations || []).filter((c) => c.unread).length);
+      if (notificationRows.error) {
+        console.warn("[notifications] compteur non actualisé :", notificationRows.error);
+        return;
+      }
       setUnreadNotifications(notificationRows.data?.length || 0);
     };
 

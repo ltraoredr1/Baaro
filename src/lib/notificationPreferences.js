@@ -78,19 +78,34 @@ export async function saveNotificationPreferences(patch) {
       return { ok: false, error: "Aucune preference valide" };
     }
 
-    const merged = { ...loadLocal(), ...safe };
+    const previous = loadLocal();
+    const merged = { ...previous, ...safe };
+    if ("push_enabled" in safe) merged.push_enabled = previous.push_enabled;
     delete merged.wallet;
     saveLocal(merged);
 
     const result = await callSocial("save_preferences", { preferences: safe });
     if (!result) {
+      if ("push_enabled" in safe) {
+        return {
+          ok: false,
+          local: true,
+          error: "Impossible de modifier les notifications du compte sans connexion serveur.",
+        };
+      }
       return { ok: true, local: true };
     }
 
     if (!result.ok) {
       const message = result.body?.error || `HTTP ${result.status}`;
       console.error("saveNotificationPreferences:", message);
+      if ("push_enabled" in safe) {
+        return { ok: false, local: true, error: message };
+      }
       return { ok: true, local: true, error: message };
+    }
+    if ("push_enabled" in safe) {
+      saveLocal({ ...loadLocal(), push_enabled: safe.push_enabled });
     }
     return { ok: true };
   } catch (e) {
