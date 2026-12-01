@@ -23,6 +23,7 @@ import { messageService } from "../lib/messageService.js";
 import { sendSmsFallback, cacheSmsNumberFromProfile } from "../../../lib/smsFallback.js";
 import {
   enqueueOutbox,
+  initOutbox,
   removeFromOutbox,
   updateOutbox,
   getOutbox,
@@ -289,7 +290,9 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           if (decrypted.expired) {
             setMessages((prev) => prev.filter((m) => m.id !== decrypted.id));
           } else {
-            setMessages((prev) => mergeMessages(prev, [decrypted]));
+            setMessages((prev) =>
+              prev.some((m) => sameMessage(m, decrypted)) ? mergeMessages(prev, [decrypted]) : prev
+            );
           }
         }
       )
@@ -562,7 +565,9 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           queueOffline();
           return { ok: true, queued: true, data: { id: clientId, queued: true } };
         }
-        const msg = err?.message || "Échec envoi";
+        const msg = err?.code === "42501"
+          ? "Message impossible : vous ne pouvez pas écrire à ce contact."
+          : err?.message || "Échec envoi";
         if (conversationRef.current === conversationAtStart) {
           setSendError(msg);
           markFailed(clientId);
@@ -634,7 +639,9 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           throw error;
         }
         const full = await decryptOne(data);
-        setMessages((prev) => mergeMessages(prev, [{ ...full, pending: false, failed: false }]));
+        if (conversationRef.current === conversation_id) {
+          setMessages((prev) => mergeMessages(prev, [{ ...full, pending: false, failed: false }]));
+        }
         return { ok: true, data };
       } catch (err) {
         return { ok: false, error: err?.message || "Échec envoi" };
@@ -650,14 +657,14 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
       const deleted_at = new Date().toISOString();
       const { data, error } = await supabase
         .from("messages")
-        .update({ deleted_at })
+        .update({ deleted_at, text: "", media_url: null, media_mime: null, media_size: null, file_name: null, media_duration: null })
         .eq("id", messageId)
         .eq("sender_id", current_user_id)
         .select("id");
       if (error) return { ok: false, error: error.message || "Suppression impossible" };
       if (!data || data.length === 0) return { ok: false, error: "Suppression refusée" };
       setMessages((prev) =>
-        prev.map((m) => (m.id === messageId ? { ...m, deleted_at, plaintext: "" } : m))
+        prev.map((m) => (m.id === messageId ? { ...m, deleted_at, plaintext: "", text: "", media_url: null } : m))
       );
       return { ok: true };
     },
@@ -676,7 +683,10 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
 
   // Réaffiche (en « attente ») les messages mis en boîte d'envoi, même après fermeture de l'app
   useEffect(() => {
-    if (!conversation_id || !current_user_id) return;
+    if (!conversation_id || !current_user_id) return undefined;
+    let cancelled = false;
+    initOutbox(current_user_id).then(() => {
+    if (cancelled) return;
     const queued = getOutbox(current_user_id, conversation_id);
     if (!queued.length) return;
     setMessages((prev) =>
@@ -703,12 +713,16 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           }))
       )
     );
+    });
+    return () => { cancelled = true; };
   }, [conversation_id, current_user_id]);
 
   // Renvoie la boîte d'envoi (dans l'ordre) dès que le réseau est là et que les clés sont prêtes
   const flushOutbox = useCallback(async () => {
     if (flushingRef.current || isOffline() || !keysReady) return;
     if (!conversation_id || !current_user_id) return;
+    await initOutbox(current_user_id);
+    if (flushingRef.current) return;
     const queued = getOutbox(current_user_id, conversation_id).sort(
       (a, b) => a.queuedAt - b.queuedAt
     );

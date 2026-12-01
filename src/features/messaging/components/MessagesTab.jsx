@@ -12,6 +12,7 @@ import {
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
 import { uploadChatFile, uploadVoiceBlob, mimeToMessageType } from "../../../lib/chatMedia.js";
+import { discardUploadedMedia } from "../../../lib/externalMedia.js";
 import { createCallRoom, getCallToken, createCallRecord } from "../lib/chatCalls.js";
 import { ChatCallModal } from "./ChatCallModal.jsx";
 import {
@@ -19,7 +20,7 @@ import {
   decryptMessage,
   normalizeRecoveryInput,
 } from "../lib/crypto.js";
-import { makeClientMessageId, markMessageRead } from "../lib/chatFeatures.js";
+import { makeClientMessageId } from "../lib/chatFeatures.js";
 import { ChatInput, MAX_FILE_MB } from "./ChatInput.jsx";
 import { MessageBubble, messagePreviewText } from "./MessageBubble.jsx";
 import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
@@ -675,7 +676,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const extras = useMessageExtras(activeChat?.id, id, messages);
   const [previews, setPreviews] = useState({}); // id du dernier message -> texte déchiffré
   const previewsRef = useRef({});
-  const readMarkedRef = useRef(new Set());
+  const readMarkedRef = useRef("");
   const [visTick, setVisTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
@@ -786,14 +787,21 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       .channel(`conv-list:${id}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${id}` },
+        { event: "*", schema: "public", table: "messages", filter: `recipient_id=eq.${id}` },
         () => {
           clearTimeout(refreshTimerRef.current);
           refreshTimerRef.current = setTimeout(() => fetchConversations(true), 400);
         }
       )
       .subscribe();
+    const onWake = () => {
+      if (document.visibilityState === "visible") fetchConversations(true);
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("online", onWake);
     return () => {
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("online", onWake);
       clearTimeout(refreshTimerRef.current);
       supabase.removeChannel(ch);
     };
@@ -896,46 +904,22 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
+  // Marquer comme lu : conversation affichée, app visible, messages réellement lisibles
+  const unreadKey = messages
+    .filter((m) => m.sender_id !== id && !m.read_at && !m.deleted_at)
+    .map((m) => m.id)
+    .join(",");
   useEffect(() => {
-    if (!activeChat?.id || !id) return;
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-    const toMark = messages
-      .filter(
-        (m) =>
-          m.id &&
-          !String(m.id).startsWith("tmp-") &&
-          m.sender_id !== id &&
-          !m.read_at &&
-          !m.deleted_at &&
-          !readMarkedRef.current.has(m.id)
-      )
-      .slice(-30);
-    if (!toMark.length) return;
-    toMark.forEach((m) => readMarkedRef.current.add(m.id));
-    Promise.all(
-      toMark.map(async (m) => {
-        try {
-          const ok = await markMessageRead(m.id);
-          if (!ok) readMarkedRef.current.delete(m.id);
-        } catch {
-          // Le prochain rendu ou retour à l'écran retentera l'accusé.
-          readMarkedRef.current.delete(m.id);
-        }
-      })
-    );
-  }, [messages, activeChat?.id, id, visTick]);
-
-  // Marquer comme lu seulement quand le dernier message vient de l'autre (et non à chaque rendu)
-  const lastMsg = messages[messages.length - 1];
-  const lastMsgId = lastMsg?.id;
-  const lastMsgFromOther = !!lastMsg && lastMsg.sender_id !== id;
-  useEffect(() => {
-    if (!activeChat?.id || !id || !lastMsgId || !lastMsgFromOther) return;
-    Promise.resolve(messageService.markAsRead(activeChat.id, id)).catch((e) =>
-      console.warn("[MessagesTab] markAsRead error:", e)
-    );
+    if (!activeChat?.id || !id || !unreadKey || messaging.keysMode) return;
+    if (document.visibilityState === "hidden") return;
+    if (readMarkedRef.current === unreadKey) return;
+    readMarkedRef.current = unreadKey;
+    Promise.resolve(messageService.markAsRead(activeChat.id, id)).catch((e) => {
+      readMarkedRef.current = "";
+      console.warn("[MessagesTab] markAsRead error:", e);
+    });
     setConversations((prev) => prev.map((c) => (c.id === activeChat.id ? { ...c, unread: false } : c)));
-  }, [activeChat?.id, id, lastMsgId, lastMsgFromOther]);
+  }, [activeChat?.id, id, unreadKey, visTick, messaging.keysMode]);
 
   // Défilement : on ne descend que si le DERNIER message a changé (pas quand on charge l'historique)
   useEffect(() => {
@@ -1086,12 +1070,15 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   };
 
   // Insertion d'un message média/vocal : passe par le hook, qui l'affiche immédiatement (sans attendre le temps réel)
-  const insertMediaMessage = async (fields, replyToId) => {
+  const insertMediaMessage = async (fields, replyToId, uploadedPath) => {
     const res = await messaging.sendMediaMessage(fields, {
       clientMessageId: makeClientMessageId(),
       replyToId,
     });
-    if (!res?.ok) throw new Error(res?.error || "Échec de l’envoi");
+    if (!res?.ok) {
+      if (uploadedPath) void discardUploadedMedia(uploadedPath);
+      throw new Error(res?.error || "Échec de l’envoi");
+    }
     if (res.data?.id && !res.data?.duplicate) {
       messageService.notifyNewMessage(res.data.id).catch((error) =>
         console.warn("[MessagesTab] notification média:", error?.message || error)
@@ -1123,7 +1110,8 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           media_size: up.size,
           file_name: up.fileName,
         },
-        replyToId
+        replyToId,
+        up.path
       );
       setReplyTo(null);
       fetchConversations(true);
@@ -1156,7 +1144,8 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           file_name: up.fileName,
           media_duration: up.duration ?? duration,
         },
-        replyToId
+        replyToId,
+        up.path
       );
       setReplyTo(null);
       fetchConversations(true);
@@ -1627,6 +1616,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
 
           {!messaging.keysMode && (
             <ChatInput
+              key={activeChat.id}
               disabled={uploading}
               placeholder="Écrire un message…"
               draftKey={id && activeChat?.id ? `baaro:draft:${id}:${activeChat.id}` : undefined}
