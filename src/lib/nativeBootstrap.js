@@ -3,7 +3,6 @@ import {
   getNativePlatform,
 } from "./nativeCapabilities.js";
 
-import { enableSecureScreen } from "./secureScreen.js";
 import { enablePushNotifications } from "./pushNotifications.js";
 
 export async function registerNativePush() {
@@ -19,15 +18,6 @@ export async function bootstrapNative() {
   }
 
   const platform = getNativePlatform();
-
-  try {
-    await enableSecureScreen();
-  } catch (error) {
-    console.warn(
-      "[BAARO] secureScreen:",
-      error?.message || error
-    );
-  }
 
   try {
     const result = await registerNativePush();
