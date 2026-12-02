@@ -927,6 +927,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     setAtBottom(true);
   }, [activeChat?.id]);
 
+  const lastMsg = messages[messages.length - 1];
   useEffect(() => {
     const key = msgKey(lastMsg);
     const prevKey = prevLastKeyRef.current;
