@@ -129,7 +129,7 @@ public class BaaroCastPlugin extends Plugin {
         String mimeType = call.getString("mimeType", "video/mp4");
         double seconds = call.getDouble("currentTime", 0.0);
 
-        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+        if (url == null || !(url.startsWith("https://"))) {
             call.reject("Adresse vidéo publique HTTP(S) obligatoire.");
             return;
         }
