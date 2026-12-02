@@ -130,7 +130,7 @@ public class BaaroCastPlugin extends Plugin {
         double seconds = call.getDouble("currentTime", 0.0);
 
         if (url == null || !(url.startsWith("https://"))) {
-            call.reject("Adresse vidéo publique HTTP(S) obligatoire.");
+            call.reject("Adresse vidéo publique HTTPS obligatoire.");
             return;
         }
 

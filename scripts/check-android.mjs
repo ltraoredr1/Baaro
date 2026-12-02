@@ -14,6 +14,7 @@ const required = [
   "android/app/src/main/AndroidManifest.xml",
   "android/app/src/main/java/com/baaro/app/MainActivity.java",
   "android/app/src/main/java/com/baaro/app/BaaroUpdaterPlugin.java",
+  "android/app/src/main/java/com/baaro/app/BaaroCastPlugin.java",
 ];
 
 const missing = required.filter(
@@ -110,6 +111,28 @@ for (const marker of [
     console.error(`Téléchargement natif en flux incomplet : ${marker} absent.`);
     process.exit(1);
   }
+}
+
+const androidManifest = fs.readFileSync(
+  path.join(root, "android/app/src/main/AndroidManifest.xml"),
+  "utf8"
+);
+if (!androidManifest.includes("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")) {
+  console.error("Permission Android 14+ READ_MEDIA_VISUAL_USER_SELECTED absente.");
+  process.exit(1);
+}
+
+const castPlugin = fs.readFileSync(
+  path.join(root, "android/app/src/main/java/com/baaro/app/BaaroCastPlugin.java"),
+  "utf8"
+);
+if (
+  !castPlugin.includes('url.startsWith("https://")') ||
+  castPlugin.includes('url.startsWith("http://")') ||
+  !castPlugin.includes("Adresse vidéo publique HTTPS obligatoire.")
+) {
+  console.error("La validation HTTPS de Chromecast est absente ou incorrecte.");
+  process.exit(1);
 }
 
 const buildWorkflow = fs.readFileSync(
