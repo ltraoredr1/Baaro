@@ -464,3 +464,21 @@ html[data-baaro-simple="1"] #main-content article p {
   font-size: 1.1rem;
   line-height: 1.55;
 }
+
+/* Zones de toucher d'au moins 44 px dans l'en-tête (recommandation d'accessibilité) */
+header button,
+header [role="button"] {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+header button > svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-baaro-simple="1"] header button > svg {
+  width: 26px;
+  height: 26px;
+}
