@@ -121,7 +121,7 @@ function ControlButton({ onClick, active, danger, label, children }) {
       className="flex flex-col items-center gap-1 active:scale-95 transition"
     >
       <span
-        className="w-12 h-12 rounded-full flex items-center justify-center border"
+        className="w-14 h-14 rounded-full flex items-center justify-center border"
         style={{
           background: danger
             ? "#dc2626"
@@ -134,7 +134,7 @@ function ControlButton({ onClick, active, danger, label, children }) {
       >
         {children}
       </span>
-      <span className="text-[10px]" style={{ color: C.muted }}>
+      <span className="text-sm font-semibold" style={{ color: C.ivory }}>
         {label}
       </span>
     </button>
