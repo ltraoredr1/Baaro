@@ -147,12 +147,6 @@ public class BaaroSmsPlugin extends Plugin {
             body = body.substring(0, MAX_BODY_CHARS);
         }
 
-        String refusal = checkAndRecord(to);
-        if (refusal != null) {
-            call.reject(refusal);
-            return;
-        }
-
         try {
             SmsManager sms;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -165,6 +159,22 @@ public class BaaroSmsPlugin extends Plugin {
                 return;
             }
             ArrayList<String> parts = sms.divideMessage(body);
+            if (parts == null || parts.isEmpty()) {
+                call.reject("Impossible de découper le SMS.");
+                return;
+            }
+            if (parts.size() > 3) {
+                call.reject("Texte trop long : 3 SMS maximum par envoi.");
+                return;
+            }
+
+            // Le quota n'est consommé qu'après validation du nombre réel de segments.
+            String refusal = checkAndRecord(to);
+            if (refusal != null) {
+                call.reject(refusal);
+                return;
+            }
+
             if (parts.size() > 1) {
                 sms.sendMultipartTextMessage(to, null, parts, null, null);
             } else {
