@@ -443,3 +443,24 @@ html[data-baaro-simple="1"] :focus-visible {
     padding-bottom: 1.5rem;
   }
 }
+
+/* Mode simple : icônes et zones de toucher plus grandes dans le Fil et le Chat */
+html[data-baaro-simple="1"] #main-content button > svg,
+html[data-baaro-simple="1"] #main-content a > svg {
+  width: 24px;
+  height: 24px;
+}
+html[data-baaro-simple="1"] #main-content button:has(> svg:only-child) {
+  min-width: 48px;
+  justify-content: center;
+}
+html[data-baaro-simple="1"] #main-content textarea,
+html[data-baaro-simple="1"] #main-content input[type="text"],
+html[data-baaro-simple="1"] #main-content input[type="search"] {
+  font-size: 1.1rem !important;
+  line-height: 1.4;
+}
+html[data-baaro-simple="1"] #main-content article p {
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
