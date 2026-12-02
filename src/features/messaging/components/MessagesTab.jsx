@@ -4,6 +4,7 @@
 import { userError } from "../../../lib/userError.js";
 import { useMessaging } from "../hooks/useMessaging.js";
 import { useMessageExtras } from "../hooks/useMessageExtras.js";
+import { useTranslation } from "react-i18next";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import {
   ArrowLeft, MessageCircle, Plus, X, Search,
@@ -640,6 +641,7 @@ function RecoveryCodeNotice({ code, C, onDone }) {
 const msgKey = (m) => m?.client_message_id || m?.id || null;
 
 export function MessagesTab({ id: propId, onOpenProfile }) {
+  const { t } = useTranslation();
   const C = useMemo(() => ({ ...FALLBACK, ...(THEME_COLORS || {}) }), []);
   const [id, setId] = useState(propId || null);
   const [authChecking, setAuthChecking] = useState(!propId);
@@ -1308,7 +1310,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-3" style={{ color: C.muted }}>
         <Loader2 size={28} className="animate-spin" style={{ color: C.gold }} />
-        <p className="text-sm">Vérification de la session…</p>
+        <p className="text-sm">{t("chat2.checking", "Vérification de la session…")}</p>
       </div>
     );
   }
@@ -1316,7 +1318,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   if (!id) {
     return (
       <div className="text-center py-24 px-6">
-        <p className="text-sm" style={{ color: C.muted }}>Connectez-vous pour accéder à vos messages.</p>
+        <p className="text-sm" style={{ color: C.muted }}>{t("chat2.login", "Connectez-vous pour accéder à vos messages.")}</p>
       </div>
     );
   }
@@ -1343,7 +1345,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Nom ou pseudo…"
+            placeholder={t("chat2.ph_name", "Nom ou pseudo…")}
             autoFocus
             className="w-full pl-11 pr-4 py-3.5 rounded-2xl border text-sm outline-none"
             style={{ background: C.surface, borderColor: C.borderGold, color: C.ivory }}
@@ -1354,11 +1356,11 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           {searchLoading && (
             <div className="flex justify-center py-10 gap-2" style={{ color: C.muted }}>
               <Loader2 size={18} className="animate-spin" />
-              <span className="text-sm">Recherche…</span>
+              <span className="text-sm">{t("chat2.searching", "Recherche…")}</span>
             </div>
           )}
           {!searchLoading && searchQuery.trim().length >= 2 && searchResults.length === 0 && (
-            <p className="text-center text-sm py-10" style={{ color: C.muted }}>Aucun membre trouvé</p>
+            <p className="text-center text-sm py-10" style={{ color: C.muted }}>{t("chat2.no_member", "Aucun membre trouvé")}</p>
           )}
           {searchResults.map((u) => (
             <button
@@ -1405,7 +1407,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                 fetchConversations(true);
               }}
               className="p-2 rounded-full hover:bg-white/10"
-              aria-label="Retour"
+              aria-label={t("chat2.back", "Retour")}
             >
               <ArrowLeft size={20} style={{ color: C.ivory }} />
             </button>
@@ -1624,7 +1626,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             <ChatInput
               key={activeChat.id}
               disabled={uploading}
-              placeholder="Écrire un message…"
+              placeholder={t("chat2.ph_write", "Écrire un message…")}
               draftKey={id && activeChat?.id ? `baaro:draft:${id}:${activeChat.id}` : undefined}
               onSend={handleSendText}
               onSendMedia={handleSendMedia}
@@ -1685,7 +1687,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           <input
             value={listFilter}
             onChange={(e) => setListFilter(e.target.value)}
-            placeholder="Rechercher une conversation…"
+            placeholder={t("chat2.ph_search", "Rechercher une conversation…")}
             className="w-full pl-10 pr-4 py-2.5 rounded-2xl border text-sm outline-none"
             style={{ background: C.surface, borderColor: C.border, color: C.ivory }}
           />
@@ -1695,15 +1697,15 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3" style={{ color: C.muted }}>
           <Loader2 size={28} className="animate-spin" style={{ color: C.gold }} />
-          <p className="text-sm">Chargement des conversations…</p>
+          <p className="text-sm">{t("chat2.loading", "Chargement des conversations…")}</p>
         </div>
       ) : conversations.length === 0 ? (
         <div className="text-center py-20">
-          <p className="text-sm" style={{ color: C.muted }}>Aucune conversation</p>
+          <p className="text-sm" style={{ color: C.muted }}>{t("chat2.none", "Aucune conversation")}</p>
         </div>
       ) : filteredConversations.length === 0 ? (
         <div className="text-center py-20">
-          <p className="text-sm" style={{ color: C.muted }}>Aucun résultat</p>
+          <p className="text-sm" style={{ color: C.muted }}>{t("chat2.no_result", "Aucun résultat")}</p>
         </div>
       ) : (
         <div className="space-y-1">

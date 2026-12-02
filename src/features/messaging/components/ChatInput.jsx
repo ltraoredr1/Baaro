@@ -6,6 +6,7 @@
  * L'enregistrement vocal est géré ICI uniquement (MessagesTab reçoit le résultat via onSendVoice).
  */
 import { userError } from "../../../lib/userError.js";
+import { useTranslation } from "react-i18next";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Mic, Send, Paperclip, Square, Trash2, Reply, X, Phone, Video } from "lucide-react";
 import { getSecureItem, setSecureItem } from "../../../lib/messageOutbox.js";
@@ -39,8 +40,10 @@ export function ChatInput({
   onCancelReply,
   draftKey, // clé de stockage du brouillon (ex. "baaro:draft:<user>:<conversation>")
   disabled,
-  placeholder = "Message...",
+  placeholder,
 }) {
+  const { t } = useTranslation();
+  placeholder = placeholder || t("chat2.message", "Message...");
   const [text, setText] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [sendingText, setSendingText] = useState(false);
@@ -252,14 +255,14 @@ export function ChatInput({
         <div className="flex items-center gap-2 px-3 pt-2">
           <Reply size={16} className="flex-shrink-0 text-[#D9AE52]" />
           <div className="flex-1 min-w-0 border-l-2 border-[#D9AE52] pl-2">
-            <p className="text-[11px] font-semibold text-[#D9AE52] truncate">Répondre à {replyTo.name}</p>
+            <p className="text-[11px] font-semibold text-[#D9AE52] truncate">{t("chat2.reply_to", "Répondre à")} {replyTo.name}</p>
             <p className="text-xs truncate text-[rgba(245,243,239,0.55)]">{replyTo.text}</p>
           </div>
           <button
             type="button"
             onClick={onCancelReply}
             className="p-1.5 rounded-full hover:bg-white/10 text-[rgba(245,243,239,0.55)]"
-            aria-label="Annuler la réponse"
+            aria-label={t("chat2.cancel_reply", "Annuler la réponse")}
           >
             <X size={16} />
           </button>
@@ -273,20 +276,20 @@ export function ChatInput({
               type="button"
               onClick={cancelRecording}
               className="p-2 rounded-full hover:bg-white/10"
-              title="Annuler"
-              aria-label="Annuler l'enregistrement"
+              title={t("chat2.cancel", "Annuler")}
+              aria-label={t("chat2.cancel_rec", "Annuler l'enregistrement")}
             >
               <Trash2 size={18} />
             </button>
             <span className="text-xs font-semibold animate-pulse">
-              Enregistrement… {formatTime(recordingTime)}
+              {t("chat2.recording", "Enregistrement…")} {formatTime(recordingTime)}
             </span>
             <button
               type="button"
               onClick={stopRecording}
               className="p-2 rounded-full bg-red-500 text-white"
-              title="Envoyer le vocal"
-              aria-label="Arrêter et envoyer"
+              title={t("chat2.send_voice", "Envoyer le vocal")}
+              aria-label={t("chat2.stop_send", "Arrêter et envoyer")}
             >
               <Square size={16} />
             </button>
@@ -298,11 +301,11 @@ export function ChatInput({
                 type="button"
                 onClick={onStartVoiceCall}
                 disabled={disabled || callDisabled}
-                className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[#2DBFA6] disabled:opacity-40"
-                title="Appel audio"
-                aria-label="Appel audio"
+                className="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[#2DBFA6] disabled:opacity-40"
+                title={t("chat2.call_audio", "Appel audio")}
+                aria-label={t("chat2.call_audio", "Appel audio")}
               >
-                <Phone size={18} />
+                <Phone size={22} />
               </button>
             )}
             {onStartVideoCall && (
@@ -310,11 +313,11 @@ export function ChatInput({
                 type="button"
                 onClick={onStartVideoCall}
                 disabled={disabled || callDisabled}
-                className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[#D9AE52] disabled:opacity-40"
-                title="Appel vidéo"
-                aria-label="Appel vidéo"
+                className="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[#D9AE52] disabled:opacity-40"
+                title={t("chat2.call_video", "Appel vidéo")}
+                aria-label={t("chat2.call_video", "Appel vidéo")}
               >
-                <Video size={18} />
+                <Video size={22} />
               </button>
             )}
 
@@ -325,10 +328,10 @@ export function ChatInput({
                   onClick={() => fileRef.current?.click()}
                   disabled={disabled}
                   className="p-2 rounded-full hover:bg-white/10 text-[rgba(245,243,239,0.55)] disabled:opacity-40"
-                  title="Joindre un fichier"
-                  aria-label="Joindre un fichier"
+                  title={t("chat2.attach", "Joindre un fichier")}
+                  aria-label={t("chat2.attach", "Joindre un fichier")}
                 >
-                  <Paperclip size={20} />
+                  <Paperclip size={24} />
                 </button>
                 <input
                   ref={fileRef}
@@ -361,7 +364,7 @@ export function ChatInput({
               placeholder={placeholder}
               rows={1}
               disabled={disabled}
-              className="flex-1 resize-none max-h-28 rounded-2xl bg-white/[0.06] px-4 py-2.5 text-sm outline-none text-[#F5F3EF] placeholder:text-[rgba(245,243,239,0.4)]"
+              className="flex-1 resize-none max-h-28 rounded-2xl bg-white/[0.06] px-4 py-3 text-base outline-none text-[#F5F3EF] placeholder:text-[rgba(245,243,239,0.4)]"
             />
 
             {text.trim() || !onSendVoice ? (
@@ -369,22 +372,22 @@ export function ChatInput({
                 type="button"
                 onClick={handleSend}
                 disabled={disabled || sendingText || !text.trim()}
-                className="p-2.5 rounded-full bg-[#D9AE52] text-[#0B1220] disabled:opacity-40"
-                title="Envoyer"
-                aria-label="Envoyer"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-[#D9AE52] text-[#0B1220] disabled:opacity-40"
+                title={t("chat2.send", "Envoyer")}
+                aria-label={t("chat2.send", "Envoyer")}
               >
-                <Send size={18} />
+                <Send size={22} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={startRecording}
                 disabled={disabled}
-                className="p-2.5 rounded-full hover:bg-white/10 text-[#D9AE52] disabled:opacity-40"
-                title="Enregistrer un vocal"
-                aria-label="Enregistrer un vocal"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-[#D9AE52]/20 text-[#D9AE52] disabled:opacity-40"
+                title={t("chat2.rec_voice", "Enregistrer un vocal")}
+                aria-label={t("chat2.rec_voice", "Enregistrer un vocal")}
               >
-                <Mic size={20} />
+                <Mic size={26} />
               </button>
             )}
           </>
