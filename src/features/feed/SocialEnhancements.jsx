@@ -1,6 +1,7 @@
 import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import { Bookmark, Check, Share2, UserPlus, X, Zap } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
@@ -501,6 +502,7 @@ export const SocialPostEnhancements = memo(
     onInteraction,
   }) {
     const { showToast } = useToast();
+    const { t } = useTranslation();
 
     const [reaction, setReaction] = useState(interaction?.reaction || null);
     const [reactionCount, setReactionCount] = useState(interaction?.reactionCount || 0);
@@ -834,15 +836,15 @@ export const SocialPostEnhancements = memo(
             type="button"
             onClick={follow}
             disabled={busy || isFollowing === null}
-            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all active:scale-95 disabled:opacity-50"
+            className="flex items-center justify-center gap-1 px-4 py-2.5 min-h-12 rounded-xl text-sm font-bold border transition-all active:scale-95 disabled:opacity-50"
             style={{
               borderColor: following ? COLORS.borderTeal : COLORS.border,
               color: following ? COLORS.teal : COLORS.muted,
               background: COLORS.surface2,
             }}
           >
-            {following ? <Check size={14} /> : <UserPlus size={14} />}
-            <span>{following ? "Suivi" : "Suivre"}</span>
+            {following ? <Check size={20} /> : <UserPlus size={20} />}
+            <span>{following ? t("feed2.followed", "Suivi") : t("feed2.follow", "Suivre")}</span>
           </button>
         ) : (
           <div />
@@ -854,8 +856,8 @@ export const SocialPostEnhancements = memo(
             onClick={() => chooseReaction("like")}
             disabled={busy}
             aria-pressed={reaction === "like"}
-            aria-label={reaction === "like" ? "Retirer mon J’aime" : "J’aime"}
-            className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs transition-all duration-200 active:scale-95 disabled:opacity-50 sm:px-3 sm:py-1.5"
+            aria-label={reaction === "like" ? t("feed2.unlike", "Retirer mon J’aime") : t("feed2.like", "J’aime")}
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold min-h-12 transition-all active:scale-95 disabled:opacity-50 sm:px-3"
             style={{
               borderColor: COLORS.border,
               color: current ? COLORS.ivory : COLORS.muted,
@@ -875,7 +877,7 @@ export const SocialPostEnhancements = memo(
                 pop ? "scale-110 font-bold" : reaction === "like" ? "font-bold" : "scale-100"
               }`}
             >
-              {reactionCount || "J’aime"}
+              {reactionCount || t("feed2.like", "J’aime")}
             </span>
           </button>
 
@@ -883,17 +885,17 @@ export const SocialPostEnhancements = memo(
             type="button"
             onClick={bookmark}
             disabled={busy}
-            aria-label={saved ? "Retirer des favoris" : "Enregistrer"}
-            className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs transition-all active:scale-95 disabled:opacity-50 sm:px-3 sm:py-1.5"
+            aria-label={saved ? t("feed2.unsave", "Retirer des favoris") : t("feed2.save", "Enregistrer")}
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold min-h-12 transition-all active:scale-95 disabled:opacity-50 sm:px-3"
             style={{
               borderColor: COLORS.border,
               color: saved ? COLORS.gold : COLORS.muted,
               background: COLORS.surface2,
             }}
           >
-            <Bookmark size={14} fill={saved ? "currentColor" : "none"} />
-            <span className="hidden sm:inline">
-              {saved ? "Enregistré" : "Favori"}
+            <Bookmark size={20} fill={saved ? "currentColor" : "none"} />
+            <span>
+              {saved ? t("feed2.saved", "Enregistré") : t("feed2.fav", "Favori")}
             </span>
           </button>
 
@@ -901,16 +903,16 @@ export const SocialPostEnhancements = memo(
             type="button"
             onClick={share}
             disabled={busy}
-            aria-label="Partager cette publication"
-            className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs transition-all active:scale-95 disabled:opacity-50 sm:px-3 sm:py-1.5"
+            aria-label={t("feed2.share_post", "Partager cette publication")}
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold min-h-12 transition-all active:scale-95 disabled:opacity-50 sm:px-3"
             style={{
               borderColor: COLORS.border,
               color: COLORS.muted,
               background: COLORS.surface2,
             }}
           >
-            <Share2 size={14} />
-            <span>{shareCount > 0 ? shareCount : "Partager"}</span>
+            <Share2 size={20} />
+            <span>{shareCount > 0 ? shareCount : t("feed2.share", "Partager")}</span>
           </button>
         </div>
       </div>

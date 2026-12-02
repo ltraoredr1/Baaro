@@ -162,6 +162,18 @@
     "e_expired": "Code expiré. Veuillez en demander un nouveau.",
     "e_resent": "Nouveau code envoyé."
   },
+  "feed2": {
+    "followed": "Suivi",
+    "follow": "Suivre",
+    "unlike": "Retirer mon J’aime",
+    "like": "J’aime",
+    "unsave": "Retirer des favoris",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "fav": "Favori",
+    "share_post": "Partager cette publication",
+    "share": "Partager"
+  },
   "auth2": {
     "start": "Commencer",
     "start_wait": "Un instant…",

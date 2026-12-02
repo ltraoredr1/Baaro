@@ -161,6 +161,18 @@
     "e_expired": "Code expired. Ask for a new one.",
     "e_resent": "New code sent."
   },
+  "feed2": {
+    "followed": "Following",
+    "follow": "Follow",
+    "unlike": "Remove my like",
+    "like": "Like",
+    "unsave": "Remove from favorites",
+    "save": "Save",
+    "saved": "Saved",
+    "fav": "Favorite",
+    "share_post": "Share this post",
+    "share": "Share"
+  },
   "auth2": {
     "start": "Start",
     "start_wait": "One moment…",
