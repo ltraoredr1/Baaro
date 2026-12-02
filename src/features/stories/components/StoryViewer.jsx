@@ -11,7 +11,7 @@ import { QuickReplies } from './QuickReplies.jsx';
  */
 export function StoryViewer({
   stories, userId, viewer, actions, cart, counts,
-  readOnly = false, onOpenEngagement, onOpenInsights, onAddHighlight, onOpenProfile, onOpenProduct,
+  readOnly = false, onOpenEngagement, onOpenInsights, onAddHighlight, onOpenProfile, onOpenProduct, onHideAuthor,
 }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
@@ -89,6 +89,7 @@ export function StoryViewer({
               onOpenEngagement={(type) => onOpenEngagement(type, story.id)}
               onOpenInsights={onOpenInsights}
               onAddHighlight={onAddHighlight}
+              onHideAuthor={onHideAuthor}
             />
           </div>
         )}

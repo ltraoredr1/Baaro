@@ -1,6 +1,6 @@
 // Orchestrateur : branche les hooks sur les composants. Aucune logique métier ici.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, Eye, EyeOff } from 'lucide-react';
 import { COLORS as C } from '../../theme.js';
 import { ConnectionStatus } from '../../components/ConnectionStatus.jsx';
 import { FutureModulePanel } from '../../components/FutureModulePanel.jsx';
@@ -19,6 +19,8 @@ import { useCartQuantities } from './hooks/useCartQuantities.js';
 import { useHighlights } from './hooks/useHighlights.js';
 import { useScheduledStories } from './hooks/useScheduledStories.js';
 import { useProductStats } from './hooks/useProductStats.js';
+import { useMutedStoryAuthors } from './hooks/useMutedStoryAuthors.js';
+import { filterStoriesByMutedAuthors } from './lib/mutedStories.js';
 
 import { CreateFab } from './components/CreateFab.jsx';
 import { ErrorBanner } from './components/ErrorBanner.jsx';
@@ -45,12 +47,18 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   const [engagement, setEngagement] = useState(null);
   const [highlightTarget, setHighlightTarget] = useState(null);
   const [showStats, setShowStats] = useState(false);
+  const [showMutedAuthors, setShowMutedAuthors] = useState(false);
   /** Insights propriétaire : { story, counts } | null */
   const [insights, setInsights] = useState(null);
   /** Viewer dédié aux stories passées (historique) */
   const [pastViewerStories, setPastViewerStories] = useState(null);
 
   const data = useStories(id, setError);
+  const mutedAuthors = useMutedStoryAuthors(id);
+  const visibleStories = useMemo(
+    () => filterStoriesByMutedAuthors(data.stories, mutedAuthors.ids, id),
+    [data.stories, mutedAuthors.ids, id]
+  );
   const products = useMyProducts(id);
   const cart = useCartQuantities();
   const highlights = useHighlights(id);
@@ -80,7 +88,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
     [onOpenProduct]
   );
 
-  const activeList = pastViewerStories || data.stories;
+  const activeList = pastViewerStories || visibleStories;
   // Refs pour casser la dépendance circulaire viewer ↔ actions sans TDZ.
   const actionsRef = useRef(null);
   const viewerRef = useRef(null);
@@ -116,7 +124,15 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   const closeViewer = useCallback(() => {
     viewer.close();
     setPastViewerStories(null);
-  }, [viewer]);
+  }, [viewer.close]);
+
+  const hideStoryAuthor = useCallback((story) => {
+    if (!story?.author_id || story.author_id === id) return;
+    const authorName = story.profiles?.display_name || story.profiles?.handle || 'cet auteur';
+    closeViewer();
+    mutedAuthors.hide(story.author_id);
+    setNotice(`Les stories de ${authorName} sont masquées. Tu peux les réafficher dans « Auteurs masqués ».`);
+  }, [id, closeViewer, mutedAuthors.hide]);
 
   // Ouvre le viewer dès que la liste « past » est posée
   useEffect(() => {
@@ -194,6 +210,43 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         )}
       </div>
 
+      {id && mutedAuthors.ids.size > 0 && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowMutedAuthors((value) => !value)}
+            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+            style={{ borderColor: C.border, color: C.ivory, background: C.surface2 }}
+            aria-expanded={showMutedAuthors}
+          >
+            {showMutedAuthors ? <Eye size={14} /> : <EyeOff size={14} />}
+            Auteurs masqués ({mutedAuthors.ids.size})
+          </button>
+          {showMutedAuthors && (
+            <div className="flex flex-wrap gap-2 rounded-xl border p-2" style={{ borderColor: C.border, background: C.surface }}>
+              {[...mutedAuthors.ids].map((authorId) => {
+                const hiddenStory = data.stories.find((story) => story.author_id === authorId);
+                const label = hiddenStory?.profiles?.display_name || hiddenStory?.profiles?.handle || `${authorId.slice(0, 8)}…`;
+                return (
+                  <button
+                    key={authorId}
+                    type="button"
+                    onClick={() => {
+                      mutedAuthors.unhide(authorId);
+                      setNotice(`Les stories de ${label} sont de nouveau visibles.`);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs"
+                    style={{ borderColor: C.border, color: C.gold }}
+                  >
+                    <Eye size={13} /> Réafficher {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {id && (
         <CreateFab
           isOpen={composer.isOpen}
@@ -243,7 +296,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
       )}
 
       <StoryGrid
-        stories={data.stories}
+        stories={visibleStories}
         loading={data.loading}
         userId={id}
         counts={data.counts}
@@ -282,6 +335,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         onAddHighlight={setHighlightTarget}
         onOpenProfile={onOpenProfile}
         onOpenProduct={openProduct}
+        onHideAuthor={hideStoryAuthor}
       />
 
       {highlightTarget && (

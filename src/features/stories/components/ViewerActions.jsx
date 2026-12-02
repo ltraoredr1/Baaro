@@ -1,4 +1,4 @@
-import { Send, Star, Trash2, BarChart3 } from 'lucide-react';
+import { Send, Star, Trash2, BarChart3, EyeOff } from 'lucide-react';
 import { ReactionBar } from './ReactionBar.jsx';
 import { formatOwnerStoryMeta } from '../lib/storyTime.js';
 
@@ -14,6 +14,7 @@ export function ViewerActions({
   onOpenEngagement,
   onOpenInsights,
   onAddHighlight,
+  onHideAuthor,
 }) {
   const pill =
     'px-3 py-2 rounded-xl text-xs text-white bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20';
@@ -77,6 +78,18 @@ export function ViewerActions({
         >
           <Send size={18} />
         </button>
+
+        {!isMine && onHideAuthor && (
+          <button
+            type="button"
+            onClick={() => onHideAuthor(story)}
+            aria-label="Masquer les stories de cet auteur"
+            title="Masquer les stories de cet auteur"
+            className={pill}
+          >
+            <EyeOff size={16} className="inline mr-1" /> Masquer
+          </button>
+        )}
 
         {isMine && (
           <button
