@@ -47,8 +47,8 @@ const MORE_ITEMS = [
   { id: "economy", label: "Revenus", icon: Banknote },
   { id: "discover", label: "Découvrir", icon: Compass },
   { id: "companies", label: "Entreprises", icon: Building2 },
-  { id: "offline", label: "Hors-ligne", icon: WifiOff, badge: "P2P" },
-  { id: "assistant", label: "IA Assistant", icon: Sparkles },
+  { id: "offline", label: "Sans internet", icon: WifiOff },
+  { id: "assistant", label: "Assistant", icon: Sparkles },
   { id: "innovation", label: "Innovation", icon: Lightbulb, badge: "NEW" },
   { id: "settings", label: "Réglages", icon: Settings },
 ];

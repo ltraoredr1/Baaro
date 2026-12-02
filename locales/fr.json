@@ -63,8 +63,8 @@
     "friends": "Amis",
     "crypto": "BARO",
     "wallet": "Portefeuille",
-    "offline": "Hors-ligne",
-    "assistant": "IA Assistant",
+    "offline": "Sans internet",
+    "assistant": "Assistant",
     "settings": "Réglages",
     "more": "Plus",
     "others": "Autres"
