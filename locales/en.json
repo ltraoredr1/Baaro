@@ -47,7 +47,8 @@
     "success": "Success",
     "search": "Search",
     "view_original": "View original",
-    "view_translation": "View translation"
+    "view_translation": "View translation",
+    "close": "Close"
   },
   "nav": {
     "feed": "Feed",
@@ -64,7 +65,8 @@
     "offline": "Offline",
     "assistant": "AI Assistant",
     "settings": "Settings",
-    "more": "More"
+    "more": "More",
+    "others": "Others"
   },
   "app": {
     "name": "BAARO",
@@ -100,5 +102,30 @@
     "dub_unavailable": "Dubbing unavailable: original sound restored",
     "dub_failed_subs_ok": "Voice unavailable: subtitles ready",
     "failed": "Video translation failed"
+  },
+  "simple": {
+    "title": "Simple mode",
+    "on": "YES",
+    "off": "NO",
+    "listen": "Listen",
+    "stop": "Stop",
+    "listen_screen": "Listen to the screen"
+  },
+  "onboarding2": {
+    "language": "Choose your language",
+    "how": "How do you want to use BAARO?",
+    "next": "Continue",
+    "back": "Back",
+    "simple": "Simple",
+    "simple_desc": "Big buttons. I can listen.",
+    "full": "Full",
+    "full_desc": "All the tools."
+  },
+  "auth2": {
+    "start": "Start",
+    "start_wait": "One moment…",
+    "check_fail": "The check did not work. Tap \"Try again\".",
+    "retry": "Try again",
+    "welcome": "Welcome to BAARO"
   }
 }

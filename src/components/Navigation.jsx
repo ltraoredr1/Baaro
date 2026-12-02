@@ -19,6 +19,8 @@ import {
 import { COLORS as THEME_COLORS } from "../theme.js";
 import { useFeedTabPulse } from "../lib/feedTabRefresh.jsx";
 import { prefetchTab } from "../lib/prefetchTab.js";
+import { useSimpleMode } from "../lib/simpleMode.js";
+import { LanguagePicker } from "./SimpleModeKit.jsx";
 
 const FALLBACK = {
   bg: "#0B1220",
@@ -51,6 +53,9 @@ const MORE_ITEMS = [
   { id: "settings", label: "Réglages", icon: Settings },
 ];
 
+// Mode simple : 3 onglets + « Autres ». Tout le reste est dans « Autres ».
+const SIMPLE_MAIN_IDS = ["feed", "videos", "messages"];
+
 // Dès que le doigt touche (ou que la souris survole) un bouton, le code de
 // l'onglet commence à se télécharger : il est prêt quand le clic arrive.
 const warm = (id) => ({
@@ -62,6 +67,16 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
   const C = { ...FALLBACK, ...(THEME_COLORS || {}) };
   const { t } = useTranslation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [simple, setSimple] = useSimpleMode();
+
+  const mainItems = simple
+    ? MAIN_ITEMS.filter((i) => SIMPLE_MAIN_IDS.includes(i.id))
+    : MAIN_ITEMS;
+  const moreItems = simple
+    ? [...MAIN_ITEMS.filter((i) => !SIMPLE_MAIN_IDS.includes(i.id)), ...MORE_ITEMS]
+    : MORE_ITEMS;
+  const iconSize = simple ? 28 : 19;
+  const moreLabel = simple ? t("nav.others", "Autres") : t("nav.more", "Plus");
 
   // Animation de l'icône du Fil (double appui sur l'onglet Feed uniquement)
   const feedPulse = useFeedTabPulse();
@@ -80,7 +95,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
         className="hidden lg:flex flex-col gap-2 p-3.5 rounded-3xl border backdrop-blur-xl shadow-xl sticky top-20"
         style={{ background: "rgba(17, 26, 44, 0.8)", borderColor: C.border }}
       >
-        {MAIN_ITEMS.map((item) => {
+        {mainItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           const pulsing = item.id === "feed" && feedPulse;
@@ -157,7 +172,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
         }}
       >
         <div className="flex items-center justify-around px-1.5 py-2">
-          {MAIN_ITEMS.map((item) => {
+          {mainItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             const pulsing = item.id === "feed" && feedPulse;
@@ -169,8 +184,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
-                className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 ${
-                  isActive ? "scale-105" : "hover:opacity-100 opacity-70"
+                className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 ${
+                  isActive ? "scale-105" : simple ? "opacity-90" : "hover:opacity-100 opacity-70"
                 }`}
                 style={{
                   color: isActive ? C.gold : C.muted,
@@ -178,7 +193,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               >
                 <div className={`relative p-1 rounded-xl transition-all ${isActive ? "bg-amber-400/15 shadow-inner" : ""}`}>
                   <span className={pulsing ? "baaro-tab-pulse" : "inline-flex"}>
-                    <Icon size={19} />
+                    <Icon size={iconSize} />
                   </span>
                   {item.id === "messages" && unreadMessages > 0 && (
                     <span className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[8px] font-bold flex items-center justify-center" style={{ background: C.gold, color: C.bg }}>
@@ -186,7 +201,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-semibold tracking-tight">
+                <span className={`${simple ? "text-sm font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
                   {t(`nav.${item.id}`, item.label)}
                 </span>
               </button>
@@ -200,15 +215,15 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               e.stopPropagation();
               setMoreOpen(true);
             }}
-            className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
-              MORE_ITEMS.some((m) => m.id === activeTab) || moreOpen ? "text-amber-400 scale-105" : "text-white/50 hover:text-white"
+            className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
+              moreItems.some((m) => m.id === activeTab) || moreOpen ? "text-amber-400 scale-105" : "text-white/50 hover:text-white"
             }`}
           >
             <div className="p-1 rounded-xl bg-white/5">
-              <Menu size={19} />
+              <Menu size={iconSize} />
             </div>
-            <span className="text-[11px] font-semibold tracking-tight">
-              {t("nav.more", "Plus")}
+            <span className={`${simple ? "text-sm font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
+              {moreLabel}
             </span>
           </button>
         </div>
@@ -240,21 +255,40 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 style={{ color: C.ivory }}
               >
                 <Sparkles size={16} style={{ color: C.gold }} />
-                {t("nav.more", "Plus d'options")}
+                {simple ? t("nav.others", "Autres") : t("nav.more", "Plus d'options")}
               </h3>
 
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                aria-label="Fermer le menu"
+                aria-label={t("common.close", "Fermer")}
                 className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition text-white/70 cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3.5">
-              {MORE_ITEMS.map((item) => {
+            <button
+              type="button"
+              onClick={() => setSimple(!simple)}
+              aria-pressed={simple}
+              className="w-full mb-4 min-h-14 px-4 py-3 rounded-2xl border font-extrabold text-base flex items-center justify-between active:scale-[0.98] transition"
+              style={{
+                background: simple ? "rgba(45,191,166,0.2)" : "rgba(255,255,255,0.05)",
+                borderColor: simple ? "rgba(45,191,166,0.6)" : "rgba(255,255,255,0.12)",
+                color: simple ? "#2DBFA6" : C.ivory,
+              }}
+            >
+              <span>{t("simple.title", "Mode simple")}</span>
+              <span className="text-sm">{simple ? t("simple.on", "OUI") : t("simple.off", "NON")}</span>
+            </button>
+
+            <div className="mb-4">
+              <LanguagePicker columns={3} />
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3.5 max-h-[45vh] overflow-y-auto">
+              {moreItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
 
@@ -279,7 +313,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                       <Icon size={22} />
                     </div>
 
-                    <span className="text-[11px] font-bold text-center leading-tight truncate w-full">
+                    <span className={`${simple ? "text-sm" : "text-[11px]"} font-bold text-center leading-tight w-full`}>
                       {t(`nav.${item.id}`, item.label)}
                     </span>
 

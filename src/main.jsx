@@ -14,6 +14,7 @@ import { initPerf } from "./lib/initPerf.js";
 import { bootstrapNative } from "./lib/nativeBootstrap.js";
 import { checkUpdateNative } from "./lib/nativeUpdater.js";
 import { store } from "./store/index.js";
+import { initSimpleMode } from "./lib/simpleMode.js";
 import "./index.css";
 
 // ===================================================================
@@ -48,6 +49,7 @@ if (Capacitor.isNativePlatform() && !window.__baaroFetchPatched) {
 }
 
 captureRefFromUrl();
+initSimpleMode();
 initPerf();
 
 // Mises à jour natives : exclusivement par BAARO Updater Maison.

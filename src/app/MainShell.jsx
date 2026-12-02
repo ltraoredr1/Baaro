@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
+import { ListenScreenButton } from "../components/SimpleModeKit.jsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.jsx";
 import { useApplyPendingReferral } from "../hooks/useApplyPendingReferral.js";
 import { useSettings } from "../hooks/useSettings.js";
@@ -931,6 +932,8 @@ export function MainShell() {
           />
         </Suspense>
       )}
+
+      <ListenScreenButton hidden={activeTab === "videos" || (isImmersive && !showUi)} />
 
       {lateReady && !isAnonymous && (
         <Suspense fallback={null}>

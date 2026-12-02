@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import { useTranslation } from "react-i18next";
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 let scriptPromise = null;
@@ -15,7 +16,11 @@ function loadTurnstileScript() {
     s.async = true;
     s.defer = true;
     s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
+    s.onerror = () => {
+      scriptPromise = null; // permet de réessayer après une coupure réseau
+      s.remove();
+      resolve(false);
+    };
     document.head.appendChild(s);
   });
   return scriptPromise;
@@ -24,7 +29,9 @@ function loadTurnstileScript() {
 export function TurnstileWidget({ onVerify, isGuest = false }) {
   const containerRef = useRef(null);
   const widgetId = useRef(null);
+  const { t } = useTranslation();
   const [status, setStatus] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
   const onVerifyRef = useRef(onVerify);
 
   useEffect(() => {
@@ -87,14 +94,40 @@ export function TurnstileWidget({ onVerify, isGuest = false }) {
         try { window.turnstile.remove(widgetId.current); } catch {}
       }
     };
-  }, [isGuest]); // FIX BOUCLE: onVerify retiré des dépendances
+  }, [isGuest, attempt]); // FIX BOUCLE: onVerify retiré des dépendances
 
   if (isGuest || Capacitor.isNativePlatform()) return null;
 
   return (
     <div>
       <div ref={containerRef} />
-      {status === "loading" && <p style={{fontSize:12, opacity:0.6}}>Chargement vérification...</p>}
+      {status === "loading" && <p style={{fontSize:14, opacity:0.7}}>{t("auth2.start_wait", "Un instant…")}</p>}
+      {["error", "blocked", "expired", "no-key"].includes(status) && (
+        <div style={{ textAlign: "center" }}>
+          <p style={{ fontSize: 15, marginBottom: 8, color: "#fda4af" }}>
+            {t("auth2.check_fail", "La vérification n'a pas marché. Appuie sur « Réessayer ».")}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setStatus("loading");
+              setAttempt((a) => a + 1);
+            }}
+            style={{
+              minHeight: 48,
+              padding: "0 24px",
+              borderRadius: 16,
+              border: "1px solid rgba(217,174,82,0.6)",
+              background: "rgba(217,174,82,0.15)",
+              color: "#D9AE52",
+              fontSize: 16,
+              fontWeight: 800,
+            }}
+          >
+            {t("auth2.retry", "Réessayer")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

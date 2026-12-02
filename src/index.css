@@ -410,3 +410,36 @@ html.baaro-reduce-motion *::after {
     animation: none;
   }
 }
+
+/* =========================================================
+   MODE SIMPLE (html[data-baaro-simple="1"]) — gros texte,
+   gros boutons, rien de minuscule.
+   ========================================================= */
+html[data-baaro-simple="1"] {
+  font-size: 118%;
+}
+html[data-baaro-simple="1"] button,
+html[data-baaro-simple="1"] [role="button"],
+html[data-baaro-simple="1"] select,
+html[data-baaro-simple="1"] input:not([type="checkbox"]):not([type="radio"]) {
+  min-height: 48px;
+}
+html[data-baaro-simple="1"] .text-xs,
+html[data-baaro-simple="1"] .text-\[9px\],
+html[data-baaro-simple="1"] .text-\[10px\],
+html[data-baaro-simple="1"] .text-\[11px\] {
+  font-size: 0.95rem !important;
+  line-height: 1.4 !important;
+}
+html[data-baaro-simple="1"] .mobile-nav-spacer {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+html[data-baaro-simple="1"] :focus-visible {
+  outline: 3px solid #d9ae52;
+  outline-offset: 2px;
+}
+@media (min-width: 768px) {
+  html[data-baaro-simple="1"] .mobile-nav-spacer {
+    padding-bottom: 1.5rem;
+  }
+}

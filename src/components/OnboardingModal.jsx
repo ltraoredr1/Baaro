@@ -1,33 +1,38 @@
 import { useState, useEffect } from "react";
-import { X, Coins, Radio, Shield, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Eye, LayoutGrid } from "lucide-react";
 import { COLORS } from "../theme.js";
-import { useApp } from "../contexts/AppContext.jsx";
+import { setSimpleMode } from "../lib/simpleMode.js";
+import { LanguagePicker, SpeakButton } from "./SimpleModeKit.jsx";
 
 const STORAGE_KEY = "baaro:onboarding_done";
 
 /**
- * Onboarding 1 écran — visible une seule fois (localStorage).
- * Remplace : src/components/OnboardingModal.jsx
- * Objectif : comprendre BAARO en < 15 secondes.
+ * Accueil en 2 écrans, gros boutons, sans jargon :
+ *  1. Choisir sa langue
+ *  2. Choisir Simple ou Complet
+ * Visible une seule fois (localStorage).
  */
 export function OnboardingModal({ forceOpen = false, onClose }) {
-  const { isAnonymous } = useApp();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(1);
 
   useEffect(() => {
     if (forceOpen) {
+      setStep(1);
       setOpen(true);
       return;
     }
     try {
-      const done = localStorage.getItem(STORAGE_KEY);
-      if (!done) setOpen(true);
+      if (!localStorage.getItem(STORAGE_KEY)) setOpen(true);
     } catch {
       setOpen(true);
     }
   }, [forceOpen]);
 
-  const finish = () => {
+  const finish = (simple) => {
+    if (typeof simple === "boolean") setSimpleMode(simple);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
     } catch {
@@ -39,145 +44,104 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
 
   if (!open) return null;
 
-  const pillars = [
-    {
-      icon: Coins,
-      title: "Gagne des points",
-      body: "Publie, like, commente et débat — construis ton expérience BAARO.",
-      color: COLORS.gold,
-    },
-    {
-      icon: Radio,
-      title: "Lives & débats + IA",
-      body: "Lance ou rejoins un live. L’assistant IA peut co-animer avec toi.",
-      color: COLORS.purple,
-    },
-    {
-      icon: Shield,
-      title: "Messagerie chiffrée",
-      body: "Tes messages privés restent chiffrés de bout en bout. Le serveur ne les lit pas.",
-      color: COLORS.teal,
-    },
-  ];
+  const title1 = t("onboarding2.language", "Choisis ta langue");
+  const title2 = t("onboarding2.how", "Comment veux-tu utiliser BAARO ?");
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
-      onClick={finish}
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md glass-card rounded-3xl border shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto"
         style={{ borderColor: COLORS.borderGold, background: COLORS.surface }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-1">
-          <span className="text-xs font-mono" style={{ color: COLORS.muted }}>
-            Bienvenue
-          </span>
-          <button
-            onClick={finish}
-            className="p-1.5 rounded-lg hover:opacity-80 transition"
-            style={{ color: COLORS.muted }}
-            aria-label="Fermer"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Title */}
-        <div className="px-6 pt-2 pb-1 text-center">
+        <div className="px-5 pt-6 pb-2 text-center">
           <h2
             id="onboarding-title"
-            className="text-xl font-bold"
+            className="text-2xl font-extrabold"
             style={{ color: COLORS.ivory }}
           >
-            Pourquoi rester sur BAARO ?
+            {step === 1 ? title1 : title2}
           </h2>
-          <p className="text-xs mt-1.5" style={{ color: COLORS.muted }}>
-            Après, choisis une visite guidée ou pose une question.
-          </p>
+          <div className="mt-3 flex justify-center">
+            <SpeakButton text={step === 1 ? title1 : title2} />
+          </div>
         </div>
 
-        {/* 3 piliers */}
-        <div className="px-5 py-4 flex flex-col gap-3">
-          {pillars.map(({ icon: Icon, title, body, color }) => (
-            <div
-              key={title}
-              className="flex items-start gap-3 p-3 rounded-2xl border"
+        {step === 1 && (
+          <div className="px-5 pt-3 pb-6 flex flex-col gap-4">
+            <LanguagePicker columns={2} />
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="w-full min-h-14 rounded-2xl text-lg font-extrabold active:scale-95 transition"
               style={{
-                background: `${color}10`,
-                borderColor: `${color}33`,
+                background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)",
+                color: COLORS.bg,
               }}
             >
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: `${color}22`, color }}
-              >
-                <Icon size={20} />
-              </div>
-              <div className="min-w-0">
-                <p
-                  className="text-sm font-bold"
-                  style={{ color: COLORS.ivory }}
-                >
-                  {title}
-                </p>
-                <p
-                  className="text-xs mt-0.5 leading-relaxed"
-                  style={{ color: COLORS.muted }}
-                >
-                  {body}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Mode invité */}
-        {isAnonymous && (
-          <div className="px-5 pb-2">
-            <p
-              className="text-xs px-3 py-2.5 rounded-xl border text-center leading-relaxed"
-              style={{
-                background: "rgba(236,72,153,0.08)",
-                borderColor: "rgba(236,72,153,0.3)",
-                color: COLORS.rose,
-              }}
-            >
-              Tu es en mode invité : explore librement.
-              <br />
-              <span style={{ color: COLORS.ivory }}>
-                Crée un compte gratuit pour gagner et convertir tes points.
-              </span>
-            </p>
+              {t("onboarding2.next", "Continuer")}
+            </button>
           </div>
         )}
 
-        {/* CTA unique */}
-        <div className="px-5 pb-6 pt-3">
-          <button
-            onClick={finish}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition hover:opacity-95"
-            style={{
-              background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)",
-              color: COLORS.bg,
-            }}
-          >
-            Continuer
-            <ChevronRight size={18} />
-          </button>
-          <button
-            onClick={finish}
-            className="w-full mt-2 py-2 text-xs transition"
-            style={{ color: COLORS.muted }}
-          >
-            Passer
-          </button>
-        </div>
+        {step === 2 && (
+          <div className="px-5 pt-3 pb-6 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => finish(true)}
+              className="w-full min-h-24 px-4 py-4 rounded-2xl border-2 flex items-center gap-4 text-start active:scale-95 transition"
+              style={{
+                background: "rgba(45,191,166,0.16)",
+                borderColor: "rgba(45,191,166,0.7)",
+                color: COLORS.ivory,
+              }}
+            >
+              <Eye size={36} style={{ color: "#2DBFA6" }} />
+              <span>
+                <span className="block text-xl font-extrabold">
+                  {t("onboarding2.simple", "Simple")}
+                </span>
+                <span className="block text-sm opacity-80">
+                  {t("onboarding2.simple_desc", "Gros boutons. Je peux écouter.")}
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => finish(false)}
+              className="w-full min-h-24 px-4 py-4 rounded-2xl border-2 flex items-center gap-4 text-start active:scale-95 transition"
+              style={{
+                background: "rgba(255,255,255,0.05)",
+                borderColor: "rgba(255,255,255,0.18)",
+                color: COLORS.ivory,
+              }}
+            >
+              <LayoutGrid size={36} style={{ color: COLORS.gold }} />
+              <span>
+                <span className="block text-xl font-extrabold">
+                  {t("onboarding2.full", "Complet")}
+                </span>
+                <span className="block text-sm opacity-80">
+                  {t("onboarding2.full_desc", "Tous les outils.")}
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="min-h-12 text-base font-semibold"
+              style={{ color: COLORS.muted }}
+            >
+              {t("onboarding2.back", "Retour")}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

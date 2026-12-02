@@ -13,6 +13,8 @@ import {
   Download,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
+import { useTranslation } from "react-i18next";
+import { LanguagePicker, SpeakButton } from "../../components/SimpleModeKit.jsx";
 import { supabase } from "../../supabaseClient.js";
 import { TurnstileWidget } from "../../Turnstile.jsx";
 import {
@@ -40,6 +42,7 @@ function clearFresh() {
  * Le compte invité peut être sécurisé plus tard depuis Réglages.
  */
 export default function AuthScreen() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState("choice"); // "choice" | "email" | "phone"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -330,6 +333,16 @@ export default function AuthScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">
       <div className="w-full max-w-md rounded-3xl p-8 border border-amber-500/30 bg-slate-900/90 backdrop-blur-xl shadow-2xl transition-all">
+        {/* Langue + écoute : visibles dès le premier écran */}
+        <div className="mb-6">
+          <div className="flex justify-center mb-3">
+            <SpeakButton text={t("auth2.welcome", "Bienvenue sur BAARO") + ". " + t("auth2.start", "Commencer")} />
+          </div>
+          <div className="overflow-x-auto pb-2 -mx-2 px-2">
+            <LanguagePicker row />
+          </div>
+        </div>
+
         {/* Branding */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center font-extrabold text-3xl shadow-lg bg-gradient-to-tr from-amber-500 to-teal-400 text-slate-950 tracking-wider">
@@ -401,10 +414,10 @@ export default function AuthScreen() {
               type="button"
               onClick={handleAnonymous}
               disabled={loading || !captchaToken}
-              className="w-full py-4 rounded-xl font-bold text-base flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-teal-400 text-slate-950 shadow-lg disabled:opacity-50 hover:opacity-95 transition-all active:scale-[0.98]"
+              className="w-full min-h-16 py-4 rounded-2xl font-extrabold text-xl flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-teal-400 text-slate-950 shadow-lg disabled:opacity-50 hover:opacity-95 transition-all active:scale-[0.98]"
             >
-              <Sparkles size={18} />
-              <span>{loading ? "Connexion en cours..." : "Commencer"}</span>
+              <Sparkles size={22} />
+              <span>{loading ? t("auth2.start_wait", "Un instant…") : t("auth2.start", "Commencer")}</span>
             </button>
             <p className="text-[11px] text-center text-slate-400 -mt-2">
               Sans inscription. Tu pourras sauvegarder ton compte plus tard
