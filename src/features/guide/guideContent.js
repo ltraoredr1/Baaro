@@ -39,7 +39,7 @@ export const STEPS = [
     keywords: ["baaro", "application", "app", "commencer", "start", "begin", "welcome", "bienvenue", "quoi"],
     fr: {
       title: "Bienvenue sur BAARO",
-      body: "BAARO est un réseau social où tu publies, discutes en privé, débats en live et peux générer des revenus. Cette visite te montre chaque espace en moins de 2 minutes.",
+      body: "BAARO, c'est pour écrire, filmer, discuter avec tes amis et gagner de l'argent. Cette visite te montre tout en 2 minutes.",
       tip: "Tu peux quitter à tout moment. Pour retrouver le guide, ouvre le bouton rond de l’assistant.",
     },
     en: {
@@ -54,7 +54,7 @@ export const STEPS = [
     keywords: ["fil", "feed", "publier", "poster", "publication", "post", "sondage", "poll", "liker", "commenter"],
     fr: {
       title: "Le Fil",
-      body: "Ton fil d'actualité : publications, sondages et médias de la communauté. Like, commente et partage pour interagir.",
+      body: "Ici tu vois ce que les autres publient. Appuie sur le cœur pour aimer, sur la bulle pour répondre.",
       tip: "Pour publier, utilise le bouton de création en haut. Double-appui sur « Fil » pour le recharger.",
     },
     en: {
@@ -99,7 +99,7 @@ export const STEPS = [
     keywords: ["chat", "message", "messages", "messagerie", "discuter", "appel", "call", "chiffré", "chiffrement", "encrypted", "privé", "private"],
     fr: {
       title: "Chat",
-      body: "Ta messagerie privée, chiffrée de bout en bout : le serveur ne lit pas tes messages. Tu peux aussi passer des appels.",
+      body: "Ici tu écris à tes amis. Personne d'autre ne lit tes messages. Tu peux aussi les appeler.",
       tip: "La messagerie est réservée aux comptes : crée un compte gratuit si tu es en mode invité.",
     },
     en: {
@@ -114,7 +114,7 @@ export const STEPS = [
     keywords: ["débat", "debat", "debate", "debates", "débats", "live", "direct", "diffusion", "stream"],
     fr: {
       title: "Débats & Lives",
-      body: "Lance ou rejoins un live pour débattre en direct. L'assistant IA peut co-animer avec toi.",
+      body: "Ici tu parles en direct avec d'autres personnes. Tu peux lancer ou rejoindre une discussion.",
       tip: "Rejoins un live en cours pour voir comment ça se passe avant d'en lancer un.",
     },
     en: {
@@ -208,8 +208,8 @@ export const STEPS = [
     target: "more",
     keywords: ["hors-ligne", "hors ligne", "offline", "sans internet", "no internet", "bluetooth", "wifi", "wi-fi", "proximité", "proximite", "nearby", "p2p"],
     fr: {
-      title: "Hors-ligne (P2P)",
-      body: "Discute avec des téléphones Android proches de toi, sans Internet, via Bluetooth / Wi-Fi.",
+      title: "Sans internet",
+      body: "Écris aux téléphones Android près de toi, sans internet.",
       tip: "Utile quand le réseau est coupé. Cette fonction demande l'application Android.",
     },
     en: {
