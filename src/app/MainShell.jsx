@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
-import { ListenScreenButton } from "../components/SimpleModeKit.jsx";
+import { ListenScreenButton, SpeakButton } from "../components/SimpleModeKit.jsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.jsx";
 import { useApplyPendingReferral } from "../hooks/useApplyPendingReferral.js";
 import { useSettings } from "../hooks/useSettings.js";
@@ -97,11 +97,14 @@ function LockedMessages({ onCreateAccount }) {
     <div className="max-w-md mx-auto text-center p-8 mt-10 rounded-3xl border"
          style={{ borderColor: "rgba(217,174,82,0.2)", background: "rgba(255,255,255,0.04)" }}>
       <div className="text-4xl mb-3">🔒</div>
-      <h2 className="font-bold text-lg mb-2" style={{ color: "#F5F3EF" }}>Messagerie réservée aux comptes</h2>
-      <p className="text-sm mb-5" style={{ color: "rgba(245,243,239,0.6)" }}>
+      <h2 className="font-extrabold text-2xl mb-2" style={{ color: "#F5F3EF" }}>Messagerie réservée aux comptes</h2>
+      <p className="text-lg mb-4" style={{ color: "rgba(245,243,239,0.8)" }}>
         Crée un compte pour discuter en privé et passer des appels.
       </p>
-      <button onClick={onCreateAccount} className="px-5 py-3 rounded-xl font-bold text-sm"
+      <div className="flex justify-center mb-4">
+        <SpeakButton text="Messagerie réservée aux comptes. Crée un compte pour discuter en privé et passer des appels." />
+      </div>
+      <button onClick={onCreateAccount} className="w-full min-h-14 px-5 py-3 rounded-2xl font-extrabold text-lg"
               style={{ background: "#D9AE52", color: "#000" }}>
         Créer un compte
       </button>
