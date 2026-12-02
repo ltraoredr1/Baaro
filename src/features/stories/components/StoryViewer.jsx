@@ -45,7 +45,11 @@ export function StoryViewer({
         onMouseDown={() => viewer.setIsPaused(true)}
         onMouseUp={() => viewer.setIsPaused(false)}
         onTouchStart={() => viewer.setIsPaused(true)}
-        onTouchEnd={() => viewer.setIsPaused(false)}
+        onTouchEnd={(event) => {
+          const typing = 'input, textarea, [contenteditable="true"]';
+          if (event.target.closest?.(typing) || document.activeElement?.matches?.(typing)) return;
+          viewer.setIsPaused(false);
+        }}
       >
         {story.audio_url && <audio ref={audioRef} src={story.audio_url} loop preload="auto" />}
 

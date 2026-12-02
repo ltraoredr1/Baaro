@@ -249,7 +249,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
             onOpenProfile={onOpenProfile}
             onPause={setIsPaused}
           />
-          {story.poll?.question && (
+          {!readOnly && story.poll?.question && (
             <PollDisplay postId={story.id} question={story.poll.question} options={story.poll.options} endsAt={story.expires_at} user_id={userId} />
           )}
         </div>

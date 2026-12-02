@@ -28,10 +28,20 @@ export function useStoryDraft(userId, snapshot, active) {
   const [pending, setPending] = useState(() => read(key));
   const snapshotRef = useRef(snapshot);
   const pendingRef = useRef(pending);
+  const loadedKeyRef = useRef(key);
+  const skipPersistRef = useRef(false);
   snapshotRef.current = snapshot;
   pendingRef.current = pending;
 
-  useEffect(() => { setPending(read(key)); }, [key]);
+  useEffect(() => {
+    if (loadedKeyRef.current === key) return;
+    loadedKeyRef.current = key;
+    const nextPending = read(key);
+    pendingRef.current = nextPending;
+    setPending(nextPending);
+    // Le snapshot prop peut encore appartenir au compte précédent pendant ce rendu.
+    skipPersistRef.current = true;
+  }, [key]);
 
   const persist = useCallback((value = snapshotRef.current) => {
     if (!key || pendingRef.current) return;
@@ -50,6 +60,10 @@ export function useStoryDraft(userId, snapshot, active) {
 
   // Tant qu'un ancien brouillon attend la décision de l'utilisateur, on n'écrase rien.
   useEffect(() => {
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return undefined;
+    }
     if (!key || pending) return undefined;
     if (!active) {
       // Ne pas perdre les dernières frappes si le compositeur est fermé avant

@@ -9,15 +9,19 @@ export function ReplyBar({ story, onSend, onPause }) {
     const t = text.trim();
     if (!t || sending) return;
     setSending(true);
-    const ok = await onSend(story, t);
-    setSending(false);
-    if (ok) setText('');
+    try {
+      const ok = await onSend(story, t);
+      if (ok) setText('');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <div className="flex items-center gap-2">
       <input
         value={text}
+        aria-label="Envoyer un message en réponse à la story"
         onChange={(e) => setText(e.target.value)}
         onFocus={() => onPause(true)}
         onBlur={() => onPause(false)}

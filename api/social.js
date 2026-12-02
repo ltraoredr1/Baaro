@@ -736,20 +736,41 @@ async function handleDebateStarted(admin, user, body) {
 }
 
 async function handleStoryPublished(admin, user, body) {
-  let query = admin.from("stories").select("id, author_id").eq("author_id", user.id);
-  query = body.story_id
-    ? query.eq("id", String(body.story_id))
-    : query.gte("created_at", new Date(Date.now() - 2 * 60_000).toISOString());
-  const { data: story } = await query
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (!story) {
+  const requestedIds = Array.isArray(body.story_ids)
+    ? [...new Set(body.story_ids.map((id) => String(id)))].slice(0, 10)
+    : body.story_id ? [String(body.story_id)] : null;
+  if (requestedIds?.some((id) => !isUuid(id))) {
+    return { status: 400, body: { ok: false, error: "story_ids invalides" } };
+  }
+
+  let query = admin.from("stories").select("id, author_id")
+    .eq("author_id", user.id).is("deleted_at", null);
+  if (requestedIds?.length) {
+    query = query.in("id", requestedIds);
+  } else {
+    query = query.gte("created_at", new Date(Date.now() - 2 * 60_000).toISOString());
+  }
+  const { data: stories, error } = await query.order("created_at", { ascending: false });
+  if (error) throw error;
+  if (!stories?.length) {
     return { status: 404, body: { ok: false, error: "Story introuvable" } };
   }
 
-  const result = await notifyStoryAudience(admin, user.id, String(story.id));
-  return { status: 200, body: { ok: true, ...result } };
+  // Les anciens clients n’envoient pas d’identifiant : conserve leur comportement
+  // historique (une story récente). Les publications actuelles passent le lot borné.
+  const targets = requestedIds ? stories : stories.slice(0, 1);
+  const results = await Promise.all(targets.map((story) =>
+    notifyStoryAudience(admin, user.id, String(story.id))
+  ));
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      notified: results.some((result) => result.notified),
+      story_count: targets.length,
+      results,
+    },
+  };
 }
 
 let lastDueSweep = 0;

@@ -343,8 +343,8 @@ export async function insertStory(payload) {
 
 /** Un seul INSERT PostgREST pour garder le lot cohérent côté PostgreSQL. */
 export async function insertStories(payloads) {
-  if (!Array.isArray(payloads) || payloads.length === 0) return;
-  const { error } = await supabase.from('stories').insert(payloads);
+  if (!Array.isArray(payloads) || payloads.length === 0) return [];
+  const { data, error } = await supabase.from('stories').insert(payloads).select('id');
   if (error) {
     const wrapped = new Error(error.message || 'Création des stories impossible');
     wrapped.code = error.code;
@@ -352,6 +352,7 @@ export async function insertStories(payloads) {
     wrapped.safeToDiscard = true;
     throw wrapped;
   }
+  return (data || []).map((story) => story.id).filter(Boolean);
 }
 
 /** Soft-delete : aligne lecture (.is('deleted_at', null)) et can_view_story / record_story_view. */

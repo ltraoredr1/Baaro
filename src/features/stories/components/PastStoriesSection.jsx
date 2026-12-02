@@ -29,14 +29,20 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
       if (current !== requestId.current) return;
       setItems(list);
       setItemsUserId(userId);
+      setLoadedOnce(true);
       if (list.length) {
-        const batch = await fetchStoryCountsBatch(list.map((s) => s.id));
-        if (current !== requestId.current) return;
-        setCounts(batch);
+        try {
+          const batch = await fetchStoryCountsBatch(list.map((s) => s.id));
+          if (current !== requestId.current) return;
+          setCounts(batch);
+        } catch (countsError) {
+          if (current !== requestId.current) return;
+          console.warn('[Stories] past counts:', countsError);
+          setCounts({});
+        }
       } else {
         setCounts({});
       }
-      setLoadedOnce(true);
     } catch (e) {
       if (current !== requestId.current) return;
       console.error('[Stories] past:', e);

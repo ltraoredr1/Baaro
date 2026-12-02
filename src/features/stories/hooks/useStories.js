@@ -5,7 +5,11 @@ import * as api from '../api/storiesApi.js';
 /** Abonnements (et mes propres stories) d'abord, puis les autres. Ordre récent→ancien conservé. */
 function sortStories(list, following, userId) {
   const rank = (s) => (s.author_id === userId || following.has(s.author_id) ? 0 : 1);
-  return [...list].sort((a, b) => rank(a) - rank(b));
+  return [...list].sort((a, b) => {
+    const priority = rank(a) - rank(b);
+    if (priority) return priority;
+    return Date.parse(b.publish_at || b.created_at || 0) - Date.parse(a.publish_at || a.created_at || 0);
+  });
 }
 
 /** Données : liste, réactions, compteurs, realtime. Aucune UI ici. */
@@ -32,6 +36,7 @@ export function useStories(userId, setError) {
       setStories(sortStories(list, following, userId));
       setMyReactions(reactions);
       setCounts((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => list.some((s) => s.id === id))));
+      setError('');
     } catch (e) {
       if (version !== requestVersion.current) return;
       console.error('[Stories] load:', e);
@@ -82,9 +87,16 @@ export function useStories(userId, setError) {
     if (!ids.length) return undefined;
 
     let active = true;
+    const versions = new Map(ids.map((id) => [id, countRequests.current.get(id) || 0]));
     api.fetchStoryCountsBatch(ids)
       .then((batch) => {
-        if (active) setCounts((prev) => ({ ...prev, ...batch }));
+        if (active) setCounts((prev) => {
+          const next = { ...prev };
+          for (const [id, value] of Object.entries(batch)) {
+            if (versions.get(id) === (countRequests.current.get(id) || 0)) next[id] = value;
+          }
+          return next;
+        });
       })
       .catch((error) => {
         if (active) console.warn('[Stories] compteurs groupés:', error);

@@ -25,6 +25,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   const [creating, setCreating] = useState(false);
   const previewUrls = useRef(new Set());
   const submitLock = useRef(false);
+  const ownerRef = useRef(userId);
 
   const hasPoll = !!(pollData?.question && pollData?.options?.some((o) => o.trim()));
   const isEmpty = !caption.trim() && mediaItems.length === 0 && !audio && !hasPoll && !product && stickers.length === 0;
@@ -116,6 +117,12 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     setShowPoll(false); setShowProductPicker(false); setShowStickers(false); setIsOpen(false);
   };
 
+  useEffect(() => {
+    if (ownerRef.current === userId) return;
+    ownerRef.current = userId;
+    reset();
+  }, [userId]);
+
   const submit = async () => {
     if (creating || submitLock.current) return;
     setError('');
@@ -157,10 +164,16 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       });
 
       insertStarted = true;
-      await insertStories(rows);
+      const storyIds = await insertStories(rows);
       draft.clear();
       reset();
-      await onCreated?.({ scheduledAt: publishAt ? publishIso : null, storyCount: rows.length });
+      try {
+        await onCreated?.({ scheduledAt: publishAt ? publishIso : null, storyCount: rows.length, storyIds });
+      } catch (callbackError) {
+        // La création est déjà confirmée : une erreur de rafraîchissement ne
+        // doit pas laisser croire que la publication a échoué ni encourager un doublon.
+        console.warn('[Stories] post-publication callback:', callbackError?.message || callbackError);
+      }
     } catch (e) {
       // Nettoyage sûr si aucune insertion n'a été tentée, ou si PostgreSQL a
       // explicitement confirmé l'échec transactionnel du batch. Un timeout réseau

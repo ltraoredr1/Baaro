@@ -129,7 +129,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   const composer = useStoryComposer({
     userId: id,
     setError,
-    onCreated: ({ scheduledAt } = {}) => {
+    onCreated: ({ scheduledAt, storyIds = [] } = {}) => {
       data.reload();
       scheduled.reload();
 
@@ -144,7 +144,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
       } else {
         // Story publiée tout de suite : notifie abonnés et amis (liste + push).
         // Les stories programmées sont notifiées à l'échéance (balayage dans App.jsx).
-        callSocial('story_published').catch(() => {});
+        callSocial('story_published', storyIds.length ? { story_ids: storyIds } : {}).catch(() => {});
       }
     },
   });
