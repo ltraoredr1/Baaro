@@ -127,7 +127,21 @@
     "start_wait": "Un instant…",
     "check_fail": "La vérification n'a pas marché. Appuie sur « Réessayer ».",
     "retry": "Réessayer",
-    "welcome": "Bienvenue sur BAARO"
+    "welcome": "Bienvenue sur BAARO",
+    "tagline": "Gagne. Échange. Convertis.",
+    "subtitle": "La plateforme d'échange interactive et sécurisée.",
+    "k_gain": "Points & Gains",
+    "k_live": "Lives & IA",
+    "k_safe": "Sécurisé",
+    "ref": "Code parrain",
+    "wait_check": "Attends la coche verte, puis appuie sur « Commencer ».",
+    "no_signup": "Sans inscription. Tu pourras sauvegarder ton compte plus tard depuis Réglages.",
+    "download": "Télécharger l’application Android",
+    "download_note": "Version Android publiée officiellement",
+    "have_account": "J'ai déjà un compte",
+    "phone": "Téléphone",
+    "email": "Email",
+    "back": "Retour"
   },
   "create": {
     "title": "Créer",

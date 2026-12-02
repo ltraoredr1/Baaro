@@ -352,26 +352,26 @@ export default function AuthScreen() {
             BAARO
           </h1>
           <p className="text-base font-semibold text-slate-200 mt-1">
-            Gagne. Échange. Convertis.
+            {t("auth2.tagline", "Gagne. Échange. Convertis.")}
           </p>
-          <p className="text-xs text-slate-400 mt-1">
-            La plateforme d'échange interactive et sécurisée.
+          <p className="text-sm text-slate-400 mt-1">
+            {t("auth2.subtitle", "La plateforme d'échange interactive et sécurisée.")}
           </p>
         </div>
 
         {/* Arguments clés */}
         <div className="grid grid-cols-3 gap-2 mb-6">
           {[
-            { icon: Coins, label: "Points & Gains", color: "text-amber-400" },
-            { icon: Radio, label: "Lives & IA", color: "text-purple-400" },
-            { icon: Shield, label: "Sécurisé", color: "text-teal-400" },
+            { icon: Coins, label: t("auth2.k_gain", "Points & Gains"), color: "text-amber-400" },
+            { icon: Radio, label: t("auth2.k_live", "Lives & IA"), color: "text-purple-400" },
+            { icon: Shield, label: t("auth2.k_safe", "Sécurisé"), color: "text-teal-400" },
           ].map(({ icon: Icon, label, color }) => (
             <div
               key={label}
               className="flex flex-col items-center gap-1.5 p-3 rounded-2xl border border-slate-800 bg-slate-950/40 text-center"
             >
               <Icon size={20} className={color} />
-              <span className="text-[10px] font-medium text-slate-300">
+              <span className="text-sm font-medium text-slate-300">
                 {label}
               </span>
             </div>
@@ -381,18 +381,18 @@ export default function AuthScreen() {
         {/* Referral badge */}
         {pendingRef && (
           <div className="mb-4 text-center text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2">
-            Code parrain : <strong>{pendingRef}</strong>
+            {t("auth2.ref", "Code parrain")} : <strong>{pendingRef}</strong>
           </div>
         )}
 
         {/* Messages */}
         {success && (
-          <div className="mb-4 text-center text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">
+          <div className="mb-4 text-center text-base font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">
             {success}
           </div>
         )}
         {error && (
-          <div className="mb-4 text-center text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">
+          <div className="mb-4 text-center text-base font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">
             {error}
           </div>
         )}
@@ -419,9 +419,13 @@ export default function AuthScreen() {
               <Sparkles size={22} />
               <span>{loading ? t("auth2.start_wait", "Un instant…") : t("auth2.start", "Commencer")}</span>
             </button>
-            <p className="text-[11px] text-center text-slate-400 -mt-2">
-              Sans inscription. Tu pourras sauvegarder ton compte plus tard
-              depuis Réglages.
+            {!captchaToken && !loading && (
+              <p className="text-sm text-center text-amber-300 -mt-2">
+                {t("auth2.wait_check", "Attends la coche verte, puis appuie sur « Commencer ».")}
+              </p>
+            )}
+            <p className="text-sm text-center text-slate-400 -mt-2">
+              {t("auth2.no_signup", "Sans inscription. Tu pourras sauvegarder ton compte plus tard depuis Réglages.")}
             </p>
 
             {!Capacitor.isNativePlatform() && (
@@ -432,10 +436,10 @@ export default function AuthScreen() {
                   className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-all active:scale-[0.98]"
                 >
                   <Download size={17} />
-                  <span>Télécharger l’application Android</span>
+                  <span>{t("auth2.download", "Télécharger l’application Android")}</span>
                 </button>
-                <span className="text-[10px] text-slate-500">
-                  Version Android publiée officiellement
+                <span className="text-xs text-slate-500">
+                  {t("auth2.download_note", "Version Android publiée officiellement")}
                 </span>
               </div>
             )}
@@ -443,8 +447,8 @@ export default function AuthScreen() {
             {/* Séparateur */}
             <div className="flex items-center gap-3 my-1">
               <div className="flex-1 h-px bg-slate-800" />
-              <span className="text-xs text-slate-500 uppercase tracking-widest font-semibold">
-                J'ai déjà un compte
+              <span className="text-sm text-slate-400 font-semibold text-center">
+                {t("auth2.have_account", "J'ai déjà un compte")}
               </span>
               <div className="flex-1 h-px bg-slate-800" />
             </div>
@@ -453,22 +457,22 @@ export default function AuthScreen() {
               <button
                 type="button"
                 onClick={() => switchMode("phone")}
-                className="py-3 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 border border-slate-700 text-slate-200 hover:bg-slate-800 transition-all active:scale-[0.98]"
+                className="min-h-14 py-3 px-3 rounded-2xl font-bold text-base flex items-center justify-center gap-2 border border-slate-600 text-slate-100 hover:bg-slate-800 transition-all active:scale-[0.98]"
               >
-                <Phone size={16} />
-                <span>Téléphone</span>
+                <Phone size={22} />
+                <span>{t("auth2.phone", "Téléphone")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => switchMode("email")}
-                className="py-3 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 border border-slate-700 text-slate-200 hover:bg-slate-800 transition-all active:scale-[0.98]"
+                className="min-h-14 py-3 px-3 rounded-2xl font-bold text-base flex items-center justify-center gap-2 border border-slate-600 text-slate-100 hover:bg-slate-800 transition-all active:scale-[0.98]"
               >
-                <Mail size={16} />
-                <span>Email</span>
+                <Mail size={22} />
+                <span>{t("auth2.email", "Email")}</span>
               </button>
             </div>
 
-            <p className="text-[10px] text-center text-slate-500 leading-relaxed">
+            <p className="text-xs text-center text-slate-400 leading-relaxed">
               En continuant, tu acceptes les{" "}
               <a href="/terms" className="underline text-amber-400/80">
                 conditions
@@ -493,10 +497,10 @@ export default function AuthScreen() {
             <button
               type="button"
               onClick={() => switchMode("choice")}
-              className="text-base text-slate-400 hover:text-slate-200 text-center flex items-center justify-center gap-1 mt-2 transition-colors"
+              className="min-h-12 text-lg font-semibold text-slate-300 hover:text-slate-100 text-center flex items-center justify-center gap-2 mt-2 transition-colors"
             >
-              <ArrowLeft size={14} />
-              <span>Retour</span>
+              <ArrowLeft size={20} />
+              <span>{t("auth2.back", "Retour")}</span>
             </button>
           </div>
         )}

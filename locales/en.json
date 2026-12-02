@@ -126,7 +126,21 @@
     "start_wait": "One moment…",
     "check_fail": "The check did not work. Tap \"Try again\".",
     "retry": "Try again",
-    "welcome": "Welcome to BAARO"
+    "welcome": "Welcome to BAARO",
+    "tagline": "Earn. Exchange. Convert.",
+    "subtitle": "The safe, interactive exchange platform.",
+    "k_gain": "Points & Earnings",
+    "k_live": "Lives & AI",
+    "k_safe": "Safe",
+    "ref": "Referral code",
+    "wait_check": "Wait for the green check, then tap \"Start\".",
+    "no_signup": "No sign-up. You can save your account later in Settings.",
+    "download": "Download the Android app",
+    "download_note": "Official Android version",
+    "have_account": "I already have an account",
+    "phone": "Phone",
+    "email": "Email",
+    "back": "Back"
   },
   "create": {
     "title": "Create",
