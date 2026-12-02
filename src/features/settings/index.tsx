@@ -74,6 +74,7 @@ import { NotificationPrefsPanel } from "./NotificationPrefsPanel.jsx";
 import NotificationSoundSettings from "./NotificationSoundSettings.jsx";
 import BlockedUsersPanel from "./BlockedUsersPanel.jsx";
 import { PushSettings } from "../../components/PushSettings.jsx";
+import { useSimpleMode } from "../../lib/simpleMode.js";
 
 import ProfilePhotosEditor from "../../components/ProfilePhotosEditor.jsx";
 import ProfileContactsLinks from "../../components/ProfileContactsLinks.jsx";
@@ -151,6 +152,7 @@ export default function SettingsTab({
     syncError,
     retrySync,
   } = useSettings();
+  const [simpleOn, setSimpleOn] = useSimpleMode();
   const settings = rawSettings as SettingsState;
 
   const [countryOpen, setCountryOpen] = useState(false);
@@ -2062,6 +2064,12 @@ export default function SettingsTab({
           open={openSections.a11y || !!q}
           onToggle={() => toggleSection("a11y")}
         >
+          <ToggleRow
+            title={lang === "en" ? "Simple mode" : "Mode simple"}
+            desc={lang === "en" ? "Big buttons, few tabs, listen" : "Gros boutons, peu d'onglets, écoute"}
+            enabled={simpleOn}
+            onChange={(v) => setSimpleOn(v)}
+          />
           <ToggleRow
             title={t("large_text")}
             desc={t("large_text_desc")}
