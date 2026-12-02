@@ -467,7 +467,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
   );
 
   const bioCheckbox = bioAvailable && (
-    <label className="flex items-center gap-2 text-xs text-slate-400">
+    <label className="flex items-center gap-2 text-base text-slate-400">
       <input
         type="checkbox"
         checked={wantBio}
@@ -484,7 +484,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       {step === 'phone' && (
         <form onSubmit={handleCheckPhone} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold mb-1 text-slate-400">
+            <label className="block text-base font-semibold mb-1 text-slate-400">
               Numéro de téléphone
             </label>
             <PhoneInput
@@ -494,7 +494,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
               onChange={setPhone}
               placeholder="Entre ton numéro"
               autoComplete="username"
-              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none bg-slate-950/60 text-slate-100"
+              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-base outline-none bg-slate-950/60 text-slate-100"
             />
             <AccountSuggestions
               type="phone"
@@ -503,12 +503,12 @@ export default function PhoneAuth({ onAuthSuccess }) {
             />
           </div>
 
-          {error && <p className="text-rose-400 text-xs">{error}</p>}
+          {error && <p className="text-rose-400 text-base">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-bold text-xs shadow-lg transition disabled:opacity-50 bg-amber-500 text-slate-950 hover:bg-amber-400"
+            className="w-full min-h-14 py-3 rounded-2xl font-bold text-base shadow-lg transition disabled:opacity-50 bg-amber-500 text-slate-950 hover:bg-amber-400"
           >
             {loading ? 'Vérification...' : 'Continuer'}
           </button>
@@ -520,10 +520,10 @@ export default function PhoneAuth({ onAuthSuccess }) {
         <form onSubmit={handleLoginWithPassword} className="space-y-4 relative">
           {hiddenUsername}
           <div>
-            <p className="text-xs text-slate-400 mb-2">
+            <p className="text-base text-slate-400 mb-2">
               Connexion pour : <span className="text-slate-200 font-semibold">{phone}</span>
             </p>
-            <label className="block text-xs font-semibold mb-1 text-slate-400">
+            <label className="block text-base font-semibold mb-1 text-slate-400">
               Mot de passe
             </label>
             <input
@@ -533,24 +533,24 @@ export default function PhoneAuth({ onAuthSuccess }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none bg-slate-950/60 text-slate-100"
+              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-base outline-none bg-slate-950/60 text-slate-100"
               required
             />
           </div>
 
           {bioCheckbox}
 
-          {error && <p className="text-rose-400 text-xs">{error}</p>}
+          {error && <p className="text-rose-400 text-base">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-bold text-xs shadow-lg transition disabled:opacity-50 bg-teal-500 text-slate-950 hover:bg-teal-400"
+            className="w-full min-h-14 py-3 rounded-2xl font-bold text-base shadow-lg transition disabled:opacity-50 bg-teal-500 text-slate-950 hover:bg-teal-400"
           >
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
 
-          <div className="flex justify-between text-xs pt-1">
+          <div className="flex justify-between text-base pt-1">
             <button
               type="button"
               onClick={() => { stopAuthTimers(); setStep('phone'); setPassword(''); }}
@@ -575,10 +575,10 @@ export default function PhoneAuth({ onAuthSuccess }) {
         <form onSubmit={handleStartRegistration} className="space-y-4 relative">
           {hiddenUsername}
           <div>
-            <p className="text-xs text-slate-400 mb-2">
+            <p className="text-base text-slate-400 mb-2">
               Première inscription pour : <span className="text-slate-200 font-semibold">{phone}</span>
             </p>
-            <label className="block text-xs font-semibold mb-1 text-slate-400">
+            <label className="block text-base font-semibold mb-1 text-slate-400">
               Crée un mot de passe
             </label>
             <input
@@ -588,12 +588,12 @@ export default function PhoneAuth({ onAuthSuccess }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
-              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none bg-slate-950/60 text-slate-100"
+              className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-base outline-none bg-slate-950/60 text-slate-100"
               required
             />
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-slate-400">
+          <label className="flex items-start gap-2 text-base text-slate-400">
             <input
               type="checkbox"
               checked={legalAccepted}
@@ -609,12 +609,12 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
           {bioCheckbox}
 
-          {error && <p className="text-rose-400 text-xs">{error}</p>}
+          {error && <p className="text-rose-400 text-base">{error}</p>}
 
           <button
             type="submit"
             disabled={loading || !legalAccepted}
-            className="w-full py-3 rounded-xl font-bold text-xs shadow-lg transition disabled:opacity-50 bg-amber-500 text-slate-950 hover:bg-amber-400"
+            className="w-full min-h-14 py-3 rounded-2xl font-bold text-base shadow-lg transition disabled:opacity-50 bg-amber-500 text-slate-950 hover:bg-amber-400"
           >
             {loading ? 'Envoi du code...' : "S'inscrire (Recevoir le code SMS)"}
           </button>
@@ -622,7 +622,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
           <button
             type="button"
             onClick={() => { stopAuthTimers(); setStep('phone'); }}
-            className="w-full text-center text-xs text-slate-400 hover:underline"
+            className="w-full text-center text-base text-slate-400 hover:underline"
           >
             Changer de numéro
           </button>
@@ -633,7 +633,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       {step === 'otp_verify' && (
         <form onSubmit={verifyOtpAndProceed} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold mb-1 text-slate-400">
+            <label className="block text-base font-semibold mb-1 text-slate-400">
               {isRecovery ? 'Code de réinitialisation' : "Code de confirmation"} reçu par SMS ({phone})
             </label>
 
@@ -657,7 +657,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
           {isRecovery && (
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-400">
+              <label className="block text-base font-semibold mb-1 text-slate-400">
                 Nouveau mot de passe
               </label>
               <input
@@ -668,23 +668,23 @@ export default function PhoneAuth({ onAuthSuccess }) {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
                 minLength={6}
-                className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none bg-slate-950/60 text-slate-100"
+                className="w-full border border-slate-700 rounded-xl px-3 py-2.5 text-base outline-none bg-slate-950/60 text-slate-100"
                 required
               />
             </div>
           )}
 
-          {error && <p className="text-rose-400 text-xs">{error}</p>}
+          {error && <p className="text-rose-400 text-base">{error}</p>}
 
           <button
             type="submit"
             disabled={loading || otp.length !== 6 || (isRecovery && password.length < 6)}
-            className="w-full py-3 rounded-xl font-bold text-xs shadow-lg transition disabled:opacity-50 bg-teal-500 text-slate-950 hover:bg-teal-400"
+            className="w-full min-h-14 py-3 rounded-2xl font-bold text-base shadow-lg transition disabled:opacity-50 bg-teal-500 text-slate-950 hover:bg-teal-400"
           >
             {loading ? 'Validation...' : 'Valider et finaliser'}
           </button>
 
-          <div className="flex justify-between text-xs pt-1">
+          <div className="flex justify-between text-base pt-1">
             <button
               type="button"
               onClick={() => { stopAuthTimers(); setStep('phone'); }}

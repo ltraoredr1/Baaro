@@ -493,7 +493,7 @@ export default function AuthScreen() {
             <button
               type="button"
               onClick={() => switchMode("choice")}
-              className="text-xs text-slate-400 hover:text-slate-200 text-center flex items-center justify-center gap-1 mt-2 transition-colors"
+              className="text-base text-slate-400 hover:text-slate-200 text-center flex items-center justify-center gap-1 mt-2 transition-colors"
             >
               <ArrowLeft size={14} />
               <span>Retour</span>
@@ -508,7 +508,7 @@ export default function AuthScreen() {
               <h2 className="text-lg font-bold text-slate-100">
                 {isLogin ? "Connexion" : "Inscription"}
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-base text-slate-400 mt-1">
                 {isLogin
                   ? "Entrez vos identifiants pour accéder à votre espace."
                   : "Remplissez les informations ci-dessous pour vous inscrire."}
@@ -561,7 +561,7 @@ export default function AuthScreen() {
             </div>
 
             {!isLogin && (
-              <label className="flex items-start gap-2 text-xs text-slate-400">
+              <label className="flex items-start gap-2 text-base text-slate-400">
                 <input
                   type="checkbox"
                   checked={legalAccepted}
@@ -607,7 +607,7 @@ export default function AuthScreen() {
                 : "S'inscrire"}
             </button>
 
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-1">
+            <div className="flex items-center justify-between text-base text-slate-400 mt-1">
               <button
                 type="button"
                 onClick={toggleAuthMode}
