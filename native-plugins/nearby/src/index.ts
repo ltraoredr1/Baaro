@@ -13,6 +13,7 @@ export type NearbyPermissionAlias =
   | 'bluetooth'
   | 'nearbyWifi'
   | 'microphone'
+  | 'camera'
   | 'locationCoarse'
   | 'locationFine';
 
@@ -25,6 +26,7 @@ export interface NearbyPermissionStatus {
   bluetooth?: NearbyPermissionValue;
   nearbyWifi?: NearbyPermissionValue;
   microphone?: NearbyPermissionValue;
+  camera?: NearbyPermissionValue;
   locationCoarse?: NearbyPermissionValue;
   locationFine?: NearbyPermissionValue;
 }

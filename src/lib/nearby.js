@@ -672,6 +672,26 @@ export async function ensureNearbyMicrophone() {
   return normalizePermission(status?.microphone) === "granted";
 }
 
+/** Demande les autorisations Android nécessaires aux appels Daily dans le WebView. */
+export async function ensureNativeCallPermissions(video = false) {
+  const plugin = requirePlugin();
+  requireMethod(plugin, "checkPermissions", "vérifier les autorisations d’appel");
+  const aliases = video ? ["microphone", "camera"] : ["microphone"];
+  let status = await plugin.checkPermissions();
+  const missing = aliases.filter((alias) => normalizePermission(status?.[alias]) !== "granted");
+  if (missing.length) {
+    requireMethod(plugin, "requestPermissions", "demander les autorisations d’appel");
+    status = await plugin.requestPermissions({ permissions: missing });
+  }
+  const denied = aliases.filter((alias) => normalizePermission(status?.[alias]) !== "granted");
+  if (denied.length) {
+    const labels = { microphone: "le micro", camera: "la caméra" };
+    const names = denied.map((alias) => labels[alias] || alias).join(" et ");
+    throw new Error(`Autorise ${names} dans les paramètres de BAARO pour appeler.`);
+  }
+  return true;
+}
+
 export async function startNearbyVoiceRecording() {
   const plugin = requirePlugin();
   requireMethod(plugin, "startVoiceRecording", "enregistrer un vocal");

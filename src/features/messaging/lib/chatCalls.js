@@ -5,8 +5,10 @@
  * qui masquaient le vrai message quand le serveur renvoyait du texte/HTML au lieu de JSON).
  */
 import DailyIframe from "@daily-co/daily-js";
+import { Capacitor } from "@capacitor/core";
 import { supabase } from "../../../supabaseClient.js";
 import { API_BASE } from "../../../config.js";
+import { ensureNativeCallPermissions } from "../../../lib/nearby.js";
 
 let callObject = null;
 let startingLock = null;
@@ -75,6 +77,9 @@ export async function getCallToken({ roomName, userName, isOwner = true }) {
 }
 
 async function startCallInternal({ roomUrl, token, video = false }) {
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") {
+    await ensureNativeCallPermissions(video);
+  }
   await destroyExistingCall();
   callObject = DailyIframe.createCallObject({
     audioSource: true, videoSource: !!video, subscribeToTracksAutomatically: true, dailyConfig: { avoidEval: true },

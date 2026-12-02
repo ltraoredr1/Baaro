@@ -65,6 +65,10 @@ import java.util.concurrent.Executors
             alias = "microphone"
         ),
         Permission(
+            strings = [Manifest.permission.CAMERA],
+            alias = "camera"
+        ),
+        Permission(
             strings = [Manifest.permission.ACCESS_COARSE_LOCATION],
             alias = "locationCoarse"
         ),
