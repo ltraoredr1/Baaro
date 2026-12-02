@@ -127,5 +127,11 @@
     "check_fail": "The check did not work. Tap \"Try again\".",
     "retry": "Try again",
     "welcome": "Welcome to BAARO"
+  },
+  "create": {
+    "title": "Create",
+    "post": "Write",
+    "story": "Status",
+    "video": "Video"
   }
 }

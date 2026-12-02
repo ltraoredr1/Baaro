@@ -128,5 +128,11 @@
     "check_fail": "La vérification n'a pas marché. Appuie sur « Réessayer ».",
     "retry": "Réessayer",
     "welcome": "Bienvenue sur BAARO"
+  },
+  "create": {
+    "title": "Créer",
+    "post": "Écrire",
+    "story": "Statut",
+    "video": "Vidéo"
   }
 }

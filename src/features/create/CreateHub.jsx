@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { X, Sparkles } from "lucide-react";
+import { X, Sparkles, PenLine, Camera, Video } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { COLORS } from "@/theme.js";
 
-const LABELS = { post: "Post", story: "Story", video: "Vidéo" };
+const LABELS = { post: ["create.post", "Écrire"], story: ["create.story", "Statut"], video: ["create.video", "Vidéo"] };
+const ICONS = { post: PenLine, story: Camera, video: Video };
 
 export default function CreateHub({ open, onClose, panels = {}, initialTab = "post" }) {
+  const { t } = useTranslation();
   const keys = Object.keys(panels).filter((k) => panels[k]);
   const [tab, setTab] = useState(initialTab);
   if (!open || keys.length === 0) return null;
@@ -21,31 +24,36 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center justify-between border-b p-4 text-xs font-semibold shrink-0"
+          className="flex items-center justify-between border-b p-4 text-base font-bold shrink-0"
           style={{ borderColor: COLORS.border, color: COLORS.gold }}
         >
           <div className="flex items-center gap-2">
             <Sparkles size={14} />
-            <span>Créer</span>
+            <span>{t("create.title", "Créer")}</span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10">
-            <X size={16} />
+          <button type="button" onClick={onClose} aria-label={t("common.close", "Fermer")} className="w-12 h-12 flex items-center justify-center rounded-full text-slate-300 hover:text-white hover:bg-white/10">
+            <X size={24} />
           </button>
         </div>
 
         {keys.length > 1 && (
-          <div className="flex gap-1 p-2 shrink-0">
-            {keys.map((k) => (
+          <div className="flex gap-2 p-2 shrink-0">
+            {keys.map((k) => {
+              const Icon = ICONS[k];
+              const lab = LABELS[k];
+              return (
               <button
                 key={k}
                 type="button"
                 onClick={() => setTab(k)}
-                className="flex-1 py-1.5 rounded-lg text-xs font-bold"
-                style={active === k ? { background: COLORS.gold, color: "#000" } : { color: COLORS.muted }}
+                className="flex-1 min-h-16 flex flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold active:scale-95 transition"
+                style={active === k ? { background: COLORS.gold, color: "#000" } : { color: COLORS.ivory, background: "rgba(255,255,255,0.06)" }}
               >
-                {LABELS[k] || k}
+                {Icon && <Icon size={24} />}
+                {lab ? t(lab[0], lab[1]) : k}
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
 
