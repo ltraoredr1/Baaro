@@ -156,7 +156,7 @@ export async function renderVideoWithFilter({
       video.onended = () => finish();
       video.onerror = () => finish(new Error("Lecture de la vidéo interrompue."));
       const tick = (now) => {
-        if (signal?.aborted) return abort();
+        if (signal?.aborted) return abortHandler();
         if (video.videoWidth) {
           const f = fxProcessor.process(video, video.videoWidth, video.videoHeight, fx);
           drawFiltered(ctx, f.source, f.w, f.h, spec, now - t0);
