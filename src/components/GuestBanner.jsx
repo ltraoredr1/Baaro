@@ -51,28 +51,17 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
       </div>
 
       <div className="flex-1 min-w-0 pr-6">
-        <p className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+        <p className="text-lg font-extrabold" style={{ color: COLORS.ivory }}>
           Sauvegarde ton compte
         </p>
         <p
-          className="text-xs mt-0.5 leading-relaxed"
-          style={{ color: COLORS.muted }}
+          className="text-base mt-1 leading-snug"
+          style={{ color: COLORS.ivory }}
         >
-          Tu utilises BAARO en invité.{" "}
-          {pointsHint > 0 ? (
-            <>
-              Tes <span style={{ color: COLORS.gold }}>{pointsHint} points</span>{" "}
-              seraient perdus
-            </>
-          ) : (
-            <>
-              Tes <span style={{ color: COLORS.gold }}>points</span> et tes
-              publications seraient perdus
-            </>
-          )}{" "}
-          si tu changes d'appareil ou vides ton navigateur. La messagerie
-          demande un compte sauvegardé : ajoute un e-mail ou un réseau social
-          en 30 secondes.
+          {pointsHint > 0
+            ? `Si tu perds ton téléphone, tu perds tes ${pointsHint} points. `
+            : "Si tu perds ton téléphone, tu perds tout. "}
+          Ajoute ton numéro ou ton email. Les messages en ont besoin.
         </p>
       </div>
 
@@ -80,13 +69,13 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
         <button
           type="button"
           onClick={onUpgrade}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition hover:opacity-90"
+          className="flex items-center justify-center gap-2 min-h-14 w-full sm:w-auto px-5 py-3 rounded-2xl text-base font-extrabold shrink-0 transition hover:opacity-90"
           style={{
             background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)",
             color: COLORS.bg,
           }}
         >
-          <ShieldCheck size={14} />
+          <ShieldCheck size={20} />
           Sauvegarder
         </button>
       )}
@@ -95,10 +84,10 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
         type="button"
         onClick={dismiss}
         aria-label="Masquer"
-        className="absolute top-2 right-2 p-1 rounded-lg hover:opacity-70"
+        className="absolute top-1 end-1 w-12 h-12 flex items-center justify-center rounded-lg hover:opacity-70"
         style={{ color: COLORS.muted }}
       >
-        <X size={14} />
+        <X size={22} />
       </button>
     </div>
   );
