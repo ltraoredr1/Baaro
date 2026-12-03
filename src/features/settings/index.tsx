@@ -78,6 +78,7 @@ import { useSimpleMode } from "../../lib/simpleMode.js";
 
 import ProfilePhotosEditor from "../../components/ProfilePhotosEditor.jsx";
 import ProfileContactsLinks from "../../components/ProfileContactsLinks.jsx";
+import { PrivacyPage } from "../../components/PrivacyPage.jsx";
 import {
   displayHandle,
   normalizeHandle,
@@ -1026,32 +1027,7 @@ export default function SettingsTab({
       : { bg: "rgba(239,68,68,0.15)", fg: "#F87171" };
 
   if (showPrivacy) {
-    return (
-      <div
-        className="flex flex-col gap-4 max-w-3xl mx-auto w-full pb-28 px-1"
-        style={{ color: COLORS.ivory }}
-      >
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <FileText size={22} style={{ color: COLORS.teal }} />
-          {t("privacy_policy")}
-        </h2>
-        <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
-          {t("privacy_body")}
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowPrivacy(false)}
-          className="w-full py-3 rounded-xl text-sm font-semibold border"
-          style={{
-            background: COLORS.surface2,
-            borderColor: COLORS.borderTeal,
-            color: COLORS.teal,
-          }}
-        >
-          {t("privacy_back")}
-        </button>
-      </div>
-    );
+    return <PrivacyPage onBack={() => setShowPrivacy(false)} />;
   }
 
   return (
