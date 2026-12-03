@@ -94,8 +94,6 @@ async function verifyPendingNativeInstall() {
     }
 
     // Le processus d'installation a été quitté sans installer la version.
-    clearPendingUpdate();
-
     const result = {
       status: "cancelled",
       installedVersion: installed.version,
@@ -160,6 +158,9 @@ async function getLatestManifest() {
   });
 
   if (response.status === 404) return null;
+  if (response.status === 403) {
+    throw new Error("Limite GitHub API atteinte. Réessayez plus tard.");
+  }
   if (!response.ok) throw new Error("Impossible de consulter la Release BAARO.");
 
   const release = await response.json();
@@ -211,7 +212,14 @@ async function getLatestManifest() {
   return manifest;
 }
 
-export async function checkUpdateNative() {
+/**
+ * @param {{ prompt?: boolean }} options
+ *   prompt=true (défaut) : demande confirmation + télécharge + lance installateur
+ *   prompt=false : vérifie seulement (démarrage silencieux, pas de dialog)
+ */
+export async function checkUpdateNative(options = {}) {
+  const prompt = options.prompt !== false;
+
   if (!Capacitor.isNativePlatform()) {
     return { updated: false, platform: "web" };
   }
@@ -233,6 +241,15 @@ export async function checkUpdateNative() {
 
     if (compareVersions(manifest.version, installed.version) <= 0) {
       return { updated: false, reason: "already-current" };
+    }
+
+    // Mode silencieux (démarrage) : on signale seulement la disponibilité.
+    if (!prompt) {
+      return {
+        updated: false,
+        available: true,
+        version: manifest.version
+      };
     }
 
     const accepted = window.confirm(

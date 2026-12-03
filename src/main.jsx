@@ -60,7 +60,7 @@ const setupNative = async () => {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
-    const result = await checkUpdateNative();
+    const result = await checkUpdateNative({ prompt: false });
 
     if (result?.installerLaunched) {
       console.info("[BAARO] Installateur Android lancé :", result.version);

@@ -336,6 +336,27 @@ public class BaaroUpdaterPlugin extends Plugin {
 
             saved = true;
             if (backup.exists()) backup.delete();
+
+            // Nettoyer les anciens APK de versions différentes pour libérer le cache.
+            File[] leftovers = root.listFiles((dir, name) ->
+                name.startsWith("baaro-v") && name.endsWith(".apk")
+                && !name.equals(apk.getName())
+            );
+            if (leftovers != null) {
+                for (File oldApk : leftovers) {
+                    // ignore failures
+                    oldApk.delete();
+                }
+            }
+            File[] leftoverParts = root.listFiles((dir, name) ->
+                name.startsWith("baaro-v") && (name.endsWith(".apk.part") || name.endsWith(".apk.bak"))
+            );
+            if (leftoverParts != null) {
+                for (File f : leftoverParts) {
+                    f.delete();
+                }
+            }
+
             return relativePath;
         } finally {
             if (!saved && !keepPartialOnFailure && partial.exists()) partial.delete();
