@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../supabaseClient.js";
-import { checkCode, listKeys, needsSecondKey } from "../../lib/mfa.js";
+import { checkCode, isWaitingForKey, listKeys, needsSecondKey } from "../../lib/mfa.js";
 import { MFA_TEXT } from "../../content/mfaContent.js";
 import { CodeInput } from "./CodeInput.jsx";
 
@@ -47,6 +47,8 @@ export function MfaGate() {
       await checkCode(factors, code);
       setCode("");
       setFactors(null);
+      // Recharge les données refusées avant le code (sauf si une connexion est en cours).
+      if (!isWaitingForKey()) window.location.reload();
     } catch {
       setError(c.wrong);
     } finally {

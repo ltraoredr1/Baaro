@@ -299,8 +299,10 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
       if (!data || !data.user) throw new Error('Utilisateur introuvable.');
 
+      const waited = await waitForSecondKey();
       await ensureProfile(data.user);
       await finishAuth(data.user);
+      if (waited) window.location.reload();
     } catch (err) {
       clearFresh();
       console.error('Erreur connexion:', err);
@@ -394,7 +396,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
         setOtpVerifiedUserId(verifiedUser.id);
       }
 
-      await waitForSecondKey();
+      const waited = await waitForSecondKey();
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
         throw new Error("Code validé, mais le mot de passe n’a pas pu être enregistré. Réessaie sans demander un nouveau code.");
@@ -406,6 +408,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       }
       await finishAuth(verifiedUser);
       setOtpVerifiedUserId('');
+      if (waited) window.location.reload();
     } catch (err) {
       clearFresh();
       console.error('Erreur vérification OTP:', err);

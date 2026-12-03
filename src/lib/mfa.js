@@ -14,28 +14,39 @@ export async function listKeys() {
   };
 }
 
-/** En cas d'erreur on ne bloque pas : personne ne doit rester dehors à cause d'une panne. */
+/** En cas d'erreur on ne bloque pas ici : le serveur reste le gardien. */
 export async function needsSecondKey() {
   try {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error) return false;
-    return data?.nextLevel === "aal2" && data?.currentLevel !== "aal2";
+    if (error || !data?.currentLevel || data.currentLevel === "aal2") return false;
+    // Liste fraîche : la protection a pu être activée sur un autre appareil.
+    return (await listKeys()).verified.length > 0;
   } catch {
     return false;
   }
 }
 
-/** Attend que la personne ait donné son code (ex. avant de changer le mot de passe). */
+let waiting = 0;
+export const isWaitingForKey = () => waiting > 0;
+
+/** Attend le code avant de continuer. Renvoie true s'il a fallu attendre. */
 export async function waitForSecondKey() {
-  if (!(await needsSecondKey())) return;
-  await new Promise((resolve, reject) => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "MFA_CHALLENGE_VERIFIED" && event !== "SIGNED_OUT") return;
-      data.subscription.unsubscribe();
-      if (event === "SIGNED_OUT") reject(new Error("Connexion annulée."));
-      else setTimeout(resolve, 0);
+  if (!(await needsSecondKey())) return false;
+  waiting += 1;
+  try {
+    await new Promise((resolve, reject) => {
+      const { data } = supabase.auth.onAuthStateChange((event) => {
+        if (event !== "MFA_CHALLENGE_VERIFIED" && event !== "SIGNED_OUT") return;
+        data.subscription.unsubscribe();
+        if (event === "SIGNED_OUT") reject(new Error("Connexion annulée."));
+        else setTimeout(resolve, 0);
+      });
     });
-  });
+  } finally {
+    // Après la fermeture de l'écran du code, qui lit isWaitingForKey().
+    setTimeout(() => { waiting -= 1; }, 500);
+  }
+  return true;
 }
 
 /** Essaie le code sur chaque clé active (cas de deux téléphones). */

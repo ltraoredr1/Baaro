@@ -15,6 +15,7 @@ import {
   computePinProof,
   isValidPin,
 } from "../lib/crypto";
+import { waitForSecondKey } from "../../../lib/mfa.js";
 
 /**
  * Modes de récupération exposés à l'interface :
@@ -745,6 +746,9 @@ export function useCryptoKeys(userId) {
     if (data?.user?.id !== userId) {
       throw new Error("Ce code ne correspond pas à ce compte.");
     }
+
+    // Le code SMS ouvre une nouvelle session : redemander la double protection.
+    await waitForSecondKey();
 
     // Identité revérifiée : on ré-enveloppe la clé de cet appareil avec le nouveau PIN.
     const pinAuth = await buildPinBackupFromDeviceEscrow(userId, newPin);

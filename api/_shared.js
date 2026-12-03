@@ -734,5 +734,24 @@ export async function requireUser(req, admin) {
     throw authError;
   }
 
+  // Double protection : si elle est activée, la session doit être aal2.
+  // (le jeton vient d'être validé par getUser ci-dessus)
+  const protectedAccount = (data.user.factors || []).some(
+    (f) => f.factor_type === "totp" && f.status === "verified"
+  );
+  if (protectedAccount) {
+    let aal = "";
+    try {
+      aal = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).aal;
+    } catch {
+      aal = "";
+    }
+    if (aal !== "aal2") {
+      const mfaError = new Error("Code de double protection requis");
+      mfaError.status = 403;
+      throw mfaError;
+    }
+  }
+
   return data.user;
 }

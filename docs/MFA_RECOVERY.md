@@ -12,4 +12,14 @@ delete from auth.mfa_factors where user_id = (select id from auth.users where ph
 
 3. La personne se reconnecte comme avant.
 
-Limite : la protection est vérifiée par l'application, pas encore par le serveur (RLS / API).
+## Serveur
+
+La migration `20261218000000_require_second_key.sql` impose le code côté base ; `requireUser` l'impose sur l'API.
+Non couverts : temps réel (Realtime) et Storage.
+
+Si l'application ne marche plus après la migration, annuler dans le SQL Editor :
+
+```sql
+alter role authenticator reset pgrst.db_pre_request;
+notify pgrst, 'reload config';
+```
