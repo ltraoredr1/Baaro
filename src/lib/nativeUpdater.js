@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App } from "@capacitor/app";
+import { markForceReloadAfterUpdate, clearNativeWebCaches } from "./nativeAssetRefresh.js";
 
 const REPOSITORY = "ltraoredr1/Baaro";
 const RELEASE_API =
@@ -96,6 +97,8 @@ async function verifyPendingNativeInstall() {
 
       emitUpdateResult(result);
       console.info("[BAARO Updater] Installation confirmée :", installed.version);
+      markForceReloadAfterUpdate();
+      void clearNativeWebCaches();
 
       return {
         updated: true,
@@ -331,6 +334,8 @@ export async function checkUpdateNative(options = {}) {
       clearPendingUpdate();
       throw installError;
     }
+
+    markForceReloadAfterUpdate();
 
     return {
       updated: false,

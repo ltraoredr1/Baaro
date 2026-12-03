@@ -2,10 +2,15 @@ package com.baaro.app;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
 
 import com.baaro.nearby.NearbyChatPlugin;
 import com.getcapacitor.BridgeActivity;
@@ -39,6 +44,9 @@ public class MainActivity extends BridgeActivity {
         { "baaro_signature", "Baaro Signature" },
     };
 
+    private static final String PREFS_NAME = "baaro_native_prefs";
+    private static final String KEY_LAST_VERSION_CODE = "last_version_code";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BaaroSmsPlugin.class);
@@ -48,6 +56,58 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NearbyChatPlugin.class);
         super.onCreate(savedInstanceState);
         createBaaroNotificationChannels();
+        clearWebCachesIfVersionChanged();
+    }
+
+    /**
+     * Après une mise à jour APK, le WebView et le Cache API peuvent encore
+     * servir l'ancien JS/CSS. On purge uniquement les caches web quand le
+     * versionCode change — sans toucher aux données utilisateur.
+     */
+    private void clearWebCachesIfVersionChanged() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long currentCode = Build.VERSION.SDK_INT >= 28
+                ? info.getLongVersionCode()
+                : info.versionCode;
+
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            long lastCode = prefs.getLong(KEY_LAST_VERSION_CODE, -1L);
+
+            if (lastCode == currentCode) {
+                return;
+            }
+
+            // Cache HTTP / disque du WebView
+            WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+            if (webView != null) {
+                webView.clearCache(true);
+                webView.clearHistory();
+            } else {
+                // Bridge pas encore prêt : purge globale WebView
+                WebStorage.getInstance().deleteAllData();
+            }
+
+            // Cookies de la WebView (pas les tokens app stockés ailleurs)
+            try {
+                android.webkit.CookieManager cookieManager =
+                    android.webkit.CookieManager.getInstance();
+                cookieManager.removeAllCookies(null);
+                cookieManager.flush();
+            } catch (Exception ignored) {
+                // ignore
+            }
+
+            prefs.edit().putLong(KEY_LAST_VERSION_CODE, currentCode).apply();
+
+            android.util.Log.i(
+                "BAARO",
+                "Caches WebView purgés après passage versionCode "
+                    + lastCode + " -> " + currentCode
+            );
+        } catch (Exception error) {
+            android.util.Log.w("BAARO", "Purge cache WebView impossible", error);
+        }
     }
 
     private void createBaaroNotificationChannels() {

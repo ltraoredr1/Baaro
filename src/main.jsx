@@ -13,6 +13,7 @@ import { captureRefFromUrl } from "./lib/referralApi.js";
 import { initPerf } from "./lib/initPerf.js";
 import { bootstrapNative } from "./lib/nativeBootstrap.js";
 import { checkUpdateNative } from "./lib/nativeUpdater.js";
+import { ensureFreshNativeAssets } from "./lib/nativeAssetRefresh.js";
 import { store } from "./store/index.js";
 import { initSimpleMode } from "./lib/simpleMode.js";
 import { normalizeShareLocation } from "./lib/shareLinks.js";
@@ -58,6 +59,14 @@ initPerf();
 // Mises à jour natives : exclusivement par BAARO Updater Maison.
 const setupNative = async () => {
   if (!Capacitor.isNativePlatform()) return;
+
+  // Après une MAJ APK : purge caches + reload unique si version changée.
+  try {
+    const refresh = await ensureFreshNativeAssets();
+    if (refresh?.reloaded) return; // la page va recharger
+  } catch (error) {
+    console.warn("[BAARO] refresh assets:", error);
+  }
 
   try {
     const result = await checkUpdateNative({ prompt: false });
@@ -121,6 +130,12 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then((regs) => {
       regs.forEach((reg) => reg.unregister());
     });
+    // Cache API éventuellement laissé par une ancienne session web/PWA.
+    if (typeof caches !== "undefined" && caches.keys) {
+      caches.keys().then((keys) => {
+        keys.forEach((k) => caches.delete(k));
+      }).catch(() => {});
+    }
   } else if (!import.meta.env.DEV) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
