@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { supabase } from "../../supabaseClient.js";
 
 const AUTHOR = "profiles:author_id ( display_name, handle, flag, avatar_url )";
@@ -75,6 +76,11 @@ export default function SharedPostPage({ postId, onContinue }) {
         <button type="button" onClick={onContinue} className="min-h-14 rounded-2xl font-extrabold text-lg" style={{ background: "#D9AE52", color: "#000" }}>
           Rejoindre BAARO pour réagir
         </button>
+        {/Android/i.test(navigator.userAgent) && !Capacitor.isNativePlatform() && (
+          <a href="/api/android-download" className="min-h-14 flex items-center justify-center rounded-2xl border font-extrabold text-lg" style={{ borderColor: "#D9AE52", color: "#D9AE52" }}>
+            📲 Télécharger l’application
+          </a>
+        )}
       </main>
     </div>
   );

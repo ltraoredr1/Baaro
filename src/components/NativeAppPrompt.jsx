@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { ExternalLink, Smartphone, X } from "lucide-react";
+import { Download, ExternalLink, Smartphone, X } from "lucide-react";
 
 const DISMISS_KEY = "baaro:native-app-prompt-dismissed-at";
 const DISMISS_COOLDOWN = 7 * 24 * 60 * 60 * 1000;
 const OPEN_APP_INTENT =
   "intent://open/#Intent;scheme=com.baaro.app;package=com.baaro.app;" +
-  "S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Fltraoredr1%2FBaaro%2Freleases%2Flatest;end";
+  "S.browser_fallback_url=https%3A%2F%2Fbaaro-xi.vercel.app%2Fapi%2Fandroid-download;end";
 
 function wasDismissedRecently() {
   try {
@@ -47,14 +47,20 @@ export function NativeAppPrompt() {
           <Smartphone size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[#f5f3ef]">Un petit conseil</p>
+          <p className="text-sm font-semibold text-[#f5f3ef]">L’application BAARO</p>
           <p className="mt-0.5 text-xs leading-relaxed text-white/70">
-            Si tu as déjà l’application BAARO sur ce téléphone, ouvre-la pour
-            profiter de toutes ses fonctionnalités.
+            Nouveau ? Télécharge l’application Android. Déjà installée ? Ouvre-la.
           </p>
           <a
+            href="/api/android-download"
+            className="mr-2 mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#d9ae52] px-3 py-2 text-xs font-bold text-[#0b1220]"
+          >
+            Télécharger
+            <Download size={14} aria-hidden="true" />
+          </a>
+          <a
             href={OPEN_APP_INTENT}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#d9ae52] px-3 py-2 text-xs font-bold text-[#0b1220]"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#d9ae52]/50 px-3 py-2 text-xs font-bold text-[#d9ae52]"
           >
             Ouvrir BAARO
             <ExternalLink size={14} aria-hidden="true" />

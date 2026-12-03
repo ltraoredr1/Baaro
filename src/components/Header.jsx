@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import { useApp } from "../contexts/AppContext.jsx";
+import { APP_VERSION } from "../features/settings/constants.ts";
 import { setAppLanguage, SUPPORTED_LANGUAGES } from "../../i18n.js";
 
 const FALLBACK = {
@@ -205,7 +206,7 @@ export function Header({
               color: C.teal,
             }}
           >
-            v0.1.0
+            v{APP_VERSION}
           </div>
         </div>
 

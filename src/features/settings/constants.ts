@@ -1,7 +1,10 @@
 // Constantes des Réglages BAARO (thèmes, langues, pays, devises…)
 
 export const STORAGE_KEY = "baaro_settings_v23";
-export const APP_VERSION = "2.0.0-v23";
+declare const __APP_VERSION__: string;
+// Même numéro que l'APK publié : il vient de package.json au moment du build.
+export const APP_VERSION =
+  typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
 export const THEMES = [
   { id: "midnight", labelKey: "theme_midnight", bg: "#0B1220" },

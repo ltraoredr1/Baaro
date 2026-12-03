@@ -105,6 +105,12 @@ jobs:
           VERSION_BUMP: ${{ inputs.version }}
         run: |
           set -euo pipefail
+          # La numérotation repart toujours de la dernière version publiée (tag vX.Y.Z) :
+          # un build non publié ne consomme plus de numéro.
+          PUBLISHED="$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+          if [ -n "$PUBLISHED" ]; then
+            npm version "$PUBLISHED" --no-git-tag-version --allow-same-version
+          fi
           npm version "$VERSION_BUMP" --no-git-tag-version
           VERSION="$(node -p "require('./package.json').version")"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -192,8 +198,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json
-          git commit -m "chore(release): prépare BAARO v$VERSION"
-          git push origin HEAD:main
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): prépare BAARO v$VERSION"
+            git push origin HEAD:main
+          fi
           SOURCE_SHA="$(git rev-parse HEAD)"
           echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           node --input-type=module - "$VERSION" "$SOURCE_SHA" "$GITHUB_RUN_ID" "$APK_NAME" "$APK_SHA256" <<'NODE'
