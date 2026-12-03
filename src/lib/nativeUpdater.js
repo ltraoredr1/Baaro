@@ -9,6 +9,7 @@ const BaaroUpdater = registerPlugin("BaaroUpdater");
 
 const PENDING_UPDATE_KEY = "baaro.pending.native.update.v1";
 let resumeListenerPromise = null;
+let progressListenerHandle = null;
 
 function readPendingUpdate() {
   try {
@@ -54,11 +55,20 @@ function emitUpdateResult(detail) {
   }
 }
 
+function emitProgress(detail) {
+  try {
+    window.dispatchEvent(
+      new CustomEvent("baaro:native-update-progress", { detail })
+    );
+  } catch {
+    // ignore
+  }
+}
+
 async function verifyPendingNativeInstall() {
   const pending = readPendingUpdate();
   if (!pending) return null;
 
-  // Une entrée trop ancienne ne doit jamais bloquer les mises à jour.
   if (
     !Number.isFinite(pending.createdAt) ||
     Date.now() - pending.createdAt > 24 * 60 * 60 * 1000
@@ -73,8 +83,9 @@ async function verifyPendingNativeInstall() {
 
   try {
     const installed = await App.getInfo();
+    const cmp = safeCompareVersions(installed.version, pending.version);
 
-    if (compareVersions(installed.version, pending.version) >= 0) {
+    if (cmp >= 0) {
       clearPendingUpdate();
 
       const result = {
@@ -93,7 +104,6 @@ async function verifyPendingNativeInstall() {
       };
     }
 
-    // Le processus d'installation a été quitté sans installer la version.
     const result = {
       status: "cancelled",
       installedVersion: installed.version,
@@ -132,6 +142,19 @@ async function ensureNativeResumeListener() {
   await resumeListenerPromise;
 }
 
+async function ensureProgressListener() {
+  if (progressListenerHandle) return;
+  try {
+    progressListenerHandle = await BaaroUpdater.addListener(
+      "downloadProgress",
+      (event) => {
+        emitProgress(event || {});
+      }
+    );
+  } catch (error) {
+    console.warn("[BAARO Updater] Listener de progression indisponible.", error);
+  }
+}
 
 function compareVersions(a, b) {
   const parse = (v) => {
@@ -149,6 +172,15 @@ function compareVersions(a, b) {
     if (left[i] < right[i]) return -1;
   }
   return 0;
+}
+
+/** Ne throw jamais : retourne 0 si versions illisibles. */
+function safeCompareVersions(a, b) {
+  try {
+    return compareVersions(a, b);
+  } catch {
+    return 0;
+  }
 }
 
 async function getLatestManifest() {
@@ -213,12 +245,16 @@ async function getLatestManifest() {
 }
 
 /**
- * @param {{ prompt?: boolean }} options
+ * @param {{ prompt?: boolean, confirmText?: string }} options
  *   prompt=true (défaut) : demande confirmation + télécharge + lance installateur
- *   prompt=false : vérifie seulement (démarrage silencieux, pas de dialog)
+ *   prompt=false : vérifie seulement (démarrage silencieux)
+ *   confirmText : texte du dialog (i18n côté appelant)
  */
 export async function checkUpdateNative(options = {}) {
   const prompt = options.prompt !== false;
+  const confirmText = typeof options.confirmText === "string"
+    ? options.confirmText
+    : null;
 
   if (!Capacitor.isNativePlatform()) {
     return { updated: false, platform: "web" };
@@ -230,6 +266,7 @@ export async function checkUpdateNative(options = {}) {
 
   try {
     await ensureNativeResumeListener();
+    await ensureProgressListener();
 
     const pendingResult = await verifyPendingNativeInstall();
     if (pendingResult) return pendingResult;
@@ -239,11 +276,10 @@ export async function checkUpdateNative(options = {}) {
 
     if (!manifest) return { updated: false, reason: "no-release" };
 
-    if (compareVersions(manifest.version, installed.version) <= 0) {
+    if (safeCompareVersions(manifest.version, installed.version) <= 0) {
       return { updated: false, reason: "already-current" };
     }
 
-    // Mode silencieux (démarrage) : on signale seulement la disponibilité.
     if (!prompt) {
       return {
         updated: false,
@@ -252,11 +288,13 @@ export async function checkUpdateNative(options = {}) {
       };
     }
 
-    const accepted = window.confirm(
-      "Une nouvelle version de BAARO est disponible : " +
-      manifest.version +
-      ". Voulez-vous la télécharger et lancer l'installation Android ?"
-    );
+    const message =
+      confirmText ||
+      ("Une nouvelle version de BAARO est disponible : " +
+        manifest.version +
+        ". Voulez-vous la télécharger et lancer l'installation Android ?");
+
+    const accepted = window.confirm(message);
 
     if (!accepted) {
       return { updated: false, available: true, version: manifest.version };
@@ -282,7 +320,6 @@ export async function checkUpdateNative(options = {}) {
       throw new Error("Le téléchargement natif n’a pas fourni de fichier APK.");
     }
 
-    // Enregistrer la version AVANT de quitter BAARO vers l'installateur.
     savePendingUpdate(manifest.version);
 
     try {

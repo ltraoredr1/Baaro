@@ -200,6 +200,8 @@ export default function SettingsTab({
   } | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
   const [updateBusy, setUpdateBusy] = useState(false);
+  const [availableUpdateVersion, setAvailableUpdateVersion] = useState<string | null>(null);
+  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     profile: true,
@@ -245,6 +247,37 @@ export default function SettingsTab({
       (out, [k, v]) => out.split(`{${k}}`).join(v),
       t(key)
     );
+
+
+  // Vérification silencieuse au montage + écoute de la progression de téléchargement.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+
+    let cancelled = false;
+    const onProgress = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail || {};
+      if (typeof detail.percent === "number" && detail.percent >= 0) {
+        setDownloadPercent(detail.percent);
+      }
+    };
+    window.addEventListener("baaro:native-update-progress", onProgress);
+
+    (async () => {
+      try {
+        const result = await checkUpdateNative({ prompt: false });
+        if (!cancelled && result?.available && result.version) {
+          setAvailableUpdateVersion(String(result.version));
+        }
+      } catch {
+        // silencieux
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("baaro:native-update-progress", onProgress);
+    };
+  }, []);
 
   const toggleSection = (id: string) =>
     setOpenSections((s) => ({ ...s, [id]: !s[id] }));
@@ -759,23 +792,38 @@ export default function SettingsTab({
     }
     setUpdateBusy(true);
     setMessage("");
+    setDownloadPercent(null);
     try {
-      // checkUpdateNative renvoie { updated, version?, error? } (la page se
-      // recharge d'elle-même quand une mise à jour est installée).
-      const result = await checkUpdateNative();
+      // Pré-check pour construire le message de confirmation localisé.
+      const preview = await checkUpdateNative({ prompt: false });
+      let confirmText: string | undefined;
+      if (preview?.available && preview.version) {
+        confirmText = tf("update_confirm_prompt", { version: String(preview.version) });
+        setAvailableUpdateVersion(String(preview.version));
+      }
+
+      const result = await checkUpdateNative({
+        prompt: true,
+        confirmText,
+      });
+
       if (result?.updated) {
+        setAvailableUpdateVersion(null);
         setMessage(t("update_later"));
       } else if (result?.permissionRequired) {
         setMessage(t("update_permission"));
       } else if (result?.installerLaunched) {
+        setAvailableUpdateVersion(null);
         setMessage(t("update_installer"));
       } else if (result?.available) {
+        setAvailableUpdateVersion(String(result.version));
         setMessage(tf("update_available", { version: String(result.version) }));
       } else if (result?.error) {
         setMessage(t("update_error"));
       } else if (result?.platform && result.platform !== "android") {
         setMessage(t("update_store"));
       } else {
+        setAvailableUpdateVersion(null);
         setMessage(t("update_none"));
       }
     } catch (err) {
@@ -783,6 +831,7 @@ export default function SettingsTab({
       setMessage(t("update_error"));
     } finally {
       setUpdateBusy(false);
+      setDownloadPercent(null);
     }
   };
 
@@ -2156,7 +2205,15 @@ export default function SettingsTab({
           </div>
           <ActionRow
             icon={RefreshCw}
-            label={updateBusy ? t("update_checking") : t("update_check")}
+            label={
+              updateBusy
+                ? (downloadPercent != null
+                    ? tf("update_progress", { percent: String(downloadPercent) })
+                    : t("update_checking"))
+                : availableUpdateVersion
+                  ? tf("update_badge", { version: availableUpdateVersion })
+                  : t("update_check")
+            }
             onClick={handleCheckUpdate}
             disabled={updateBusy}
             tone="gold"

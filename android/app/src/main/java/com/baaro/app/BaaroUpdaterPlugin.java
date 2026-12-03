@@ -285,6 +285,7 @@ public class BaaroUpdaterPlugin extends Plugin {
 
             long receivedThisRequest = 0L;
             long receivedTotal = offset;
+            long lastProgressAt = 0L;
             byte[] buffer = new byte[BUFFER_BYTES];
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                  FileOutputStream output = new FileOutputStream(partial, offset > 0)) {
@@ -298,7 +299,13 @@ public class BaaroUpdaterPlugin extends Plugin {
                     }
                     digest.update(buffer, 0, count);
                     output.write(buffer, 0, count);
+                    // Progression ~ tous les 512 Ko ou à la fin
+                    if (receivedTotal - lastProgressAt >= 512L * 1024L || count < BUFFER_BYTES) {
+                        lastProgressAt = receivedTotal;
+                        notifyProgress(receivedTotal, totalLength);
+                    }
                 }
+                notifyProgress(receivedTotal, totalLength >= 0 ? totalLength : receivedTotal);
                 output.getFD().sync();
             } finally {
                 connection.disconnect();
@@ -363,7 +370,25 @@ public class BaaroUpdaterPlugin extends Plugin {
         }
     }
 
+    private void notifyProgress(long received, long total) {
+        try {
+            JSObject data = new JSObject();
+            data.put("received", received);
+            if (total > 0) {
+                data.put("total", total);
+                int percent = (int) Math.min(100, Math.max(0, (received * 100L) / total));
+                data.put("percent", percent);
+            } else {
+                data.put("percent", -1);
+            }
+            notifyListeners("downloadProgress", data);
+        } catch (Exception ignored) {
+            // jamais bloquer le téléchargement pour un événement UI
+        }
+    }
+
     private boolean isExpectedReleaseUrl(URL url, String version) {
+
         String expectedPath = "/" + REPOSITORY + "/releases/download/v" + version
             + "/baaro-v" + version + ".apk";
         return "https".equalsIgnoreCase(url.getProtocol())
@@ -387,7 +412,65 @@ public class BaaroUpdaterPlugin extends Plugin {
             || "github-releases.githubusercontent.com".equals(host);
     }
 
+    private boolean signaturesMatchCurrentApp(File apkFile) throws Exception {
+        android.content.pm.PackageManager pm = getContext().getPackageManager();
+        String packageName = getContext().getPackageName();
+
+        android.content.pm.PackageInfo currentInfo;
+        android.content.pm.PackageInfo archiveInfo;
+
+        if (Build.VERSION.SDK_INT >= 28) {
+            currentInfo = pm.getPackageInfo(
+                packageName,
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            );
+            archiveInfo = pm.getPackageArchiveInfo(
+                apkFile.getAbsolutePath(),
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            );
+        } else {
+            currentInfo = pm.getPackageInfo(
+                packageName,
+                android.content.pm.PackageManager.GET_SIGNATURES
+            );
+            archiveInfo = pm.getPackageArchiveInfo(
+                apkFile.getAbsolutePath(),
+                android.content.pm.PackageManager.GET_SIGNATURES
+            );
+        }
+
+        if (currentInfo == null || archiveInfo == null) return true;
+
+        android.content.pm.Signature[] currentSigs;
+        android.content.pm.Signature[] archiveSigs;
+
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.content.pm.SigningInfo currentSigning = currentInfo.signingInfo;
+            android.content.pm.SigningInfo archiveSigning = archiveInfo.signingInfo;
+            if (currentSigning == null || archiveSigning == null) return true;
+            currentSigs = currentSigning.getApkContentsSigners();
+            archiveSigs = archiveSigning.getApkContentsSigners();
+        } else {
+            currentSigs = currentInfo.signatures;
+            archiveSigs = archiveInfo.signatures;
+        }
+
+        if (currentSigs == null || archiveSigs == null
+            || currentSigs.length == 0 || archiveSigs.length == 0) {
+            return true;
+        }
+
+        // Au moins un certificat en commun.
+        for (android.content.pm.Signature a : archiveSigs) {
+            for (android.content.pm.Signature c : currentSigs) {
+                if (a != null && a.equals(c)) return true;
+            }
+        }
+        return false;
+    }
+
     private byte[] hexToBytes(String hex) {
+
         byte[] bytes = new byte[hex.length() / 2];
         for (int i = 0; i < bytes.length; i++) {
             int high = Character.digit(hex.charAt(i * 2), 16);
@@ -464,6 +547,18 @@ public class BaaroUpdaterPlugin extends Plugin {
                 || !expectedVersion.equals(archiveInfo.versionName)) {
                 call.reject("Version interne de l'APK incorrecte.");
                 return;
+            }
+
+            // Vérification best-effort des certificats de signature
+            // (Android refusera de toute façon une signature différente).
+            try {
+                if (!signaturesMatchCurrentApp(apk)) {
+                    call.reject("Signature de l'APK différente de l'application installée.");
+                    return;
+                }
+            } catch (Exception sigErr) {
+                // Ne bloque pas si l'API de signature n'est pas disponible.
+                android.util.Log.w("BaaroUpdater", "Vérification de signature ignorée", sigErr);
             }
 
             MessageDigest installDigest = MessageDigest.getInstance("SHA-256");
