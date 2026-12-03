@@ -44,6 +44,7 @@ import {
   updateCallStatus,
   listAudioOutputs,
   canSelectAudioOutput,
+  setNativeSpeakerphone,
 } from "../lib/chatCalls.js";
 import { supabase } from "../../../supabaseClient.js";
 import {
@@ -101,7 +102,7 @@ export function ChatCallModal({
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(callType === "video");
   const [duration, setDuration] = useState(0);
-  const [speakerOn, setSpeakerOn] = useState(true);
+  const [speakerOn, setSpeakerOn] = useState(false);
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const timerRef = useRef(null);
@@ -506,6 +507,10 @@ export function ChatCallModal({
   // Haut-parleur / écouteur : possible seulement si le navigateur expose setSinkId
   const toggleSpeaker = async () => {
     const next = !speakerOn;
+    try {
+      const nativeHandled = await setNativeSpeakerphone(next);
+      if (nativeHandled) { setSpeakerOn(next); return; }
+    } catch (error) { alert(error?.message || "Changement de sortie audio impossible."); return; }
     const outputs = canSelectAudioOutput() ? await listAudioOutputs() : [];
     const isEarpiece = (d) => /earpiece|receiver|handset|écouteur|ecouteur/i.test(d.label);
     const isSpeaker = (d) => /speaker|haut-parleur|loud/i.test(d.label);
@@ -516,8 +521,7 @@ export function ChatCallModal({
     if (!target) {
       alert(
         "Ce navigateur ne permet pas de changer la sortie audio. " +
-          "Utilise les boutons de volume ou un casque. " +
-          "Le choix haut-parleur / écouteur sera disponible dans l'application Android."
+          "Utilise les boutons de volume ou un casque."
       );
       return;
     }

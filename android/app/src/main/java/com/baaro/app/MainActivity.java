@@ -44,6 +44,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BaaroSmsPlugin.class);
         registerPlugin(BaaroUpdaterPlugin.class);
         registerPlugin(BaaroCastPlugin.class);
+        registerPlugin(BaaroCallAudioPlugin.class);
         registerPlugin(NearbyChatPlugin.class);
         super.onCreate(savedInstanceState);
         createBaaroNotificationChannels();

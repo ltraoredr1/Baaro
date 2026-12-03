@@ -5,11 +5,31 @@
  * qui masquaient le vrai message quand le serveur renvoyait du texte/HTML au lieu de JSON).
  */
 import DailyIframe from "@daily-co/daily-js";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { supabase } from "../../../supabaseClient.js";
 import { API_BASE } from "../../../config.js";
 
 let callObject = null;
 let startingLock = null;
+const BaaroCallAudio = registerPlugin("BaaroCallAudio");
+
+export async function requestCallPermissions(video = false) {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return true;
+  const result = await BaaroCallAudio.requestCallPermissions({ video: !!video });
+  if (!result?.microphone || (video && !result?.camera)) throw new Error("Autorisation micro/caméra Android manquante.");
+  return true;
+}
+
+export async function setNativeSpeakerphone(enabled) {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return false;
+  await BaaroCallAudio.setSpeakerphone({ enabled: !!enabled });
+  return true;
+}
+
+export async function resetNativeCallAudio() {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+  try { await BaaroCallAudio.resetAudioRoute(); } catch (error) { console.warn("[calls] Réinitialisation audio Android :", error?.message || error); }
+}
 
 async function authHeaders() {
   const { data } = await supabase.auth.getSession();
@@ -75,7 +95,8 @@ export async function getCallToken({ roomName, userName, isOwner = true }) {
 }
 
 async function startCallInternal({ roomUrl, token, video = false }) {
-  // Daily gère directement la demande micro/caméra via le WebView natif.
+  await requestCallPermissions(video);
+  // Daily gère la capture média ; le plugin natif prépare les autorisations Android.
   // Aucun appel de la messagerie ne dépend du plugin Nearby.
   await destroyExistingCall();
   callObject = DailyIframe.createCallObject({
@@ -120,7 +141,7 @@ export function subscribeCallEvents(handlers = {}) {
     } catch {}
   };
 }
-export async function leaveCall() { await destroyExistingCall(); }
+export async function leaveCall() { await destroyExistingCall(); await resetNativeCallAudio(); }
 export function getCallObject() { return callObject; }
 export function getParticipants() { return callObject?.participants() || {}; }
 export function canSelectAudioOutput() { return typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype; }
