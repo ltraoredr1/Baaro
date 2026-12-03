@@ -804,12 +804,7 @@ export default function SettingsTab({
 
       const result = await checkUpdateNative({
         prompt: true,
-        force: true,
-        confirmText:
-          confirmText ||
-          (preview?.version
-            ? tf("update_mandatory_alert", { version: String(preview.version) })
-            : undefined),
+        confirmText,
       });
 
       if (result?.updated) {

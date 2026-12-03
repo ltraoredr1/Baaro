@@ -180,7 +180,7 @@ jobs:
             versionCode,
             apkUrl: `https://github.com/${repository}/releases/download/v${version}/${apkName}`,
             sha256,
-            mandatory: true,
+            mandatory: false,
             notes: `Mise à jour officielle BAARO ${version}`
           };
           fs.writeFileSync("release/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
