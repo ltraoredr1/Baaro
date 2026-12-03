@@ -69,7 +69,7 @@ const setupNative = async () => {
   }
 
   try {
-    const result = await checkUpdateNative({ prompt: false });
+    const result = await checkUpdateNative({ prompt: false, softPrompt: true });
 
     if (result?.installerLaunched) {
       console.info("[BAARO] Installateur Android lancé :", result.version);

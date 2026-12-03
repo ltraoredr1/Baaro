@@ -247,14 +247,36 @@ async function getLatestManifest() {
   return manifest;
 }
 
+const SKIPPED_VERSION_KEY = "baaro.update.skipped.version.v1";
+
+function readSkippedVersion() {
+  try {
+    return localStorage.getItem(SKIPPED_VERSION_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSkippedVersion(version) {
+  try {
+    if (version) localStorage.setItem(SKIPPED_VERSION_KEY, version);
+    else localStorage.removeItem(SKIPPED_VERSION_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 /**
- * @param {{ prompt?: boolean, confirmText?: string }} options
- *   prompt=true (défaut) : demande confirmation + télécharge + lance installateur
- *   prompt=false : vérifie seulement (démarrage silencieux)
- *   confirmText : texte du dialog (i18n côté appelant)
+ * @param {{ prompt?: boolean, confirmText?: string, force?: boolean, softPrompt?: boolean }} options
+ *   prompt=false : check silencieux (sauf softPrompt / mandatory)
+ *   softPrompt=true : une seule demande polie par version (refus possible)
+ *   force=true : ignore le refus (ou manifest.mandatory)
+ *   confirmText : texte i18n
  */
 export async function checkUpdateNative(options = {}) {
   const prompt = options.prompt !== false;
+  const forceOpt = options.force === true;
+  const softPrompt = options.softPrompt === true;
   const confirmText = typeof options.confirmText === "string"
     ? options.confirmText
     : null;
@@ -280,27 +302,58 @@ export async function checkUpdateNative(options = {}) {
     if (!manifest) return { updated: false, reason: "no-release" };
 
     if (safeCompareVersions(manifest.version, installed.version) <= 0) {
+      writeSkippedVersion(null);
       return { updated: false, reason: "already-current" };
     }
 
-    if (!prompt) {
-      return {
-        updated: false,
-        available: true,
-        version: manifest.version
-      };
+    const mandatory = manifest.mandatory === true;
+    const force = forceOpt || mandatory;
+    const skipped = readSkippedVersion() === manifest.version;
+
+    // Silencieux : pas d'UI, sauf si softPrompt et pas encore refusé pour cette version.
+    if (!prompt && !force) {
+      if (!softPrompt || skipped) {
+        return {
+          updated: false,
+          available: true,
+          version: manifest.version,
+          mandatory: false,
+          skipped: !!skipped
+        };
+      }
+      // softPrompt continue ci-dessous (demande polie).
     }
 
-    const message =
-      confirmText ||
-      ("Une nouvelle version de BAARO est disponible : " +
-        manifest.version +
-        ". Voulez-vous la télécharger et lancer l'installation Android ?");
+    if (force) {
+      try {
+        window.alert(
+          confirmText ||
+            ("Mise à jour obligatoire BAARO " +
+              manifest.version +
+              ". L'installation va démarrer.")
+        );
+      } catch {
+        // ignore
+      }
+    } else {
+      const message =
+        confirmText ||
+        ("Une nouvelle version de BAARO est disponible : " +
+          manifest.version +
+          ". Voulez-vous la télécharger et l'installer ?");
 
-    const accepted = window.confirm(message);
-
-    if (!accepted) {
-      return { updated: false, available: true, version: manifest.version };
+      const accepted = window.confirm(message);
+      if (!accepted) {
+        writeSkippedVersion(manifest.version);
+        return {
+          updated: false,
+          available: true,
+          version: manifest.version,
+          mandatory: false,
+          skipped: true
+        };
+      }
+      writeSkippedVersion(null);
     }
 
     const permission = await BaaroUpdater.canInstallPackages();
@@ -310,7 +363,8 @@ export async function checkUpdateNative(options = {}) {
       return {
         updated: false,
         permissionRequired: true,
-        version: manifest.version
+        version: manifest.version,
+        mandatory: force
       };
     }
 
@@ -341,7 +395,8 @@ export async function checkUpdateNative(options = {}) {
       updated: false,
       installerLaunched: true,
       version: manifest.version,
-      verificationPending: true
+      verificationPending: true,
+      mandatory: force
     };
 
   } catch (error) {
