@@ -79,6 +79,7 @@ import { useSimpleMode } from "../../lib/simpleMode.js";
 import ProfilePhotosEditor from "../../components/ProfilePhotosEditor.jsx";
 import ProfileContactsLinks from "../../components/ProfileContactsLinks.jsx";
 import { PrivacyPage } from "../../components/PrivacyPage.jsx";
+import { HelpPage } from "../../components/HelpPage.jsx";
 import {
   displayHandle,
   normalizeHandle,
@@ -160,6 +161,7 @@ export default function SettingsTab({
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [resetKey, setResetKey] = useState(0);
 
   // Profile edit
@@ -1025,6 +1027,10 @@ export default function SettingsTab({
     : message.startsWith("⚠️")
       ? { bg: "rgba(217,174,82,0.15)", fg: COLORS.gold }
       : { bg: "rgba(239,68,68,0.15)", fg: "#F87171" };
+
+  if (showHelp) {
+    return <HelpPage onBack={() => setShowHelp(false)} />;
+  }
 
   if (showPrivacy) {
     return <PrivacyPage onBack={() => setShowPrivacy(false)} />;
@@ -2244,15 +2250,13 @@ export default function SettingsTab({
             disabled={accountBusy}
           />
         </div>
-        {SUPPORT_EMAIL && (
-          <div className="px-4 border-t first:border-t-0" style={{ borderColor: COLORS.border }}>
-            <ActionRow
-              icon={LifeBuoy}
-              label={t("help_support")}
-              onClick={handleSupport}
-            />
-          </div>
-        )}
+        <div className="px-4 border-t first:border-t-0" style={{ borderColor: COLORS.border }}>
+          <ActionRow
+            icon={LifeBuoy}
+            label={t("help_support")}
+            onClick={() => setShowHelp(true)}
+          />
+        </div>
         <div className="px-4 border-t first:border-t-0" style={{ borderColor: COLORS.border }}>
           <ActionRow icon={RotateCcw} label={t("reset_prefs")} onClick={handleResetPrefs} />
         </div>

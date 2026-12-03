@@ -29,6 +29,9 @@ const InvitePage = lazy(() => import("../pages/InvitePage.jsx"));
 const PrivacyPage = lazy(() =>
   import("../components/PrivacyPage.jsx").then((m) => ({ default: m.PrivacyPage }))
 );
+const HelpPage = lazy(() =>
+  import("../components/HelpPage.jsx").then((m) => ({ default: m.HelpPage }))
+);
 const LegalPage = lazy(() =>
   import("../components/LegalPage.jsx").then((m) => ({ default: m.LegalPage }))
 );
@@ -56,6 +59,11 @@ function InviteRouteGate() {
 function PrivacyRoute() {
   const navigate = useNavigate();
   return <PrivacyPage onBack={() => navigate(-1)} />;
+}
+
+function HelpRoute() {
+  const navigate = useNavigate();
+  return <HelpPage onBack={() => navigate(-1)} />;
 }
 
 function LegalRoute({ type }) {
@@ -247,6 +255,7 @@ export default function App() {
         <Routes>
           <Route path="/invite/:code" element={<InviteRouteGate />} />
           <Route path="/privacy" element={<PrivacyRoute />} />
+          <Route path="/help" element={<HelpRoute />} />
           <Route path="/terms" element={<LegalRoute type="terms" />} />
           <Route path="/community-guidelines" element={<LegalRoute type="community" />} />
           <Route path="/refund-policy" element={<LegalRoute type="refund" />} />
