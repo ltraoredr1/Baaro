@@ -386,3 +386,15 @@ export function subscribeToStories(onChange) {
     .subscribe();
   return () => supabase.removeChannel(ch);
 }
+
+export async function fetchStoryById(storyId) {
+  const { data, error } = await supabase.from('stories').select(COLUMNS).eq('id', storyId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, display_name, handle, avatar_url, flag')
+    .eq('id', data.author_id)
+    .maybeSingle();
+  return { ...data, profiles: profile || null };
+}

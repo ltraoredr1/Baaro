@@ -1,4 +1,5 @@
 import { userError } from "../../lib/userError.js";
+import { postShareUrl } from "../../lib/shareLinks.js";
 import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import { Bookmark, Check, Share2, UserPlus, X, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -677,10 +678,7 @@ export const SocialPostEnhancements = memo(
         const shareOrigin = Capacitor.isNativePlatform()
           ? import.meta.env.VITE_PUBLIC_APP_URL || API_BASE || "https://baaro-xi.vercel.app"
           : window.location.origin;
-        const url = new URL("/", shareOrigin);
-        url.searchParams.set("post", post.id);
-
-        const shareUrl = url.toString();
+        const shareUrl = postShareUrl(shareOrigin, post.id);
         let channelName = "copy";
         let shared = false;
 

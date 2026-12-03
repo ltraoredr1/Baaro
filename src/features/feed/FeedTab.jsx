@@ -38,6 +38,7 @@ import { discardUploadedMedia, uploadExternalMedia } from "@/lib/externalMedia.j
 import { insertStory } from "@/features/stories/api/storiesApi.js";
 import { callSocial } from "@/lib/notifyInteraction.js";
 import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
+import { postShareUrl } from "@/lib/shareLinks.js";
 import { useCursorFeed } from "@/hooks/useCursorFeed.js";
 import { useFeedInteractions } from "@/lib/feedInteractions.js";
 import { getCachedSavedPublications, releaseCachedSavedPublicationUrls, resumeOfflinePhotoDownloads } from "@/lib/offlineContentCache.js";
@@ -1378,6 +1379,8 @@ export function FeedTab({
     if (existing) {
       setFeedTab("foryou");
       setTagFilter(null);
+      setCountryFilter("");
+      setLanguageFilter("");
       const timer = window.setTimeout(() => {
         const target = [...document.querySelectorAll("article[data-post-id]")].find(
           (element) => element.dataset.postId === sharedPostId
@@ -1387,12 +1390,13 @@ export function FeedTab({
         url.searchParams.delete("post");
         window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
         setSharedPostId(null);
-      }, 0);
+      }, 150);
       return () => window.clearTimeout(timer);
     }
     if (sharedPostRequestRef.current === sharedPostId) return undefined;
     sharedPostRequestRef.current = sharedPostId;
-    let cancelled = false;
+    // Le fil peut changer pendant la requête : seul un autre lien l’annule.
+    const isStale = () => sharedPostRequestRef.current !== sharedPostId;
     let retryOnOnline = null;
     (async () => {
       const withMedia = "id, text, media_url, media_type, media_urls, audience, is_shadow, shadow_village, created_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
@@ -1409,11 +1413,10 @@ export function FeedTab({
           .eq("id", sharedPostId)
           .maybeSingle();
       }
-      if (cancelled) return;
+      if (isStale()) return;
       if (result.error || !result.data) {
         sharedPostRequestRef.current = null;
         retryOnOnline = () => {
-          if (cancelled) return;
           setSharedPostId(null);
           window.setTimeout(() => setSharedPostId(sharedPostId), 0);
         };
@@ -1426,10 +1429,6 @@ export function FeedTab({
         ...current.filter((post) => String(post.id) !== String(sharedPostId)),
       ]);
     })();
-    return () => {
-      cancelled = true;
-      if (retryOnOnline) window.removeEventListener("online", retryOnOnline);
-    };
   }, [loading, rawPosts, setPosts, sharedPostId, showToast]);
 
   useEffect(() => {
@@ -1658,9 +1657,8 @@ export function FeedTab({
     const shareOrigin = Capacitor.isNativePlatform()
       ? import.meta.env.VITE_PUBLIC_APP_URL || API_BASE || "https://baaro-xi.vercel.app"
       : window.location.origin;
-    const sourceUrl = new URL("/", shareOrigin);
-    sourceUrl.searchParams.set("post", String(quotePost.id));
-    const text = `${quoteText.trim()}\n\n↪ @${handle} : « ${excerpt}${excerpt.length >= 500 ? "…" : ""} »\n\n${sourceUrl.toString()}`;
+    const sourceUrl = postShareUrl(shareOrigin, quotePost.id);
+    const text = `${quoteText.trim()}\n\n↪ @${handle} : « ${excerpt}${excerpt.length >= 500 ? "…" : ""} »\n\n${sourceUrl}`;
     setQuoteSubmitting(true);
     try {
       const { data: source, error: sourceError } = await supabase

@@ -15,7 +15,10 @@ import { bootstrapNative } from "./lib/nativeBootstrap.js";
 import { checkUpdateNative } from "./lib/nativeUpdater.js";
 import { store } from "./store/index.js";
 import { initSimpleMode } from "./lib/simpleMode.js";
+import { normalizeShareLocation } from "./lib/shareLinks.js";
 import "./index.css";
+
+normalizeShareLocation();
 
 // ===================================================================
 // FIX NATIF 1 : API - Le plus important

@@ -137,9 +137,13 @@ export function MainShell() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
-  const [activeTab, setActiveTab] = useState(() =>
-    loadLastTab("feed")
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("post")) return "feed";
+    if (params.get("video")) return "videos";
+    if (params.get("story")) return "stories";
+    return loadLastTab("feed");
+  });
 
   // Ouvre le module visé par les liens de partage générés par BAARO.
   useEffect(() => {
@@ -148,6 +152,7 @@ export function MainShell() {
         const params = new URLSearchParams(search);
         if (params.get("post")) setActiveTab("feed");
         else if (params.get("video")) setActiveTab("videos");
+        else if (params.get("story")) setActiveTab("stories");
         else if (params.get("invite") || params.get("group")) setActiveTab("community");
       } catch {}
     };

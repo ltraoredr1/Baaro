@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { callSocial } from '../../lib/notifyInteraction.js';
 
 import { productRoute } from './constants.js';
-import { clearStoryViewCache, recordStoryView } from './api/storiesApi.js';
+import { clearStoryViewCache, fetchStoryById, recordStoryView } from './api/storiesApi.js';
 import { useStories } from './hooks/useStories.js';
 import { useStoryViewer } from './hooks/useStoryViewer.js';
 import { useStoryActions } from './hooks/useStoryActions.js';
@@ -54,6 +54,27 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   const [pastViewerStories, setPastViewerStories] = useState(null);
 
   const data = useStories(id, setError);
+
+  // Story ouverte depuis un lien partagé (?story=<id>).
+  useEffect(() => {
+    const open = (search) => {
+      const storyId = new URLSearchParams(search).get('story');
+      if (!storyId) return;
+      fetchStoryById(storyId)
+        .then((story) => {
+          if (story) setPastViewerStories([story]);
+          else setNotice('Cette story n’est plus disponible.');
+          const url = new URL(window.location.href);
+          url.searchParams.delete('story');
+          window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+        })
+        .catch(() => setError('Impossible d’ouvrir la story partagée.'));
+    };
+    const onLink = (event) => open(event.detail?.search || '');
+    window.addEventListener('baaro:open-shared-link', onLink);
+    open(window.location.search);
+    return () => window.removeEventListener('baaro:open-shared-link', onLink);
+  }, []);
   const mutedAuthors = useMutedStoryAuthors(id);
   const visibleStories = useMemo(
     () => filterStoriesByMutedAuthors(data.stories, mutedAuthors.ids, id),

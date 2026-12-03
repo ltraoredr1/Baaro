@@ -4,7 +4,19 @@
       "maxDuration": 300
     }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "post", "value": "(?<pid>[0-9a-fA-F-]{36})" }],
+      "destination": "/p-:pid",
+      "permanent": false
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/p-:id([0-9a-fA-F-]{36})",
+      "destination": "/api/referral?route=share&id=:id"
+    },
     {
       "source": "/api/process-push-queue",
       "destination": "/api/webhooks?route=process-push-queue"

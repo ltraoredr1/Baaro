@@ -10,7 +10,7 @@ export function openNotificationUrl(url) {
   }
   const q = target.searchParams;
 
-  if (q.get("post") || q.get("video")) {
+  if (q.get("post") || q.get("video") || q.get("story")) {
     window.history.replaceState({}, "", `/${target.search}`);
     emit("baaro:open-shared-link", { search: target.search });
   } else if (q.get("open_message")) {

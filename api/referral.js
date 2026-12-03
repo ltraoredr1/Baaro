@@ -254,8 +254,76 @@ async function redirectToAndroidApk(res) {
   return res.end();
 }
 
+/** Page /p-<id> : l'application avec un aperçu (WhatsApp, Facebook...). */
+async function renderSharePreview(req, res) {
+  const id = String(req.query?.id || "");
+  const site = (process.env.PUBLIC_APP_URL || "https://baaro-xi.vercel.app").replace(/\/$/, "");
+  let html;
+  try {
+    const page = await fetch(`${site}/index.html`, { signal: AbortSignal.timeout(5000) });
+    if (!page.ok) throw new Error(`index ${page.status}`);
+    html = await page.text();
+  } catch (e) {
+    console.error("[share] index", e?.message || e);
+    return res.status(502).send("BAARO est momentanément indisponible. Réessayez.");
+  }
+
+  let title = "Publication sur BAARO";
+  let description = "Découvre cette publication sur BAARO.";
+  let image = `${site}/icon-512.png`;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+
+  if (/^[0-9a-f-]{36}$/i.test(id) && supabaseUrl && anonKey) {
+    try {
+      // Clé anonyme : seules les publications publiques sont lisibles.
+      const response = await fetch(
+        `${supabaseUrl}/rest/v1/posts?id=eq.${id}&select=*,profiles:author_id(display_name,is_private)`,
+        { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }, signal: AbortSignal.timeout(4000) }
+      );
+      const post = response.ok ? (await response.json())[0] : null;
+      if (post && post.profiles?.is_private !== true && (post.audience || "public") === "public") {
+        const author = post.is_shadow ? "Ombre" : post.profiles?.display_name || "Un membre";
+        title = `${author} sur BAARO`;
+        const text = String(post.text || "").replace(/\s+/g, " ").trim();
+        if (text) description = text.slice(0, 180);
+        const media = Array.isArray(post.media_urls) && post.media_urls.length
+          ? post.media_urls
+          : [{ url: post.media_url, type: post.media_type }];
+        const picture = media.find((m) =>
+          /^https:\/\//i.test(m?.url || "") &&
+          (/image|photo/i.test(m.type || "") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(m.url))
+        );
+        if (picture) image = picture.url;
+      }
+    } catch (e) {
+      console.warn("[share] aperçu", e?.message || e);
+    }
+  }
+
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const tags = [
+    ["property", "og:type", "article"],
+    ["property", "og:site_name", "BAARO"],
+    ["property", "og:title", title],
+    ["property", "og:description", description],
+    ["property", "og:image", image],
+    ["property", "og:url", `${site}/p-${id}`],
+    ["name", "twitter:card", "summary_large_image"],
+  ].map(([attr, key, value]) => `<meta ${attr}="${key}" content="${esc(value)}" />`).join("\n");
+
+  html = html
+    .replace(/<meta\s+(?:property="og:|name="twitter:)[^>]*>/g, "")
+    .replace("</head>", () => `${tags}\n</head>`);
+
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+  return res.status(200).send(html);
+}
+
 export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.route === "android") return redirectToAndroidApk(res);
+  if (req.method !== "POST" && req.query?.route === "share") return renderSharePreview(req, res);
   if (applyCors(req, res)) return;
 
   if (req.method !== "GET" && req.method !== "POST") {

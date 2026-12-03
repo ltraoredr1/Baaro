@@ -1,5 +1,5 @@
-import { useEffect, Suspense, lazy } from "react";
-import { Routes, Route, useNavigate, useParams, Navigate } from "react-router-dom";
+import { useEffect, useState, Suspense, lazy } from "react";
+import { Routes, Route, useNavigate, useParams, useLocation, Navigate } from "react-router-dom";
 import { useApp } from "../contexts/AppContext.jsx";
 import { LoadingScreen } from "./TabFallback.jsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.jsx";
@@ -11,6 +11,7 @@ import { unlockAudio } from "../lib/callRingtone.js";
 import { getPushState } from "../lib/pushState.js";
 import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
 import { openNotificationUrl } from "../lib/openNotificationTarget.js";
+import { postIdFromPath, rememberSharedPost, takeSharedPost } from "../lib/shareLinks.js";
 
 // ---------------------------------------------------------------
 // Chargement à la demande : le bundle de démarrage ne contient plus
@@ -23,6 +24,7 @@ const MainShell = lazy(loadMainShell);
 // (la plupart des ouvertures sont des utilisateurs déjà connectés).
 loadMainShell();
 
+const SharedPostPage = lazy(() => import("../features/feed/SharedPostPage.jsx"));
 const AuthScreen = lazy(() => import("../features/auth/index.js"));
 const BiometricGate = lazy(() => import("../features/auth/BiometricGate.jsx"));
 const InvitePage = lazy(() => import("../pages/InvitePage.jsx"));
@@ -88,6 +90,21 @@ function AdminSchemaRoute() {
 function AppShell() {
   const { user, isGuest, loading } = useApp();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const sharedPostId = new URLSearchParams(search).get("post");
+  const [skippedPostId, setSkippedPostId] = useState(null);
+
+  // Lien partagé retrouvé après la connexion.
+  useEffect(() => {
+    if (loading || !(user?.id || isGuest)) return;
+    const saved = takeSharedPost();
+    if (!saved || new URLSearchParams(window.location.search).get("post")) return;
+    const next = `?post=${encodeURIComponent(saved)}`;
+    navigate({ pathname: "/", search: next }, { replace: true });
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: next } }));
+    }, 0);
+  }, [user?.id, isGuest, loading, navigate]);
 
   // Activation/synchronisation push pour tout le cycle de vie de l'application.
   // Les invités restent exclus afin de ne pas enregistrer de jeton anonyme.
@@ -129,6 +146,8 @@ function AppShell() {
               (url.protocol === "https:" && url.hostname === "baaro-xi.vercel.app") ||
               url.protocol === "com.baaro.app:";
             if (!isTrustedLink) return;
+            const shortPostId = postIdFromPath(url.pathname);
+            if (shortPostId) url.search = `?post=${shortPostId}`;
             let code = null;
             if (url.pathname.startsWith("/invite/")) {
               code = url.pathname.split("/").pop();
@@ -139,6 +158,7 @@ function AppShell() {
             else if (
               url.searchParams.has("post") ||
               url.searchParams.has("video") ||
+              url.searchParams.has("story") ||
               url.searchParams.has("invite")
             ) {
               navigate({ pathname: "/", search: url.search }, { replace: true });
@@ -220,6 +240,19 @@ function AppShell() {
   const isAllowedGuest = Boolean(isGuest || user?.is_anonymous);
 
   if (!isRealUser && !isAllowedGuest) {
+    if (sharedPostId && sharedPostId !== skippedPostId) {
+      return (
+        <Suspense fallback={<LoadingScreen />}>
+          <SharedPostPage
+            postId={sharedPostId}
+            onContinue={() => {
+              rememberSharedPost(sharedPostId);
+              setSkippedPostId(sharedPostId);
+            }}
+          />
+        </Suspense>
+      );
+    }
     return (
       <Suspense fallback={<LoadingScreen />}>
         <AuthScreen />
