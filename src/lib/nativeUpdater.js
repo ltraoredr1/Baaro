@@ -248,13 +248,15 @@ async function getLatestManifest() {
 }
 
 /**
- * @param {{ prompt?: boolean, confirmText?: string }} options
- *   prompt=true (défaut) : demande confirmation + télécharge + lance installateur
- *   prompt=false : vérifie seulement (démarrage silencieux)
+ * @param {{ prompt?: boolean, confirmText?: string, force?: boolean }} options
+ *   prompt=true (défaut) : peut demander confirmation (si non mandatory)
+ *   prompt=false : check silencieux ; si mandatory/force → installe quand même
+ *   force=true : ignore le refus utilisateur
  *   confirmText : texte du dialog (i18n côté appelant)
  */
 export async function checkUpdateNative(options = {}) {
   const prompt = options.prompt !== false;
+  const forceOpt = options.force === true;
   const confirmText = typeof options.confirmText === "string"
     ? options.confirmText
     : null;
@@ -283,24 +285,45 @@ export async function checkUpdateNative(options = {}) {
       return { updated: false, reason: "already-current" };
     }
 
-    if (!prompt) {
+    const mandatory = manifest.mandatory === true;
+    const force = forceOpt || mandatory;
+
+    if (!prompt && !force) {
       return {
         updated: false,
         available: true,
-        version: manifest.version
+        version: manifest.version,
+        mandatory: false
       };
     }
 
-    const message =
-      confirmText ||
-      ("Une nouvelle version de BAARO est disponible : " +
-        manifest.version +
-        ". Voulez-vous la télécharger et lancer l'installation Android ?");
+    if (force) {
+      try {
+        window.alert(
+          confirmText ||
+            ("Mise à jour obligatoire BAARO " +
+              manifest.version +
+              ". L'installation va démarrer.")
+        );
+      } catch {
+        // ignore
+      }
+    } else {
+      const message =
+        confirmText ||
+        ("Une nouvelle version de BAARO est disponible : " +
+          manifest.version +
+          ". Voulez-vous la télécharger et lancer l'installation Android ?");
 
-    const accepted = window.confirm(message);
-
-    if (!accepted) {
-      return { updated: false, available: true, version: manifest.version };
+      const accepted = window.confirm(message);
+      if (!accepted) {
+        return {
+          updated: false,
+          available: true,
+          version: manifest.version,
+          mandatory: false
+        };
+      }
     }
 
     const permission = await BaaroUpdater.canInstallPackages();
@@ -310,7 +333,8 @@ export async function checkUpdateNative(options = {}) {
       return {
         updated: false,
         permissionRequired: true,
-        version: manifest.version
+        version: manifest.version,
+        mandatory: force
       };
     }
 
@@ -341,7 +365,8 @@ export async function checkUpdateNative(options = {}) {
       updated: false,
       installerLaunched: true,
       version: manifest.version,
-      verificationPending: true
+      verificationPending: true,
+      mandatory: force
     };
 
   } catch (error) {
