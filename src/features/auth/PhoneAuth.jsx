@@ -7,6 +7,7 @@ import { supabase } from '../../supabaseClient.js';
 import { API_BASE } from '../../config.js';
 import AccountSuggestions from './AccountSuggestions.jsx';
 import { rememberAccount, savePasswordCredential } from '../../lib/knownAccounts.js';
+import { waitForSecondKey } from '../../lib/mfa.js';
 import {
   isBiometricAvailable,
   hasBiometric,
@@ -393,6 +394,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
         setOtpVerifiedUserId(verifiedUser.id);
       }
 
+      await waitForSecondKey();
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
         throw new Error("Code validé, mais le mot de passe n’a pas pu être enregistré. Réessaie sans demander un nouveau code.");

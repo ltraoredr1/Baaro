@@ -80,6 +80,7 @@ import ProfilePhotosEditor from "../../components/ProfilePhotosEditor.jsx";
 import ProfileContactsLinks from "../../components/ProfileContactsLinks.jsx";
 import { PrivacyPage } from "../../components/PrivacyPage.jsx";
 import { HelpPage } from "../../components/HelpPage.jsx";
+import { MfaPanel } from "../../components/mfa/MfaPanel.jsx";
 import {
   displayHandle,
   normalizeHandle,
@@ -2008,30 +2009,8 @@ export default function SettingsTab({
             <p className="text-sm" style={{ color: COLORS.muted }}>
               {t("mfa_guest")}
             </p>
-          ) : mfaLoading ? (
-            <p className="text-sm" style={{ color: COLORS.muted }}>
-              {t("mfa_loading")}
-            </p>
           ) : (
-            <div
-              className="rounded-xl px-4 py-3 border text-sm font-semibold"
-              style={{
-                background:
-                  (mfaFactorCount || 0) > 0
-                    ? "rgba(45,191,166,0.12)"
-                    : "rgba(255,255,255,0.04)",
-                borderColor:
-                  (mfaFactorCount || 0) > 0
-                    ? COLORS.borderTeal
-                    : COLORS.border,
-                color:
-                  (mfaFactorCount || 0) > 0 ? COLORS.teal : COLORS.muted,
-              }}
-            >
-              {(mfaFactorCount || 0) > 0
-                ? `${t("mfa_enabled")} · ${mfaFactorCount} ${t("mfa_factors")}`
-                : t("mfa_disabled")}
-            </div>
+            <MfaPanel />
           )}
         </CollapsibleSection>
       )}

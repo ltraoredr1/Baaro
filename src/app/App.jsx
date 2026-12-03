@@ -32,6 +32,9 @@ const PrivacyPage = lazy(() =>
 const HelpPage = lazy(() =>
   import("../components/HelpPage.jsx").then((m) => ({ default: m.HelpPage }))
 );
+const MfaGate = lazy(() =>
+  import("../components/mfa/MfaGate.jsx").then((m) => ({ default: m.MfaGate }))
+);
 const LegalPage = lazy(() =>
   import("../components/LegalPage.jsx").then((m) => ({ default: m.LegalPage }))
 );
@@ -267,6 +270,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <NativeAppPrompt />
+        <MfaGate />
       </Suspense>
     </ErrorBoundary>
   );
