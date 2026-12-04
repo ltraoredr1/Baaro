@@ -151,8 +151,10 @@ export default function AuthScreen() {
     } catch (err) {
       console.error("Erreur connexion anonyme :", err);
       setError(
-        err?.message ||
-          "Accès invité indisponible. Vérifiez la configuration Supabase."
+        userError(
+          err,
+          "Accès invité indisponible. Vérifiez votre connexion Internet, puis réessayez."
+        )
       );
     } finally {
       setLoading(false);
