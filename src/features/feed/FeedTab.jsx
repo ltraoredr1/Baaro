@@ -1353,19 +1353,25 @@ export function FeedTab({
         })
         .finally(() => { running = false; });
     };
+    const onOnline = () => {
+      resume();
+      void loadPosts({ silent: true }).catch((error) => {
+        console.warn("[offline-content] Reprise du fil impossible :", error);
+      });
+    };
     const onVisibility = () => {
       if (document.visibilityState === "visible") resume();
     };
     resume();
-    window.addEventListener("online", resume);
+    window.addEventListener("online", onOnline);
     window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("online", resume);
+      window.removeEventListener("online", onOnline);
       window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [activeUserId]);
+  }, [activeUserId, loadPosts]);
 
   useEffect(() => {
     loadPosts();
