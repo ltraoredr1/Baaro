@@ -120,14 +120,14 @@ export function ProfileModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 backdrop-blur-sm p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Profil utilisateur"
       onMouseDown={handleBackdropClick}
     >
       <div
-        className="relative w-full sm:max-w-xl max-h-[94vh] overflow-hidden rounded-t-3xl sm:rounded-3xl border shadow-2xl"
+        className="relative w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[94dvh] overflow-hidden rounded-t-3xl sm:rounded-3xl border shadow-2xl"
         style={{
           background: COLORS.background || "#0B1220",
           borderColor: COLORS.border,
@@ -170,9 +170,9 @@ export function ProfileModal({
             </div>
           </div>
         ) : (
-          <div className="max-h-[94vh] overflow-y-auto">
+          <div className="max-h-[92dvh] sm:max-h-[94dvh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
             <div
-              className="relative h-36 sm:h-44 overflow-hidden"
+              className="relative h-32 sm:h-44 overflow-hidden"
               style={{ background: "linear-gradient(135deg, #151D2E 0%, #202B43 50%, #0B1220 100%)" }}
             >
               {profile?.cover_url && (
@@ -190,10 +190,10 @@ export function ProfileModal({
               />
             </div>
 
-            <div className="relative px-4 pb-5 sm:px-6">
-              <div className="-mt-14 mb-3 flex items-end justify-between">
+            <div className="relative min-w-0 px-4 pb-5 sm:px-6">
+              <div className="-mt-12 mb-3 flex flex-col gap-3 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
                 <div
-                  className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 shadow-xl"
+                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 shadow-xl sm:h-28 sm:w-28"
                   style={{ background: COLORS.surface, borderColor: COLORS.background || "#0B1220" }}
                 >
                   {profile?.avatar_url && !avatarBroken ? (
@@ -205,20 +205,20 @@ export function ProfileModal({
                       onError={() => setFailedAvatarUrl(profile.avatar_url)}
                     />
                   ) : (
-                    <span className="text-3xl font-bold" style={{ color: COLORS.gold }}>{initials}</span>
+                    <span className="text-2xl font-bold sm:text-3xl" style={{ color: COLORS.gold }}>{initials}</span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
+                <div className="flex w-full flex-wrap items-center justify-start gap-2 pb-1 sm:w-auto sm:justify-end">
                   {!readOnly && isOwnProfile && onOpenSettings && (
                     <button
                       type="button"
                       onClick={onOpenSettings}
-                      className="flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition hover:scale-[1.02]"
+                      className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
                       style={{ background: COLORS.surface, borderColor: COLORS.borderGold, color: COLORS.gold }}
                     >
                       <Edit3 size={16} />
-                      <span className="hidden xs:inline">Modifier</span>
+                      <span>Modifier</span>
                     </button>
                   )}
 
@@ -229,18 +229,18 @@ export function ProfileModal({
                       <button
                         type="button"
                         onClick={handleMessage}
-                        className="flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition hover:scale-[1.02]"
+                        className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
                         style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.ivory }}
                       >
                         <MessageCircle size={16} />
-                        <span className="hidden xs:inline">Message</span>
+                        <span>Message</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleBlock}
                         aria-label="Bloquer"
                         title="Bloquer"
-                        className="flex h-10 w-10 items-center justify-center rounded-full border"
+                        className="flex h-11 w-11 items-center justify-center rounded-full border"
                         style={{ background: COLORS.surface, borderColor: COLORS.border, color: "#ef4444" }}
                       >
                         <Ban size={16} />
@@ -251,11 +251,11 @@ export function ProfileModal({
               </div>
 
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-2xl font-bold">{profile?.display_name || "Nouveau membre"}</h2>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h2 className="min-w-0 break-words text-xl font-bold leading-tight sm:text-2xl">{profile?.display_name || "Nouveau membre"}</h2>
                   {profile?.flag && <span className="text-xl" title="Pays">{profile.flag}</span>}
                 </div>
-                <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>
+                <p className="mt-1 break-all text-sm" style={{ color: COLORS.muted }}>
                   {profile?.handle ? (profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`) : "@membre"}
                 </p>
               </div>
@@ -271,41 +271,41 @@ export function ProfileModal({
                 />
               )}
 
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex min-w-0 flex-wrap gap-2">
                 {profile?.location && (
-                  <div className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
                     <MapPin size={14} />
-                    <span>{profile.location}</span>
+                    <span className="min-w-0 break-words">{profile.location}</span>
                   </div>
                 )}
                 {profile?.created_at && (
-                  <div className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
                     <Calendar size={14} />
-                    <span>Membre depuis {formatDate(profile.created_at)}</span>
+                    <span className="min-w-0 break-words">Membre depuis {formatDate(profile.created_at)}</span>
                   </div>
                 )}
               </div>
 
-              <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 overflow-hidden rounded-2xl border" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                <div className="flex flex-col items-center px-2 py-4">
-                  <strong className="text-lg">{stats.posts}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Publications</span>
+              <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border sm:grid-cols-5" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
+                <div className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4">
+                  <strong className="text-base sm:text-lg">{stats.posts}</strong>
+                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Publications</span>
                 </div>
-                <div className="flex flex-col items-center px-2 py-4 sm:border-l" style={{ borderColor: COLORS.border }}>
-                  <strong className="text-lg">{stats.likes}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Likes</span>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                  <strong className="text-base sm:text-lg">{stats.likes}</strong>
+                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Likes</span>
                 </div>
-                <div className="flex flex-col items-center border-x px-2 py-4" style={{ borderColor: COLORS.border }}>
-                  <strong className="text-lg">{stats.followers}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Abonnés</span>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-x sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                  <strong className="text-base sm:text-lg">{stats.followers}</strong>
+                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Abonnés</span>
                 </div>
-                <div className="flex flex-col items-center px-2 py-4">
-                  <strong className="text-lg">{stats.following}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
+                <div className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4">
+                  <strong className="text-base sm:text-lg">{stats.following}</strong>
+                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
                 </div>
-                <div className="flex flex-col items-center px-2 py-4 sm:border-l" style={{ borderColor: COLORS.border }}>
-                  <strong className="text-lg">{stats.friends}</strong>
-                  <span className="text-xs" style={{ color: COLORS.muted }}>Amis</span>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                  <strong className="text-base sm:text-lg">{stats.friends}</strong>
+                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Amis</span>
                 </div>
               </div>
 
