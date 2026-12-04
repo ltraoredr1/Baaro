@@ -210,13 +210,18 @@ export default async function handler(req, res) {
 
       // La taille réelle R2 est autoritaire : ne pas se fier au poids déclaré par le client.
       let realSize = size;
+      let head;
       try {
-        const head = await r2.client.send(new HeadObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
-        if (Number.isSafeInteger(Number(head.ContentLength)) && Number(head.ContentLength) > 0) {
-          realSize = Number(head.ContentLength);
-        }
+        head = await r2.client.send(new HeadObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
       } catch {
         return res.status(404).json({ ok: false, error: "Fichier introuvable : envoi non terminé." });
+      }
+      if (String(head.ContentType || "").trim().toLowerCase() !== mime.trim().toLowerCase()) {
+        await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
+        return res.status(415).json({ ok: false, error: "Le type du fichier ne correspond pas aux informations envoyées." });
+      }
+      if (Number.isSafeInteger(Number(head.ContentLength)) && Number(head.ContentLength) > 0) {
+        realSize = Number(head.ContentLength);
       }
       if (realSize > maxBytesForFolder(folder)) {
         await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
@@ -289,6 +294,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const contentType = String(body.contentType || "application/octet-stream").trim().slice(0, 150);
     const r2 = getR2();
     if (!r2.publicBase) throw new Error("R2_PUBLIC_BASE_URL manquante");
     const ext = safeExt(body.extension);
@@ -296,6 +302,7 @@ export default async function handler(req, res) {
     const command = new PutObjectCommand({
       Bucket: r2.bucket,
       Key: key,
+      ContentType: contentType,
       Metadata: { "baaro-user-id": user.id },
     });
     // Lien valable plus longtemps pour les gros fichiers (connexion lente = envoi long).
