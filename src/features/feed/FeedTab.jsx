@@ -817,6 +817,7 @@ export function FeedTab({
   user_id,
   onOpenProfile,
   onRewardPoints,
+  onSaveGuestAccount,
   isCreateOpen,
   setIsCreateOpen,
   isActive = true,
@@ -2516,9 +2517,7 @@ export function FeedTab({
       )}
 
       <GuestBanner
-        onUpgrade={() =>
-          showToast("Crée un compte pour débloquer toutes les fonctionnalités", "info")
-        }
+        onUpgrade={onSaveGuestAccount}
       />
 
       {activeUserId && (

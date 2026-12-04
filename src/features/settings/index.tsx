@@ -130,6 +130,7 @@ type Props = {
   currentTheme?: string;
   onSelectTheme?: (id: string) => void;
   onReplayOnboarding?: () => void;
+  guestAccountFocus?: number;
 };
 
 export default function SettingsTab({
@@ -138,6 +139,7 @@ export default function SettingsTab({
   currentTheme,
   onSelectTheme,
   onReplayOnboarding,
+  guestAccountFocus = 0,
 }: Props) {
   const [user, setUser] = useState<{
     id: string;
@@ -1064,6 +1066,23 @@ export default function SettingsTab({
     }),
     [match, isAnonymous, user]
   );
+
+  useEffect(() => {
+    if (!guestAccountFocus) return;
+    setQuery("");
+    setOpenSections((sections) => ({ ...sections, secure: true }));
+  }, [guestAccountFocus]);
+
+  useEffect(() => {
+    if (!guestAccountFocus || !visible.secure || !openSections.secure) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector('[data-section="secure"]')?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [guestAccountFocus, visible.secure, openSections.secure]);
 
   // La section 2FA s'affiche avec « privacy » ou sur sa propre recherche :
   // elle doit aussi compter pour le message « aucun résultat ».

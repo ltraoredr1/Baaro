@@ -185,6 +185,7 @@ export function MainShell() {
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [forceOnboarding, setForceOnboarding] = useState(false);
+  const [guestAccountFocus, setGuestAccountFocus] = useState(0);
 
   // --- ÉTAT GLOBAL POUR LA MODALE DE CRÉATION DU FIL & UI ---
   const [isFeedCreateOpen, setIsFeedCreateOpen] = useState(false);
@@ -613,6 +614,10 @@ export function MainShell() {
       user_id: id,
       onOpenProfile: setInspectingProfileId,
       onOpenDebates: () => setActiveTab("debates"),
+      onSaveGuestAccount: () => {
+        setGuestAccountFocus((value) => value + 1);
+        setActiveTab("settings");
+      },
       isCreateOpen: isFeedCreateOpen,
       setIsCreateOpen: setIsFeedCreateOpen,
       isActive: activeTab === "feed",
@@ -687,6 +692,7 @@ export function MainShell() {
       onSelectTheme: setCurrentTheme,
       onReplayOnboarding: () => setForceOnboarding(true),
       onOpenPrivacy: () => setActiveTab("privacy"),
+      guestAccountFocus,
     },
 
     shop: {
