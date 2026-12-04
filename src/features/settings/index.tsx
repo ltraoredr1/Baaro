@@ -655,7 +655,6 @@ export default function SettingsTab({
     setSecureLoading(true);
     setSecureMessage("");
     try {
-      await supabase.auth.signOut();
       const { error } = await supabase.auth.signInWithPassword({
         email: secureEmail,
         password: securePassword,

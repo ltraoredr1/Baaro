@@ -104,6 +104,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [timeLeft, setTimeLeft] = useState(300);
   const [isRecovery, setIsRecovery] = useState(false);
@@ -310,7 +311,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
       setError(
         msg.includes('invalid login credentials')
           ? 'Numéro ou mot de passe incorrect.'
-          : (err?.message || 'Connexion impossible. Réessaie.')
+          : userError(err, 'Connexion impossible. Vérifie ta connexion puis réessaie.')
       );
     } finally {
       setLoading(false);
@@ -354,6 +355,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
   async function verifyOtpAndProceed(event) {
     if (event) event.preventDefault();
     setError('');
+    setNotice('');
 
     const normalizedOtp = otp.replace(/\D/g, '');
     if (normalizedOtp.length !== 6) {
@@ -445,13 +447,14 @@ export default function PhoneAuth({ onAuthSuccess }) {
     if (resendCooldown > 0 || loading) return;
     setLoading(true);
     setError('');
+    setNotice('');
     try {
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) throw otpError;
       setOtpVerifiedUserId('');
       startCooldown();
       startExpiryTimer();
-      setError(t('phone.e_resent', "Nouveau code envoyé."));
+      setNotice(t('phone.e_resent', "Nouveau code envoyé."));
     } catch (err) {
       setError(userError(err, "Impossible de renvoyer le code."));
     } finally {
@@ -681,6 +684,7 @@ export default function PhoneAuth({ onAuthSuccess }) {
             </div>
           )}
 
+          {notice && <p className="text-emerald-400 text-lg font-semibold">{notice}</p>}
           {error && <p className="text-rose-400 text-lg font-semibold">{error}</p>}
 
           <button

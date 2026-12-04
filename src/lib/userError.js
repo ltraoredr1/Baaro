@@ -10,7 +10,7 @@ export function userError(error, fallback = "Une erreur est survenue. Réessayez
   const raw = String((typeof error === "string" ? error : error?.message) || "").trim();
   if (!raw) return fallback;
   if (NETWORK.test(raw)) {
-    return "Connexion Internet indisponible. Activez le Wi-Fi ou les données mobiles, puis appuyez à nouveau sur « Commencer ».";
+    return "Connexion Internet indisponible. Activez le Wi-Fi ou les données mobiles, puis réessayez.";
   }
   if (raw.length <= 200 && FRENCH.test(raw) && !TECHNICAL.test(raw)) return raw;
   console.error("[BAARO]", error);
