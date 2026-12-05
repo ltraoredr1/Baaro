@@ -43,30 +43,22 @@ export function recordWatch(video, ratio) {
   const a = p.authors[video.author_id] || [0, 0];
   p.authors[video.author_id] = [a[0] + 1, a[1] + r];
   saveProfile(p);
-  // Limiter les écritures réseau : une synchronisation par vidéo
-  // toutes les 10 minutes sur cet appareil.
+  // Écriture réseau seulement si la part regardée progresse,
+  // ou après 10 minutes sur cet appareil.
   const syncKey = `baaro:video-watch-sync:${video.id}`;
-  const syncAt = Date.now();
-  let shouldSync = true;
+  const stamp = `${Date.now()}:${r}`;
 
   try {
-    const lastSync = Number(localStorage.getItem(syncKey)) || 0;
-    shouldSync = syncAt - lastSync >= 10 * 60 * 1000;
-
-    if (shouldSync) {
-      localStorage.setItem(syncKey, String(syncAt));
-    }
+    const [lastAt, lastRatio] = String(localStorage.getItem(syncKey) || "0:0").split(":").map(Number);
+    if (Date.now() - lastAt < 10 * 60 * 1000 && r <= (lastRatio || 0) + 0.05) return;
+    localStorage.setItem(syncKey, stamp);
   } catch {
     // Si le stockage est indisponible, on conserve la synchronisation.
   }
 
-  if (!shouldSync) return;
-
   const releaseSyncLock = () => {
     try {
-      if (localStorage.getItem(syncKey) === String(syncAt)) {
-        localStorage.removeItem(syncKey);
-      }
+      if (localStorage.getItem(syncKey) === stamp) localStorage.removeItem(syncKey);
     } catch {}
   };
 

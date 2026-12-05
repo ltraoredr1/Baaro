@@ -24,14 +24,22 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
   playingIdRef.current = playingId;
   const viewedRef = useRef(new Set());
 
-  // Enregistre une vue, une seule fois par vidéo. Appelée par le gestionnaire central.
+  const watchedRef = useRef({}); // secondes réellement lues, par vidéo
+  const lastTimeRef = useRef({});
+  const maxRatioRef = useRef({}); // plus grande part atteinte, même si la vidéo boucle
+
+  // Enregistre une vue, une seule fois par vidéo.
   const registerView = (id) => {
     if (id == null) return;
     const key = String(id);
     if (viewedRef.current.has(key)) return;
     viewedRef.current.add(key);
     supabase.rpc("register_video_view", { p_video_id: key }).then(({ error }) => {
-      if (error) console.debug("view registration:", error.message);
+      if (error) {
+        viewedRef.current.delete(key); // nouvel essai possible
+        watchedRef.current[key] = 0;
+        console.debug("view registration:", error.message);
+      }
     });
   };
 
@@ -185,12 +193,25 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     setProgress((prev) => ({ ...prev, [id]: video.duration ? video.currentTime / video.duration : 0 }));
     const audio = audioRefs.current[id];
     if (audio && !video.paused) syncAudioTime(video, audio);
+
+    // Une vue = 2 s réellement lues (ou 80 % d'une vidéo très courte).
+    const key = String(id);
+    const now = video.currentTime || 0;
+    const delta = now - (lastTimeRef.current[key] ?? now);
+    lastTimeRef.current[key] = now;
+    if (video.paused || !video.duration) return;
+    maxRatioRef.current[key] = Math.max(maxRatioRef.current[key] || 0, now / video.duration);
+    if (delta > 0 && delta < 1.5) {
+      watchedRef.current[key] = (watchedRef.current[key] || 0) + delta;
+      const needed = Number.isFinite(video.duration) ? Math.min(2, video.duration * 0.8) : 2;
+      if (watchedRef.current[key] >= needed) registerView(key);
+    }
   };
 
   return {
     videoRefs, audioRefs, playingId, setPlayingId, muted, setMutedExplicit,
     progress, videoErrors, setVideoErrors, syncAudioTime, playAudioFor,
     pause, resume, togglePlay, toggleMute, toggleFullscreen, handleTimeUpdate,
-    registerView,
+    maxRatioRef,
   };
 }

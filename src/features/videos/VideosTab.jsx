@@ -411,9 +411,6 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
   const toggleMuteRef = useRef(playback.toggleMute);
   toggleMuteRef.current = playback.toggleMute;
 
-  const registerViewRef = useRef(playback.registerView);
-  registerViewRef.current = playback.registerView;
-
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
 
@@ -429,8 +426,6 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
 
   // Temps de visionnage : à chaque changement de vidéo active, on enregistre la
   // part regardée de la précédente. Placé avant le `if (loading)` (règle des Hooks).
-  const progressMapRef = useRef({});
-  progressMapRef.current = playback.progress || {};
   const visibleVideosRef = useRef(visibleVideos);
   visibleVideosRef.current = visibleVideos;
   const prevActiveRef = useRef(null);
@@ -441,8 +436,23 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     const video = visibleVideosRef.current.find(
       (v) => String(v.id) === String(prev)
     );
-    if (video) recordWatch(video, progressMapRef.current[prev]);
+    if (video) recordWatch(video, playback.maxRatioRef.current[String(prev)]);
   }, [activeId]);
+
+  // La dernière vidéo regardée compte aussi quand on quitte l'écran ou l'application.
+  useEffect(() => {
+    const flush = () => {
+      const id = String(activeIdForPublishRef.current);
+      const video = visibleVideosRef.current.find((v) => String(v.id) === id);
+      if (video) recordWatch(video, playback.maxRatioRef.current[id]);
+    };
+    const onHidden = () => { if (document.hidden) flush(); };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      flush();
+    };
+  }, []);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -803,10 +813,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
         if (element) {
           element.playbackRate = settings.speed;
           safePlay(element);
-          if (lastAutoplayRef.current !== String(activeId)) {
-            registerViewRef.current?.(activeId);
-            lastAutoplayRef.current = String(activeId);
-          }
+          lastAutoplayRef.current = String(activeId);
           return;
         }
       }
@@ -883,8 +890,6 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     // On ne mémorise la vidéo qu'une fois son élément réellement trouvé :
     // sinon une carte montée en retard ne démarrerait jamais.
     if (foundActive) {
-      // Une vue est enregistrée (une seule fois par vidéo) par le gestionnaire central.
-      if (changed) registerViewRef.current?.(activeId);
       lastAutoplayRef.current = String(activeId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

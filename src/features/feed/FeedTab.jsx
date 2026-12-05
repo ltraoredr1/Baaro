@@ -949,6 +949,7 @@ export function FeedTab({
   const mediaItemsRef = useRef([]);
   const uploadProgressRef = useRef(new Map());
   const seenRef = useRef(new Set());
+  const seenOwnerRef = useRef(null);
   const pendingViewsRef = useRef(new Set());
   const repostInFlightRef = useRef(new Set());
   const sentinelRef = useRef(null);
@@ -1452,6 +1453,10 @@ export function FeedTab({
     if (!activeUserId || !visibleKey || typeof IntersectionObserver === "undefined") {
       return undefined;
     }
+    if (seenOwnerRef.current !== activeUserId) {
+      seenOwnerRef.current = activeUserId;
+      seenRef.current.clear();
+    }
     const timers = new Map();
     const io = new IntersectionObserver(
       (entries) => {
@@ -1464,12 +1469,18 @@ export function FeedTab({
             pendingViewsRef.current.has(postId)
           ) return;
 
-          if (entry.isIntersecting) {
+          // Une publication plus haute que l'écran compte dès qu'elle en remplit la moitié.
+          const visible = entry.isIntersecting && (
+            entry.intersectionRatio >= 0.6 ||
+            entry.intersectionRect.height >= window.innerHeight * 0.5
+          );
+          if (visible) {
             if (timers.has(postId)) return;
             timers.set(
               postId,
               setTimeout(async () => {
                 timers.delete(postId);
+                if (document.hidden) return;
                 pendingViewsRef.current.add(postId);
                 try {
                   const { error } = await supabase.rpc("register_post_view", {
@@ -1491,7 +1502,7 @@ export function FeedTab({
           }
         });
       },
-      { threshold: 0.6 }
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }
     );
     document.querySelectorAll("[data-post-id]").forEach((el) => io.observe(el));
     return () => {
