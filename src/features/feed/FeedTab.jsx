@@ -1504,8 +1504,19 @@ export function FeedTab({
       },
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }
     );
-    document.querySelectorAll("[data-post-id]").forEach((el) => io.observe(el));
+    const nodes = document.querySelectorAll("[data-post-id]");
+    nodes.forEach((el) => io.observe(el));
+    // Au retour dans l'application, on réexamine les publications affichées.
+    const onVisible = () => {
+      if (document.hidden) return;
+      nodes.forEach((el) => {
+        io.unobserve(el);
+        io.observe(el);
+      });
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      document.removeEventListener("visibilitychange", onVisible);
       timers.forEach(clearTimeout);
       io.disconnect();
     };

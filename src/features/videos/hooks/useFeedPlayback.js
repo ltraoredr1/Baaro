@@ -28,6 +28,8 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
   const lastTimeRef = useRef({});
   const maxRatioRef = useRef({}); // plus grande part atteinte, même si la vidéo boucle
 
+  const failuresRef = useRef({});
+
   // Enregistre une vue, une seule fois par vidéo.
   const registerView = (id) => {
     if (id == null) return;
@@ -36,7 +38,9 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     viewedRef.current.add(key);
     supabase.rpc("register_video_view", { p_video_id: key }).then(({ error }) => {
       if (error) {
-        viewedRef.current.delete(key); // nouvel essai possible
+        // Trois essais au plus : pas d'appels en boucle (invité, vidéo retirée).
+        failuresRef.current[key] = (failuresRef.current[key] || 0) + 1;
+        if (failuresRef.current[key] < 3) viewedRef.current.delete(key);
         watchedRef.current[key] = 0;
         console.debug("view registration:", error.message);
       }

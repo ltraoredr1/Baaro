@@ -13,6 +13,17 @@ export function DiscoverHub({ user_id, onOpenPost }) {
 
   // Références pour contrôler la lecture/pause directe
   const videoRefs = useRef({});
+  const countedRef = useRef(new Set());
+
+  // Une vue après 2 s de lecture (ou 80 % d'une vidéo très courte).
+  const countView = (post, video) => {
+    if (!user_id || post.author_id === user_id || countedRef.current.has(post.id)) return;
+    if (video.paused || video.currentTime < Math.min(2, (video.duration || 2) * 0.8)) return;
+    countedRef.current.add(post.id);
+    supabase.rpc("register_post_view", { p_post_id: post.id }).then(({ error }) => {
+      if (error) console.debug("view registration:", error.message);
+    });
+  };
 
   const load = useCallback(async (isCancelled = () => false) => {
     setLoading(true);
@@ -209,6 +220,7 @@ export function DiscoverHub({ user_id, onOpenPost }) {
                   playsInline
                   preload="metadata"
                   onEnded={() => setPlayingVideoId(null)}
+                  onTimeUpdate={(event) => countView(post, event.currentTarget)}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
 
