@@ -1520,7 +1520,7 @@ export function FeedTab({
       timers.forEach(clearTimeout);
       io.disconnect();
     };
-  }, [activeUserId, visibleKey]);
+  }, [activeUserId, visibleKey, loading]);
 
   /* ---------- Défilement infini ---------- */
   useEffect(() => {

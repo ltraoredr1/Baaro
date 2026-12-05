@@ -653,6 +653,7 @@ export function MainShell() {
       onOpenPost: () => setActiveTab("feed"),
       onOpenLive: () => setActiveTab("debates"),
       onOpenProfile: setInspectingProfileId,
+      isActive: activeTab === "discover",
     },
 
     privacy: {

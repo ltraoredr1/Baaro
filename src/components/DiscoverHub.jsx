@@ -5,7 +5,7 @@ import { COLORS } from "../theme.js";
 import FollowButton from "../features/friends/FollowButton.jsx";
 import { getProfilesByIds } from "../lib/queries.js";
 
-export function DiscoverHub({ user_id, onOpenPost }) {
+export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
   const [videos, setVideos] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -143,6 +143,13 @@ export function DiscoverHub({ user_id, onOpenPost }) {
       cancelled = true;
     };
   }, [load]);
+
+  // L'onglet reste monté quand on le quitte : on coupe la vidéo.
+  useEffect(() => {
+    if (isActive) return;
+    Object.values(videoRefs.current).forEach((video) => video?.pause());
+    setPlayingVideoId(null);
+  }, [isActive]);
 
   // Gestion de la lecture/pause directement sur la carte
   const handleTogglePlay = (postId) => {
