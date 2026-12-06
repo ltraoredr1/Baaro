@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
+import { LegalFooter } from "../components/LegalFooter.jsx";
 import { ListenScreenButton, SpeakButton } from "../components/SimpleModeKit.jsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.jsx";
 import { useApplyPendingReferral } from "../hooks/useApplyPendingReferral.js";
@@ -886,6 +887,8 @@ export function MainShell() {
           )}
         </main>
       </div>
+
+      {(!isImmersive || showUi) && <LegalFooter />}
 
       {/* NAVIGATION MOBILE (AFFICHÉE SI NON IMMERSIF OU SI SHOWUI EST ACTIF) */}
       {(!isImmersive || showUi) && (

@@ -1,1 +1,31 @@
-{}
+{
+  "welcome": {
+    "discover": {
+      "title": "BAARO dɔn",
+      "body": "Fɛnw, mɔgɔw ni sɔrɔliw minnu ka surun i ma, Bamako kɔrɔ Paris."
+    },
+    "connect": {
+      "title": "Jɛɲɔgɔn nɔgɔya",
+      "body": "Aw bɛ se ka kuma kɛnɛya la, ka i ka mɔgɔw sɔrɔ, ka i ka yɔrɔ mara."
+    },
+    "share": {
+      "title": "Fɛn min ka nafama yɛlɛma",
+      "body": "Wɛrɛw ci, aw ka hakili fɔ, ka i ka baara bonya ni mɔgɔw ye."
+    },
+    "progress": "Boloda",
+    "next": "Ɲɛfɛ",
+    "start": "A daminɛ",
+    "skip": "A tɛ"
+  },
+  "footer": {
+    "label": "Lagalikɛliw",
+    "tagline": "Jɛ. Dabari. Taga ɲɛ.",
+    "privacy": "Siraw",
+    "terms": "Sariya",
+    "community": "Mɔgɔw",
+    "creator": "Dabariɲɔgɔnw",
+    "merchant": "Fɛɛrɛkɛlaw",
+    "refunds": "Sɛgɛsɛgɛli",
+    "cookies": "Cookies"
+  }
+}

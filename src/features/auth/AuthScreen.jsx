@@ -23,6 +23,7 @@ import {
 } from "../../lib/referralApi.js";
 import PhoneAuth from "./PhoneAuth.jsx";
 import AccountSuggestions from "./AccountSuggestions.jsx";
+import OnboardingExperience from "./OnboardingExperience.jsx";
 import { rememberAccount, savePasswordCredential } from "../../lib/knownAccounts.js";
 
 const LEGAL_VERSION = "2026-10-01";
@@ -43,6 +44,9 @@ function clearFresh() {
  */
 export default function AuthScreen() {
   const { t } = useTranslation();
+  const [showIntro, setShowIntro] = useState(() => {
+    try { return localStorage.getItem("baaro_intro_seen") !== "1"; } catch { return true; }
+  });
   const [mode, setMode] = useState("choice"); // "choice" | "email" | "phone"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -331,6 +335,10 @@ export default function AuthScreen() {
     setLegalAccepted(false);
     setShowPassword(false);
   };
+
+  if (showIntro) {
+    return <OnboardingExperience onComplete={() => setShowIntro(false)} />;
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">

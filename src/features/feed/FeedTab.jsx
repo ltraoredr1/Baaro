@@ -2541,7 +2541,7 @@ export function FeedTab({
                 type="button"
                 onClick={handlePublish}
                 disabled={submitting || !canPublish}
-                className="px-4 py-1.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 disabled:opacity-50 transition-opacity"
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 disabled:opacity-50 transition-opacity ${submitting ? "publish-pop" : ""}`}
                 style={{ background: COLORS.gold, color: "#000" }}
               >
                 {submitting ? "Publication..." : uploadFailed ? "Réessayer" : "Publier"} <Send size={13} />

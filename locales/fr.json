@@ -226,5 +226,34 @@
     "post": "Écrire",
     "story": "Statut",
     "video": "Vidéo"
+  },
+  "welcome": {
+    "discover": {
+      "title": "Découvre BAARO",
+      "body": "Des idées, des créateurs et des opportunités proches de toi, à Bamako comme à Paris."
+    },
+    "connect": {
+      "title": "Connecte-toi au monde",
+      "body": "Échange en sécurité, rencontre ta communauté et garde le contrôle de ton espace."
+    },
+    "share": {
+      "title": "Partage ce qui compte",
+      "body": "Publie, réagis et fais grandir tes projets avec une communauté qui te ressemble."
+    },
+    "progress": "Progression",
+    "next": "Suivant",
+    "start": "Commencer",
+    "skip": "Passer"
+  },
+  "footer": {
+    "label": "Informations légales",
+    "tagline": "Échange. Crée. Avance.",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "community": "Communauté",
+    "creator": "Créateurs",
+    "merchant": "Marchands",
+    "refunds": "Remboursements",
+    "cookies": "Cookies"
   }
 }

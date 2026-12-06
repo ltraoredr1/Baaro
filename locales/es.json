@@ -100,5 +100,34 @@
     "dub_unavailable": "Doblaje no disponible: sonido original restablecido",
     "dub_failed_subs_ok": "Voz no disponible: subtítulos listos",
     "failed": "No se pudo traducir el vídeo"
+  },
+  "welcome": {
+    "discover": {
+      "title": "Descubre BAARO",
+      "body": "Ideas, creadores y oportunidades cerca de ti, de Bamako a París."
+    },
+    "connect": {
+      "title": "Conecta con el mundo",
+      "body": "Comparte con seguridad, encuentra tu comunidad y controla tu espacio."
+    },
+    "share": {
+      "title": "Comparte lo que importa",
+      "body": "Publica, reacciona y haz crecer tus proyectos con una comunidad como la tuya."
+    },
+    "progress": "Progreso",
+    "next": "Siguiente",
+    "start": "Comenzar",
+    "skip": "Omitir"
+  },
+  "footer": {
+    "label": "Información legal",
+    "tagline": "Comparte. Crea. Avanza.",
+    "privacy": "Privacidad",
+    "terms": "Condiciones",
+    "community": "Comunidad",
+    "creator": "Creadores",
+    "merchant": "Comerciantes",
+    "refunds": "Reembolsos",
+    "cookies": "Cookies"
   }
 }

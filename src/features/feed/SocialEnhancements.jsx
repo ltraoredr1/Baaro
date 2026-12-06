@@ -33,7 +33,7 @@ function isValidAuthUserId(value) {
 }
 
 const REACTIONS = [
-  { id: "like", label: "👍", title: "J’aime" },
+  { id: "like", label: "♥", title: "J’aime" },
 ];
 
 /* =========================================================
@@ -864,10 +864,10 @@ export const SocialPostEnhancements = memo(
           >
             <span
               className={`inline-block transition-transform duration-300 ${
-                pop ? "scale-150" : reaction === "like" ? "scale-125" : "scale-100"
+                pop ? "like-explode" : reaction === "like" ? "scale-125" : "scale-100"
               }`}
             >
-              {current?.label || "👍"}
+              {current?.label || "♥"}
             </span>
 
             <span

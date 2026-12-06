@@ -225,5 +225,34 @@
     "post": "Write",
     "story": "Status",
     "video": "Video"
+  },
+  "welcome": {
+    "discover": {
+      "title": "Discover BAARO",
+      "body": "Ideas, creators and opportunities close to you, from Bamako to Paris."
+    },
+    "connect": {
+      "title": "Connect with the world",
+      "body": "Exchange safely, meet your community and stay in control of your space."
+    },
+    "share": {
+      "title": "Share what matters",
+      "body": "Post, react and grow your projects with a community that feels like you."
+    },
+    "progress": "Progress",
+    "next": "Next",
+    "start": "Get started",
+    "skip": "Skip"
+  },
+  "footer": {
+    "label": "Legal information",
+    "tagline": "Exchange. Create. Move forward.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "community": "Community",
+    "creator": "Creators",
+    "merchant": "Merchants",
+    "refunds": "Refunds",
+    "cookies": "Cookies"
   }
 }
