@@ -334,9 +334,9 @@ export function ChatCallModal({
     onAcceptedRef.current?.();
   }, [mode, callRecord?.id, stopAllSounds]);
 
-  // ── Appelant : surveiller le statut en base (refus, manqué, fin) ──────────
+  // ── Synchroniser les changements d'état des appels entrants et sortants ──
   useEffect(() => {
-    if (mode !== "outgoing" || status !== "outgoing" || !callRecord?.id) return;
+    if (!["outgoing", "incoming"].includes(mode) || status !== mode || !callRecord?.id) return;
     const key = String(callRecord.id);
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
     const column = isUuid ? "id" : "daily_room_name";
