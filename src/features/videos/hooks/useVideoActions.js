@@ -229,29 +229,30 @@ export function useVideoActions({
     const shareUrl = url.toString();
 
     try {
+      let shared = false;
       if (navigator.share) {
-        await navigator.share({
-          title: video.title || "Vidéo BAARO",
-          text: "Regarde cette vidéo sur BAARO",
-          url: shareUrl,
-        });
-      } else {
+        try {
+          await navigator.share({
+            title: video.title || "Vidéo BAARO",
+            text: "Regarde cette vidéo sur BAARO",
+            url: shareUrl,
+          });
+          shared = true;
+        } catch (shareErr) {
+          if (shareErr?.name === "AbortError") throw shareErr;
+          // fallback clipboard
+        }
+      }
+      if (!shared) {
         if (!navigator.clipboard?.writeText) {
-          showToast(
-            "Impossible de copier le lien sur cet appareil.",
-            "error",
-          );
+          showToast("Impossible de copier le lien sur cet appareil.", "error");
           return;
         }
-
         await navigator.clipboard.writeText(shareUrl);
         setShareId(video.id);
         showToast("Lien copié !", "success");
-
         window.setTimeout(() => {
-          setShareId((current) =>
-            current === video.id ? null : current,
-          );
+          setShareId((current) => (current === video.id ? null : current));
         }, 1800);
       }
 

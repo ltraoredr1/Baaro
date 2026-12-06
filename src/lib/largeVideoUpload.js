@@ -512,9 +512,6 @@ export async function uploadLargeVideo(file, { onProgress, user_id, signal } = {
     throw err;
   }
 
-  const onAbort = () => {};
-  signal?.addEventListener("abort", onAbort, { once: true });
-
   try {
     if (file.size <= DIRECT_MAX_BYTES) {
       return await uploadDirect(file, onProgress, user_id);
@@ -523,8 +520,13 @@ export async function uploadLargeVideo(file, { onProgress, user_id, signal } = {
       throw new Error("Fichier > 500 Mo : configure VITE_BAARO_MEDIA_WORKER_URL");
     }
     return await uploadViaWorker(file, onProgress, signal);
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
+  } catch (error) {
+    if (signal?.aborted || error?.fatal) {
+      const err = new Error("Envoi annule");
+      err.fatal = true;
+      throw err;
+    }
+    throw error;
   }
 }
 
