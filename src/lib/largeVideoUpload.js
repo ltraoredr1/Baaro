@@ -267,7 +267,7 @@ async function putPartWithRetry(url, blob, onLoaded, partNumber, signal) {
   );
 }
 
-async function uploadViaWorker(file, onProgress) {
+async function uploadViaWorker(file, onProgress, signal) {
   const contentType = resolveType(file);
   const fileName = file.name || "video.mp4";
   const fingerprint = fileFingerprint(file);
@@ -311,6 +311,10 @@ async function uploadViaWorker(file, onProgress) {
   }
 
   const controller = new AbortController();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
   const loadedByPart = new Map();
   const donePartNumbers = new Set(uploadedParts.map((p) => p.PartNumber));
 
@@ -518,7 +522,7 @@ export async function uploadLargeVideo(file, { onProgress, user_id, signal } = {
     if (!DEFAULT_WORKER) {
       throw new Error("Fichier > 500 Mo : configure VITE_BAARO_MEDIA_WORKER_URL");
     }
-    return await uploadViaWorker(file, onProgress);
+    return await uploadViaWorker(file, onProgress, signal);
   } finally {
     signal?.removeEventListener("abort", onAbort);
   }
