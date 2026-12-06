@@ -1165,20 +1165,20 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
   };
 
   const saverActiveStyle = dataSaverActive
-    ? "border-emerald-400/40 text-emerald-300"
-    : "border-white/20 text-white";
+    ? "border-baaro-teal/40"
+    : "border-white/20";
 
   return (
     <div
       ref={rootRef}
-      className="relative flex h-screen w-full flex-col overflow-hidden bg-black"
+      className="relative flex h-screen w-full flex-col overflow-hidden bg-[var(--baaro-bg,#000)]"
       style={{ height: "100dvh", paddingTop: "3.5rem" }}
     >
       {/* Barre de progression de la publication active */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[75] h-[3px] bg-white/10">
         <div
           ref={progressRef}
-          className="h-full origin-left bg-yellow-400"
+          className="h-full origin-left bg-baaro-gold"
           style={{ transform: "scaleX(0)" }}
         />
       </div>
@@ -1260,7 +1260,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
               <button
                 type="button"
                 onClick={() => actions.handleDelete(activeVideo.id)}
-                className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold !text-red-300 hover:bg-red-500/20"
+                className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold !text-[var(--baaro-danger)] hover:bg-[var(--baaro-danger-glow)]"
                 aria-label="Supprimer cette vidéo"
               >
                 <Trash2 size={16} />
