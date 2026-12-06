@@ -1137,3 +1137,134 @@ html[data-baaro-theme] #main-content [role="button"]:active:not([aria-disabled="
     transform: none;
   }
 }
+
+
+/* BAARO_ACCESSIBLE_SEMANTIC_PALETTE_V4 */
+
+/* Couleurs fonctionnelles disponibles dans tous les thèmes */
+:root {
+  --baaro-success: #2DBF86;
+  --baaro-success-strong: #16845A;
+  --baaro-success-soft: #8AE0B9;
+  --baaro-warning: #E6AD45;
+  --baaro-warning-strong: #A96C12;
+  --baaro-warning-soft: #F5D28C;
+  --baaro-danger: #E05260;
+  --baaro-danger-strong: #B83243;
+  --baaro-danger-soft: #F28B94;
+  --baaro-danger-glow: rgba(224, 82, 96, .16);
+  --baaro-info: #4C9FE8;
+  --baaro-info-strong: #2674B8;
+  --baaro-info-soft: #9BCDF5;
+}
+
+/* Valeurs adaptées aux fonds clairs */
+html[data-baaro-theme="light"] {
+  --baaro-success: #15803D;
+  --baaro-success-strong: #166534;
+  --baaro-success-soft: #DCFCE7;
+  --baaro-warning: #A16207;
+  --baaro-warning-strong: #854D0E;
+  --baaro-warning-soft: #FEF3C7;
+  --baaro-danger: #B91C1C;
+  --baaro-danger-strong: #991B1B;
+  --baaro-danger-soft: #FEE2E2;
+  --baaro-danger-glow: rgba(185, 28, 28, .12);
+  --baaro-info: #1D65B5;
+  --baaro-info-strong: #1E40AF;
+  --baaro-info-soft: #DBEAFE;
+}
+
+/* Les thèmes sombres gardent des couleurs lisibles et distinctes */
+html[data-baaro-theme]:not([data-baaro-theme="light"]) {
+  --baaro-danger-glow: rgba(224, 82, 96, .18);
+}
+
+/* Classes fonctionnelles communes */
+html[data-baaro-theme] .baaro-status-success {
+  color: var(--baaro-success);
+}
+html[data-baaro-theme] .baaro-status-warning {
+  color: var(--baaro-warning);
+}
+html[data-baaro-theme] .baaro-status-danger {
+  color: var(--baaro-danger);
+}
+html[data-baaro-theme] .baaro-status-info {
+  color: var(--baaro-info);
+}
+
+html[data-baaro-theme] .baaro-status-success-bg {
+  background-color: var(--baaro-success-soft);
+  color: var(--baaro-success-strong);
+  border: 1px solid var(--baaro-success);
+}
+html[data-baaro-theme] .baaro-status-warning-bg {
+  background-color: var(--baaro-warning-soft);
+  color: var(--baaro-warning-strong);
+  border: 1px solid var(--baaro-warning);
+}
+html[data-baaro-theme] .baaro-status-danger-bg {
+  background-color: var(--baaro-danger-soft);
+  color: var(--baaro-danger-strong);
+  border: 1px solid var(--baaro-danger);
+}
+html[data-baaro-theme] .baaro-status-info-bg {
+  background-color: var(--baaro-info-soft);
+  color: var(--baaro-info-strong);
+  border: 1px solid var(--baaro-info);
+}
+
+/* Remplace les mélanges de couleurs récents sur les anciens WebView */
+html[data-baaro-theme] .onboarding-screen {
+  background:
+    radial-gradient(
+      circle at 50% -15%,
+      var(--baaro-accent-glow, rgba(217, 174, 82, .2)),
+      transparent 42%
+    ),
+    var(--baaro-bg);
+}
+
+/* Contraste renforcé des éléments interactifs */
+html[data-baaro-theme] #main-content button:disabled,
+html[data-baaro-theme] #main-content [aria-disabled="true"] {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+html[data-baaro-theme] #main-content a:not([class*="text-"]) {
+  text-underline-offset: 3px;
+}
+
+html[data-baaro-theme] #main-content input::placeholder,
+html[data-baaro-theme] #main-content textarea::placeholder {
+  color: var(--baaro-text-muted);
+  opacity: 1;
+}
+
+/* Évite les débordements horizontaux des tableaux et contenus longs */
+html[data-baaro-theme] #main-content pre,
+html[data-baaro-theme] #main-content table {
+  max-width: 100%;
+}
+
+html[data-baaro-theme] #main-content img,
+html[data-baaro-theme] #main-content video {
+  max-width: 100%;
+}
+
+/* Focus plus visible pour navigation clavier et appareils tactiles */
+html[data-baaro-theme] #main-content :focus-visible {
+  outline: 2px solid var(--baaro-accent);
+  outline-offset: 3px;
+}
+
+/* Préférence système : aucune animation forcée */
+@media (prefers-reduced-motion: reduce) {
+  html[data-baaro-theme] .onboarding-screen,
+  html[data-baaro-theme] .glass-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
