@@ -158,23 +158,30 @@ export async function joinCall({ roomUrl, token, video = false }) { return start
 export function enableMic(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalAudio(!!enabled); }
 export function enableCamera(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalVideo(!!enabled); }
 export function subscribeCallEvents(handlers = {}) {
-  if (!callObject) return () => {};
+  // Capturer l'instance au moment de l'abonnement : callObject est global et
+  // peut déjà désigner un nouvel appel lorsque l'ancien composant se démonte.
+  const instance = callObject;
+  if (!instance) return () => {};
   const { onParticipantJoined, onParticipantLeft, onTrackStarted, onTrackStopped, onError, onLeft } = handlers;
-  if (onParticipantJoined) callObject.on("participant-joined", onParticipantJoined);
-  if (onParticipantLeft) callObject.on("participant-left", onParticipantLeft);
-  if (onTrackStarted) callObject.on("track-started", onTrackStarted);
-  if (onTrackStopped) callObject.on("track-stopped", onTrackStopped);
-  if (onError) callObject.on("error", onError);
-  if (onLeft) callObject.on("left-meeting", onLeft);
+  const events = [
+    ["participant-joined", onParticipantJoined],
+    ["participant-left", onParticipantLeft],
+    ["track-started", onTrackStarted],
+    ["track-stopped", onTrackStopped],
+    ["error", onError],
+    ["left-meeting", onLeft],
+  ];
+  for (const [name, handler] of events) {
+    if (typeof handler === "function") instance.on(name, handler);
+  }
+  let removed = false;
   return () => {
-    try {
-      if (onParticipantJoined) callObject?.off?.("participant-joined", onParticipantJoined);
-      if (onParticipantLeft) callObject?.off?.("participant-left", onParticipantLeft);
-      if (onTrackStarted) callObject?.off?.("track-started", onTrackStarted);
-      if (onTrackStopped) callObject?.off?.("track-stopped", onTrackStopped);
-      if (onError) callObject?.off?.("error", onError);
-      if (onLeft) callObject?.off?.("left-meeting", onLeft);
-    } catch {}
+    if (removed) return;
+    removed = true;
+    for (const [name, handler] of events) {
+      if (typeof handler !== "function") continue;
+      try { instance.off?.(name, handler); } catch {}
+    }
   };
 }
 export async function leaveCall() { await destroyExistingCall(); await resetNativeCallAudio(); }

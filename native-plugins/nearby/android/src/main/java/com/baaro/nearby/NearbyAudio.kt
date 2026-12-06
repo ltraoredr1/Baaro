@@ -116,6 +116,7 @@ internal class CallAudio(private val context: Context) {
     private var record: AudioRecord? = null
     private var captureThread: Thread? = null
     private var playThread: Thread? = null
+    @Volatile private var playbackInput: InputStream? = null
     private var previousMode = AudioManager.MODE_NORMAL
 
     private val audioManager: AudioManager
@@ -187,11 +188,18 @@ internal class CallAudio(private val context: Context) {
             try { input.close() } catch (_: Exception) {}
             return
         }
+        // Fermer l'ancien flux débloque aussi un read() en attente : interrupt()
+        // seul ne suffit pas pour tous les InputStream Android.
+        try { playbackInput?.close() } catch (_: Exception) {}
         playThread?.interrupt()
 
         val minBuffer = AudioTrack.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
+        if (minBuffer <= 0) {
+            try { input.close() } catch (_: Exception) {}
+            throw IllegalStateException("Sortie audio indisponible.")
+        }
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -210,23 +218,46 @@ internal class CallAudio(private val context: Context) {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
 
-        track.play()
-        playThread = Thread({
-            val buffer = ByteArray(FRAME_BYTES * 2)
-            try {
-                while (running) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    if (read > 0) track.write(buffer, 0, read)
+        if (track.state != AudioTrack.STATE_INITIALIZED) {
+            track.release()
+            try { input.close() } catch (_: Exception) {}
+            throw IllegalStateException("Impossible d'initialiser la sortie audio.")
+        }
+        playbackInput = input
+        try {
+            track.play()
+            playThread = Thread({
+                val buffer = ByteArray(FRAME_BYTES * 2)
+                try {
+                    while (running) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        // AudioTrack peut accepter moins d'octets que demandé.
+                        // Reprendre à l'offset suivant évite de perdre des morceaux de voix.
+                        var offset = 0
+                        while (offset < read && running) {
+                            val written = track.write(buffer, offset, read - offset)
+                            if (written < 0) throw IllegalStateException("Écriture audio interrompue.")
+                            if (written == 0) Thread.yield() else offset += written
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Flux interrompu : fin de l'appel ou perte de connexion.
+                } finally {
+                    try { input.close() } catch (_: Exception) {}
+                    if (playbackInput === input) playbackInput = null
+                    try { track.pause() } catch (_: Exception) {}
+                    try { track.flush() } catch (_: Exception) {}
+                    try { track.stop() } catch (_: Exception) {}
+                    track.release()
                 }
-            } catch (_: Exception) {
-                // Flux interrompu : fin de l'appel ou perte de connexion.
-            } finally {
-                try { input.close() } catch (_: Exception) {}
-                try { track.stop() } catch (_: Exception) {}
-                track.release()
-            }
-        }, "baaro-call-playback").also { it.start() }
+            }, "baaro-call-playback").also { it.start() }
+        } catch (error: Exception) {
+            if (playbackInput === input) playbackInput = null
+            try { input.close() } catch (_: Exception) {}
+            track.release()
+            throw error
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -243,7 +274,10 @@ internal class CallAudio(private val context: Context) {
         captureThread?.let { try { it.join(300) } catch (_: InterruptedException) {} }
         try { instance?.release() } catch (_: Exception) {}
         captureThread = null
+        try { playbackInput?.close() } catch (_: Exception) {}
+        playbackInput = null
         playThread?.interrupt()
+        playThread?.let { try { it.join(300) } catch (_: InterruptedException) {} }
         playThread = null
         try {
             @Suppress("DEPRECATION")

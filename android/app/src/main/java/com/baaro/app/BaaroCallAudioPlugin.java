@@ -58,8 +58,14 @@ public class BaaroCallAudioPlugin extends Plugin {
                     if (enabled && type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { target = device; break; }
                     if (!enabled && type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) { target = device; break; }
                 }
-                if (target == null) { call.reject(enabled ? "Haut-parleur indisponible." : "Écouteur interne indisponible."); return; }
-                if (!manager.setCommunicationDevice(target)) { call.reject("Android n'a pas accepté cette sortie audio."); return; }
+                if (enabled) {
+                    if (target == null) { call.reject("Haut-parleur indisponible."); return; }
+                    if (!manager.setCommunicationDevice(target)) { call.reject("Android n'a pas accepté cette sortie audio."); return; }
+                } else {
+                    // Ne pas imposer l'écouteur interne : Android doit pouvoir
+                    // reprendre le casque Bluetooth/filaire ou sa sortie par défaut.
+                    manager.clearCommunicationDevice();
+                }
             } else manager.setSpeakerphoneOn(enabled);
             JSObject result = new JSObject(); result.put("speakerphone", enabled); call.resolve(result);
         } catch (Exception error) { call.reject("Changement de sortie audio impossible.", error); }
