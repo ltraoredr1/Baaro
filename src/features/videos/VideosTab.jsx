@@ -39,6 +39,7 @@ import { looksLikeVideo } from "../../services/mediaService.js";
 
 import VideoNextGenStudio from "./VideoNextGenStudio.jsx";
 import SeriesSheet from "./components/SeriesSheet.jsx";
+import ShareVideoDialog from "./components/ShareVideoDialog.jsx";
 
 import { useToast } from "../../components/ToastContext.jsx";
 import { EngagementList } from "../../components/EngagementList.jsx";
@@ -101,6 +102,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     usePlaybackSettings();
 
   const { showToast } = useToast();
+  const [shareToVideo, setShareToVideo] = useState(null);
 
   const baseFilter = useVideoFilter();
   const faceFx = useFaceFx();
@@ -292,6 +294,14 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     showToast(`Son « ${title} » sélectionné`, "success");
   };
 
+  const openShareToUser = (video) => {
+    if (!user?.id) {
+      showToast("Connecte-toi pour envoyer une vidéo à un membre.", "error");
+      return;
+    }
+    setShareToVideo(video);
+  };
+
   const actions = {
     ...videoActions,
     handleLike:
@@ -299,6 +309,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     openComments: commentsState.openComments,
     onUseSound: handleUseSound,
     onOpenProfile,
+    onShareToUser: openShareToUser,
   };
 
   const [studioOpen, setStudioOpen] = useState(false);
@@ -367,6 +378,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     !!creator.showUpload ||
     studioOpen ||
     !!commentsState.showComments ||
+    !!shareToVideo ||
     !!viewersVideoId ||
     seriesOpen;
 
@@ -1431,6 +1443,18 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
           ownerId={user?.id}
           viewerId={user?.id}
           onClose={() => setViewersVideoId(null)}
+        />
+      )}
+      {shareToVideo && (
+        <ShareVideoDialog
+          video={shareToVideo}
+          user={user}
+          onClose={() => setShareToVideo(null)}
+          onSelect={(recipient) => {
+            const started = videoActions.handleShareToUser(shareToVideo, recipient);
+            if (started) setShareToVideo(null);
+            return started;
+          }}
         />
       )}
     </div>

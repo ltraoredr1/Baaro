@@ -12,6 +12,7 @@ import {
   PlusCircle,
   Repeat2,
   Share2,
+  Send,
   Volume2,
   VolumeX,
   Radio,
@@ -82,6 +83,7 @@ export default function VideoCard({
     openComments,
     handleRepost,
     handleShare,
+    onShareToUser,
     handleStory,
     storyBusyId,
     shareId,
@@ -707,6 +709,16 @@ export default function VideoCard({
           ) : (
             <Share2 size={21} />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onShareToUser?.(video)}
+          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+          aria-label="Envoyer cette vidéo à un membre Baarö"
+          title="Envoyer à un membre Baarö"
+        >
+          <Send size={20} />
         </button>
 
         {/* POURBOIRE : visible pour tout le monde sauf l'auteur */}

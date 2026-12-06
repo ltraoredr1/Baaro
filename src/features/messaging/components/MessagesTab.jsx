@@ -28,6 +28,38 @@ import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
 import { messageService } from "../lib/messageService.js";
 import { isValidAuthUserId } from "../../../lib/currentUserId.js";
 
+const PENDING_VIDEO_MESSAGE_KEY = "baaro:pending_video_message";
+const VIDEO_MESSAGE_TTL_MS = 10 * 60 * 1000;
+
+function readPendingVideoMessage() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_VIDEO_MESSAGE_KEY) || "null");
+    const age = Date.now() - Number(saved?.at);
+    if (!saved?.requestId || !isValidAuthUserId(saved?.recipient?.id) ||
+        !isValidAuthUserId(saved?.videoId) ||
+        !Number.isFinite(age) || age < 0 || age >= VIDEO_MESSAGE_TTL_MS) {
+      sessionStorage.removeItem(PENDING_VIDEO_MESSAGE_KEY);
+      return null;
+    }
+    const shareUrl = new URL(String(saved.shareUrl || ""));
+    if (shareUrl.protocol !== "https:" && shareUrl.protocol !== "http:") return null;
+    return { ...saved, shareUrl: shareUrl.toString() };
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingVideoMessage(requestId) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_VIDEO_MESSAGE_KEY) || "null");
+    if (!requestId || saved?.requestId === requestId) {
+      sessionStorage.removeItem(PENDING_VIDEO_MESSAGE_KEY);
+    }
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
 function formatRelativeTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -682,6 +714,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [visTick, setVisTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
+  const [pendingVideoShare, setPendingVideoShare] = useState(readPendingVideoMessage);
   const [chatToolsOpen, setChatToolsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -701,12 +734,30 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const toastTimerRef = useRef(null);
   const prevLastKeyRef = useRef(null);
   const prependRef = useRef(null);
+  const videoShareOpenRef = useRef(null);
+  const videoShareSendRef = useRef(null);
 
   // Notification légère (remplace alert(), qui bloque l'interface)
   const notify = useCallback((message) => {
     setToast(message);
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  useEffect(() => {
+    let timer = null;
+    const onShareRequest = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const request = readPendingVideoMessage();
+        if (request) setPendingVideoShare(request);
+      }, 0);
+    };
+    window.addEventListener("baaro:share-video-to-user", onShareRequest);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("baaro:share-video-to-user", onShareRequest);
+    };
   }, []);
 
   useEffect(() => () => {
@@ -978,7 +1029,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   };
 
   const openConversation = async (otherId, name, avatar, flag) => {
-    if (!id || !otherId || otherId === id) return;
+    if (!id || !otherId || otherId === id) return false;
     try {
       const { data: existing, error: selErr } = await supabase
         .from("conversations")
@@ -990,7 +1041,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
 
       if (existing?.[0]) {
         openChatWith(existing[0].id, otherId, name, avatar, flag);
-        return;
+        return true;
       }
 
       const u1 = id < otherId ? id : otherId;
@@ -1011,22 +1062,49 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             .limit(1);
           if (again?.[0]) {
             openChatWith(again[0].id, otherId, name, avatar, flag);
-            return;
+            return true;
           }
         }
         notify(userError(error, "Impossible de créer la conversation"));
-        return;
+        return false;
       }
 
       if (nw) {
         openChatWith(nw.id, otherId, name, avatar, flag);
         fetchConversations(true);
+        return true;
       }
+      return false;
     } catch (e) {
       console.error("openConversation error:", e);
       notify(userError(e, "Impossible d'ouvrir la conversation"));
+      return false;
     }
   };
+
+  useEffect(() => {
+    const request = pendingVideoShare;
+    if (!request || !id || videoShareOpenRef.current === request.requestId) return;
+    videoShareOpenRef.current = request.requestId;
+    if (request.recipient.id === id) {
+      clearPendingVideoMessage(request.requestId);
+      setPendingVideoShare(null);
+      notify("Choisis un autre membre pour partager cette vidéo.");
+      return;
+    }
+
+    openConversation(
+      request.recipient.id,
+      request.recipient.displayName,
+      request.recipient.avatarUrl,
+      request.recipient.flag
+    ).then((opened) => {
+      if (opened) return;
+      clearPendingVideoMessage(request.requestId);
+      setPendingVideoShare(null);
+      videoShareOpenRef.current = null;
+    });
+  }, [pendingVideoShare?.requestId, id]);
 
   // Envoi texte OPTIMISTE : le message s'affiche aussitôt ; en cas d'échec il reste visible avec "réessayer"
   const handleSendText = async (text, options = {}) => {
@@ -1058,6 +1136,49 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       return { ok: false, error: e?.message || "Impossible d'envoyer le message" };
     }
   };
+
+  useEffect(() => {
+    const request = pendingVideoShare;
+    if (
+      !request ||
+      !id ||
+      activeChat?.otherUserId !== request.recipient.id ||
+      !messaging.keysReady ||
+      messaging.keysMode ||
+      videoShareSendRef.current === request.requestId
+    ) return;
+
+    videoShareSendRef.current = request.requestId;
+    const title = request.videoTitle ? ` « ${request.videoTitle} »` : "";
+    const text = `Je te partage cette vidéo${title} sur BAARO :\n${request.shareUrl}`;
+    const clientMessageId = `video-share-${request.requestId}`;
+
+    void (async () => {
+      const result = await handleSendText(text, { clientMessageId, replyToId: null });
+      if (!result?.ok) {
+        clearPendingVideoMessage(request.requestId);
+        setPendingVideoShare(null);
+        videoShareSendRef.current = null;
+        return;
+      }
+
+      clearPendingVideoMessage(request.requestId);
+      setPendingVideoShare(null);
+      const { error } = await supabase
+        .from("video_shares")
+        .upsert(
+          { user_id: id, video_id: request.videoId },
+          { onConflict: "user_id,video_id", ignoreDuplicates: true }
+        );
+      if (error) console.debug("[video-share-count]", error.message);
+      notify("Vidéo envoyée dans la conversation.");
+    })().catch((error) => {
+      console.warn("[video-share-message]", error);
+      clearPendingVideoMessage(request.requestId);
+      setPendingVideoShare(null);
+      videoShareSendRef.current = null;
+    });
+  }, [pendingVideoShare?.requestId, id, activeChat?.otherUserId, messaging.keysReady, messaging.keysMode]);
 
   const handleRetry = (msg) =>
     handleSendText(msg.plaintext, {
@@ -1473,6 +1594,11 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             </div>
           </div>
 
+          {pendingVideoShare && activeChat.otherUserId === pendingVideoShare.recipient.id && !messaging.keysReady && (
+            <p role="status" className="px-4 py-2 text-xs text-amber-200">
+              Le lien sera envoyé dès que le chat sécurisé sera prêt.
+            </p>
+          )}
           {pinPanelEl && <div className="px-3 pt-3">{pinPanelEl}</div>}
           {messaging.recoveryCode && !messaging.keysMode && (
             <div className="px-3 pt-3">

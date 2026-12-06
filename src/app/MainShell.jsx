@@ -326,6 +326,42 @@ export function MainShell() {
     return () => window.removeEventListener("baaro:open-message", onOpenMessage);
   }, []);
 
+  useEffect(() => {
+    const onShareVideoToUser = (event) => {
+      const detail = event.detail || {};
+      const recipient = detail.recipient || {};
+      const videoId = String(detail.videoId || "").trim();
+      const recipientId = String(recipient.id || "").trim();
+      if (!detail.requestId || !videoId || !recipientId ||
+          typeof detail.shareUrl !== "string" || detail.shareUrl.length > 2048) return;
+
+      try {
+        const url = new URL(detail.shareUrl);
+        if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return;
+        sessionStorage.setItem("baaro:pending_video_message", JSON.stringify({
+          requestId: String(detail.requestId).slice(0, 100),
+          videoId: videoId.slice(0, 100),
+          videoTitle: String(detail.videoTitle || "").slice(0, 120),
+          shareUrl: url.toString(),
+          recipient: {
+            id: recipientId.slice(0, 100),
+            displayName: String(recipient.displayName || "Membre Baarö").slice(0, 100),
+            avatarUrl: typeof recipient.avatarUrl === "string" ? recipient.avatarUrl.slice(0, 2048) : null,
+            flag: typeof recipient.flag === "string" ? recipient.flag.slice(0, 16) : null,
+          },
+          at: Date.now(),
+        }));
+      } catch {
+        return;
+      }
+
+      setActiveTab("messages");
+    };
+
+    window.addEventListener("baaro:share-video-to-user", onShareVideoToUser);
+    return () => window.removeEventListener("baaro:share-video-to-user", onShareVideoToUser);
+  }, []);
+
   // Profil / boutique ouverts depuis une notification, et clic push natif.
   useEffect(() => {
     const onOpenProfile = (event) => {

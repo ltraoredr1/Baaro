@@ -304,6 +304,43 @@ export function useVideoActions({
     }
   };
 
+  const handleShareToUser = (video, recipient) => {
+    const videoId = String(video?.id ?? "");
+    const recipientId = String(recipient?.id ?? "");
+    if (!user?.id) {
+      showToast("Connecte-toi pour envoyer une vidéo à un membre.", "error");
+      return false;
+    }
+    if (!videoId || !recipientId || recipientId === String(user.id)) return false;
+
+    try {
+      const shareOrigin = Capacitor.isNativePlatform()
+        ? import.meta.env.VITE_PUBLIC_APP_URL || "https://baaro-xi.vercel.app"
+        : window.location.origin;
+      const requestId = window.crypto?.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.dispatchEvent(new CustomEvent("baaro:share-video-to-user", {
+        detail: {
+          requestId,
+          videoId,
+          videoTitle: String(video.title || "").trim().slice(0, 120),
+          shareUrl: videoShareUrl(shareOrigin, videoId),
+          recipient: {
+            id: recipientId,
+            displayName: String(recipient.display_name || "Membre Baarö").slice(0, 100),
+            avatarUrl: recipient.avatar_url || null,
+            flag: recipient.flag || null,
+          },
+        },
+      }));
+      return true;
+    } catch (error) {
+      console.warn("[video-share-to-user]", error);
+      showToast("Impossible d’ouvrir la conversation.", "error");
+      return false;
+    }
+  };
+
   const handleRepost = async (video) => {
     if (!user) {
       showToast("Connecte-toi pour reposter.", "error");
@@ -396,6 +433,7 @@ export function useVideoActions({
   return {
     handleLike,
     handleShare,
+    handleShareToUser,
     handleRepost,
     handleDelete,
     handleStory,

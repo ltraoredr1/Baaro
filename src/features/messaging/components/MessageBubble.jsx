@@ -42,6 +42,34 @@ export function messagePreviewText(m) {
   return (m.plaintext ?? "").slice(0, 100) || "…";
 }
 
+function renderMessageText(text) {
+  return String(text || "").split(/(https?:\/\/[^\s<>]+)/gi).map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    const match = part.match(/^(.*?)([),.;!?]*)$/);
+    const candidate = match?.[1] || part;
+    const suffix = match?.[2] || "";
+    try {
+      const url = new URL(candidate);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return part;
+      return (
+        <React.Fragment key={`${index}-${candidate}`}>
+          <a
+            href={url.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all text-amber-200 underline underline-offset-2"
+          >
+            {candidate}
+          </a>
+          {suffix}
+        </React.Fragment>
+      );
+    } catch {
+      return part;
+    }
+  });
+}
+
 function formatDuration(sec) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
   const s = Math.round(sec);
@@ -348,7 +376,7 @@ export function MessageBubble({
             )
           ) : (
             <>
-              <p className="whitespace-pre-wrap break-words">{textToShow}</p>
+              <p className="whitespace-pre-wrap break-words">{renderMessageText(textToShow)}</p>
               {!isMe &&
                 !isDeleted &&
                 !isExpired &&
