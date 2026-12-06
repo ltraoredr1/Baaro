@@ -84,6 +84,8 @@ function buildQuery(columns, cursor, pageSize, authorId) {
   let q = supabase
     .from("posts")
     .select(columns)
+    // Ancien backend sans le RPC anonymisé : ne jamais lire Ombre directement.
+    .eq("is_shadow", false)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(pageSize);
@@ -100,6 +102,11 @@ function buildQuery(columns, cursor, pageSize, authorId) {
   return q;
 }
 
+function missingSecureFeedRpc(error) {
+  return ["PGRST202", "42883"].includes(error?.code) ||
+    /get_visible_feed_posts|could not find.*function|schema cache/i.test(error?.message || "");
+}
+
 export async function fetchFeedPage({
   cursor = null,
   pageSize = PAGE_SIZE,
@@ -107,14 +114,25 @@ export async function fetchFeedPage({
 } = {}) {
   return withRetry(
     async () => {
-      let { data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId);
-
-      // Colonne facultative absente : on réessaie sans elle (et on s'en souvient)
-      for (let attempt = 0; error && attempt < 2; attempt += 1) {
-        if (useMediaUrls && /media_urls/i.test(error.message || "")) useMediaUrls = false;
-        else if (useAudience && /audience/i.test(error.message || "")) useAudience = false;
-        else break;
+      const { data: secureRows, error: secureError } = await supabase.rpc("get_visible_feed_posts", {
+        p_cursor_created_at: cursor?.created_at || null,
+        p_cursor_id: cursor?.id || null,
+        p_page_size: pageSize,
+        p_author_id: authorId,
+        p_post_id: null,
+      });
+      let data = secureRows;
+      let error = secureError;
+      if (error && missingSecureFeedRpc(error)) {
         ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId));
+
+        // Schéma ancien : réessayer sans les colonnes facultatives du client.
+        for (let attempt = 0; error && attempt < 2; attempt += 1) {
+          if (useMediaUrls && /media_urls/i.test(error.message || "")) useMediaUrls = false;
+          else if (useAudience && /audience/i.test(error.message || "")) useAudience = false;
+          else break;
+          ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId));
+        }
       }
       if (error) throw error;
 

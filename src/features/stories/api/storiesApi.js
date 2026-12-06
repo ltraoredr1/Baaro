@@ -341,18 +341,41 @@ export async function insertStory(payload) {
   if (error) throw error;
 }
 
-/** Un seul INSERT PostgREST pour garder le lot cohérent côté PostgreSQL. */
-export async function insertStories(payloads) {
-  if (!Array.isArray(payloads) || payloads.length === 0) return [];
-  const { data, error } = await supabase.from('stories').insert(payloads).select('id');
+/** Un UPSERT sans écrasement rend les reprises réseau idempotentes par lot. */
+export async function insertStories(payloads, requestId) {
+  if (!Array.isArray(payloads) || payloads.length === 0) return { storyIds: [], mediaUrls: [] };
+  if (!requestId) throw new Error('Identifiant de publication manquant.');
+  const rows = payloads.map((row, index) => ({
+    ...row,
+    client_request_id: requestId,
+    client_request_index: index,
+  }));
+  const { error } = await supabase.from('stories').upsert(rows, {
+    onConflict: 'author_id,client_request_id,client_request_index',
+    ignoreDuplicates: true,
+  });
   if (error) {
     const wrapped = new Error(error.message || 'Création des stories impossible');
     wrapped.code = error.code;
-    // Une erreur PostgreSQL explicite signifie que la transaction d'INSERT a échoué.
+    // Une erreur SQL explicitement renvoyée signifie que cette transaction a échoué.
     wrapped.safeToDiscard = true;
     throw wrapped;
   }
-  return (data || []).map((story) => story.id).filter(Boolean);
+  // Lire aussi les lignes déjà créées si la première réponse réseau s'est perdue.
+  const { data, error: readError } = await supabase
+    .from('stories')
+    .select('id,media_url,client_request_index')
+    .eq('author_id', rows[0].author_id)
+    .eq('client_request_id', requestId)
+    .order('client_request_index', { ascending: true });
+  if (readError) throw readError; // insertion possiblement validée : ne pas compenser aveuglément
+  if ((data || []).length !== rows.length) {
+    throw new Error('Publication partielle non confirmée. Réessaie sans fermer le composeur.');
+  }
+  return {
+    storyIds: data.map((story) => story.id).filter(Boolean),
+    mediaUrls: data.map((story) => story.media_url).filter(Boolean),
+  };
 }
 
 /** Soft-delete : aligne lecture (.is('deleted_at', null)) et can_view_story / record_story_view. */

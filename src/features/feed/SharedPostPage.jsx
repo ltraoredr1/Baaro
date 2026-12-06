@@ -13,6 +13,11 @@ function mediaList(post) {
   return list.filter((m) => /^https?:\/\//i.test(m?.url || ""));
 }
 
+function missingSecureFeedRpc(error) {
+  return ["PGRST202", "42883"].includes(error?.code) ||
+    /get_visible_feed_posts|could not find.*function|schema cache/i.test(error?.message || "");
+}
+
 function Media({ item }) {
   const hint = `${item.type || ""} ${item.url}`.toLowerCase();
   if (/video|\.(mp4|webm|mov)/.test(hint)) {
@@ -31,9 +36,19 @@ export default function SharedPostPage({ postId, onContinue }) {
     let alive = true;
     setState({ loading: true, post: null });
     (async () => {
-      const query = (columns) => supabase.from("posts").select(columns).eq("id", postId).maybeSingle();
-      let result = await query(FULL);
-      if (result.error) result = await query(BASIC);
+      const rpcResult = await supabase.rpc("get_visible_feed_posts", {
+        p_cursor_created_at: null,
+        p_cursor_id: null,
+        p_page_size: 1,
+        p_author_id: null,
+        p_post_id: postId,
+      });
+      let result = { data: rpcResult.data?.[0] || null, error: rpcResult.error };
+      if (result.error && missingSecureFeedRpc(result.error)) {
+        const query = (columns) => supabase.from("posts").select(columns).eq("id", postId).eq("is_shadow", false).maybeSingle();
+        result = await query(FULL);
+        if (result.error) result = await query(BASIC);
+      }
       if (alive) setState({ loading: false, post: result.data || null });
     })().catch(() => { if (alive) setState({ loading: false, post: null }); });
     return () => { alive = false; };

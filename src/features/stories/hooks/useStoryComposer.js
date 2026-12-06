@@ -7,6 +7,18 @@ import { validateStoryFiles } from '../lib/nativeValidation.js';
 import { buildStoryPayloads } from '../lib/buildStoryPayloads.js';
 import { useStoryDraft } from './useStoryDraft.js';
 
+function newRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+function storyRequestKey(userId) {
+  return `baaro:story-publish:v1:${userId}`;
+}
+
 /** État et logique du formulaire de création. */
 export function useStoryComposer({ userId, setError, onCreated }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -26,6 +38,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   const previewUrls = useRef(new Set());
   const submitLock = useRef(false);
   const ownerRef = useRef(userId);
+  const pendingRequestRef = useRef(null);
 
   const hasPoll = !!(pollData?.question && pollData?.options?.some((o) => o.trim()));
   const isEmpty = !caption.trim() && mediaItems.length === 0 && !audio && !hasPoll && !product && stickers.length === 0;
@@ -117,6 +130,31 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     setShowPoll(false); setShowProductPicker(false); setShowStickers(false); setIsOpen(false);
   };
 
+  const getRequestId = (signature) => {
+    const key = storyRequestKey(userId);
+    if (pendingRequestRef.current?.userId === userId && pendingRequestRef.current.signature === signature) {
+      return pendingRequestRef.current.id;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved?.signature === signature && saved?.id) {
+        pendingRequestRef.current = { userId, signature, id: saved.id };
+        return saved.id;
+      }
+    } catch {
+      // Le stockage local peut être désactivé : le verrou en mémoire reste actif.
+    }
+    const id = newRequestId();
+    pendingRequestRef.current = { userId, signature, id };
+    try { localStorage.setItem(key, JSON.stringify({ id, signature })); } catch { /* stockage optionnel */ }
+    return id;
+  };
+
+  const clearRequestId = () => {
+    pendingRequestRef.current = null;
+    try { localStorage.removeItem(storyRequestKey(userId)); } catch { /* stockage optionnel */ }
+  };
+
   useEffect(() => {
     if (ownerRef.current === userId) return;
     ownerRef.current = userId;
@@ -148,6 +186,13 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     try {
       const mediaKinds = await validateStoryFiles(mediaItems.map((m) => m.file), publishAt);
       const publishIso = publishDate.toISOString();
+      const signature = JSON.stringify({
+        caption, background, stickers, pollData: hasPoll ? pollData : null,
+        product, audio: audio ? { audio_url: audio.audio_url, title: audio.title } : null,
+        publishAt: publishAt || 'immediate',
+        media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
+      });
+      const requestId = getRequestId(signature);
       const uploadedAssets = [];
 
       // Le schéma actuel stocke un seul media_url par ligne : un lot multi-fichier
@@ -164,7 +209,12 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       });
 
       insertStarted = true;
-      const storyIds = await insertStories(rows);
+      const { storyIds, mediaUrls } = await insertStories(rows, requestId);
+      const retainedUrls = new Set(mediaUrls);
+      await Promise.allSettled(uploadedAssets
+        .filter((asset) => asset?.url && !retainedUrls.has(asset.url))
+        .map((asset) => discardUploadedMedia(asset.path || asset.object_key)));
+      clearRequestId();
       draft.clear();
       reset();
       try {

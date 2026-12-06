@@ -1465,17 +1465,23 @@ export function FeedTab({
     (async () => {
       const withMedia = "id, text, media_url, media_type, media_urls, audience, is_shadow, shadow_village, is_pinned, created_at, updated_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
       const withoutMedia = withMedia.replace("media_urls, ", "").replace("audience, ", "");
-      let result = await supabase
-        .from("posts")
-        .select(withMedia)
-        .eq("id", sharedPostId)
-        .maybeSingle();
-      if (result.error && /media_urls|audience/i.test(result.error.message || "")) {
-        result = await supabase
-          .from("posts")
-          .select(withoutMedia)
-          .eq("id", sharedPostId)
-          .maybeSingle();
+      const rpcResult = await supabase.rpc("get_visible_feed_posts", {
+        p_cursor_created_at: null,
+        p_cursor_id: null,
+        p_page_size: 1,
+        p_author_id: null,
+        p_post_id: sharedPostId,
+      });
+      let result = { data: rpcResult.data?.[0] || null, error: rpcResult.error };
+      const missingSecureFeedRpc = ["PGRST202", "42883"].includes(result.error?.code) ||
+        /get_visible_feed_posts|could not find.*function|schema cache/i.test(result.error?.message || "");
+      if (result.error && missingSecureFeedRpc) {
+        const query = (columns) => supabase.from("posts").select(columns)
+          .eq("id", sharedPostId).eq("is_shadow", false).maybeSingle();
+        result = await query(withMedia);
+        if (result.error && /media_urls|audience/i.test(result.error.message || "")) {
+          result = await query(withoutMedia);
+        }
       }
       if (isStale()) return;
       if (result.error || !result.data) {
