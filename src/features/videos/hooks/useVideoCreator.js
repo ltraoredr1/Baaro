@@ -40,7 +40,18 @@ async function generateGeminiVisual(promptText) {
       `Création visuelle verticale 9:16 attrayante pour réseau social: ${promptText}`,
     );
     if (!file) return null;
-    return { file, url: URL.createObjectURL(file) };
+    const cancelUpload = () => {
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+      setUploading(false);
+      setUploadProgress(0);
+      setPublishStage(null);
+      showToast("Envoi annulé", "info");
+    }
+  };
+
+  return { file, url: URL.createObjectURL(file) };
   } catch (error) {
     console.warn("Génération visuelle Gemini indisponible / repli local :", error);
     return null;
@@ -91,6 +102,7 @@ export function useVideoCreator({
   // Étapes d'une publication : "uploading" (envoi du fichier) → "creating" (ligne vidéo)
   // → "metadata" (hashtags, réponse) → "done" (entièrement finalisée). null = au repos.
   const [publishStage, setPublishStage] = useState(null);
+  const uploadAbortRef = useRef(null);
 
   // Série (parties) : "none" | "new" | "existing".
   const [seriesMode, setSeriesMode] = useState("none");
@@ -420,11 +432,15 @@ export function useVideoCreator({
           }
         }
 
+        const controller = new AbortController();
+        uploadAbortRef.current = controller;
         const uploaded = await uploadLargeVideo(fileToSend, {
           user_id: user.id,
+          signal: controller.signal,
           onProgress: (pct) =>
             setUploadProgress(base + Math.round((pct / 100) * slice * 0.7)),
         });
+        uploadAbortRef.current = null;
         const uploadedPath = uploaded.path || uploaded.object_key;
         if (uploadedPath) orphans.push(uploadedPath);
         const publicUrl = uploaded.publicUrl || uploaded.url;
@@ -725,6 +741,17 @@ export function useVideoCreator({
     }
   };
 
+  const cancelUpload = () => {
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+      setUploading(false);
+      setUploadProgress(0);
+      setPublishStage(null);
+      showToast("Envoi annulé", "info");
+    }
+  };
+
   return {
     showUpload,
     setShowUpload,
@@ -767,6 +794,7 @@ export function useVideoCreator({
     resetUpload,
     handleFileSelected,
     handleUpload,
+    cancelUpload,
     seriesMode,
     setSeriesMode,
     seriesTitle,
