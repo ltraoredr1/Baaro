@@ -26,7 +26,7 @@ export function ViewerActions({
   return (
     <div className="space-y-1.5">
       {isMine && meta && (
-        <p className="text-[10px] text-white/70 px-0.5 leading-tight">{meta}</p>
+        <p className="text-[11px] text-white/70 px-0.5 leading-tight">{meta}</p>
       )}
 
       <div className="flex items-center gap-2 flex-wrap">

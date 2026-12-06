@@ -152,7 +152,7 @@ export default function ShopAdmin() {
                           Propriétaire: {shop.profiles?.display_name || shop.profiles?.email || "N/A"}
                         </p>
                         <div className="flex gap-2 mt-2">
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${shop.is_active ? "bg-teal-500/20 text-teal-400" : "bg-gray-500/20 text-gray-400"}`}>
+                          <span className={`text-[11px] px-2 py-0.5 rounded font-bold ${shop.is_active ? "bg-teal-500/20 text-teal-400" : "bg-gray-500/20 text-gray-400"}`}>
                             {shop.is_active ? "Active" : "En attente"}
                           </span>
                         </div>
@@ -160,10 +160,10 @@ export default function ShopAdmin() {
                       <div className="flex flex-col gap-2">
                         {!shop.is_active && (
                           <>
-                            <button onClick={() => handleModerateShop(shop.id, "approve")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
+                            <button onClick={() => handleModerateShop(shop.id, "approve")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>
                               Approuver
                             </button>
-                            <button onClick={() => handleModerateShop(shop.id, "reject")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444" }}>
+                            <button onClick={() => handleModerateShop(shop.id, "reject")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}>
                               Rejeter
                             </button>
                           </>
@@ -202,12 +202,12 @@ export default function ShopAdmin() {
                             "{report.description}"
                           </p>
                         )}
-                        <p className="text-[10px] mt-2" style={{ color: COLORS.muted }}>
+                        <p className="text-[11px] mt-2" style={{ color: COLORS.muted }}>
                           Signalé par: {report.profiles?.display_name || "Anonyme"} · {new Date(report.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </div>
                       <div className="flex flex-col gap-2">
-                        <button onClick={() => handleReport(report.id, "disable")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444" }}>
+                        <button onClick={() => handleReport(report.id, "disable")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}>
                           Désactiver
                         </button>
                         <button onClick={() => handleReport(report.id, "dismiss")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(107,114,128,0.15)", color: "#9ca3af" }}>
@@ -247,12 +247,12 @@ export default function ShopAdmin() {
                             "{dispute.description}"
                           </p>
                         )}
-                        <p className="text-[10px] mt-2" style={{ color: COLORS.muted }}>
+                        <p className="text-[11px] mt-2" style={{ color: COLORS.muted }}>
                           Créé par: {dispute.profiles?.display_name || "Anonyme"} · {new Date(dispute.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </div>
                       <div className="flex flex-col gap-2">
-                        <button onClick={() => handleDispute(dispute.id, "refund_buyer")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
+                        <button onClick={() => handleDispute(dispute.id, "refund_buyer")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>
                           Rembourser
                         </button>
                         <button onClick={() => handleDispute(dispute.id, "favor_seller")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: "rgba(59,130,246,0.15)", color: "#3b82f6" }}>
@@ -270,8 +270,8 @@ export default function ShopAdmin() {
             <div className="flex flex-col gap-4">
               {fraudAlerts ? (
                 <>
-                  <div className="rounded-xl border p-4" style={{ background: "rgba(239,68,68,0.1)", borderColor: "#ef4444" }}>
-                    <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "#ef4444" }}>
+                  <div className="rounded-xl border p-4" style={{ background: "rgba(239,68,68,0.1)", borderColor: "var(--baaro-danger)" }}>
+                    <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "var(--baaro-danger)" }}>
                       <Shield size={16} />
                       Utilisateurs suspects ({fraudAlerts.suspicious_users?.length || 0})
                     </h3>
@@ -306,7 +306,7 @@ export default function ShopAdmin() {
                     )}
                   </div>
 
-                  <p className="text-[10px] text-center" style={{ color: COLORS.muted }}>
+                  <p className="text-[11px] text-center" style={{ color: COLORS.muted }}>
                     Dernière vérification: {new Date(fraudAlerts.detected_at).toLocaleString("fr-FR")}
                   </p>
                 </>

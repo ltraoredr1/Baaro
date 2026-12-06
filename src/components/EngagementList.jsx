@@ -157,14 +157,14 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
                   <div className="font-bold text-sm truncate">
                     {row.display_name || "Membre BAARO"}
                   </div>
-                  <div className="text-[11px] truncate" style={{ color: COLORS.muted }}>
+                  <div className="text-[12px] truncate" style={{ color: COLORS.muted }}>
                     @{String(row.handle || "membre").replace(/^@/, "")}
                   </div>
                 </div>
                 {row.flag && <span>{row.flag}</span>}
                 {row.reaction && <span className="text-lg">{row.reaction}</span>}
                 {(row.viewed_at || row.created_at) && (
-                  <span className="text-[10px] shrink-0" style={{ color: COLORS.muted }}>
+                  <span className="text-[11px] shrink-0" style={{ color: COLORS.muted }}>
                     {new Date(row.viewed_at || row.created_at).toLocaleString("fr-FR", {
                       day: "2-digit",
                       month: "short",

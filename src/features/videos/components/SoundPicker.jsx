@@ -126,7 +126,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
             <div className="flex flex-wrap gap-1.5">
               {SOUND_CATEGORIES.map(([label, query]) => <button key={label} type="button"
                 onClick={() => { setCommonsQuery(query); setCommonsSearch(query); }}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[11px]">{label}</button>)}
+                className="rounded-full bg-white/10 px-2.5 py-1 text-[12px]">{label}</button>)}
             </div>
             {commonsLoading && <p className="text-xs text-white/50 flex items-center gap-2"><Loader2 size={14}/> Recherche…</p>}
             {commonsError && <p role="alert" className="text-xs text-red-300">{commonsError}</p>}
@@ -137,12 +137,12 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
                   {previewingSoundId === item.id ? <Pause size={15}/> : <Play size={15}/>}
                 </button>
                 <button type="button" onClick={() => chooseSound(item)} className="min-w-0 flex-1 text-left">
-                  <div className="text-sm font-bold truncate">{item.title}</div><div className="text-[10px] text-white/50 truncate">{item.artist} · {item.license}</div>
+                  <div className="text-sm font-bold truncate">{item.title}</div><div className="text-[11px] text-white/50 truncate">{item.artist} · {item.license}</div>
                 </button>
               </div>
-              <a href={item.source_url} target="_blank" rel="noreferrer" className="ml-11 text-[10px] text-yellow-300 underline">Source et licence</a>
+              <a href={item.source_url} target="_blank" rel="noreferrer" className="ml-11 text-[11px] text-yellow-300 underline">Source et licence</a>
             </div>)}
-            <p className="text-[10px] text-white/60">Wikimedia Commons — audio libre. Vérifie les conditions de licence et l’attribution avant publication.</p>
+            <p className="text-[11px] text-white/60">Wikimedia Commons — audio libre. Vérifie les conditions de licence et l’attribution avant publication.</p>
           </div>
           <div className="max-h-56 overflow-y-auto">
             {sounds.length === 0 && (
@@ -173,7 +173,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
                     <div className="font-bold truncate">
                       {item.title || item.name || "Son BAARO"}
                     </div>
-                    <div className="text-[10px] text-white/60 truncate">
+                    <div className="text-[11px] text-white/60 truncate">
                       {item.artist || "Audio BAARO"}
                     </div>
                   </button>

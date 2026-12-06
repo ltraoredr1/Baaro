@@ -42,8 +42,8 @@ export default function OrdersSeller({ shopId }) {
   
   if (error) return (
     <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-      <AlertCircle size={32} style={{ color: "#ef4444" }} />
-      <p className="text-sm" style={{ color: "#ef4444" }}>{error}</p>
+      <AlertCircle size={32} style={{ color: "var(--baaro-danger)" }} />
+      <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{error}</p>
       <button onClick={loadOrders} className="px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95" style={{ borderColor: COLORS.border, color: COLORS.ivory }}>Réessayer</button>
     </div>
   );
@@ -75,16 +75,16 @@ export default function OrdersSeller({ shopId }) {
             <div className="border-t pt-3 flex flex-wrap gap-2" style={{ borderColor: COLORS.border }}>
               {order.status === "pending" && (<>
                 <button onClick={() => handleStatusChange(order.id, "confirmed")} disabled={updatingId === order.id} className="flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(59,130,246,0.15)", color: "#3b82f6" }}><CheckCircle size={12} /> Confirmer</button>
-                <button onClick={() => handleStatusChange(order.id, "cancelled")} disabled={updatingId === order.id} className="flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444" }}><XCircle size={12} /> Annuler</button>
+                <button onClick={() => handleStatusChange(order.id, "cancelled")} disabled={updatingId === order.id} className="flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}><XCircle size={12} /> Annuler</button>
               </>)}
               {order.status === "confirmed" && order.method === "delivery" && (
                 <button onClick={() => handleStatusChange(order.id, "shipped")} disabled={updatingId === order.id} className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(139,92,246,0.15)", color: "#8b5cf6" }}><Truck size={12} /> Marquer comme expédié</button>
               )}
               {(order.status === "confirmed" || order.status === "shipped") && (
-                <button onClick={() => handleStatusChange(order.id, "delivered")} disabled={updatingId === order.id} className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}><CheckCircle size={12} /> Marquer comme livré/reçu</button>
+                <button onClick={() => handleStatusChange(order.id, "delivered")} disabled={updatingId === order.id} className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}><CheckCircle size={12} /> Marquer comme livré/reçu</button>
               )}
-              {order.status === "delivered" && <span className="w-full text-center text-xs font-bold py-2 rounded-lg" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>✅ Commande terminée</span>}
-              {order.status === "cancelled" && <span className="w-full text-center text-xs font-bold py-2 rounded-lg" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444" }}>❌ Commande annulée</span>}
+              {order.status === "delivered" && <span className="w-full text-center text-xs font-bold py-2 rounded-lg" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>✅ Commande terminée</span>}
+              {order.status === "cancelled" && <span className="w-full text-center text-xs font-bold py-2 rounded-lg" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}>❌ Commande annulée</span>}
             </div>
           </div>
         ))

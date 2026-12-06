@@ -233,7 +233,7 @@ export default function CreateVideoFab({ onClick, onCreatePoll, onAddProduct, ca
       </span>
 
       {dragging && (
-        <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-black text-white backdrop-blur-md">
+        <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-black text-white backdrop-blur-md">
           Dépose-moi
         </span>
       )}

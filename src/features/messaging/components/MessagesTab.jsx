@@ -304,7 +304,7 @@ function KeyRecoveryPanel({ mode, backupKind, C, onSetup, onUnlock, onReset }) {
         )}
 
         {err && (
-          <p role="alert" className="text-xs text-center" style={{ color: "#fca5a5" }}>
+          <p role="alert" className="text-xs text-center" style={{ color: "var(--baaro-danger-softer)" }}>
             {err}
           </p>
         )}
@@ -434,7 +434,7 @@ function PinForgotPanel({ C, onSendCode, onReset, onBack, onClose }) {
             </>
           )}
 
-          {err && <p role="alert" className="text-xs" style={{ color: "#fca5a5" }}>{err}</p>}
+          {err && <p role="alert" className="text-xs" style={{ color: "var(--baaro-danger-softer)" }}>{err}</p>}
 
           <button
             type="submit"
@@ -573,7 +573,7 @@ function PinManagePanel({
             </>
           )}
           {err && (
-            <p role="alert" className="text-xs" style={{ color: "#fca5a5" }}>{err}</p>
+            <p role="alert" className="text-xs" style={{ color: "var(--baaro-danger-softer)" }}>{err}</p>
           )}
           <button
             type="submit"
@@ -1541,7 +1541,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
               <Avatar src={activeChat.otherUserAvatar} flag={activeChat.otherUserFlag} size={40} bg={C.surface2} />
               <div className="min-w-0">
                 <p className="font-bold text-sm truncate" style={{ color: C.ivory }}>{activeChat.otherUserName}</p>
-                <p className="text-[11px]" style={{ color: messaging.otherTyping ? C.teal : C.muted }}>
+                <p className="text-[12px]" style={{ color: messaging.otherTyping ? C.teal : C.muted }}>
                   {messaging.otherTyping ? "écrit…" : "Sécurisé 🔒"}
                 </p>
               </div>
@@ -1628,7 +1628,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
               <div
                 role="status"
                 className="px-4 py-2 text-xs border-b"
-                style={{ background: "rgba(239,68,68,0.1)", borderColor: C.border, color: "#fca5a5" }}
+                style={{ background: "rgba(239,68,68,0.1)", borderColor: C.border, color: "var(--baaro-danger-softer)" }}
               >
                 Messagerie sécurisée indisponible : {messaging.keysError}
               </div>
@@ -1699,7 +1699,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                       {showDay && (
                         <div className="flex justify-center py-2">
                           <span
-                            className="text-[11px] px-3 py-1 rounded-full capitalize"
+                            className="text-[12px] px-3 py-1 rounded-full capitalize"
                             style={{ background: C.surface2, color: C.muted }}
                           >
                             {dayLabel(m.created_at)}
@@ -1851,7 +1851,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                   >
                     {c.otherUserName}
                   </p>
-                  <span className="text-[10px] flex-shrink-0" style={{ color: c.unread ? C.gold : C.muted }}>
+                  <span className="text-[11px] flex-shrink-0" style={{ color: c.unread ? C.gold : C.muted }}>
                     {formatRelativeTime(c.lastMsg?.created_at || c.created_at)}
                   </span>
                 </div>

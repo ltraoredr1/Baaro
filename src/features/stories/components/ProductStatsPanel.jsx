@@ -21,13 +21,13 @@ export function ProductStatsPanel({ stats, products }) {
             <b className="truncate">{names.get(String(r.product_id)) || `Produit ${r.product_id}`}</b>
             <span className="opacity-60 shrink-0">{new Date(r.story_created_at).toLocaleDateString()}</span>
           </div>
-          <div className="grid grid-cols-4 gap-1 text-center text-[11px]">
+          <div className="grid grid-cols-4 gap-1 text-center text-[12px]">
             <div><div className="font-bold text-sm">{r.views}</div>👁 vues</div>
             <div><div className="font-bold text-sm">{r.clicks}</div>👆 clics</div>
             <div><div className="font-bold text-sm">{r.add_to_cart}</div>🛒 paniers</div>
             <div><div className="font-bold text-sm">{r.units}</div>💰 ventes</div>
           </div>
-          <div className="text-[10px] opacity-60 text-center">
+          <div className="text-[11px] opacity-60 text-center">
             Clic/vue {pct(r.clicks, r.views)} · Vente/vue {pct(r.purchases, r.views)}
           </div>
         </div>

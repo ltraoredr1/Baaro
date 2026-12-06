@@ -96,7 +96,7 @@ export function InnovationHub({ user_id }) {
         <div className="flex items-start gap-4">
           <div className="rounded-2xl bg-amber-300/15 p-3"><Sparkles size={26} className="text-amber-300" /></div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">BAARO FUTURE NEXUS</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-amber-300">BAARO FUTURE NEXUS</p>
             <h1 className="mt-1 text-3xl font-black tracking-tight text-white">Un système d'exploitation social.</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-white/65">L'objectif n'est pas de reproduire les réseaux existants. BAARO relie intention, identité, confiance, IA, création, communauté, apprentissage et commerce tout en laissant l'utilisateur contrôler ses données.</p>
           </div>
@@ -141,5 +141,5 @@ export function InnovationHub({ user_id }) {
   );
 }
 
-function Stat({ label, value }) { return <div className="rounded-2xl border border-white/10 bg-black/10 p-3"><div className="text-lg font-black text-white">{value}</div><div className="text-[11px] text-white/45">{label}</div></div>; }
+function Stat({ label, value }) { return <div className="rounded-2xl border border-white/10 bg-black/10 p-3"><div className="text-lg font-black text-white">{value}</div><div className="text-[12px] text-white/45">{label}</div></div>; }
 function Principle({ icon: Icon, title, text }) { return <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4"><Icon size={18} className="text-emerald-300" /><h3 className="mt-3 font-semibold text-white">{title}</h3><p className="mt-1 text-sm leading-5 text-white/50">{text}</p></div>; }

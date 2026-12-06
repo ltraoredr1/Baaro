@@ -15,11 +15,11 @@ function UnreadBadge({ count, isMention = false }) {
   return (
     <span
       aria-label={isMention? `${display} mentions` : `${display} non lus`}
-      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-black rounded-full shadow-lg border border-black/20 ${
+      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[11px] font-black rounded-full shadow-lg border border-black/20 ${
         isMention? 'animate-pulse' : ''
       }`}
       style={{
-        background: isMention? '#ef4444' : C.gold,
+        background: isMention? 'var(--baaro-danger)' : C.gold,
         color: isMention? '#ffffff' : C.bg,
       }}
     >

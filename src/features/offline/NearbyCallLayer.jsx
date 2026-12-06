@@ -277,7 +277,7 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
               type="button"
               onClick={handleDecline}
               className={buttonBase}
-              style={{ background: "#ef4444", color: "#fff" }}
+              style={{ background: "var(--baaro-danger)", color: "#fff" }}
               aria-label="Refuser l’appel"
             >
               <PhoneOff size={24} />
@@ -322,7 +322,7 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
               type="button"
               onClick={handleEnd}
               className={buttonBase}
-              style={{ background: "#ef4444", color: "#fff" }}
+              style={{ background: "var(--baaro-danger)", color: "#fff" }}
               aria-label="Raccrocher"
             >
               <PhoneOff size={24} />

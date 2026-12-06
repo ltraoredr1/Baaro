@@ -144,7 +144,7 @@ export default function GroupModerationPanel({
   const roleBadge = (role) => {
     const colors = {
       owner: { bg: "rgba(217,174,82,0.2)", color: C.gold },
-      admin: { bg: "rgba(239,68,68,0.15)", color: "#ef4444" },
+      admin: { bg: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" },
       moderator: { bg: "rgba(45,191,166,0.15)", color: C.teal },
       member: { bg: C.surface2, color: C.muted },
     };
@@ -153,7 +153,7 @@ export default function GroupModerationPanel({
 
     return (
       <span
-        className="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
+        className="text-[11px] px-1.5 py-0.5 rounded-full font-bold"
         style={{ background: style.bg, color: style.color }}
       >
         {role || "member"}
@@ -305,7 +305,7 @@ export default function GroupModerationPanel({
                         onClick={() => handleBan(member.user_id)}
                         disabled={!!actionLoading}
                         className="p-1.5 rounded-lg disabled:opacity-40"
-                        style={{ color: "#ef4444" }}
+                        style={{ color: "var(--baaro-danger)" }}
                         title="Bannir"
                       >
                         {actionLoading === member.user_id ? (
@@ -352,7 +352,7 @@ export default function GroupModerationPanel({
               className="p-3 rounded-xl text-sm"
               style={{
                 background: "rgba(239,68,68,0.12)",
-                color: "#f87171",
+                color: "var(--baaro-danger-soft)",
               }}
             >
               {reportsError}
@@ -395,7 +395,7 @@ export default function GroupModerationPanel({
                   >
                     <AlertTriangle
                       size={12}
-                      style={{ color: "#ef4444" }}
+                      style={{ color: "var(--baaro-danger)" }}
                     />
                     <span className="truncate">
                       Signalé par :{" "}
@@ -406,7 +406,7 @@ export default function GroupModerationPanel({
                   </p>
 
                   <span
-                    className="text-[10px] shrink-0"
+                    className="text-[11px] shrink-0"
                     style={{ color: C.muted }}
                   >
                     {report.created_at

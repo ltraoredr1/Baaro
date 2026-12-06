@@ -37,7 +37,7 @@ export function AiMessageItem({
         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
         style={{
           background: message.isError
-            ? "#ef4444"
+            ? "var(--baaro-danger)"
             : isAssistant
               ? COLORS.gold
               : COLORS.teal,
@@ -72,7 +72,7 @@ export function AiMessageItem({
 
           {message.sources?.length > 0 && (
             <div className="mt-3 pt-2 border-t border-white/10 space-y-1">
-              <p className="text-[10px] font-semibold text-white/50">
+              <p className="text-[11px] font-semibold text-white/50">
                 Sources vérifiées maintenant
               </p>
               {message.sources.slice(0, 5).map((source, index) => {
@@ -84,7 +84,7 @@ export function AiMessageItem({
                     href={href}
                     target="_blank"
                     rel="noreferrer"
-                    className="block text-[11px] underline underline-offset-2 truncate"
+                    className="block text-[12px] underline underline-offset-2 truncate"
                     style={{ color: COLORS.teal }}
                   >
                     [{index + 1}] {source.title || href}
@@ -115,7 +115,7 @@ export function AiMessageItem({
             type="button"
             onClick={() => onRetry(message.retryText)}
             disabled={loading}
-            className="self-start flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition-all active:scale-95 disabled:opacity-50"
+            className="self-start flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95 disabled:opacity-50"
             style={{
               background: COLORS.surface2,
               borderColor: COLORS.border,
@@ -135,7 +135,7 @@ export function AiMessageItem({
                 type="button"
                 onClick={() => onSend(followup.prompt)}
                 disabled={loading}
-                className="px-2.5 py-1 rounded-full border text-[10px] font-semibold transition-all active:scale-95 disabled:opacity-50"
+                className="px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-all active:scale-95 disabled:opacity-50"
                 style={{
                   background: `${COLORS.gold}12`,
                   borderColor: COLORS.borderGold,
@@ -153,7 +153,7 @@ export function AiMessageItem({
             <button
               type="button"
               onClick={() => onSpeak(message.id, message.text, { force: true })}
-              className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
+              className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
               style={{
                 background: isSpeaking ? `${COLORS.teal}20` : COLORS.surface2,
                 borderColor: isSpeaking ? COLORS.borderTeal : COLORS.border,
@@ -169,7 +169,7 @@ export function AiMessageItem({
             <button
               type="button"
               onClick={() => onCopy(message.text)}
-              className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
+              className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
               style={{
                 background: COLORS.surface2,
                 borderColor: COLORS.border,
@@ -185,7 +185,7 @@ export function AiMessageItem({
               <button
                 type="button"
                 onClick={() => onGenerateMedia(message.text)}
-                className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
+                className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
                 style={{
                   background: `${COLORS.gold}20`,
                   borderColor: COLORS.borderGold,
@@ -202,7 +202,7 @@ export function AiMessageItem({
               <button
                 type="button"
                 onClick={() => onPublishAction(message.text)}
-                className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
+                className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95"
                 style={{
                   background: `${COLORS.teal}20`,
                   borderColor: COLORS.borderTeal,

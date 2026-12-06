@@ -11,8 +11,8 @@ const STATUS_CONFIG = {
   pending: { label: "En attente", icon: Clock, color: "#f59e0b", bg: "rgba(245,158,11,0.15)" },
   confirmed: { label: "Confirmée", icon: CheckCircle, color: "#3b82f6", bg: "rgba(59,130,246,0.15)" },
   shipped: { label: "En livraison", icon: Truck, color: "#8b5cf6", bg: "rgba(139,92,246,0.15)" },
-  delivered: { label: "Livrée", icon: CheckCircle, color: "#22c55e", bg: "rgba(34,197,94,0.15)" },
-  cancelled: { label: "Annulée", icon: Package, color: "#ef4444", bg: "rgba(239,68,68,0.15)" },
+  delivered: { label: "Livrée", icon: CheckCircle, color: "var(--baaro-success)", bg: "rgba(34,197,94,0.15)" },
+  cancelled: { label: "Annulée", icon: Package, color: "var(--baaro-danger)", bg: "rgba(239,68,68,0.15)" },
 };
 
 export default function OrdersBuyer({ id }) {
@@ -62,8 +62,8 @@ export default function OrdersBuyer({ id }) {
   
   if (error) return (
     <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-      <AlertCircle size={32} style={{ color: "#ef4444" }} />
-      <p className="text-sm" style={{ color: "#ef4444" }}>{error}</p>
+      <AlertCircle size={32} style={{ color: "var(--baaro-danger)" }} />
+      <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{error}</p>
       <button onClick={loadOrders} className="px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95" style={{ borderColor: COLORS.border, color: COLORS.ivory }}>Réessayer</button>
     </div>
   );
@@ -84,13 +84,13 @@ export default function OrdersBuyer({ id }) {
                   <p className="text-xs font-bold" style={{ color: COLORS.muted }}>Commande du {new Date(order.created_at).toLocaleDateString("fr-FR")}</p>
                   <InlineTranslate text={order.shops?.name || "Boutique"} as="p" className="text-sm font-bold mt-1" style={{ color: COLORS.ivory }} />
                 </div>
-                <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full" style={{ background: status.bg, color: status.color }}><StatusIcon size={10} /> {status.label}</span>
+                <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: status.bg, color: status.color }}><StatusIcon size={10} /> {status.label}</span>
               </div>
               {order.method === "pickup" && order.pickup_code && !["delivered", "cancelled"].includes(order.status) && (
                 <button type="button" onClick={() => copyCode(order.pickup_code)} className="mb-3 w-full rounded-xl border-2 border-dashed py-3 text-center" style={{ borderColor: COLORS.gold, background: "rgba(217,174,82,0.12)" }}>
-                  <span className="block text-[10px] font-bold uppercase" style={{ color: COLORS.muted }}>Code de retrait — à montrer au vendeur</span>
+                  <span className="block text-[11px] font-bold uppercase" style={{ color: COLORS.muted }}>Code de retrait — à montrer au vendeur</span>
                   <span className="block font-mono text-3xl font-black tracking-[0.3em]" style={{ color: COLORS.gold }}>{order.pickup_code}</span>
-                  <span className="block text-[10px]" style={{ color: COLORS.muted }}>Toucher pour copier</span>
+                  <span className="block text-[11px]" style={{ color: COLORS.muted }}>Toucher pour copier</span>
                 </button>
               )}
               <div className="space-y-1 mb-3">
@@ -109,7 +109,7 @@ export default function OrdersBuyer({ id }) {
                 <span className="text-sm font-black" style={{ color: COLORS.ivory }}>{Number(order.total_amount).toLocaleString()} {order.currency}</span>
               </div>
               {["pending", "confirmed"].includes(order.status) && (
-                <button type="button" disabled={cancelling} onClick={() => setPendingCancel(order.id)} className="mt-3 w-full rounded-lg py-2 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444" }}>Annuler la commande</button>
+                <button type="button" disabled={cancelling} onClick={() => setPendingCancel(order.id)} className="mt-3 w-full rounded-lg py-2 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}>Annuler la commande</button>
               )}
             </div>
           );

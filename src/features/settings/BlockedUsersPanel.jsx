@@ -101,7 +101,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
   if (error && items.length === 0) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-sm" style={{ color: "#F87171" }}>
+        <p className="text-sm" style={{ color: "var(--baaro-danger-soft)" }}>
           {t("blocked_load_error")}
         </p>
         <button
@@ -127,7 +127,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
   return (
     <div className="flex flex-col">
       {error && (
-        <p className="mb-2 text-xs" style={{ color: "#F87171" }}>
+        <p className="mb-2 text-xs" style={{ color: "var(--baaro-danger-soft)" }}>
           {error}
         </p>
       )}

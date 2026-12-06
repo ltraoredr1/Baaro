@@ -103,7 +103,7 @@ export default function ImageUpload({
           <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading ||!user_id} className="text-xs font-bold px-2.5 py-1 rounded-lg border disabled:opacity-50" style={{ borderColor: C.border, color: C.gold }}>
             {preview? "Changer" : "Ajouter"}
           </button>
-          {preview && <button type="button" onClick={clear} disabled={uploading} className="text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1 hover:bg-white/5" style={{ borderColor: C.border, color: "#f87171" }}><X size={12} /> Retirer</button>}
+          {preview && <button type="button" onClick={clear} disabled={uploading} className="text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1 hover:bg-white/5" style={{ borderColor: C.border, color: "var(--baaro-danger-soft)" }}><X size={12} /> Retirer</button>}
         </div>
       </div>
 

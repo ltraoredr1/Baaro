@@ -116,7 +116,7 @@ export function ChatTranslate({ text, isMe = false }) {
       <button
         type="button"
         onClick={onClick}
-        className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${pill}`}
+        className={`mt-1.5 flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full ${pill}`}
       >
         <Languages size={12} /> Traduire
       </button>
@@ -125,7 +125,7 @@ export function ChatTranslate({ text, isMe = false }) {
 
   if (phase === "consent") {
     return (
-      <div className="mt-1.5 text-[11px] rounded-xl bg-black/15 p-2 max-w-[250px] not-italic">
+      <div className="mt-1.5 text-[12px] rounded-xl bg-black/15 p-2 max-w-[250px] not-italic">
         <p className="opacity-80 leading-snug mb-1.5">
           Pour traduire, ce message (et lui seul) est envoyé au service de traduction BAARO, en dehors du
           chiffrement de bout en bout. BAARO ne l'enregistre pas.
@@ -151,7 +151,7 @@ export function ChatTranslate({ text, isMe = false }) {
 
   if (phase === "loading") {
     return (
-      <div className="mt-1.5 flex items-center gap-1.5 text-[11px] opacity-80">
+      <div className="mt-1.5 flex items-center gap-1.5 text-[12px] opacity-80">
         <Loader2 size={12} className="animate-spin" /> Traduction en {langLabel(target)}…
       </div>
     );
@@ -159,7 +159,7 @@ export function ChatTranslate({ text, isMe = false }) {
 
   if (phase === "error") {
     return (
-      <div className="mt-1.5 text-[11px] rounded-xl bg-red-500/15 text-red-200 p-2 max-w-[250px] not-italic">
+      <div className="mt-1.5 text-[12px] rounded-xl bg-red-500/15 text-red-200 p-2 max-w-[250px] not-italic">
         <p className="mb-1">{error}</p>
         <div className="flex gap-1.5">
           <button type="button" onClick={() => run(target)} className={`px-2 py-0.5 rounded-full ${pill}`}>
@@ -182,7 +182,7 @@ export function ChatTranslate({ text, isMe = false }) {
       <button
         type="button"
         onClick={() => run(other)}
-        className={`mt-1.5 flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full opacity-70 ${pill}`}
+        className={`mt-1.5 flex items-center gap-1 text-[12px] px-2 py-0.5 rounded-full opacity-70 ${pill}`}
       >
         <Languages size={12} /> En {langLabel(other)}
       </button>
@@ -192,20 +192,20 @@ export function ChatTranslate({ text, isMe = false }) {
   return (
     <div className="mt-1.5 text-sm rounded-xl bg-black/15 p-2 max-w-[280px] not-italic">
       {phase === "same" ? (
-        <p className="text-[11px] opacity-80">Ce message est déjà en {langLabel(target)}.</p>
+        <p className="text-[12px] opacity-80">Ce message est déjà en {langLabel(target)}.</p>
       ) : (
         <p className="whitespace-pre-wrap break-words" dir="auto">
           {showOriginal ? text : result}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[12px]">
         {phase === "done" && (
           <span className="opacity-60">
             {showOriginal ? "Original" : `${langLabel(target)} · traduction automatique`}
           </span>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5 mt-1 text-[11px]">
+      <div className="flex flex-wrap gap-1.5 mt-1 text-[12px]">
         {phase === "done" && (
           <button type="button" onClick={() => setShowOriginal((v) => !v)} className={`px-2 py-0.5 rounded-full ${pill}`}>
             {showOriginal ? "Voir la traduction" : "Voir l'original"}

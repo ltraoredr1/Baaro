@@ -150,8 +150,8 @@ export default function VideoActivityHistory({ user, onClose, onOpenVideo }) {
                         <Icon size={13} /> {labels[item.type]}
                       </div>
                       <p className="mt-1 line-clamp-2 text-sm font-semibold">{video.title || video.description || "Vidéo BAARO"}</p>
-                      <p className="mt-1 truncate text-[11px] text-white/45">{creator} · {dateLabel(item.date)}</p>
-                      {item.detail && <p className="mt-1 line-clamp-1 text-[11px] text-white/60">« {item.detail} »</p>}
+                      <p className="mt-1 truncate text-[12px] text-white/45">{creator} · {dateLabel(item.date)}</p>
+                      {item.detail && <p className="mt-1 line-clamp-1 text-[12px] text-white/60">« {item.detail} »</p>}
                     </div>
                   </button>
                 );

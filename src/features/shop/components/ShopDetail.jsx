@@ -123,7 +123,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
   }, [id, cart, products, showToast, loadCart]);
 
   if (loading) return <div className="flex flex-col items-center justify-center py-12 gap-3"><Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} /><p className="text-sm" style={{ color: COLORS.muted }}>Chargement de la boutique…</p></div>;
-  if (error) return <div className="space-y-4 text-center py-8"><p className="text-sm" style={{ color: "#ef4444" }}>{error}</p><button onClick={onBack} className="text-sm underline" style={{ color: COLORS.ivory }}>Retour</button></div>;
+  if (error) return <div className="space-y-4 text-center py-8"><p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{error}</p><button onClick={onBack} className="text-sm underline" style={{ color: COLORS.ivory }}>Retour</button></div>;
   if (!shop) return null;
 
   const promos = products.filter((p) => Number(p.compare_at_price) > Number(p.price));

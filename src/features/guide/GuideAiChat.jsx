@@ -192,7 +192,7 @@ export default function GuideAiChat({
           <button
             type="button"
             onClick={onChangeMode}
-            className="text-[11px] underline underline-offset-2 hover:opacity-80"
+            className="text-[12px] underline underline-offset-2 hover:opacity-80"
             style={{ color: COLORS.muted }}
           >
             {t.switchToTour}
@@ -237,7 +237,7 @@ export default function GuideAiChat({
                       key={tab}
                       type="button"
                       onClick={() => onNavigate?.(tab)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition hover:opacity-90"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-bold transition hover:opacity-90"
                       style={{ background: COLORS.gold, color: COLORS.bg }}
                     >
                       {t.goTo} {tabLabel(tab, lang)}
@@ -264,7 +264,7 @@ export default function GuideAiChat({
               key={s.label}
               type="button"
               onClick={() => ask(s.q)}
-              className="px-2.5 py-1.5 rounded-full text-[11px] font-semibold border transition hover:bg-white/5"
+              className="px-2.5 py-1.5 rounded-full text-[12px] font-semibold border transition hover:bg-white/5"
               style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
             >
               {s.label}

@@ -94,7 +94,7 @@ export default function CameraOverlay({ camera, filter }) {
               disabled={cameraRecording && !cameraFiltered}
             />
             {cameraRecording && !cameraFiltered && (
-              <p className="mt-2 text-center text-[11px] text-white/50">
+              <p className="mt-2 text-center text-[12px] text-white/50">
                 Pour changer de filtre, arrête puis relance l'enregistrement.
               </p>
             )}

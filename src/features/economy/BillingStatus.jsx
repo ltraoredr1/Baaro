@@ -74,7 +74,7 @@ export default function BillingStatus({ kind, entityId }) {
   };
 
   return (
-    <div className="rounded-xl border p-3 text-sm space-y-2" style={{ borderColor: active ? COLORS.border : "#ef4444", background: COLORS.surface2, color: COLORS.ivory }}>
+    <div className="rounded-xl border p-3 text-sm space-y-2" style={{ borderColor: active ? COLORS.border : "var(--baaro-danger)", background: COLORS.surface2, color: COLORS.ivory }}>
       <p>
         {!active
           ? "Abonnement expiré : votre fiche n’est plus mise en avant."
@@ -85,7 +85,7 @@ export default function BillingStatus({ kind, entityId }) {
           {busy ? "…" : `Payer ${price} ${pricing.currency} pour 1 an`}
         </button>
       )}
-      {error && <p className="text-xs" style={{ color: "#fca5a5" }}>{error}</p>}
+      {error && <p className="text-xs" style={{ color: "var(--baaro-danger-softer)" }}>{error}</p>}
     </div>
   );
 }

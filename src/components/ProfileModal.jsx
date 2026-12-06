@@ -156,7 +156,7 @@ export function ProfileModal({
             role="status"
             style={{
               background: notice.type === "ok" ? "rgba(16,185,129,.2)" : "rgba(239,68,68,.2)",
-              color: notice.type === "ok" ? "#6ee7b7" : "#fca5a5",
+              color: notice.type === "ok" ? "#6ee7b7" : "var(--baaro-danger-softer)",
               border: "1px solid rgba(255,255,255,.1)",
             }}
           >
@@ -243,7 +243,7 @@ export function ProfileModal({
                         aria-label="Bloquer"
                         title="Bloquer"
                         className="flex h-11 w-11 items-center justify-center rounded-full border"
-                        style={{ background: COLORS.surface, borderColor: COLORS.border, color: "#ef4444" }}
+                        style={{ background: COLORS.surface, borderColor: COLORS.border, color: "var(--baaro-danger)" }}
                       >
                         <Ban size={16} />
                       </button>
@@ -297,23 +297,23 @@ export function ProfileModal({
                   className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4 disabled:cursor-default enabled:hover:bg-white/5"
                 >
                   <strong className="text-base sm:text-lg">{stats.posts}</strong>
-                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Publications</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Publications</span>
                 </button>
                 <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
                   <strong className="text-base sm:text-lg">{stats.likes}</strong>
-                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Likes</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Likes</span>
                 </div>
                 <div className="flex flex-col items-center px-1 py-3 sm:border-x sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
                   <strong className="text-base sm:text-lg">{stats.followers}</strong>
-                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Abonnés</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Abonnés</span>
                 </div>
                 <div className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4">
                   <strong className="text-base sm:text-lg">{stats.following}</strong>
-                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
                 </div>
                 <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
                   <strong className="text-base sm:text-lg">{stats.friends}</strong>
-                  <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Amis</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Amis</span>
                 </div>
               </div>
 

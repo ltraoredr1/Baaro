@@ -33,7 +33,7 @@ export default function CompanyCard({ company, onClick }) {
           <MapPin size={12} />
           {[company.city, company.country].filter(Boolean).join(" · ")}
         </div>
-        <div className="text-[11px] mt-1 flex gap-2 flex-wrap">
+        <div className="text-[12px] mt-1 flex gap-2 flex-wrap">
           <span style={{ color: COLORS.gold }}>{typeMeta.label}</span>
           {company.category && (
             <span style={{ color: COLORS.muted }}>· {company.category}</span>

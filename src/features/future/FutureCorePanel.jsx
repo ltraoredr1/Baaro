@@ -104,7 +104,7 @@ export function FutureCorePanel({ user_id }) {
               </div>
               <h3 className="mt-3 font-semibold text-white text-sm">{title}</h3>
               <p className="mt-1 text-xs leading-5 text-white/45">{desc}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-white/45 group-hover:text-white/70">
+              <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-white/45 group-hover:text-white/70">
                 {enabled ? "Activé" : "Désactivé"}<ChevronRight size={13} />
               </span>
             </button>

@@ -217,7 +217,7 @@ export default function ShopReviews({ shopId, user_id }) {
                     style={{ color: n <= r.rating ? COLORS.gold : COLORS.muted }}
                   />
                 ))}
-                <span className="text-[11px] ml-2" style={{ color: COLORS.muted }}>
+                <span className="text-[12px] ml-2" style={{ color: COLORS.muted }}>
                   {new Date(r.created_at).toLocaleDateString("fr-FR")}
                 </span>
               </div>

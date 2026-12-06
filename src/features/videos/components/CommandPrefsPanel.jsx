@@ -50,13 +50,13 @@ export default function CommandPrefsPanel({ open, onClose, onSaved }) {
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-zinc-950/95 p-4 backdrop-blur">
           <div>
             <div
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-black"
               style={{ background: `${COLORS.gold}22`, color: COLORS.gold }}
             >
               <Sparkles size={12} /> BAARO Command Hub
             </div>
             <h3 className="mt-1 text-lg font-black">Personnaliser les commandes</h3>
-            <p className="text-[11px] text-white/45">
+            <p className="text-[12px] text-white/45">
               Gestes, voix et feedback — unique à BAARO
             </p>
           </div>

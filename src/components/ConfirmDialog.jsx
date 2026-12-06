@@ -156,7 +156,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className="px-4 py-2 rounded-xl text-sm font-bold active:scale-[0.98] transition"
             style={{
-              background: danger ? "#ef4444" : C.gold,
+              background: danger ? "var(--baaro-danger)" : C.gold,
               color: danger ? "#fff" : "#0B1220",
             }}
           >

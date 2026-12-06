@@ -88,7 +88,7 @@ export default function PhotoCreator({ creator }) {
           ? `Création… ${Math.round(generateProgress * 100)}%`
           : "Créer la vidéo"}
       </button>
-      <p className="text-[10px] text-white/60 text-center">
+      <p className="text-[11px] text-white/60 text-center">
         Choisis ta musique ci-dessous, puis crée. Reste sur cet écran pendant la
         création.
       </p>

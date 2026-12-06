@@ -478,7 +478,7 @@ export function AiAssistantTab({
         </div>
 
         <span
-          className="text-[10px] font-mono px-2 py-1 rounded-full border whitespace-nowrap shrink-0"
+          className="text-[11px] font-mono px-2 py-1 rounded-full border whitespace-nowrap shrink-0"
           style={{ borderColor: COLORS.borderTeal, color: COLORS.teal }}
         >
           {getProviderLabel(provider, isGriot)}
@@ -689,7 +689,7 @@ export function AiAssistantTab({
               style={{
                 background: "rgba(239,68,68,0.15)",
                 borderColor: "rgba(239,68,68,0.4)",
-                color: "#ef4444",
+                color: "var(--baaro-danger)",
               }}
               aria-label="Arrêter la génération"
             >

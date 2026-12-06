@@ -155,7 +155,7 @@ const FollowButton = ({ targetId, compact = false }) => {
         isPending ? "Demande en attente" :
         isFollowing ? "Ne plus suivre" : "Suivre"
       }
-      className={`${compact ? "px-2.5 py-1 text-[10px]" : "px-4 py-1.5 text-xs"} rounded-full font-black transition-all active:scale-95 hover:scale-105 shadow-lg`}
+      className={`${compact ? "px-2.5 py-1 text-[11px]" : "px-4 py-1.5 text-xs"} rounded-full font-black transition-all active:scale-95 hover:scale-105 shadow-lg`}
       style={{
         background: isFollowing || isFriend || isPending
           ? COLORS.surface2

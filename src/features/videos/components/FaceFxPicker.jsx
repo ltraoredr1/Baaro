@@ -14,7 +14,7 @@ function Chip({ active, disabled, onClick, sw, emoji, label }) {
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-xl" style={{ background: swatch(sw), outline: active ? `2px solid ${COLORS.gold}` : "2px solid transparent", outlineOffset: 2 }}>
         {emoji}
       </span>
-      <span className={`w-full truncate text-center text-[10px] ${active ? "font-black text-white" : "text-white/55"}`}>{label}</span>
+      <span className={`w-full truncate text-center text-[11px] ${active ? "font-black text-white" : "text-white/55"}`}>{label}</span>
     </button>
   );
 }
@@ -77,7 +77,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
           <button type="button" disabled={disabled} onClick={surprise} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-black disabled:opacity-40" style={{ background: COLORS.gold, color: "#000" }}>
             <Shuffle size={16} /> Mute-moi
           </button>
-          <p className="text-center text-[10px] text-white/60">Chaque numéro combine yeux, nez, bouche, mâchoire… différemment. Fais défiler avec ◀ ▶.</p>
+          <p className="text-center text-[11px] text-white/60">Chaque numéro combine yeux, nez, bouche, mâchoire… différemment. Fais défiler avec ◀ ▶.</p>
           <div className="flex items-center gap-2 pt-2">
             <button type="button" disabled={disabled || state.mask.id !== MASK_RANDOM} onClick={() => maskStep(-1)} aria-label="Animal précédent" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 disabled:opacity-40">
               <ChevronLeft size={18} />
@@ -109,14 +109,14 @@ export default function FaceFxPicker({ fx, disabled = false }) {
         </div>
       )}
 
-      {loading && <p className="rounded-xl bg-white/[0.06] px-3 py-2 text-center text-[11px] text-white/70">Chargement du suivi du visage…</p>}
+      {loading && <p className="rounded-xl bg-white/[0.06] px-3 py-2 text-center text-[12px] text-white/70">Chargement du suivi du visage…</p>}
       {active && err && (
-        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-200">
+        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">
           Suivi indisponible : {err}. Voir public/models/README.md.
         </p>
       )}
       {active && !err && !loading && tracker.status.face === "ready" && (
-        <p className="text-center text-[10px] text-white/60">
+        <p className="text-center text-[11px] text-white/60">
           {resolved.needsPose ? "Place-toi en entier dans le cadre pour les effets corps." : "Le visage doit être face caméra et bien éclairé."}
         </p>
       )}
@@ -130,7 +130,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
             </button>
           </div>
           {state.mask.id !== MASK_RANDOM && (
-            <label className="block text-[11px] text-white/60">
+            <label className="block text-[12px] text-white/60">
               <span className="flex justify-between">Couleur <span>{Math.round(state.mask.hue)}°</span></span>
               <input type="range" min={-180} max={180} step={1} value={state.mask.hue} disabled={disabled} onChange={(e) => setMaskHue(Number(e.target.value))} className="w-full accent-yellow-400" />
             </label>
@@ -151,16 +151,16 @@ export default function FaceFxPicker({ fx, disabled = false }) {
               </button>
             </div>
           </div>
-          <label className="block text-[11px] text-white/60">
+          <label className="block text-[12px] text-white/60">
             <span className="flex justify-between">Intensité <span>{Math.round(state.intensity * 100)}%</span></span>
             <input type="range" min={0} max={1.5} step={0.01} value={state.intensity} disabled={disabled} onChange={(e) => patch({ intensity: Number(e.target.value) })} className="w-full accent-yellow-400" />
           </label>
           {mixer &&
             GROUPS.map(([title, list]) => (
               <div key={title} className="space-y-1.5">
-                <div className="pt-1 text-[10px] font-black uppercase tracking-wide text-white/60">{title}</div>
+                <div className="pt-1 text-[11px] font-black uppercase tracking-wide text-white/60">{title}</div>
                 {list.map((p) => (
-                  <label key={p.id} className="block text-[11px] text-white/60">
+                  <label key={p.id} className="block text-[12px] text-white/60">
                     <span className="flex justify-between">{p.label} <span>{Math.round(value(p.id) * 100)}</span></span>
                     <input type="range" min={p.min ?? -1} max={1} step={0.01} value={value(p.id)} disabled={disabled} onChange={(e) => setParam(p.id, Number(e.target.value))} className="w-full accent-yellow-400" />
                   </label>

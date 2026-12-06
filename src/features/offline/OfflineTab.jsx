@@ -230,7 +230,7 @@ export function OfflineTab() {
           <div className="flex items-center gap-3">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center"
-              style={{ background: "rgba(239,68,68,0.12)", color: "#ef4444" }}
+              style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger)" }}
             >
               <WifiOff size={28} />
             </div>
@@ -251,7 +251,7 @@ export function OfflineTab() {
 
         {import.meta.env.DEV && (
           <pre
-            className="text-[10px] font-mono p-3 rounded-xl overflow-auto"
+            className="text-[11px] font-mono p-3 rounded-xl overflow-auto"
             style={{ background: COLORS.surface2 || COLORS.surface, color: COLORS.muted }}
           >
             DEBUG: {JSON.stringify(debug, null, 2)}
@@ -423,7 +423,7 @@ export function OfflineTab() {
                   Réseau Maillé P2P Hors-Ligne
                 </h2>
                 <span
-                  className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
+                  className="text-[11px] px-2 py-0.5 rounded-full font-bold uppercase"
                   style={{ background: COLORS.teal, color: COLORS.bg }}
                 >
                   Bluetooth & Wi‑Fi Direct
@@ -473,7 +473,7 @@ export function OfflineTab() {
         </div>
 
         <div
-          className="mt-4 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px]"
+          className="mt-4 flex items-start gap-2 rounded-xl border px-3 py-2 text-[12px]"
           style={{
             borderColor: "rgba(217,174,82,0.35)",
             background: "rgba(217,174,82,0.08)",
@@ -518,7 +518,7 @@ export function OfflineTab() {
                   <span>{d.name || d.endpointId}</span>
                   {d.status === "connected" ? (
                     <span className="flex items-center gap-1">
-                      <span className="text-[10px]" style={{ color: COLORS.teal }}>Connecté</span>
+                      <span className="text-[11px]" style={{ color: COLORS.teal }}>Connecté</span>
                       <button
                         type="button"
                         onClick={() => handleCall(d.endpointId, "audio")}
@@ -539,11 +539,11 @@ export function OfflineTab() {
                       </button>
                     </span>
                   ) : d.status === "connecting" ? (
-                    <span className="text-[10px]" style={{ color: COLORS.muted }}>Demande envoyée…</span>
+                    <span className="text-[11px]" style={{ color: COLORS.muted }}>Demande envoyée…</span>
                   ) : (
                     <button
                       type="button"
-                      className="rounded-lg px-2 py-1 text-[10px] font-bold"
+                      className="rounded-lg px-2 py-1 text-[11px] font-bold"
                       style={{ background: COLORS.teal, color: COLORS.bg }}
                       onClick={() => requestConnection(d.endpointId).catch(() => {})}
                     >
@@ -621,7 +621,7 @@ export function OfflineTab() {
                         </span>
                         : {m.fileName}
                       </div>
-                      <div className="text-[10px]" style={{ color: COLORS.muted }}>
+                      <div className="text-[11px]" style={{ color: COLORS.muted }}>
                         {formatBytes(m.size)}
                         {stateLabel ? ` · ${stateLabel}` : ""}
                       </div>
@@ -639,7 +639,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleOpenFile(m)}
-                        className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold"
+                        className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold"
                         style={{ background: COLORS.teal, color: COLORS.bg }}
                         aria-label={`Ouvrir ${m.fileName}`}
                       >
@@ -672,7 +672,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleCancelTransfer(t.payloadId)}
-                        className="shrink-0 rounded-lg border px-2 py-1 text-[10px] flex items-center gap-1"
+                        className="shrink-0 rounded-lg border px-2 py-1 text-[11px] flex items-center gap-1"
                         style={{ borderColor: COLORS.border, color: COLORS.ivory }}
                         aria-label="Annuler le transfert"
                       >
@@ -719,7 +719,7 @@ export function OfflineTab() {
           {recording && (
             <div
               className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
-              style={{ borderColor: "#ef4444", color: COLORS.ivory }}
+              style={{ borderColor: "var(--baaro-danger)", color: COLORS.ivory }}
               role="status"
             >
               <span className="flex items-center gap-2">
@@ -730,7 +730,7 @@ export function OfflineTab() {
                 <button
                   type="button"
                   onClick={() => finishVoice(false)}
-                  className="rounded-lg border px-2 py-1 text-[10px]"
+                  className="rounded-lg border px-2 py-1 text-[11px]"
                   style={{ borderColor: COLORS.border, color: COLORS.ivory }}
                 >
                   Annuler
@@ -738,7 +738,7 @@ export function OfflineTab() {
                 <button
                   type="button"
                   onClick={() => finishVoice(true)}
-                  className="rounded-lg px-2 py-1 text-[10px] font-bold"
+                  className="rounded-lg px-2 py-1 text-[11px] font-bold"
                   style={{ background: COLORS.teal, color: COLORS.bg }}
                 >
                   Envoyer
@@ -779,7 +779,7 @@ export function OfflineTab() {
                       {label}
                     </button>
                   ))}
-                  <p className="px-3 pt-1 pb-1.5 text-[10px]" style={{ color: COLORS.muted }}>
+                  <p className="px-3 pt-1 pb-1.5 text-[11px]" style={{ color: COLORS.muted }}>
                     Aucune limite de taille. Gardez les deux appareils proches et l’application ouverte.
                   </p>
                 </div>
@@ -896,7 +896,7 @@ export function OfflineTab() {
 
       {import.meta.env.DEV && (
         <pre
-          className="text-[10px] font-mono p-3 rounded-xl overflow-auto"
+          className="text-[11px] font-mono p-3 rounded-xl overflow-auto"
           style={{ background: COLORS.surface, color: COLORS.muted }}
         >
           DEBUG: {JSON.stringify(debug, null, 2)}

@@ -558,7 +558,7 @@ export function ChatCallModal({
 
   const isRinging = status === "incoming" || status === "outgoing";
   const videoActive = callType === "video" && status === "active";
-  const ringColor = status === "incoming" ? "#22C55E" : C.gold;
+  const ringColor = status === "incoming" ? "var(--baaro-success)" : C.gold;
 
   return (
     <div
@@ -641,7 +641,7 @@ export function ChatCallModal({
             style={{
               color:
                 status === "incoming"
-                  ? "#22C55E"
+                  ? "var(--baaro-success)"
                   : status === "outgoing"
                     ? C.gold
                     : C.muted,
@@ -701,7 +701,7 @@ export function ChatCallModal({
                 type="button"
                 onClick={rejectIncoming}
                 className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition"
-                style={{ background: "#EF4444", color: "#fff" }}
+                style={{ background: "var(--baaro-danger)", color: "#fff" }}
                 aria-label="Refuser"
               >
                 <PhoneOff size={28} />
@@ -710,7 +710,7 @@ export function ChatCallModal({
                 type="button"
                 onClick={acceptIncoming}
                 className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition animate-pulse"
-                style={{ background: "#22C55E", color: "#fff" }}
+                style={{ background: "var(--baaro-success)", color: "#fff" }}
                 aria-label="Accepter"
               >
                 {callType === "video" ? <Video size={28} /> : <Phone size={28} />}
@@ -725,7 +725,7 @@ export function ChatCallModal({
                 style={{
                   background: micOn ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.35)",
                   borderColor: "rgba(255,255,255,0.15)",
-                  color: micOn ? C.ivory : "#EF4444",
+                  color: micOn ? C.ivory : "var(--baaro-danger)",
                 }}
                 aria-label={micOn ? "Couper le micro" : "Activer le micro"}
               >
@@ -754,7 +754,7 @@ export function ChatCallModal({
                   style={{
                     background: camOn ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.35)",
                     borderColor: "rgba(255,255,255,0.15)",
-                    color: camOn ? C.ivory : "#EF4444",
+                    color: camOn ? C.ivory : "var(--baaro-danger)",
                   }}
                   aria-label={camOn ? "Couper la caméra" : "Activer la caméra"}
                 >
@@ -766,7 +766,7 @@ export function ChatCallModal({
                 type="button"
                 onClick={() => endCall(status === "outgoing" ? "cancelled" : "ended")}
                 className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition"
-                style={{ background: "#EF4444", color: "#fff" }}
+                style={{ background: "var(--baaro-danger)", color: "#fff" }}
                 aria-label="Raccrocher"
               >
                 <PhoneOff size={28} />

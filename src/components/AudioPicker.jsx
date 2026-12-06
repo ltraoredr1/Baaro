@@ -281,7 +281,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
               {selectedAudio.duration_seconds ? ` • ${selectedAudio.duration_seconds}s` : ""}
             </p>
             {selectedAudio.license_name && (
-              <p className="text-[11px] mt-0.5" style={{ color: COLORS.teal }}>
+              <p className="text-[12px] mt-0.5" style={{ color: COLORS.teal }}>
                 {selectedAudio.license_name}
                 {selectedAudio.attribution_required ? " • attribution requise" : ""}
               </p>
@@ -441,7 +441,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
               {error && (
                 <div
                   className="mx-4 mt-3 p-3 rounded-xl flex gap-2 text-sm"
-                  style={{ background: "rgba(239,68,68,0.1)", color: "#f87171" }}
+                  style={{ background: "rgba(239,68,68,0.1)", color: "var(--baaro-danger-soft)" }}
                 >
                   <AlertCircle size={16} className="shrink-0 mt-0.5" />
                   {error}
@@ -569,7 +569,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
           document.body
         )}
 
-      <p className="text-[11px]" style={{ color: COLORS.muted }}>
+      <p className="text-[12px]" style={{ color: COLORS.muted }}>
         La musique sera jouée en arrière-plan pendant la lecture du média
       </p>
     </div>

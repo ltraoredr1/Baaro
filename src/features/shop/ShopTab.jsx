@@ -150,7 +150,7 @@ export default function ShopTab({ id }) {
 
   const renderContent = useMemo(() => {
     if (loadingShop) return <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} /><p className="ml-3 text-sm" style={{ color: COLORS.muted }}>Chargement...</p></div>;
-    if (error) return <div className="p-4 rounded-xl border" style={{ background: COLORS.surface2, borderColor: "#ef4444" }}><p className="text-sm" style={{ color: "#ef4444" }}>Erreur: {error}</p></div>;
+    if (error) return <div className="p-4 rounded-xl border" style={{ background: COLORS.surface2, borderColor: "var(--baaro-danger)" }}><p className="text-sm" style={{ color: "var(--baaro-danger)" }}>Erreur: {error}</p></div>;
 
     switch (mode) {
       case "directory": return <LocalShopDirectory onSelectShop={handleShopSelect} />;
@@ -163,7 +163,7 @@ export default function ShopTab({ id }) {
         const current = checkout?.queue[checkout.index];
         return current ? <OrderCheckout key={current.key} shop={current.shop} items={current.items} id={id} step={checkout.index + 1} steps={checkout.queue.length} onBack={handleCheckoutBack} onDone={handleCheckoutDone} /> : null;
       }
-      case "admin": return isAdmin ? <ShopAdmin /> : <p className="text-sm" style={{ color: "#ef4444" }}>Accès non autorisé</p>;
+      case "admin": return isAdmin ? <ShopAdmin /> : <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>Accès non autorisé</p>;
       default: return null;
     }
   }, [mode, loadingShop, error, myShop, id, selectedShopId, checkout, isAdmin, handleShopSelect, handleDetailBack, handleRegistrationComplete, handleCheckoutBack, handleCheckoutDone]);
@@ -175,7 +175,7 @@ export default function ShopTab({ id }) {
         <button type="button" onClick={() => setMode("register")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "register")} disabled={loadingShop}><PlusCircle size={14} /> Créer ma boutique</button>
         {myShop && (<>
           <button type="button" onClick={() => setMode("manage")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "manage", "teal")} disabled={loadingShop}><Package size={14} /> Mes produits</button>
-          <button type="button" onClick={() => setMode("orders-seller")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-seller", "teal")} disabled={loadingShop}><ClipboardList size={14} /> Commandes reçues{pendingCount > 0 && <span className="ml-1 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{pendingCount}</span>}</button>
+          <button type="button" onClick={() => setMode("orders-seller")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-seller", "teal")} disabled={loadingShop}><ClipboardList size={14} /> Commandes reçues{pendingCount > 0 && <span className="ml-1 rounded-full bg-red-500 px-1.5 text-[11px] text-white">{pendingCount}</span>}</button>
         </>)}
         {id && (<>
           <button type="button" onClick={() => setMode("orders-buyer")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-buyer")} disabled={loadingShop}>Mes commandes</button>

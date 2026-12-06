@@ -206,7 +206,7 @@ export function VoiceTranscript({ src, isMe = false }) {
       <p className="whitespace-pre-wrap break-words not-italic">
         {text || <span className="opacity-70 italic">Aucune parole détectée.</span>}
       </p>
-      <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[12px]">
         <span className="opacity-60">{langLabel} · transcription automatique sur cet appareil</span>
       </div>
 
@@ -245,7 +245,7 @@ export function VoiceTranscript({ src, isMe = false }) {
 
           {translatedText && (
             <div className="rounded-lg bg-black/20 p-2.5">
-              <p className="text-[11px] opacity-60 mb-1">
+              <p className="text-[12px] opacity-60 mb-1">
                 Traduction · {TRANSLATE_LANGS.find((l) => l.code === targetLang)?.label || targetLang}
               </p>
               <p className="whitespace-pre-wrap break-words">{translatedText}</p>

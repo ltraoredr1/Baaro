@@ -110,7 +110,7 @@ export default function NotificationSoundSettings({ C, labels }) {
           style={{ color: C.ivory }}
         >
           {muted ? (
-            <VolumeX size={16} style={{ color: "#ef4444" }} />
+            <VolumeX size={16} style={{ color: "var(--baaro-danger)" }} />
           ) : (
             <Volume2 size={16} style={{ color: C.teal }} />
           )}
@@ -120,7 +120,7 @@ export default function NotificationSoundSettings({ C, labels }) {
           checked={muted}
           onChange={setMuted}
           C={C}
-          onColor="#ef4444"
+          onColor="var(--baaro-danger)"
           disabled={!enabled}
           label={tx.mute}
         />

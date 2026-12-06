@@ -322,7 +322,7 @@ export function PollDisplay({
       )}
 
       <p
-        className="text-[10px]"
+        className="text-[11px]"
         style={{ color: COLORS.muted }}
       >
         {totalVotes} vote{totalVotes !== 1 ? "s" : ""}

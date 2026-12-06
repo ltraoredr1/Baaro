@@ -14,7 +14,7 @@ export function BackgroundPicker({ value, onChange }) {
           className={`w-8 h-8 rounded-full shrink-0 border-2 transition ${value === b.value ? 'border-white scale-110' : 'border-white/20'}`}
           style={{ background: b.value || 'transparent' }}
         >
-          {!b.value && <span className="text-[10px] text-zinc-300">∅</span>}
+          {!b.value && <span className="text-[11px] text-zinc-300">∅</span>}
         </button>
       ))}
     </div>

@@ -133,13 +133,13 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <label className="text-[11px] font-bold uppercase tracking-wider mb-2 block" style={{ color: COLORS.muted }}>Photos du produit (max 5)</label>
+        <label className="text-[12px] font-bold uppercase tracking-wider mb-2 block" style={{ color: COLORS.muted }}>Photos du produit (max 5)</label>
         <div className="grid grid-cols-4 gap-2 mb-2">
           {images.map((img, idx) => (
             <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border" style={{ borderColor: COLORS.border }}>
               <img src={img} alt="" className="w-full h-full object-cover" />
               <button type="button" onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 p-1 rounded-full bg-red-500/90 text-white"><Trash2 size={12} /></button>
-              {idx === 0 && <span className="absolute bottom-1 left-1 text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/90 text-black font-bold">PRINCIPALE</span>}
+              {idx === 0 && <span className="absolute bottom-1 left-1 text-[11px] px-1.5 py-0.5 rounded bg-yellow-500/90 text-black font-bold">PRINCIPALE</span>}
             </div>
           ))}
           {images.length < 5 && (
@@ -155,7 +155,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
       <textarea placeholder="Description détaillée (optionnel)" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="rounded-xl border px-3 py-2 text-sm resize-none" style={inputStyle} />
 
       <div>
-        <label className="text-[10px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Devise</label>
+        <label className="text-[11px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Devise</label>
         <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full rounded-xl border px-3 py-2.5 text-sm" style={inputStyle}>
           {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </select>
@@ -163,16 +163,16 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Prix ({currency}) *</label>
+          <label className="text-[11px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Prix ({currency}) *</label>
           <input type="number" step={ZERO_DECIMAL.includes(currency) ? "1" : "0.01"} min="0" placeholder={ZERO_DECIMAL.includes(currency) ? "0" : "0.00"} value={price} onChange={(e) => setPrice(e.target.value)} className="w-full rounded-xl border px-3 py-2.5 text-sm" style={inputStyle} required />
         </div>
         <div>
-          <label className="text-[10px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Ancien prix ({currency})</label>
+          <label className="text-[11px] font-bold uppercase mb-1 block" style={{ color: COLORS.muted }}>Ancien prix ({currency})</label>
           <input type="number" step={ZERO_DECIMAL.includes(currency) ? "1" : "0.01"} min="0" placeholder="Optionnel" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} className="w-full rounded-xl border px-3 py-2.5 text-sm" style={inputStyle} />
         </div>
       </div>
       {compareAtPrice && Number(compareAtPrice) > Number(price || 0) && (
-        <div className="text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
+        <div className="text-[12px] font-bold px-2 py-1 rounded-lg flex items-center gap-1" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>
           💰 Promotion : -{Math.round((1 - Number(price) / Number(compareAtPrice)) * 100)}%
         </div>
       )}
@@ -191,16 +191,16 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
 
       {type === "produit" && (
         <div className="p-3 rounded-xl border" style={{ background: COLORS.surface, borderColor: isOutOfStock ? "#ef4444" : isLowStock ? "#f59e0b" : COLORS.border }}>
-          <div className="flex items-center gap-2 mb-2"><Package size={14} style={{ color: COLORS.gold }} /><span className="text-[11px] font-bold uppercase" style={{ color: COLORS.muted }}>Gestion du stock</span></div>
+          <div className="flex items-center gap-2 mb-2"><Package size={14} style={{ color: COLORS.gold }} /><span className="text-[12px] font-bold uppercase" style={{ color: COLORS.muted }}>Gestion du stock</span></div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] font-bold mb-1 block" style={{ color: COLORS.muted }}>Quantité disponible</label>
+              <label className="text-[11px] font-bold mb-1 block" style={{ color: COLORS.muted }}>Quantité disponible</label>
               <input type="number" min="0" placeholder="0" value={stock} onChange={(e) => setStock(e.target.value)} className="w-full rounded-xl border px-3 py-2 text-sm" style={{ ...inputStyle, borderColor: isOutOfStock ? "#ef4444" : isLowStock ? "#f59e0b" : COLORS.border }} required />
-              {isOutOfStock && <p className="text-[10px] mt-1 font-bold" style={{ color: "#ef4444" }}>⚠️ Rupture de stock</p>}
-              {isLowStock && !isOutOfStock && <p className="text-[10px] mt-1 font-bold" style={{ color: "#f59e0b" }}>⚠️ Stock faible</p>}
+              {isOutOfStock && <p className="text-[11px] mt-1 font-bold" style={{ color: "var(--baaro-danger)" }}>⚠️ Rupture de stock</p>}
+              {isLowStock && !isOutOfStock && <p className="text-[11px] mt-1 font-bold" style={{ color: "#f59e0b" }}>⚠️ Stock faible</p>}
             </div>
             <div>
-              <label className="text-[10px] font-bold mb-1 block" style={{ color: COLORS.muted }}>Alerte stock faible</label>
+              <label className="text-[11px] font-bold mb-1 block" style={{ color: COLORS.muted }}>Alerte stock faible</label>
               <input type="number" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} className="w-full rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
             </div>
           </div>
@@ -217,7 +217,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>
+            <span key={t} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>
               {t}
               <button type="button" onClick={() => setTags(tags.filter((x) => x !== t))} aria-label={`Supprimer le tag ${t}`}><X size={10} /></button>
             </span>
@@ -225,7 +225,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
         </div>
       )}
 
-      {error && <p className="text-xs font-bold px-3 py-2 rounded-lg" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.3)" }}>{error}</p>}
+      {error && <p className="text-xs font-bold px-3 py-2 rounded-lg" style={{ background: "rgba(239,68,68,0.1)", color: "var(--baaro-danger-soft)", border: "1px solid rgba(239,68,68,0.3)" }}>{error}</p>}
 
       <div className="flex gap-2 pt-2">
         <button type="submit" disabled={saving || uploading} className="flex-1 rounded-xl py-3 text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: COLORS.gold, color: COLORS.bg }}>

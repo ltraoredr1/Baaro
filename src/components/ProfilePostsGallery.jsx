@@ -42,7 +42,7 @@ export function ProfilePostsGallery({ authorId }) {
       </button>; })}
     </div>
     {current && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" onClick={() => setSelected(null)}>
-      <div className="relative w-full max-w-xl rounded-2xl border p-3" style={{ background: COLORS.background, borderColor: COLORS.border }} onClick={(event) => event.stopPropagation()}>
+      <div role="presentation" className="relative w-full max-w-xl rounded-2xl border p-3" style={{ background: COLORS.background, borderColor: COLORS.border }} onClick={(event) => event.stopPropagation()}>
         <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" className="absolute right-3 top-3 z-10 rounded-full bg-black/60 p-2 text-white"><X size={18} /></button>
         <div className="flex min-h-64 items-center justify-center overflow-hidden rounded-xl" style={{ background: COLORS.surface }}>
           {mediaOf(current)[0]?.url ? (mediaOf(current)[0].type === "video" ? <video src={mediaOf(current)[0].url} controls className="max-h-[65vh] max-w-full" /> : <img src={mediaOf(current)[0].url} alt="Publication" className="max-h-[65vh] max-w-full object-contain" />) : <div className="p-8 text-center text-sm" style={{ color: COLORS.ivory }}>{current.text}</div>}

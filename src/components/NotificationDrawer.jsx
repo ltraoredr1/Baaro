@@ -401,7 +401,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100]" onClick={onClose}>
+    <div role="presentation" className="fixed inset-0 z-[100]" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
       <aside
@@ -489,7 +489,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
           {!loading && error && (
             <div className="px-4 py-8 text-center">
-              <div className="text-sm" style={{ color: "#F87171" }}>
+              <div className="text-sm" style={{ color: "var(--baaro-danger-soft)" }}>
                 Impossible de charger les notifications.
               </div>
 

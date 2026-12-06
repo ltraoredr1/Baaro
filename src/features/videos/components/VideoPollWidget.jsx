@@ -74,7 +74,7 @@ export default function VideoPollWidget({ video, user, isOwner, openCreateReques
 
   if(loading||(!poll&&!isOwner))return null;
   if (!poll && !open) return null;
-  return <div className="mt-2" onClick={e=>e.stopPropagation()}>
+  return <div role="presentation" className="mt-2" onClick={e=>e.stopPropagation()}>
     {poll && <button type="button" onClick={()=>setOpen(x=>!x)} className="inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-black/20 px-3 py-2 text-xs font-bold text-yellow-200">
       <BarChart3 size={15}/>Sondage
     </button>}
@@ -95,7 +95,7 @@ export default function VideoPollWidget({ video, user, isOwner, openCreateReques
         })}</div>
         {!voted&&user?.id&&<button type="button" disabled={!selected.length||busy} onClick={vote} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-3 py-2 text-sm font-black text-black"><Send size={14}/>{busy?"Envoi…":"Voter"}</button>}
         {!user?.id&&<p className="mt-2 text-xs text-white/60">Connecte-toi pour voter.</p>}
-        {voted&&<p className="mt-2 text-[11px] text-white/50">{total} vote(s)</p>}
+        {voted&&<p className="mt-2 text-[12px] text-white/50">{total} vote(s)</p>}
       </>}
       {error&&<p className="mt-2 text-xs text-red-300">{error}</p>}
     </div>}

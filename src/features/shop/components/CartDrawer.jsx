@@ -110,7 +110,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
 
   if (!isOpen) return null;
   return <div className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-0 z-50 flex justify-end">
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div role="presentation" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
     <div className="relative w-full max-w-md h-full flex flex-col shadow-2xl" style={{ background: COLORS.surface }}>
       <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: COLORS.border }}>
         <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: COLORS.ivory }}><ShoppingCart size={20} style={{ color: COLORS.gold }} /> Mon Panier ({totalItems})</h2>
@@ -124,15 +124,15 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
           return <div key={item.id} className="flex gap-3 p-3 rounded-xl border" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
             <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0" style={{ background: "rgba(255,255,255,0.05)" }}>{imageUrl ? <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingCart size={16} style={{ color: COLORS.muted }} /></div>}</div>
             <div className="flex-1 min-w-0"><InlineTranslate text={product.name} as="h4" className="text-sm font-bold" style={{ color: COLORS.ivory }} /><p className="text-xs font-bold mt-1" style={{ color: COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}{Number(product.compare_at_price) > Number(product.price) && <span className="ml-2 font-normal line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()}</span>}</p>
-              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={product.type !== "service" && item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "#ef4444" }}><Trash2 size={14} /></button></div>
-              {product.type !== "service" && max <= 5 && max > 0 && <p className="text-[10px] mt-1 flex items-center gap-1" style={{ color: "#f59e0b" }}><AlertTriangle size={10} /> Plus que {max} en stock</p>}
+              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={product.type !== "service" && item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "var(--baaro-danger)" }}><Trash2 size={14} /></button></div>
+              {product.type !== "service" && max <= 5 && max > 0 && <p className="text-[11px] mt-1 flex items-center gap-1" style={{ color: "#f59e0b" }}><AlertTriangle size={10} /> Plus que {max} en stock</p>}
             </div>
           </div>;
           })}
           <div className="flex items-center justify-between gap-2 rounded-xl border p-3" style={{ borderColor: COLORS.border }}>
             <div>
               <p className="text-sm font-black" style={{ color: COLORS.ivory }}>{group.total.toLocaleString()} {group.currency}</p>
-              {group.savings > 0 && <p className="text-[10px] font-bold" style={{ color: "#22c55e" }}>Économie : {group.savings.toLocaleString()} {group.currency}</p>}
+              {group.savings > 0 && <p className="text-[11px] font-bold" style={{ color: "var(--baaro-success)" }}>Économie : {group.savings.toLocaleString()} {group.currency}</p>}
             </div>
             {groups.length > 1 && <button type="button" disabled={preparing} onClick={() => startCheckout([group])} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ borderColor: COLORS.gold, color: COLORS.gold }}>Commander ici</button>}
           </div>

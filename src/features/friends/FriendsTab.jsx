@@ -197,7 +197,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
                     return r.ok ? {} : { error: r.error };
                   }, "Bloquer cette personne ?", "Personne bloquée.")}
                   className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center disabled:opacity-50"
-                  style={{ color: "#ef4444", border: `1px solid ${COLORS.border}` }}
+                  style={{ color: "var(--baaro-danger)", border: `1px solid ${COLORS.border}` }}
                 >
                   <Ban size={16} />
                 </button>
@@ -215,7 +215,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
             Demandes envoyées ({sent.length})
           </h3>
           {sentError && (
-            <p className="mb-2 text-sm" style={{ color: "#ef4444" }}>
+            <p className="mb-2 text-sm" style={{ color: "var(--baaro-danger)" }}>
               {sentError} {" "}
               <button type="button" onClick={reloadSent} className="underline">
                 Réessayer

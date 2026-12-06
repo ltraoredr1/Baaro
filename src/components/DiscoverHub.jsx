@@ -204,7 +204,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
         <Compass size={20} style={{ color: COLORS.gold }} />
         <div>
           <h2 className="text-white font-bold text-[16px]">Découvrir</h2>
-          <p className="text-[11px] text-white/60">Vidéos et personnes pour toi</p>
+          <p className="text-[12px] text-white/60">Vidéos et personnes pour toi</p>
         </div>
       </div>
 
@@ -252,7 +252,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
                   type="button"
                   onClick={(e) => handleOpenPost(e, post)}
                   title="Voir la publication complète"
-                  className="absolute top-2 left-2 px-2 py-1 rounded-full bg-black/50 backdrop-blur text-[10px] text-white/90 font-medium flex items-center gap-1 z-10 hover:bg-black/80 transition-colors"
+                  className="absolute top-2 left-2 px-2 py-1 rounded-full bg-black/50 backdrop-blur text-[11px] text-white/90 font-medium flex items-center gap-1 z-10 hover:bg-black/80 transition-colors"
                 >
                   <span>Post</span>
                   <ExternalLink size={10} />
@@ -275,19 +275,19 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
                       <div className="w-5 h-5 rounded-full bg-white/10" />
                     )}
 
-                    <span className="text-[10px] text-white/90 font-bold truncate hover:underline">
+                    <span className="text-[11px] text-white/90 font-bold truncate hover:underline">
                       {post.profiles?.handle || "@membre"}
                     </span>
                   </div>
 
                   <div
                     onClick={(e) => handleOpenPost(e, post)}
-                    className="text-white text-[11px] line-clamp-2 leading-[1.2] cursor-pointer hover:text-amber-200/90 transition-colors"
+                    className="text-white text-[12px] line-clamp-2 leading-[1.2] cursor-pointer hover:text-amber-200/90 transition-colors"
                   >
                     {post.text || "Vidéo BAARO"}
                   </div>
 
-                  <div className="text-white/50 text-[10px] mt-1 flex items-center justify-between">
+                  <div className="text-white/50 text-[11px] mt-1 flex items-center justify-between">
                     <span>♥ {post.likes_count || 0} · 💬 {post.comments_count || 0}</span>
                   </div>
                 </div>
@@ -336,10 +336,10 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
                   )}
 
                   <div className="text-center min-w-0 w-full">
-                    <p className="text-[11px] font-bold truncate max-w-[90px] mx-auto text-white">
+                    <p className="text-[12px] font-bold truncate max-w-[90px] mx-auto text-white">
                       {profile.display_name || profile.handle || "Membre"}
                     </p>
-                    <p className="text-[10px] opacity-40 truncate">
+                    <p className="text-[11px] opacity-40 truncate">
                       {profile.handle || ""}
                     </p>
                   </div>

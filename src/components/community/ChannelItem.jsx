@@ -67,7 +67,7 @@ function ChannelItem({
             {channel.name}
           </span>
           {lastMessage?.time && (
-            <span className="text-[10px] shrink-0" style={{ color: C.muted }}>
+            <span className="text-[11px] shrink-0" style={{ color: C.muted }}>
               {lastMessage.time}
             </span>
           )}
@@ -75,7 +75,7 @@ function ChannelItem({
 
         {lastMessage?.text && !isVoice && (
           <p
-            className="text-[11px] truncate font-medium opacity-70"
+            className="text-[12px] truncate font-medium opacity-70"
             style={{ color: C.muted }}
           >
             {lastMessage.sender ? `${lastMessage.sender}: ` : ""}
@@ -83,7 +83,7 @@ function ChannelItem({
           </p>
         )}
         {isAnnounce && !lastMessage?.text && (
-          <p className="text-[10px]" style={{ color: C.muted }}>
+          <p className="text-[11px]" style={{ color: C.muted }}>
             Canal d&apos;annonces
           </p>
         )}

@@ -26,7 +26,7 @@ export function ProductCTA({ product, trackingStoryId, onOpenProduct }) {
       {badges.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {badges.map((b) => (
-            <span key={b.id} className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${TONES[b.tone]}`}>{b.label}</span>
+            <span key={b.id} className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${TONES[b.tone]}`}>{b.label}</span>
           ))}
         </div>
       )}

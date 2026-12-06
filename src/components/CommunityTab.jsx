@@ -118,13 +118,13 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
       </p>
 
       <div className="flex flex-wrap gap-2 items-end">
-        <label className="text-[10px]" style={{ color: C.muted }}>
+        <label className="text-[11px]" style={{ color: C.muted }}>
           Max uses (0 = ∞)
           <input type="number" min={0} value={maxUses} onChange={(e) => setMaxUses(e.target.value)}
             className="block w-20 mt-1 px-2 py-1 rounded-lg border text-sm outline-none"
             style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
         </label>
-        <label className="text-[10px]" style={{ color: C.muted }}>
+        <label className="text-[11px]" style={{ color: C.muted }}>
           Expire (h)
           <input type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} placeholder="∞"
             className="block w-20 mt-1 px-2 py-1 rounded-lg border text-sm outline-none"
@@ -608,7 +608,7 @@ export default function CommunityTab({ onOpenProfile }) {
 
       {/* Erreur globale */}
       {error && (
-        <div className="mx-3 mt-2 p-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.12)", color: "#f87171" }}>
+        <div className="mx-3 mt-2 p-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger-soft)" }}>
           {error}
           <button type="button" className="ml-2 underline" onClick={() => loadAll?.()}>Réessayer</button>
         </div>
@@ -631,7 +631,7 @@ export default function CommunityTab({ onOpenProfile }) {
               style={{ background: active ? "rgba(217,174,82,0.15)" : "transparent", color: active ? C.gold : C.muted }}>
               <Icon size={16} /> {t.label}
               {t.id === "friends" && pendingRequests > 0 && (
-                <span aria-label={`${pendingRequests} demandes d'amis`} className="min-w-[1.1rem] px-1 rounded-full text-[10px] leading-4 text-center text-white" style={{ background: "#ef4444" }}>
+                <span aria-label={`${pendingRequests} demandes d'amis`} className="min-w-[1.1rem] px-1 rounded-full text-[11px] leading-4 text-center text-white" style={{ background: "var(--baaro-danger)" }}>
                   {pendingRequests > 99 ? "99+" : pendingRequests}
                 </span>
               )}
@@ -712,7 +712,7 @@ export default function CommunityTab({ onOpenProfile }) {
           }`} style={{ borderColor: C.border }}>
             <div className="px-3 pt-3 pb-1 shrink-0">
               <h1 className="text-base font-extrabold" style={{ color: C.gold }}>Espaces BAARO</h1>
-              <p className="text-[10px] mt-1" style={{ color: C.muted }}>Un espace pour échanger et avancer ensemble.</p>
+              <p className="text-[11px] mt-1" style={{ color: C.muted }}>Un espace pour échanger et avancer ensemble.</p>
             </div>
             <div className="px-3 pb-3 space-y-2 shrink-0">
               <div className="flex items-center gap-2">
@@ -730,7 +730,7 @@ export default function CommunityTab({ onOpenProfile }) {
               <div className="flex gap-1 overflow-x-auto pb-1">
                 {CATEGORIES.map((cat) => (
                   <button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.id)}
-                    className="shrink-0 px-2 py-1 rounded-lg text-[10px] font-bold"
+                    className="shrink-0 px-2 py-1 rounded-lg text-[11px] font-bold"
                     style={{
                       background: selectedCategory === cat.id ? "rgba(217,174,82,0.2)" : C.surface2,
                       color: selectedCategory === cat.id ? C.gold : C.muted,
@@ -760,9 +760,9 @@ export default function CommunityTab({ onOpenProfile }) {
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{g.name}</span>
                       {g.is_public ? <Globe size={11} style={{ color: C.teal }} /> : <Lock size={11} style={{ color: C.muted }} />}
-                      {mine && <span className="text-[10px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>membre</span>}
+                      {mine && <span className="text-[11px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>membre</span>}
                     </div>
-                    <div className="text-[10px]" style={{ color: C.muted }}>
+                    <div className="text-[11px]" style={{ color: C.muted }}>
                       {g.channels?.length || 0} canaux · {g.members?.length || 0} membres
                     </div>
                   </button>
@@ -788,7 +788,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     {canModerate && (
                       <div className="flex gap-1">
                         <button type="button" onClick={() => setShowModeration((v) => !v)}
-                          className="p-1 rounded-lg" style={{ color: "#ef4444" }} title="Modération">
+                          className="p-1 rounded-lg" style={{ color: "var(--baaro-danger)" }} title="Modération">
                           <Shield size={16} />
                         </button>
                         {admin && <>
@@ -804,7 +804,7 @@ export default function CommunityTab({ onOpenProfile }) {
                       </div>
                     )}
                   </div>
-                  {selectedGroup.description ? <InlineTranslate text={selectedGroup.description} as="p" className="text-[10px] mt-1" style={{ color: C.muted }} /> : <p className="text-[10px] mt-1" style={{ color: C.muted }}>—</p>}
+                  {selectedGroup.description ? <InlineTranslate text={selectedGroup.description} as="p" className="text-[11px] mt-1" style={{ color: C.muted }} /> : <p className="text-[11px] mt-1" style={{ color: C.muted }}>—</p>}
                   {(member || !vipPrice) && (<button
                     type="button"
                     onClick={handleOpenRadio}
@@ -840,12 +840,12 @@ export default function CommunityTab({ onOpenProfile }) {
                   {member && (
                     <div className="grid grid-cols-2 gap-1.5 mb-2">
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("events"); setMobileView("chat"); }}
-                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-bold"
+                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "events" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
                         <CalendarDays size={14} /> Événements
                       </button>
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("tasks"); setMobileView("chat"); }}
-                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-bold"
+                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "tasks" ? "rgba(45,191,166,0.18)" : C.surface2, color: C.teal }}>
                         <ListTodo size={14} /> Tâches
                       </button>
@@ -901,7 +901,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     : <Hash size={16} style={{ color: C.gold }} />}
                   <span className="font-bold text-sm">{activeChannel.name}</span>
                   {activeChannel.type === "announce" && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded font-bold"
+                    <span className="text-[11px] px-1.5 py-0.5 rounded font-bold"
                       style={{ background: "rgba(217,174,82,0.2)", color: C.gold }}>Annonces</span>
                   )}
                 </div>
@@ -935,7 +935,7 @@ export default function CommunityTab({ onOpenProfile }) {
                         </div>
                       )}
                       {msgError && (
-                        <div className="p-3 rounded-xl text-xs text-center" style={{ background: "rgba(239,68,68,0.12)", color: "#f87171" }}>
+                        <div className="p-3 rounded-xl text-xs text-center" style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger-soft)" }}>
                           {msgError}
                         </div>
                       )}
@@ -949,7 +949,7 @@ export default function CommunityTab({ onOpenProfile }) {
                           <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                             <div className="max-w-[80%] px-3 py-2 rounded-2xl text-sm"
                               style={{ background: mine ? C.gold : C.surface2, color: mine ? "#000" : C.ivory }}>
-                              {!mine && <p className="text-[10px] font-bold mb-0.5 opacity-70">{name}</p>}
+                              {!mine && <p className="text-[11px] font-bold mb-0.5 opacity-70">{name}</p>}
                               {(() => {
                                 const voice = parseEphemeralVoice(m.text);
 
@@ -994,7 +994,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                       preload="metadata"
                                       className="w-full h-8"
                                     />
-                                    <p className="text-[10px] opacity-70">
+                                    <p className="text-[11px] opacity-70">
                                       {formatDuration(voice.duration)} · disparaît après 24 h
                                     </p>
                                   </div>
@@ -1034,7 +1034,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                     onClick={stopVoiceRecording}
                                     className="ml-auto p-1.5 rounded-lg"
                                     style={{
-                                      background: "#dc2626",
+                                      background: "var(--baaro-danger-strong)",
                                       color: "#fff",
                                     }}
                                     aria-label="Arrêter l'enregistrement vocal"
@@ -1058,7 +1058,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                     type="button"
                                     onClick={discardVoiceRecording}
                                     className="p-1.5 rounded-lg"
-                                    style={{ color: "#f87171" }}
+                                    style={{ color: "var(--baaro-danger-soft)" }}
                                     aria-label="Supprimer le vocal"
                                   >
                                     Supprimer
@@ -1090,7 +1090,7 @@ export default function CommunityTab({ onOpenProfile }) {
                             className="p-2.5 rounded-xl disabled:opacity-40"
                             style={{
                               background: voiceRecording
-                                ? "#dc2626"
+                                ? "var(--baaro-danger-strong)"
                                 : C.surface2,
                               color: voiceRecording ? "#fff" : C.teal,
                               border: `1px solid ${C.border}`,
@@ -1162,12 +1162,12 @@ export default function CommunityTab({ onOpenProfile }) {
                 onClick={() => { setActiveTab(tab.id); setMobileView(tab.id === "groups" ? "groups" : tab.id); }}
                 className="relative flex flex-col items-center py-1.5 px-3 min-w-[4rem]">
                 {tab.id === "friends" && pendingRequests > 0 && (
-                  <span aria-label={`${pendingRequests} demandes d'amis`} className="absolute top-0 right-2 min-w-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-4 text-center text-white" style={{ background: "#ef4444" }}>
+                  <span aria-label={`${pendingRequests} demandes d'amis`} className="absolute top-0 right-2 min-w-[1.1rem] px-1 rounded-full text-[11px] font-bold leading-4 text-center text-white" style={{ background: "var(--baaro-danger)" }}>
                     {pendingRequests > 99 ? "99+" : pendingRequests}
                   </span>
                 )}
                 <Icon size={18} style={{ color: active ? C.gold : C.muted }} />
-                <span className="text-[10px] font-bold" style={{ color: active ? C.gold : C.muted }}>{tab.label}</span>
+                <span className="text-[11px] font-bold" style={{ color: active ? C.gold : C.muted }}>{tab.label}</span>
               </button>
             );
           })}

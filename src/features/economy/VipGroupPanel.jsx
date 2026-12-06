@@ -63,7 +63,7 @@ export default function VipGroupPanel({ group, userId, role, onPrice, C }) {
   if (!isOwner && (!price || (role && !until))) return null;
 
   return (
-    <div className="mt-2 space-y-1 text-[11px]">
+    <div className="mt-2 space-y-1 text-[12px]">
       {isOwner ? (
         <div className="flex gap-1">
           <input type="number" inputMode="numeric" min={500} max={50000} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Prix FCFA / 30 j (vide = gratuit)" className="min-w-0 flex-1 rounded-lg border px-2 py-1.5" style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />

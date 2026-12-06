@@ -48,7 +48,7 @@ export default function CreatorSubscribeButton({ creatorId }) {
           {busy ? "…" : `${offer.until ? "Prolonger" : "Soutenir"} · ${Number(offer.price_minor) / 100} FCFA / 30 jours`}
         </button>
       )}
-      {error && <p className="mt-1 text-xs" style={{ color: "#fca5a5" }}>{error}</p>}
+      {error && <p className="mt-1 text-xs" style={{ color: "var(--baaro-danger-softer)" }}>{error}</p>}
     </div>
   );
 }

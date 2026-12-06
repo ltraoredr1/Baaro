@@ -125,7 +125,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
   if (!linked.length && !isOwner) return null;
 
   return (
-    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="mt-2" onClick={(e) => e.stopPropagation()}>
       {linked.length > 0 && (
         <div className="space-y-2">
           {linked.map((product) => {
@@ -136,13 +136,13 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
                 {image ? <img src={image} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/10"><ShoppingBag size={18}/></span>}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-white">{product.name}</p>
-                  <p className="text-[11px] font-black text-emerald-300">{money(product.price, product.currency)}</p>
-                  <p className="truncate text-[10px] text-white/50">{product.shop?.name || "Boutique BAARO"}</p>
+                  <p className="text-[12px] font-black text-emerald-300">{money(product.price, product.currency)}</p>
+                  <p className="truncate text-[11px] text-white/50">{product.shop?.name || "Boutique BAARO"}</p>
                 </div>
                 {isOwner ? (
                   <button type="button" disabled={busy} onClick={() => detach(product)} className="rounded-lg p-2 text-white/60" aria-label="Retirer le produit"><X size={16}/></button>
                 ) : (
-                  <button type="button" disabled={busy || out} onClick={() => addToCart(product)} className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-2 text-[10px] font-black text-black disabled:opacity-40">
+                  <button type="button" disabled={busy || out} onClick={() => addToCart(product)} className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-2 text-[11px] font-black text-black disabled:opacity-40">
                     <ShoppingCart size={13}/>{out ? "Rupture" : "Acheter"}
                   </button>
                 )}
@@ -156,14 +156,14 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
           <div className="flex items-center justify-between"><p className="text-xs font-bold text-white">Tes produits disponibles</p><button onClick={() => setOpen(false)} className="p-1 text-white/60"><X size={15}/></button></div>
           {ownProducts.filter((p) => !linked.some((x) => x.id === p.id)).map((product) => (
             <button key={product.id} type="button" disabled={busy} onClick={() => attach(product)} className="flex w-full items-center gap-2 rounded-lg bg-white/5 p-2 text-left">
-              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className="text-[11px] text-emerald-300">{money(product.price, product.currency)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className="text-[12px] text-emerald-300">{money(product.price, product.currency)}</span></span>
               <Plus size={15} className="text-emerald-300"/>
             </button>
           ))}
-          {ownProducts.length === 0 && <p className="text-[11px] text-white/50">Aucun produit disponible dans une boutique active.</p>}
+          {ownProducts.length === 0 && <p className="text-[12px] text-white/50">Aucun produit disponible dans une boutique active.</p>}
         </div>
       )}
-      {(error || notice) && <p className={`mt-1 text-[10px] ${error ? "text-red-300" : "text-emerald-300"}`}>{error || notice}</p>}
+      {(error || notice) && <p className={`mt-1 text-[11px] ${error ? "text-red-300" : "text-emerald-300"}`}>{error || notice}</p>}
     </div>
   );
 }

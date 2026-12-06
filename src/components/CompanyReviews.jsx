@@ -191,7 +191,7 @@ export default function CompanyReviews({ companyId, user_id }) {
                     style={{ color: n <= r.rating ? COLORS.gold : COLORS.muted }}
                   />
                 ))}
-                <span className="text-[11px] ml-2" style={{ color: COLORS.muted }}>
+                <span className="text-[12px] ml-2" style={{ color: COLORS.muted }}>
                   {new Date(r.created_at).toLocaleDateString("fr-FR")}
                   {r.user_id === user_id ? " · (toi)" : ""}
                 </span>

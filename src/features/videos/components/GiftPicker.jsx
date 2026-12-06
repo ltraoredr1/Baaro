@@ -22,7 +22,7 @@ export default function GiftPicker({
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="font-black text-lg">Offrir un cadeau</h3>
-            <p className="text-[11px] text-white/60 truncate max-w-[240px]">
+            <p className="text-[12px] text-white/60 truncate max-w-[240px]">
               {videoTitle || "Soutiens le créateur"}
             </p>
           </div>
@@ -49,7 +49,7 @@ export default function GiftPicker({
                 <div className="text-3xl mb-1">{gift.emoji || "🎁"}</div>
                 <div className="text-xs font-black text-white">{gift.name}</div>
                 <div
-                  className="text-[10px] font-bold mt-1"
+                  className="text-[11px] font-bold mt-1"
                   style={{ color: COLORS.gold }}
                 >
                   {busy ? "…" : formatXof(gift.price_minor)}
@@ -65,7 +65,7 @@ export default function GiftPicker({
           </p>
         )}
 
-        <p className="mt-4 text-[10px] text-white/35 text-center leading-relaxed">
+        <p className="mt-4 text-[11px] text-white/35 text-center leading-relaxed">
           Paiement sécurisé côté serveur. Les BAARO Credits ne sont pas utilisés
           pour les cadeaux en monnaie.
         </p>

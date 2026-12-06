@@ -63,7 +63,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold"
+          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold"
           style={{
             background: 'rgba(255,255,255,.05)',
             borderColor: 'rgba(45,191,166,.3)',
@@ -77,7 +77,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
 
       {open && (
         <div className="fixed inset-0 z-[95] flex items-end" role="dialog" aria-modal="true" aria-labelledby="future-panel-title">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div role="presentation" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <section
             ref={dialogRef}
             className="relative w-full max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t p-4"
@@ -104,13 +104,13 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
                   <Sparkles size={15} style={{ color: '#22d3ee' }} />
                   <h3 id="future-panel-title" className="text-sm font-bold">{item.title}</h3>
                   <span
-                    className="text-[10px] rounded-full px-2 py-0.5"
+                    className="text-[11px] rounded-full px-2 py-0.5"
                     style={{ background: 'rgba(45,191,166,.12)', color: '#5eead4' }}
                   >
                     FUTUR
                   </span>
                 </div>
-                <p className="text-[11px] mt-1 opacity-60">
+                <p className="text-[12px] mt-1 opacity-60">
                   Fonctionnalités conçues pour rester contrôlables, explicables et sécurisées.
                 </p>
               </div>
@@ -119,7 +119,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
 
             <div className="flex flex-wrap gap-1.5 mt-3">
               {item.capabilities.map((x) => (
-                <span key={x} className="text-[10px] px-2 py-1 rounded-full border opacity-80">
+                <span key={x} className="text-[11px] px-2 py-1 rounded-full border opacity-80">
                   {x}
                 </span>
               ))}
@@ -134,7 +134,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
                     setOpen(false);
                     onNavigate?.(moduleId, x, i);
                   }}
-                  className="text-[10px] font-semibold px-3 py-1.5 rounded-xl border hover:bg-white/5 transition flex items-center gap-1"
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-xl border hover:bg-white/5 transition flex items-center gap-1"
                 >
                   <span>{x}</span>
                   <ChevronRight size={12} />

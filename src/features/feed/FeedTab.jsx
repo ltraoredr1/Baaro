@@ -330,8 +330,8 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
   if (!current) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col" onClick={onClose}>
-      <div className="flex items-center justify-between p-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="fixed inset-0 z-[100] bg-black/95 flex flex-col" onClick={onClose}>
+      <div role="presentation" className="flex items-center justify-between p-3 shrink-0" onClick={(e) => e.stopPropagation()}>
         <span className="text-white/80 text-sm font-medium">
           {index + 1} / {items.length}
         </span>
@@ -365,7 +365,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
               className="max-w-full max-h-full object-contain"
               style={{ transform: `scale(${scale})`, transition: scale === 1 ? "transform 180ms ease-out" : "none" }}
             />
-            <div className="absolute bottom-3 left-3 z-30" onClick={(e) => e.stopPropagation()}>
+            <div role="presentation" className="absolute bottom-3 left-3 z-30" onClick={(e) => e.stopPropagation()}>
               <VideoTranslateControls mediaUrl={current.url} videoRef={videoRef} />
             </div>
           </>
@@ -407,7 +407,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
       </div>
 
       {items.length > 1 && (
-        <div className="flex justify-center gap-1.5 py-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="flex justify-center gap-1.5 py-3 shrink-0" onClick={(e) => e.stopPropagation()}>
           {items.map((_, i) => (
             <button
               key={i}
@@ -556,7 +556,7 @@ function PostSpeechButton({ text, showToast }) {
     window.speechSynthesis.speak(utterance);
   };
   return (
-    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold border transition hover:bg-white/5" style={{ color: speaking ? COLORS.teal : COLORS.muted, borderColor: COLORS.border }} aria-label={speaking ? "Arrêter la lecture du post" : "Écouter le texte du post"}>
+    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition hover:bg-white/5" style={{ color: speaking ? COLORS.teal : COLORS.muted, borderColor: COLORS.border }} aria-label={speaking ? "Arrêter la lecture du post" : "Écouter le texte du post"}>
       <Volume2 size={13} /> {speaking ? "Arrêter" : "Écouter"}
     </button>
   );
@@ -608,8 +608,8 @@ function FeedAudioPlayer({ media }) {
         {playing ? <Pause size={18} /> : <Play size={18} />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold text-white/80 mb-1">Note vocale</p>
-        <div className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
+        <p className="text-[12px] font-semibold text-white/80 mb-1">Note vocale</p>
+        <div role="slider" tabIndex={0} aria-label="Position audio" aria-valuemin={0} aria-valuemax={Math.round(duration || 0)} aria-valuenow={Math.round(current || 0)} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
           if (!duration || !audioRef.current) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
@@ -621,9 +621,9 @@ function FeedAudioPlayer({ media }) {
             <span key={index} className="flex-1 rounded-full" style={{ height: `${Math.max(12, peak * 100)}%`, background: index / waveform.length <= progress ? COLORS.teal : "rgba(255,255,255,.28)" }} />
           )) : <span className="h-1 w-full rounded-full bg-white/20"><span className="block h-full rounded-full bg-teal-400" style={{ width: `${progress * 100}%` }} /></span>}
         </div>
-        <p className="text-[10px] text-white/55">{formatTime(current)} / {formatTime(duration)}</p>
+        <p className="text-[11px] text-white/55">{formatTime(current)} / {formatTime(duration)}</p>
       </div>
-      <button type="button" onClick={cycleSpeed} className="rounded-full px-2 py-1 text-[10px] font-bold bg-white/10 text-white">{speed}x</button>
+      <button type="button" onClick={cycleSpeed} className="rounded-full px-2 py-1 text-[11px] font-bold bg-white/10 text-white">{speed}x</button>
     </div>
   );
 }
@@ -710,7 +710,7 @@ function MediaGallery({ items }) {
                 </div>
               ))}
             </div>
-            <span aria-live="polite" aria-atomic="true" className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px]">
+            <span aria-live="polite" aria-atomic="true" className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[12px]">
               {Math.min(slide + 1, visuals.length)}/{visuals.length}
             </span>
           </div>
@@ -2430,7 +2430,7 @@ export function FeedTab({
                 }}
               />
               {draftAvailable && !submitting && (
-                <p className="text-[10px]" style={{ color: COLORS.muted }}>
+                <p className="text-[11px]" style={{ color: COLORS.muted }}>
                   Brouillon enregistré automatiquement sur cet appareil
                 </p>
               )}
@@ -2463,7 +2463,7 @@ export function FeedTab({
               {mediaItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <div
-                    className="flex items-center justify-between text-[11px]"
+                    className="flex items-center justify-between text-[12px]"
                     style={{ color: COLORS.muted }}
                   >
                     <span>
@@ -2515,7 +2515,7 @@ export function FeedTab({
             >
               {uploadProgress && (
                 <div className="basis-full" role="status" aria-live="polite">
-                  <div className="flex justify-between text-[11px] mb-1" style={{ color: COLORS.muted }}>
+                  <div className="flex justify-between text-[12px] mb-1" style={{ color: COLORS.muted }}>
                     <span>{uploadFailed ? "Échec de l’envoi — réessayez" : uploadProgress.label}</span>
                     <span>{uploadProgress.percent}%</span>
                   </div>
@@ -2655,7 +2655,7 @@ export function FeedTab({
 
       {!profilePostsAuthorId && weeklyTrends.length > 0 && (
         <section className="rounded-xl border p-3" style={{ borderColor: COLORS.border, background: COLORS.surface }} aria-label="Tendances de la semaine">
-          <div className="text-[10px] uppercase tracking-wide font-bold mb-2" style={{ color: COLORS.muted }}>Tendances de la semaine · posts chargés</div>
+          <div className="text-[11px] uppercase tracking-wide font-bold mb-2" style={{ color: COLORS.muted }}>Tendances de la semaine · posts chargés</div>
           <div className="flex gap-2 overflow-x-auto">
             {weeklyTrends.map(([tag, count]) => (
               <button
@@ -2700,7 +2700,7 @@ export function FeedTab({
         </select>
       </div>}
       {!profilePostsAuthorId && languageFilter && (
-        <p className="-mt-1 text-[10px]" style={{ color: COLORS.muted }}>
+        <p className="-mt-1 text-[11px]" style={{ color: COLORS.muted }}>
           Filtre linguistique indicatif, calculé localement sur le texte des publications.
         </p>
       )}
@@ -2708,7 +2708,7 @@ export function FeedTab({
         <button
           type="button"
           onClick={() => { setTagFilter(null); setCountryFilter(""); setLanguageFilter(""); autoLoadsRef.current = 0; }}
-          className="self-start text-[10px] underline"
+          className="self-start text-[11px] underline"
           style={{ color: COLORS.muted }}
         >
           Effacer les filtres
@@ -2813,7 +2813,7 @@ export function FeedTab({
                       {formatDate(post.created_at)}
                     </span>
                     {post.audience === "subscribers" && (
-                      <span className="rounded-full border px-1.5 text-[10px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+                      <span className="rounded-full border px-1.5 text-[11px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
                         Abonnés payants
                       </span>
                     )}
@@ -2991,7 +2991,7 @@ export function FeedTab({
                   onMentionClick={handleMentionClick}
                 />
                 {post.updated_at && post.created_at && new Date(post.updated_at).getTime() - new Date(post.created_at).getTime() > 1500 && (
-                  <span className="mt-1 block text-[10px] italic" style={{ color: COLORS.muted }}>Modifiée</span>
+                  <span className="mt-1 block text-[11px] italic" style={{ color: COLORS.muted }}>Modifiée</span>
                 )}
               </>
             )}
@@ -3003,7 +3003,7 @@ export function FeedTab({
             )}
 
             {translatedMap[post.id] && (
-              <p className="text-[10px]" style={{ color: COLORS.muted }}>
+              <p className="text-[11px]" style={{ color: COLORS.muted }}>
                 Traduit par BAARO
               </p>
             )}
@@ -3032,7 +3032,7 @@ export function FeedTab({
               style={{ borderColor: COLORS.border }}
             >
               <div
-                className="flex w-full items-center gap-2 overflow-x-auto pb-0.5 text-[11px] font-medium"
+                className="flex w-full items-center gap-2 overflow-x-auto pb-0.5 text-[12px] font-medium"
                 style={{ color: COLORS.muted }}
               >
                 <button
@@ -3065,7 +3065,7 @@ export function FeedTab({
                       onClick={() =>
                         setEngagement({ type: "postLikes", id: post.id })
                       }
-                      className="text-[10px] underline hover:text-white"
+                      className="text-[11px] underline hover:text-white"
                     >
                       👍 J'aime
                     </button>
@@ -3075,7 +3075,7 @@ export function FeedTab({
                       onClick={() =>
                         setEngagement({ type: "postReposts", id: post.id })
                       }
-                      className="text-[10px] underline hover:text-white"
+                      className="text-[11px] underline hover:text-white"
                     >
                       Reposts
                     </button>
@@ -3085,7 +3085,7 @@ export function FeedTab({
                       onClick={() =>
                         setEngagement({ type: "postViews", id: post.id })
                       }
-                      className="text-[10px] underline hover:text-white flex items-center gap-0.5"
+                      className="text-[11px] underline hover:text-white flex items-center gap-0.5"
                     >
                       <Eye size={11} /> {post.views_count ?? 0}
                     </button>
@@ -3097,7 +3097,7 @@ export function FeedTab({
                         setQuotePost(null);
                         setPerformancePost(post);
                       }}
-                      className="text-[10px] underline hover:text-white"
+                      className="text-[11px] underline hover:text-white"
                     >
                       Performance
                     </button>
@@ -3295,7 +3295,7 @@ export function FeedTab({
         <div className="py-4 text-center" style={{ color: COLORS.muted }}>
           <div ref={sentinelRef} aria-hidden="true" className="h-1" />
           {loadingMore ? (
-            <p role="status" className="text-[11px]">Chargement…</p>
+            <p role="status" className="text-[12px]">Chargement…</p>
           ) : (
             <button
               type="button"
@@ -3313,7 +3313,7 @@ export function FeedTab({
       )}
 
       {!hasMore && visiblePosts.length > 0 && (
-        <p className="text-center text-[11px] py-6" style={{ color: COLORS.muted }}>
+        <p className="text-center text-[12px] py-6" style={{ color: COLORS.muted }}>
           Vous avez tout vu 🎉
         </p>
       )}
@@ -3378,7 +3378,7 @@ export function FeedTab({
       )}
 
       {quotePost && (
-        <div className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setQuotePost(null)}>
+        <div role="presentation" className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setQuotePost(null)}>
           <div
             ref={quoteDialogRef}
             role="dialog"
@@ -3418,7 +3418,7 @@ export function FeedTab({
       )}
 
       {performancePost && performancePost.author_id === activeUserId && (
-        <div className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setPerformancePost(null)}>
+        <div role="presentation" className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4" onClick={() => setPerformancePost(null)}>
           <div
             ref={performanceDialogRef}
             role="dialog"
@@ -3441,12 +3441,12 @@ export function FeedTab({
                 ["Commentaires", performancePost.comments_count ?? 0],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl p-3" style={{ background: COLORS.surface2 }}>
-                  <p className="text-[10px]" style={{ color: COLORS.muted }}>{label}</p>
+                  <p className="text-[11px]" style={{ color: COLORS.muted }}>{label}</p>
                   <p className="text-xl font-black" style={{ color: COLORS.teal }}>{Number(value) || 0}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[10px]" style={{ color: COLORS.muted }}>Statistiques visibles uniquement par l’auteur de cette publication.</p>
+            <p className="mt-3 text-[11px]" style={{ color: COLORS.muted }}>Statistiques visibles uniquement par l’auteur de cette publication.</p>
           </div>
         </div>
       )}

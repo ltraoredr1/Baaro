@@ -37,7 +37,7 @@ const UserRow = ({ u, onOpenProfile }) => (
         {u.display_name || "Membre"} {u.flag && <span>{u.flag}</span>}
       </div>
       <div
-        className="text-[11px] truncate flex items-center gap-1"
+        className="text-[12px] truncate flex items-center gap-1"
         style={{ color: COLORS.muted }}
       >
         @{u.handle || "membre"}
@@ -74,7 +74,7 @@ const UnmatchedRow = ({ c, inviteContact }) => {
         >
           {label}
         </div>
-        <div className="text-[11px] truncate" style={{ color: COLORS.muted }}>
+        <div className="text-[12px] truncate" style={{ color: COLORS.muted }}>
           {[c.tel?.[0], c.email?.[0]].filter(Boolean).join(" · ")}
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function ContactsTab({ onOpenProfile }) {
     <div className="p-3 space-y-6">
       <div className="space-y-2">
         <p
-          className="text-[11px] font-black uppercase tracking-widest"
+          className="text-[12px] font-black uppercase tracking-widest"
           style={{ color: COLORS.muted }}
         >
           Ajouter via numéro ou e-mail
@@ -198,7 +198,7 @@ export default function ContactsTab({ onOpenProfile }) {
 
       <div className="space-y-2">
         <p
-          className="text-[11px] font-black uppercase tracking-widest"
+          className="text-[12px] font-black uppercase tracking-widest"
           style={{ color: COLORS.muted }}
         >
           Synchroniser mes contacts
@@ -241,7 +241,7 @@ export default function ContactsTab({ onOpenProfile }) {
         {matches.length > 0 && (
           <div className="space-y-2 pt-2">
             <p
-              className="text-[11px] font-black"
+              className="text-[12px] font-black"
               style={{ color: COLORS.ivory }}
             >
               {matches.length} contact{matches.length > 1 ? "s" : ""} déjà sur
@@ -256,7 +256,7 @@ export default function ContactsTab({ onOpenProfile }) {
         {unmatched.length > 0 && (
           <div className="space-y-2 pt-2">
             <p
-              className="text-[11px] font-black flex items-center gap-1"
+              className="text-[12px] font-black flex items-center gap-1"
               style={{ color: COLORS.ivory }}
             >
               <UserPlus size={14} /> {unmatched.length} contact
@@ -266,7 +266,7 @@ export default function ContactsTab({ onOpenProfile }) {
               <UnmatchedRow key={idx} c={c} inviteContact={inviteContact} />
             ))}
             {unmatched.length > 50 && (
-              <p className="text-[11px]" style={{ color: COLORS.muted }}>
+              <p className="text-[12px]" style={{ color: COLORS.muted }}>
                 + {unmatched.length - 50} autres non affichés
               </p>
             )}
@@ -276,7 +276,7 @@ export default function ContactsTab({ onOpenProfile }) {
 
       <div className="space-y-2">
         <p
-          className="text-[11px] font-black uppercase tracking-widest"
+          className="text-[12px] font-black uppercase tracking-widest"
           style={{ color: COLORS.muted }}
         >
           Être trouvable par mes contacts

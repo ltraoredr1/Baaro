@@ -67,7 +67,7 @@ function useTranslation(text, setting, sourceLang) {
   return { ref, tr, changed };
 }
 
-const linkBtn = { display: "block", fontSize: 11, opacity: 0.7, background: "none", border: 0, padding: 0, marginTop: 2, color: "inherit", textDecoration: "underline" };
+const linkBtn = { display: "block", fontSize: 12, opacity: 0.7, background: "none", border: 0, padding: 0, marginTop: 2, color: "inherit", textDecoration: "underline" };
 
 export default function TranslatedText({ text, as: Tag = "p", className, style, sourceLang, setting = "auto_translate" }) {
   const { ref, tr, changed } = useTranslation(text, setting, sourceLang);

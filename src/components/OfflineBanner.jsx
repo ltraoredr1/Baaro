@@ -160,11 +160,11 @@ export function OfflineBanner() {
         <WifiOff size={14} aria-hidden />
         {t("offline.title", "Hors ligne")}
       </div>
-      <div className="text-[11px] opacity-90 text-center">
+      <div className="text-[12px] opacity-90 text-center">
         {tips[tipIndex % tips.length]}
       </div>
       {debugLine && (
-        <div className="text-[10px] font-mono opacity-70 text-center break-all">
+        <div className="text-[11px] font-mono opacity-70 text-center break-all">
           {debugLine}
         </div>
       )}

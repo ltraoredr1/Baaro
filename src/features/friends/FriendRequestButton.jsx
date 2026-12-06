@@ -182,7 +182,7 @@ const FriendRequestButton = ({ targetId }) => {
         onClick={(e) => receivedFollowId && run(e, () => rejectFriendRequest(receivedFollowId))}
         aria-label="Refuser la demande"
         className="h-7 w-7 rounded-full flex items-center justify-center disabled:opacity-50"
-        style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
+        style={{ background: "rgba(239,68,68,0.18)", color: "var(--baaro-danger)" }}
       >
         <X size={13} />
       </button>

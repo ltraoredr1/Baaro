@@ -26,7 +26,7 @@ export default function SeriesSheet({
               <ListVideo size={16} className="shrink-0" />
               <span className="truncate">{title}</span>
             </h3>
-            <p className="text-[10px] text-white/60">
+            <p className="text-[11px] text-white/60">
               {parts.length} partie{parts.length > 1 ? "s" : ""} · lecture enchaînée
             </p>
           </div>
@@ -61,7 +61,7 @@ export default function SeriesSheet({
                   <span className="block text-sm font-bold truncate">
                     {part.title || `Partie ${index + 1}`}
                   </span>
-                  <span className="block text-[11px] text-white/50">
+                  <span className="block text-[12px] text-white/50">
                     Partie {index + 1}
                     {part.duration ? ` · ${part.duration}` : ""}
                     {current ? " · en cours" : ""}

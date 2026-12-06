@@ -576,7 +576,7 @@ export default function HandsFreeControls({
           </button>
 
           {flash && (
-            <span className="absolute right-full mr-2 top-2 max-w-[200px] truncate whitespace-nowrap rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+            <span className="absolute right-full mr-2 top-2 max-w-[200px] truncate whitespace-nowrap rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
               {flash}
             </span>
           )}
@@ -585,7 +585,7 @@ export default function HandsFreeControls({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="absolute right-full mr-2 top-2 w-max max-w-[220px] rounded-xl bg-red-500/85 px-2.5 py-1.5 text-left text-[10px] font-bold text-white"
+              className="absolute right-full mr-2 top-2 w-max max-w-[220px] rounded-xl bg-red-500/85 px-2.5 py-1.5 text-left text-[11px] font-bold text-white"
             >
               {error}
             </button>
@@ -601,7 +601,7 @@ export default function HandsFreeControls({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold">BAARO mains libres</p>
-              <p className="truncate text-[10px] text-white/60">{status}</p>
+              <p className="truncate text-[11px] text-white/60">{status}</p>
             </div>
             <button
               type="button"
@@ -624,28 +624,28 @@ export default function HandsFreeControls({
 
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => { setError(""); setVoiceEnabled((v) => !v); }}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-bold ${voiceEnabled ? "bg-yellow-400 text-black" : "bg-white/10 text-white"}`}>
+              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[12px] font-bold ${voiceEnabled ? "bg-yellow-400 text-black" : "bg-white/10 text-white"}`}>
               {voiceEnabled ? <Mic size={16} /> : <MicOff size={16} />}
               {voiceEnabled ? "Voix active" : "Voix"}
             </button>
             <button type="button" onClick={() => { setError(""); setCameraEnabled((v) => !v); }}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-bold ${cameraEnabled ? "bg-yellow-400 text-black" : "bg-white/10 text-white"}`}>
+              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[12px] font-bold ${cameraEnabled ? "bg-yellow-400 text-black" : "bg-white/10 text-white"}`}>
               {cameraEnabled ? <Camera size={16} /> : <CameraOff size={16} />}
               {cameraEnabled ? "Gestes actifs" : "Gestes"}
             </button>
           </div>
 
-          {error && <p role="alert" className="mt-2 rounded-lg bg-red-500/15 p-2 text-[11px] text-red-200">{error}</p>}
+          {error && <p role="alert" className="mt-2 rounded-lg bg-red-500/15 p-2 text-[12px] text-red-200">{error}</p>}
 
-          <p className="mt-2 text-[10px] leading-relaxed text-white/50">
+          <p className="mt-2 text-[11px] leading-relaxed text-white/50">
             Voix : « suivante », « précédente », « j'aime », « pause », « reprendre »,
             « couper le son », « activer le son », « commentaires », « plein écran ».
           </p>
-          <p className="mt-1.5 text-[10px] leading-relaxed text-white/50">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-white/50">
             Gestes : 👍 j&apos;aime · ✋ pause/reprise · glisser la main ←/→ changer de vidéo ·
             bouger la tête gauche/droite ou haut/bas.
           </p>
-          <p className="mt-1 text-[10px] text-yellow-400/80">
+          <p className="mt-1 text-[11px] text-yellow-400/80">
             Active « Gestes » puis autorise la caméra. Bon éclairage recommandé.
           </p>
         </section>

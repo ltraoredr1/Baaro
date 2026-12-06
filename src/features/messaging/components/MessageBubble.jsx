@@ -179,7 +179,7 @@ function VoicePlayer({ src, duration, isMe }) {
             style={{ width: `${progress}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] mt-1 opacity-70">
+        <div className="flex justify-between text-[11px] mt-1 opacity-70">
           <span>{formatDuration(playing || current ? current : total)}</span>
           {total > 0 && <span>{formatDuration(total)}</span>}
         </div>
@@ -187,7 +187,7 @@ function VoicePlayer({ src, duration, isMe }) {
       <button
         type="button"
         onClick={cycleSpeed}
-        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-black/15"
+        className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-black/15"
         aria-label="Vitesse de lecture"
       >
         {SPEEDS[speedIdx]}x
@@ -352,7 +352,7 @@ export function MessageBubble({
                     type="button"
                     onClick={() => setToolsOpen((open) => !open)}
                     aria-expanded={toolsOpen}
-                    className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${isMe ? "bg-white/20 hover:bg-white/30" : "bg-white/10 hover:bg-white/15"}`}
+                    className={`mt-1.5 flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full ${isMe ? "bg-white/20 hover:bg-white/30" : "bg-white/10 hover:bg-white/15"}`}
                   >
                     <Wrench size={12} /> Outils
                   </button>
@@ -369,7 +369,7 @@ export function MessageBubble({
                 <span className="min-w-0">
                   <span className="block truncate">{message.file_name || "Fichier"}</span>
                   {message.media_size ? (
-                    <span className="block text-[10px] opacity-70">{formatSize(message.media_size)}</span>
+                    <span className="block text-[11px] opacity-70">{formatSize(message.media_size)}</span>
                   ) : null}
                 </span>
               </a>
@@ -391,7 +391,7 @@ export function MessageBubble({
                   type="button"
                   onClick={() => setToolsOpen((open) => !open)}
                   aria-expanded={toolsOpen}
-                  className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${isMe ? "bg-white/20 hover:bg-white/30" : "bg-white/10 hover:bg-white/15"}`}
+                  className={`mt-1.5 flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full ${isMe ? "bg-white/20 hover:bg-white/30" : "bg-white/10 hover:bg-white/15"}`}
                 >
                   <Wrench size={12} /> Outils
                 </button>
@@ -399,7 +399,7 @@ export function MessageBubble({
             </>
           )}
 
-          <div className={`text-[10px] mt-1 flex gap-1.5 items-center ${isMe ? "text-white/70 justify-end" : "opacity-50"}`}>
+          <div className={`text-[11px] mt-1 flex gap-1.5 items-center ${isMe ? "text-white/70 justify-end" : "opacity-50"}`}>
             {pinned && <Pin size={11} aria-label="Épinglé" />}
             {starred && <Star size={11} fill="currentColor" aria-label="Favori" />}
             <span>{time}</span>

@@ -522,7 +522,7 @@ export default function VideoCard({
       )}
 
       {video.is_repost && (
-        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 border border-yellow-400/30 text-yellow-300 text-[10px] font-black flex items-center gap-1.5">
+        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 border border-yellow-400/30 text-yellow-300 text-[11px] font-black flex items-center gap-1.5">
           <Repeat2 size={12} />
           REPOST
         </div>
@@ -563,7 +563,7 @@ export default function VideoCard({
             <span className="font-black text-sm truncate block">
               @{handleClean} {profile.flag || ""}
             </span>
-            <span className="text-[10px] text-white/50 truncate block">
+            <span className="text-[11px] text-white/50 truncate block">
               {profile.display_name || "Membre BAARO"}
             </span>
           </span>
@@ -573,7 +573,7 @@ export default function VideoCard({
           <button
             type="button"
             onClick={() => onOpenSeries?.()}
-            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-[11px] font-black text-white active:scale-95"
+            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-[12px] font-black text-white active:scale-95"
             aria-label="Voir toutes les parties de la série"
           >
             <span className="truncate">
@@ -596,7 +596,7 @@ export default function VideoCard({
           </p>
 
           {caption.length > 90 && (
-            <span className="text-[10px] text-white/50">
+            <span className="text-[11px] text-white/50">
               {captionOpen ? "Réduire" : "Plus"}
             </span>
           )}
@@ -617,7 +617,7 @@ export default function VideoCard({
         )}
 
         <div className="mt-2 flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-white/65 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-[12px] text-white/65 min-w-0 flex-1">
             <Music2 size={13} className="shrink-0" />
             <span className="truncate">
               {sound
@@ -629,7 +629,7 @@ export default function VideoCard({
           <button
             type="button"
             onClick={() => onUseSound?.(video, sound)}
-            className="shrink-0 flex items-center gap-1 rounded-full border border-white/30 bg-black/20 px-3 py-1.5 text-[11px] font-black text-white active:scale-95"
+            className="shrink-0 flex items-center gap-1 rounded-full border border-white/30 bg-black/20 px-3 py-1.5 text-[12px] font-black text-white active:scale-95"
             aria-label="Utiliser ce son pour créer une vidéo"
           >
             <Music2 size={12} />
@@ -674,7 +674,7 @@ export default function VideoCard({
               fill={liked ? "currentColor" : "none"}
             />
           </span>
-          <span className="text-[10px] font-black mt-1">
+          <span className="text-[11px] font-black mt-1">
             {formatCount(video.likes)}
           </span>
         </button>
@@ -688,7 +688,7 @@ export default function VideoCard({
           <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
             <MessageCircle size={21} />
           </span>
-          <span className="text-[10px] font-black mt-1">
+          <span className="text-[11px] font-black mt-1">
             {formatCount(video.comments_count)}
           </span>
         </button>
@@ -727,7 +727,7 @@ export default function VideoCard({
               <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
                 <UsersRound size={20} />
               </span>
-              <span className="text-[10px] font-black mt-1">Duo</span>
+              <span className="text-[11px] font-black mt-1">Duo</span>
             </button>
             <button
               type="button"
@@ -739,7 +739,7 @@ export default function VideoCard({
               <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
                 <Scissors size={20} />
               </span>
-              <span className="text-[10px] font-black mt-1">Stitch</span>
+              <span className="text-[11px] font-black mt-1">Stitch</span>
             </button>
           </>
         )}
@@ -797,7 +797,7 @@ export default function VideoCard({
             <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
               <PlusCircle size={21} />
             </span>
-            <span className="text-[10px] font-black mt-1">Story</span>
+            <span className="text-[11px] font-black mt-1">Story</span>
           </button>
         )}
       </div>
@@ -832,7 +832,7 @@ export default function VideoCard({
       )}
 
       <div
-        className="absolute bottom-8 left-3 right-3 z-30 flex items-center justify-between text-[10px] text-white/65"
+        className="absolute bottom-8 left-3 right-3 z-30 flex items-center justify-between text-[11px] text-white/65"
         onClick={(e) => e.stopPropagation()}
       >
         <span className="flex items-center gap-1">

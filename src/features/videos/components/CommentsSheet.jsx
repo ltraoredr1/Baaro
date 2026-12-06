@@ -24,7 +24,7 @@ export default function CommentsSheet({
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
           <div>
             <h3 className="font-black">Commentaires</h3>
-            <p className="text-[10px] text-white/60">
+            <p className="text-[11px] text-white/60">
               {comments.length} commentaire(s)
             </p>
           </div>
@@ -67,7 +67,7 @@ export default function CommentsSheet({
                     <div className="flex items-center gap-2">
                       <div className="text-xs font-black">@{commentHandle}</div>
                       {comment.has_video_reply && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-bold">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-bold">
                           Réponse vidéo
                         </span>
                       )}
@@ -101,7 +101,7 @@ export default function CommentsSheet({
                       <button
                         type="button"
                         onClick={() => onReplyWithVideo(comment)}
-                        className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-white/50 hover:text-amber-300 transition-colors"
+                        className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-bold text-white/50 hover:text-amber-300 transition-colors"
                       >
                         <Camera size={12} />
                         Répondre en vidéo

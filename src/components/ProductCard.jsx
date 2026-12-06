@@ -38,11 +38,11 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
     const stock = Number(product.stock ?? 0);
     const threshold = Number(product.low_stock_threshold ?? 5);
     if (stock === 0) {
-      stockBadge = { label: "Rupture", icon: XCircle, color: "#ef4444", bg: "rgba(239,68,68,0.15)" };
+      stockBadge = { label: "Rupture", icon: XCircle, color: "var(--baaro-danger)", bg: "rgba(239,68,68,0.15)" };
     } else if (stock <= threshold) {
       stockBadge = { label: `Plus que ${stock}`, icon: AlertTriangle, color: "#f59e0b", bg: "rgba(245,158,11,0.15)" };
     } else {
-      stockBadge = { label: "En stock", icon: CheckCircle2, color: "#22c55e", bg: "rgba(34,197,94,0.15)" };
+      stockBadge = { label: "En stock", icon: CheckCircle2, color: "var(--baaro-success)", bg: "rgba(34,197,94,0.15)" };
     }
   }
 
@@ -56,7 +56,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
           {imageUrl ? (
             <button type="button" onClick={() => setGalleryOpen(true)} className="block w-full h-full" aria-label={`Voir les photos de ${product.name}`}>
               <img src={imageUrl} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
-              {gallery.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">1/{gallery.length}</span>}
+              {gallery.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-bold text-white">1/{gallery.length}</span>}
             </button>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -64,7 +64,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             </div>
           )}
           {hasDiscount && (
-            <span className="absolute top-1 left-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-red-500 text-white shadow-sm">
+            <span className="absolute top-1 left-1 text-[11px] font-black px-1.5 py-0.5 rounded bg-red-500 text-white shadow-sm">
               -{discountPercent}%
             </span>
           )}
@@ -80,7 +80,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             </div>
             {product.category && (
               <div>
-                <p className="text-[10px] mt-0.5" style={{ color: COLORS.muted }}>
+                <p className="text-[11px] mt-0.5" style={{ color: COLORS.muted }}>
                   {translations.category || product.category}
                 </p>
                 {translatedField("category", product.category)}
@@ -95,11 +95,11 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
               </div>
             )}
             <div className="flex flex-wrap items-baseline gap-2 mt-1">
-              <span className="text-base font-black" style={{ color: hasDiscount ? "#f87171" : COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}</span>
+              <span className="text-base font-black" style={{ color: hasDiscount ? "var(--baaro-danger-soft)" : COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}</span>
               {hasDiscount && <span className="text-xs line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()} {product.currency}</span>}
             </div>
             {hasDiscount && (
-              <span className="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
+              <span className="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>
                 Promo : vous économisez {(Number(product.compare_at_price) - Number(product.price)).toLocaleString()} {product.currency}
               </span>
             )}
@@ -108,14 +108,14 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
           <div className="flex items-end justify-between mt-2">
             <div className="flex flex-col gap-1">
               {stockBadge && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded w-fit" style={{ background: stockBadge.bg, color: stockBadge.color }}>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded w-fit" style={{ background: stockBadge.bg, color: stockBadge.color }}>
                   <stockBadge.icon size={10} /> {stockBadge.label}
                 </span>
               )}
               {product.tags?.length > 0 && (
                 <div className="flex gap-1 flex-wrap">
                   {product.tags.slice(0, 2).map((tag, i) => (
-                    <span key={i} className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>{tag}</span>
+                    <span key={i} className="text-[11px] px-1.5 py-0.5 rounded" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>{tag}</span>
                   ))}
                 </div>
               )}

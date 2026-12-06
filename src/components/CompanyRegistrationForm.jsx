@@ -391,7 +391,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
       )}
 
       {error && (
-        <p className="text-sm" style={{ color: "#f87171" }}>
+        <p className="text-sm" style={{ color: "var(--baaro-danger-soft)" }}>
           {error}
         </p>
       )}

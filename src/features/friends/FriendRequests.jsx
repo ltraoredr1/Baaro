@@ -180,7 +180,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
                     onClick={() => answer(r.id, false)}
                     disabled={Boolean(busyId)}
                     className="min-h-[44px] px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95"
-                    style={{ background: "rgba(239,68,68,0.18)", color: "#ef4444" }}
+                    style={{ background: "rgba(239,68,68,0.18)", color: "var(--baaro-danger)" }}
                     aria-label="Refuser"
                   >
                     <X size={16} />

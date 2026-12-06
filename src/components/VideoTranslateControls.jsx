@@ -381,7 +381,7 @@ export function VideoTranslateControls({
         <button
           type="button"
           onClick={clear}
-          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg border transition active:scale-95"
+          className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg border transition active:scale-95"
           style={{
             color: COLORS.teal,
             borderColor: COLORS.borderTeal,
@@ -419,7 +419,7 @@ export function VideoTranslateControls({
           style={{ background: COLORS.surface2, borderColor: COLORS.borderGold }}
         >
           <p
-            className="px-2 py-1 text-[10px] uppercase tracking-wider"
+            className="px-2 py-1 text-[11px] uppercase tracking-wider"
             style={{ color: COLORS.muted }}
           >
             {t("video_translate.mode")}
@@ -428,7 +428,7 @@ export function VideoTranslateControls({
             <button
               type="button"
               onClick={() => setMode("subtitles")}
-              className="flex-1 flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg border transition"
+              className="flex-1 flex items-center justify-center gap-1 text-[12px] py-1.5 rounded-lg border transition"
               style={{
                 borderColor: mode === "subtitles" ? COLORS.gold : COLORS.border,
                 background:
@@ -442,7 +442,7 @@ export function VideoTranslateControls({
             <button
               type="button"
               onClick={() => setMode("dub")}
-              className="flex-1 flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg border transition"
+              className="flex-1 flex items-center justify-center gap-1 text-[12px] py-1.5 rounded-lg border transition"
               style={{
                 borderColor: mode === "dub" ? COLORS.teal : COLORS.border,
                 background: mode === "dub" ? COLORS.tealGlow : "transparent",
@@ -455,7 +455,7 @@ export function VideoTranslateControls({
           </div>
 
           <p
-            className="px-2 py-1 text-[10px] uppercase tracking-wider"
+            className="px-2 py-1 text-[11px] uppercase tracking-wider"
             style={{ color: COLORS.muted }}
           >
             {t("video_translate.language")}
@@ -474,7 +474,7 @@ export function VideoTranslateControls({
             ))}
           </div>
           {mode === "dub" && (
-            <p className="px-2 pt-2 text-[10px] leading-relaxed" style={{ color: COLORS.muted }}>
+            <p className="px-2 pt-2 text-[11px] leading-relaxed" style={{ color: COLORS.muted }}>
               {t("video_translate.dub_hint")}
             </p>
           )}

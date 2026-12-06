@@ -98,7 +98,7 @@ export default function DiscoverabilityCard({
             <button type="button" disabled={busy || !code.trim()} onClick={confirm} className={buttonClass} style={button}>
               Valider le code
             </button>
-            <button type="button" disabled={busy} onClick={() => { setSentTo(""); setCode(""); }} className="w-full text-[11px]" style={{ color: COLORS.muted }}>
+            <button type="button" disabled={busy} onClick={() => { setSentTo(""); setCode(""); }} className="w-full text-[12px]" style={{ color: COLORS.muted }}>
               Changer de numéro
             </button>
           </>

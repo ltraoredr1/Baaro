@@ -171,7 +171,7 @@ export default function VideoNextGenStudio({
           <div className="flex items-start justify-between gap-4">
             <div>
               <div
-                className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-black"
+                className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-black"
                 style={{ background: `${COLORS.gold}22`, color: COLORS.gold }}
               >
                 <Sparkles size={13} /> BAARO VIDEO NEXTGEN
@@ -205,7 +205,7 @@ export default function VideoNextGenStudio({
                   <Leaf size={14} className="text-emerald-400" />
                   Économie de données
                   {dataSaverActive && (
-                    <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                    <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] text-emerald-300">
                       active
                     </span>
                   )}
@@ -221,7 +221,7 @@ export default function VideoNextGenStudio({
                     </ChoiceButton>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-white/60">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-white/60">
                   Pas de préchargement de la vidéo suivante. « Auto »
                   s'active sur réseau lent ou en mode économie de données du
                   téléphone.
@@ -231,7 +231,7 @@ export default function VideoNextGenStudio({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold">Lecture continue</div>
-                  <div className="text-[11px] text-white/60">
+                  <div className="text-[12px] text-white/60">
                     Passe seul à la suite (sinon la vidéo boucle).
                   </div>
                 </div>
@@ -260,7 +260,7 @@ export default function VideoNextGenStudio({
                 </div>
               </div>
 
-              <p className="text-[11px] text-white/35">
+              <p className="text-[12px] text-white/35">
                 Raccourcis clavier : ↑ ↓ naviguer · Espace pause · M son · L
                 like · C commentaires · F plein écran
               </p>
@@ -298,7 +298,7 @@ export default function VideoNextGenStudio({
                     <div className="flex items-center gap-2 text-sm font-black">
                       {title}
                       {isNew && (
-                        <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">
+                        <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-black text-emerald-300">
                           NOUVEAU
                         </span>
                       )}

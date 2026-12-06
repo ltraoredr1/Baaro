@@ -109,7 +109,7 @@ export function KeyRecoveryPanel({ mode, C, onSetup, onUnlock, onReset }) {
         )}
 
         {err && (
-          <p role="alert" className="text-xs" style={{ color: "#fca5a5" }}>
+          <p role="alert" className="text-xs" style={{ color: "var(--baaro-danger-softer)" }}>
             {err}
           </p>
         )}

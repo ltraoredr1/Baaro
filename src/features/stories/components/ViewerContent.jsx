@@ -164,7 +164,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
             {(txt) => <RichTextRenderer content={translatedCaption || txt} className="text-xl font-medium" />}
           </AutoTranslate>
           {story.caption && (
-            <div className="flex justify-center" onClick={stop}>
+            <div role="presentation" className="flex justify-center" onClick={stop}>
               <TranslateButton
                 text={story.caption}
                 isTranslated={!!translatedCaption}
@@ -183,7 +183,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
       )}
 
       {showRelButtons && (
-        <div className="absolute top-[76px] left-4 z-30 flex items-center gap-2 flex-wrap" onClick={stop}>
+        <div role="presentation" className="absolute top-[76px] left-4 z-30 flex items-center gap-2 flex-wrap" onClick={stop}>
           {rel.friend === 'friends' && <span className={pillOn}>✓ Amis</span>}
 
           {rel.friend !== 'friends' && rel.friend !== 'pending_out' && (
@@ -225,7 +225,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
       )}
 
       {product && productStatus === 'live' && (
-        <div className={`absolute ${showRelButtons ? 'top-32' : 'top-20'} inset-x-6 z-30 space-y-2`} onClick={stop}>
+        <div role="presentation" className={`absolute ${showRelButtons ? 'top-32' : 'top-20'} inset-x-6 z-30 space-y-2`} onClick={stop}>
           <ProductCard
             product={product}
             quantity={cart.quantities[product.id] || 0}
@@ -240,7 +240,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
       )}
 
       {hasStack && (
-        <div className="absolute bottom-32 inset-x-6 z-30 space-y-2" onClick={stop}>
+        <div role="presentation" className="absolute bottom-32 inset-x-6 z-30 space-y-2" onClick={stop}>
           <StickerLayer
             stickers={story.stickers}
             isMine={isMine}

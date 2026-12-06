@@ -133,10 +133,10 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
                     <div className="text-xs font-semibold truncate">
                       {story.caption?.trim() || (story.media_type === 'text' ? 'Story texte' : 'Story')}
                     </div>
-                    <div className="text-[10px]" style={{ color: C.muted }}>
+                    <div className="text-[11px]" style={{ color: C.muted }}>
                       {formatAbsoluteShort(story.publish_at)} · {formatRelativePast(story.publish_at)}
                     </div>
-                    <div className="flex items-center gap-3 mt-0.5 text-[11px]" style={{ color: C.muted }}>
+                    <div className="flex items-center gap-3 mt-0.5 text-[12px]" style={{ color: C.muted }}>
                       <span className="inline-flex items-center gap-0.5">
                         <Eye size={11} /> {c ? c.views : '—'}
                       </span>
@@ -149,7 +149,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
                   <button
                     type="button"
                     onClick={() => onOpenInsights?.(story, c)}
-                    className="text-[11px] font-semibold px-2 py-1.5 rounded-lg shrink-0"
+                    className="text-[12px] font-semibold px-2 py-1.5 rounded-lg shrink-0"
                     style={{ background: 'rgba(217,174,82,0.15)', color: C.gold }}
                   >
                     Insights
@@ -162,7 +162,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
             <button
               type="button"
               onClick={load}
-              className="text-[11px] font-medium w-full py-1.5"
+              className="text-[12px] font-medium w-full py-1.5"
               style={{ color: C.muted }}
               disabled={loading}
             >

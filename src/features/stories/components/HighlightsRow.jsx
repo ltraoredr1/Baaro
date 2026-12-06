@@ -39,7 +39,7 @@ export function HighlightsRow({ highlights, userId, canManage = false, onOpenPro
               <div className="w-16 h-16 rounded-full overflow-hidden border-2 flex items-center justify-center text-xl" style={{ borderColor: C.gold || '#f59e0b', background: C.surface }}>
                 {h.cover_url ? <img src={h.cover_url} alt="" className="w-full h-full object-cover" /> : <span>⭐</span>}
               </div>
-              <div className="mt-1 text-[11px] truncate" style={{ color: C.ivory }}>{h.title}</div>
+              <div className="mt-1 text-[12px] truncate" style={{ color: C.ivory }}>{h.title}</div>
             </button>
             {canManage && (
               <button onClick={() => confirmRemove(h)} aria-label="Supprimer le highlight" className="absolute -top-1 -right-1 p-0.5 rounded-full bg-black/70 text-white">

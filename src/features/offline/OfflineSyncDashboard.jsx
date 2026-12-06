@@ -33,11 +33,11 @@ const errorText = (item) => String(item?.last_error || item?.error || "Erreur d�
 function Stat({ icon: Icon, label, value, hint, tone = COLORS.teal }) {
   return (
     <div className="rounded-2xl border p-3 min-w-0" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-      <div className="flex items-center gap-2 text-[11px] font-semibold" style={{ color: COLORS.muted }}>
+      <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: COLORS.muted }}>
         <Icon size={15} style={{ color: tone }} />{label}
       </div>
       <div className="mt-1 text-xl font-bold" style={{ color: COLORS.ivory }}>{value}</div>
-      {hint && <p className="mt-1 text-[10px] leading-4" style={{ color: COLORS.muted }}>{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] leading-4" style={{ color: COLORS.muted }}>{hint}</p>}
     </div>
   );
 }
@@ -186,12 +186,12 @@ export function OfflineSyncDashboard({ userId }) {
           <h2 id="offline-sync-title" className="text-base font-bold" style={{ color: COLORS.ivory }}>Synchronisation hors connexion</h2>
           <p className="mt-1 text-xs" style={{ color: COLORS.muted }}>Le bouton synchronise les files d’actions et d’événements ; les messages repartent via leur conversation. Une file n’est vidée qu’après confirmation serveur.</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: online ? "#34d399" : "#fbbf24", background: online ? "rgba(52,211,153,.12)" : "rgba(251,191,36,.12)" }}>
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ color: online ? "#34d399" : "#fbbf24", background: online ? "rgba(52,211,153,.12)" : "rgba(251,191,36,.12)" }}>
           {online ? <Wifi size={13} /> : <WifiOff size={13} />}{online ? "Connecté" : "Hors connexion"}
         </span>
       </header>
 
-      <div className="rounded-xl border px-3 py-2 text-[11px] flex flex-wrap justify-between gap-2" style={{ borderColor: COLORS.border, background: COLORS.bg, color: COLORS.muted }}>
+      <div className="rounded-xl border px-3 py-2 text-[12px] flex flex-wrap justify-between gap-2" style={{ borderColor: COLORS.border, background: COLORS.bg, color: COLORS.muted }}>
         <span><Wifi size={12} className="inline mr-1" />{connectionInfo}</span>
         <span><HardDrive size={12} className="inline mr-1" />{storageInfo}</span>
       </div>
@@ -224,7 +224,7 @@ export function OfflineSyncDashboard({ userId }) {
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border p-3" style={{ borderColor: COLORS.border }}>
           <h3 className="text-xs font-bold" style={{ color: COLORS.ivory }}>Que signifie le statut ?</h3>
-          <ol className="mt-2 space-y-1.5 text-[11px]" style={{ color: COLORS.muted }}>
+          <ol className="mt-2 space-y-1.5 text-[12px]" style={{ color: COLORS.muted }}>
             <li><strong style={{ color: COLORS.ivory }}>Enregistré sur cet appareil</strong> : présent dans une file locale, pas encore transmis.</li>
             <li><strong style={{ color: COLORS.ivory }}>Envoyé au serveur</strong> : l’API a confirmé l’opération ; elle peut sortir de la file.</li>
             <li><strong style={{ color: COLORS.ivory }}>Reçu par le destinataire</strong> : confirmation distincte ; cet écran ne la déduit pas de l’envoi.</li>
@@ -232,34 +232,34 @@ export function OfflineSyncDashboard({ userId }) {
         </div>
         <div className="rounded-xl border p-3" style={{ borderColor: COLORS.border }}>
           <h3 className="text-xs font-bold" style={{ color: COLORS.ivory }}>Contenus disponibles hors connexion — Niveau 3</h3>
-          <ul className="mt-2 space-y-1.5 text-[11px]" style={{ color: COLORS.muted }}>
+          <ul className="mt-2 space-y-1.5 text-[12px]" style={{ color: COLORS.muted }}>
             <li>Profils publics en cache : <strong style={{ color: COLORS.ivory }}>{recentProfiles}</strong>. {cacheSizeHint}</li>
             <li>Publications enregistrées : <strong style={{ color: COLORS.ivory }}>{cacheStats.publicationCount}</strong> conservée(s) localement ; photos R2 téléchargées : <strong style={{ color: COLORS.ivory }}>{cacheStats.photoCount}</strong>.</li>
             <li>Le feed peut afficher les publications enregistrées et les photos déjà téléchargées si Supabase est inaccessible. Les photos non téléchargées et l’historique des conversations ne sont pas garantis hors ligne.</li>
             <li>Cache PWA : fichiers de l’application seulement. Il ne met pas en cache les données Supabase ni les médias R2.</li>
           </ul>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: COLORS.border }}>
-            <div className="text-[11px]" style={{ color: COLORS.muted }}>
+            <div className="text-[12px]" style={{ color: COLORS.muted }}>
               Cache : <strong style={{ color: COLORS.ivory }}>{(cacheStats.usedBytes / (1024 * 1024)).toFixed(1)} Mo</strong> sur l’appareil · {cacheStats.publicationCount} publication(s) et {cacheStats.photoCount} photo(s) pour ce compte
             </div>
-            <label className="flex items-center gap-2 text-[11px]" style={{ color: COLORS.ivory }}>
+            <label className="flex items-center gap-2 text-[12px]" style={{ color: COLORS.ivory }}>
               Limite de stockage
               <select value={cacheStats.limitMb} onChange={changeStorageLimit} className="rounded-lg border px-2 py-1" style={{ borderColor: COLORS.border, background: COLORS.bg, color: COLORS.ivory }} aria-label="Limite de stockage hors ligne">
                 {OFFLINE_CACHE_LIMITS_MB.map((mb) => <option key={mb} value={mb}>{mb} Mo</option>)}
               </select>
             </label>
-            <button type="button" onClick={() => void clearSavedContent()} className="rounded-lg border px-2 py-1 text-[10px]" style={{ borderColor: COLORS.border, color: COLORS.muted }} disabled={!userId || (!cacheStats.publicationCount && !cacheStats.photoCount)}>Vider mes copies</button>
+            <button type="button" onClick={() => void clearSavedContent()} className="rounded-lg border px-2 py-1 text-[11px]" style={{ borderColor: COLORS.border, color: COLORS.muted }} disabled={!userId || (!cacheStats.publicationCount && !cacheStats.photoCount)}>Vider mes copies</button>
           </div>
-          <p className="mt-2 text-[10px]" style={{ color: COLORS.muted }}>À la limite, les éléments les moins récemment consultés sont retirés en premier. Enregistrer un favori télécharge ses photos R2 quand elles sont accessibles ; le cache local ne modifie pas les favoris côté serveur. Désactiver « Cache local » empêche de nouvelles copies.</p>
+          <p className="mt-2 text-[11px]" style={{ color: COLORS.muted }}>À la limite, les éléments les moins récemment consultés sont retirés en premier. Enregistrer un favori télécharge ses photos R2 quand elles sont accessibles ; le cache local ne modifie pas les favoris côté serveur. Désactiver « Cache local » empêche de nouvelles copies.</p>
         </div>
       </div>
 
       {errorsCount > 0 && <div className="rounded-xl border p-3" style={{ borderColor: "rgba(248,113,113,.4)", background: "rgba(248,113,113,.06)"}}>
-        <h3 className="flex items-center gap-2 text-xs font-bold" style={{ color: "#fca5a5" }}><AlertTriangle size={14} />Erreurs à résoudre ({errorsCount})</h3>
+        <h3 className="flex items-center gap-2 text-xs font-bold" style={{ color: "var(--baaro-danger-softer)" }}><AlertTriangle size={14} />Erreurs à résoudre ({errorsCount})</h3>
         <ul className="mt-2 max-h-32 space-y-2 overflow-auto">
-          {counts.errors.map((item, index) => <li key={`${item.queue}-${item.id || index}`} className="text-[11px]" style={{ color: COLORS.muted }}><strong style={{ color: COLORS.ivory }}>{item.queue}</strong> · {errorText(item)} <span>({item.attempts || 0} tentative(s))</span></li>)}
+          {counts.errors.map((item, index) => <li key={`${item.queue}-${item.id || index}`} className="text-[12px]" style={{ color: COLORS.muted }}><strong style={{ color: COLORS.ivory }}>{item.queue}</strong> · {errorText(item)} <span>({item.attempts || 0} tentative(s))</span></li>)}
         </ul>
-        <p className="mt-2 text-[10px]" style={{ color: COLORS.muted }}>Les erreurs définitives restent visibles jusqu’à une relance ou une suppression explicite.</p>
+        <p className="mt-2 text-[11px]" style={{ color: COLORS.muted }}>Les erreurs définitives restent visibles jusqu’à une relance ou une suppression explicite.</p>
       </div>}
     </section>
   );

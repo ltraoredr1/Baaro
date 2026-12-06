@@ -31,10 +31,10 @@ export function ConnectionStatus() {
     <>
       {/* Petit indicateur discret en haut à droite */}
       <div
-        className="fixed top-2 right-2 z-40 flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold shadow-lg transition-all duration-300"
+        className="fixed top-2 right-2 z-40 flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shadow-lg transition-all duration-300"
         style={{
           background: isOnline ? "rgba(45, 191, 166, 0.15)" : "rgba(239, 68, 68, 0.15)",
-          color: isOnline ? COLORS.teal : "#ef4444",
+          color: isOnline ? COLORS.teal : "var(--baaro-danger)",
           border: `1px solid ${isOnline ? COLORS.teal : "#ef4444"}40`,
           backdropFilter: "blur(8px)"
         }}

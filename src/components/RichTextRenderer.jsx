@@ -213,7 +213,7 @@ function toHtml(content, interactive = false) {
     if (codeLines) {
       if (fence) {
         output.push(
-          `<div class="my-3 overflow-hidden rounded-lg border border-white/10"><div class="bg-black/20 px-3 py-1.5 text-[10px] uppercase tracking-wide opacity-70">${escapeHtml(codeLines.language || "code")}</div><pre class="max-w-full overflow-x-auto p-3 text-xs leading-relaxed" style="background:rgba(0,0,0,.18)"><code>${escapeHtml(codeLines.lines.join("\n"))}</code></pre></div>`
+          `<div class="my-3 overflow-hidden rounded-lg border border-white/10"><div class="bg-black/20 px-3 py-1.5 text-[11px] uppercase tracking-wide opacity-70">${escapeHtml(codeLines.language || "code")}</div><pre class="max-w-full overflow-x-auto p-3 text-xs leading-relaxed" style="background:rgba(0,0,0,.18)"><code>${escapeHtml(codeLines.lines.join("\n"))}</code></pre></div>`
         );
 
         codeLines = null;

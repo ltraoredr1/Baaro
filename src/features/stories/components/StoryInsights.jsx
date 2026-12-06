@@ -103,7 +103,7 @@ export function StoryInsights({
                 <div className="text-sm font-bold">
                   {formatAbsoluteShort(publishedAt)}
                 </div>
-                <div className="text-[11px]" style={{ color: C.muted }}>
+                <div className="text-[12px]" style={{ color: C.muted }}>
                   {formatRelativePast(publishedAt, now)}
                 </div>
               </div>
@@ -114,7 +114,7 @@ export function StoryInsights({
                 className="h-9 w-9 rounded-full flex items-center justify-center shrink-0"
                 style={{ background: C.surface }}
               >
-                <Clock size={16} style={{ color: expired ? '#f87171' : C.teal }} />
+                <Clock size={16} style={{ color: expired ? 'var(--baaro-danger-soft)' : C.teal }} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-semibold" style={{ color: C.muted }}>
@@ -124,8 +124,8 @@ export function StoryInsights({
                   {expiresAt ? formatAbsoluteShort(expiresAt) : '—'}
                 </div>
                 <div
-                  className="text-[11px] font-medium"
-                  style={{ color: expired ? '#f87171' : C.muted }}
+                  className="text-[12px] font-medium"
+                  style={{ color: expired ? 'var(--baaro-danger-soft)' : C.muted }}
                 >
                   {expiresAt ? formatTimeLeft(expiresAt, now) : '—'}
                 </div>
@@ -133,7 +133,7 @@ export function StoryInsights({
             </div>
 
             {metaLine && (
-              <p className="text-[11px] pt-1 border-t" style={{ borderColor: C.border, color: C.muted }}>
+              <p className="text-[12px] pt-1 border-t" style={{ borderColor: C.border, color: C.muted }}>
                 {metaLine}
               </p>
             )}
@@ -156,7 +156,7 @@ export function StoryInsights({
               <div className="text-2xl font-black">
                 {typeof views === 'number' ? views : '—'}
               </div>
-              <div className="text-[10px] mt-0.5" style={{ color: C.muted }}>
+              <div className="text-[11px] mt-0.5" style={{ color: C.muted }}>
                 Voir la liste
               </div>
             </button>
@@ -176,7 +176,7 @@ export function StoryInsights({
               <div className="text-2xl font-black">
                 {typeof likes === 'number' ? likes : '—'}
               </div>
-              <div className="text-[10px] mt-0.5" style={{ color: C.muted }}>
+              <div className="text-[11px] mt-0.5" style={{ color: C.muted }}>
                 Voir la liste
               </div>
             </button>

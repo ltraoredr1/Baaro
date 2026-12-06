@@ -20,13 +20,13 @@ function TrackRow({ item, previewingSoundId, toggleSoundPreview, chooseSound }) 
         </button>
         <button type="button" onClick={() => chooseSound(item)} className="min-w-0 flex-1 text-left">
           <div className="text-sm font-bold truncate">{item.title}</div>
-          <div className="text-[10px] text-white/50 truncate">
+          <div className="text-[11px] text-white/50 truncate">
             {item.artist}{item.duration ? ` · ${fmt(item.duration)}` : ""} · {item.license}
           </div>
         </button>
       </div>
       {item.source_url && (
-        <a href={item.source_url} target="_blank" rel="noreferrer" className="ml-11 text-[10px] text-yellow-300 underline">
+        <a href={item.source_url} target="_blank" rel="noreferrer" className="ml-11 text-[11px] text-yellow-300 underline">
           Source et licence
         </a>
       )}
@@ -134,7 +134,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
       <div className="flex gap-1.5">
         {tabs.map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)}
-            className="flex-1 rounded-full px-2 py-1.5 text-[11px] font-bold"
+            className="flex-1 rounded-full px-2 py-1.5 text-[12px] font-bold"
             style={tab === k ? { background: COLORS.gold, color: "#000" } : { background: "rgba(255,255,255,.1)" }}>
             {l}
           </button>
@@ -146,7 +146,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
           <div className="flex flex-wrap gap-1.5">
             {MELODY_MOODS.map((m) => (
               <button key={m.key} type="button" onClick={() => setMood(m.key)}
-                className="rounded-full px-2.5 py-1 text-[11px]"
+                className="rounded-full px-2.5 py-1 text-[12px]"
                 style={mood === m.key ? { background: COLORS.gold, color: "#000" } : { background: "rgba(255,255,255,.1)" }}>
                 {m.label}
               </button>
@@ -174,7 +174,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
               <TrackRow key={m.id} item={m} {...{ previewingSoundId, toggleSoundPreview, chooseSound }} />
             ))}
           </div>
-          <p className="text-[10px] text-white/60">Chaque mélodie est unique, créée sur ton téléphone, libre de droits.</p>
+          <p className="text-[11px] text-white/60">Chaque mélodie est unique, créée sur ton téléphone, libre de droits.</p>
         </div>
       )}
 
@@ -196,7 +196,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filtrer par pays">
           {["", ...RECITER_COUNTRIES].map((c) => (
             <button key={c || "all"} type="button" onClick={() => setCountry(c)}
-              className="shrink-0 rounded-full px-2.5 py-1 text-[11px]"
+              className="shrink-0 rounded-full px-2.5 py-1 text-[12px]"
               style={country === c ? { background: COLORS.gold, color: "#000" } : { background: "rgba(255,255,255,.1)" }}>
               {c || "Tous les pays"}
             </button>
@@ -209,7 +209,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
           {[...(tab === "Coran" ? localReciters : AUDIO_COLLECTIONS.filter((c) => c.group === tab)),
             ...(tab === "Coran" ? reciters.items.filter((c) => !country || c.country === country) : [])].map((c) => (
             <button key={c.key} type="button" onClick={() => open({ type: "col", col: c })}
-              className="rounded-full px-2.5 py-1 text-[11px]"
+              className="rounded-full px-2.5 py-1 text-[12px]"
               style={source?.col?.key === c.key ? { background: COLORS.gold, color: "#000" } : { background: "rgba(255,255,255,.1)" }}>
               {tab === "Coran" ? c.label.replace(/^Coran · /, "") : c.label}
               {tab === "Coran" && !country && c.country ? <span className="opacity-60"> · {c.country}</span> : null}
@@ -217,7 +217,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
           ))}
           {tab === "Coran" && reciters.hasMore && (
             <button type="button" onClick={() => findReciters(reciters.page + 1)}
-              className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] underline">Plus de récitateurs</button>
+              className="rounded-full bg-white/10 px-2.5 py-1 text-[12px] underline">Plus de récitateurs</button>
           )}
           {tab === "Coran" && localReciters.length === 0
             && !reciters.items.some((c) => !country || c.country === country)
@@ -253,7 +253,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
           <div className="flex flex-wrap gap-1.5">
             {AUDIO_SEARCHES.map(([l, q]) => (
               <button key={l} type="button" onClick={() => { setQuery(q); open({ type: "search", q }); }}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[11px]">{l}</button>
+                className="rounded-full bg-white/10 px-2.5 py-1 text-[12px]">{l}</button>
             ))}
           </div>
         </>
@@ -270,7 +270,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
         </div>
       )}
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
-      {tab !== "melodies" && <p className="text-[10px] text-white/60">Internet Archive — audio gratuit. Vérifie la licence avant publication.</p>}
+      {tab !== "melodies" && <p className="text-[11px] text-white/60">Internet Archive — audio gratuit. Vérifie la licence avant publication.</p>}
     </div>
   );
 }

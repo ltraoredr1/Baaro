@@ -68,7 +68,7 @@ export function PushSettings() {
       <p className="text-xs" style={{ color: COLORS.muted }}>
         Recevez des alertes pour les messages, lives et récompenses.
       </p>
-      <p className="text-[11px]" style={{ color: state.effective ? COLORS.teal : COLORS.muted }}>
+      <p className="text-[12px]" style={{ color: state.effective ? COLORS.teal : COLORS.muted }}>
         {state.effective ? "✓ Actives sur cet appareil" : STATUS[state.reason]}
       </p>
 
@@ -84,7 +84,7 @@ export function PushSettings() {
             <BellOff size={14} />
             {busy ? "…" : "Désactiver sur cet appareil"}
           </button>
-          <p className="text-[10px]" style={{ color: COLORS.muted }}>
+          <p className="text-[11px]" style={{ color: COLORS.muted }}>
             Vos autres appareils ne sont pas modifiés.
           </p>
         </>

@@ -58,15 +58,15 @@ export function TipButton({ recipientId, postId = null, liveId = null, compact =
         : <><Gift size={15} /> {busy ? '…' : t('economy.tip')}</>}
     </button>
     {open && <div className={`absolute bottom-full z-50 mb-2 w-52 ${iconOnly ? "right-0" : "left-0"} rounded-2xl border border-white/10 bg-black/70 backdrop-blur-md p-2 shadow-2xl`}>
-      <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-white/60">
+      <div className="px-2 py-1 text-[11px] font-black uppercase tracking-wider text-white/60">
         {amount ? 'Moyen de paiement' : t("economy.support_creator")}
       </div>
       {!amount && OPTIONS.map(o => <button key={o.amount} type="button" onClick={() => setAmount(o.amount)} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">{o.label}</button>)}
       {amount && <>
         {PROVIDERS.map(p => <button key={p.id} type="button" disabled={busy} onClick={() => tip(amount, p.id)} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10 disabled:opacity-50">{p.label}</button>)}
-        <button type="button" onClick={() => { setAmount(null); setError(''); }} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-[11px] text-white/50 hover:bg-white/10">← Changer le montant</button>
+        <button type="button" onClick={() => { setAmount(null); setError(''); }} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-[12px] text-white/50 hover:bg-white/10">← Changer le montant</button>
       </>}
-      {error && <div className="mt-2 px-2 text-[10px] leading-4 text-red-300">{error}</div>}
+      {error && <div className="mt-2 px-2 text-[11px] leading-4 text-red-300">{error}</div>}
     </div>}
   </div>;
 }

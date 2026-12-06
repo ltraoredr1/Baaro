@@ -142,7 +142,7 @@ export function CreateDebateModal(props) {
         <div className="flex-1 overflow-y-auto px-6 pb-4 flex flex-col gap-5 min-h-0">
           <div>
             <label
-              className="text-[11px] font-bold uppercase tracking-wider mb-1.5 block"
+              className="text-[12px] font-bold uppercase tracking-wider mb-1.5 block"
               style={{ color: C.muted }}
             >
               Titre
@@ -166,7 +166,7 @@ export function CreateDebateModal(props) {
 
           <div>
             <label
-              className="text-[11px] font-bold uppercase tracking-wider mb-1.5 block"
+              className="text-[12px] font-bold uppercase tracking-wider mb-1.5 block"
               style={{ color: C.muted }}
             >
               Thème
@@ -195,7 +195,7 @@ export function CreateDebateModal(props) {
                     onClick={function () {
                       setTopic(t);
                     }}
-                    className="text-[10px] px-2.5 py-1 rounded-full border font-medium"
+                    className="text-[11px] px-2.5 py-1 rounded-full border font-medium"
                     style={{
                       background: topic === t ? C.teal + "22" : C.surface2,
                       borderColor: topic === t ? C.teal : C.border,
@@ -211,7 +211,7 @@ export function CreateDebateModal(props) {
 
           <div>
             <label
-              className="text-[11px] font-bold uppercase tracking-wider mb-2 block"
+              className="text-[12px] font-bold uppercase tracking-wider mb-2 block"
               style={{ color: C.muted }}
             >
               Format
@@ -236,7 +236,7 @@ export function CreateDebateModal(props) {
                   >
                     <Icon size={20} />
                     <span className="text-xs font-bold">{m.label}</span>
-                    <span className="text-[10px] opacity-70 text-center">
+                    <span className="text-[11px] opacity-70 text-center">
                       {m.hint}
                     </span>
                   </button>
@@ -244,7 +244,7 @@ export function CreateDebateModal(props) {
               })}
             </div>
             <p
-              className="text-[10px] mt-2 flex items-center gap-1"
+              className="text-[11px] mt-2 flex items-center gap-1"
               style={{ color: C.muted }}
             >
               <Paperclip size={12} /> Fichiers disponibles dans tous les

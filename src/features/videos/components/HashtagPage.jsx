@@ -64,7 +64,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
             <Hash size={18} style={{ color: COLORS.gold }} />
             {clean}
           </div>
-          <p className="text-[11px] text-white/60">
+          <p className="text-[12px] text-white/60">
             {rows.length} vidéo(s) · classement engagement
           </p>
         </div>
@@ -86,7 +86,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
             />
           )}
           {challenge.reward_points > 0 && (
-            <p className="mt-2 text-[11px] font-bold text-amber-200/80">
+            <p className="mt-2 text-[12px] font-bold text-amber-200/80">
               +{challenge.reward_points} pts pour le top du classement
             </p>
           )}
@@ -121,14 +121,14 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
               />
             ) : null}
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/20" />
-            <div className="absolute top-2 left-2 h-6 min-w-6 px-1.5 rounded-full bg-black/60 text-[10px] font-black flex items-center justify-center">
+            <div className="absolute top-2 left-2 h-6 min-w-6 px-1.5 rounded-full bg-black/60 text-[11px] font-black flex items-center justify-center">
               #{i + 1}
             </div>
             <div className="absolute bottom-0 left-0 right-0 p-2">
-              <div className="text-[11px] font-bold truncate">
+              <div className="text-[12px] font-bold truncate">
                 @{row.handle?.replace(/^@/, "") || "membre"}
               </div>
-              <div className="text-[10px] text-white/50">
+              <div className="text-[11px] text-white/50">
                 {Number(row.views || 0).toLocaleString("fr-FR")} vues · score{" "}
                 {Math.round(row.score || 0)}
               </div>

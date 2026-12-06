@@ -26,13 +26,13 @@ export function ViewerHeader({ stories, index, progress, story, videoRef, onClos
           </div>
           <div>
             <h4 className="text-white text-sm font-semibold tracking-wide">{story.profiles?.display_name || 'Membre'}</h4>
-            {story.audio_title && <p className="text-[10px] text-amber-300 font-medium truncate max-w-[180px]">🎵 {story.audio_title}</p>}
+            {story.audio_title && <p className="text-[11px] text-amber-300 font-medium truncate max-w-[180px]">🎵 {story.audio_title}</p>}
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {story.media_type === 'video' && story.media_url && (
-            <div onClick={(e) => e.stopPropagation()}>
+            <div role="presentation" onClick={(e) => e.stopPropagation()}>
               <VideoTranslateControls mediaUrl={story.media_url} videoId={story.id} videoRef={videoRef} />
             </div>
           )}

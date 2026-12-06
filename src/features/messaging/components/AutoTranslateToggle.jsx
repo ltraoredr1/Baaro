@@ -41,7 +41,7 @@ export function AutoTranslateToggle({ color = "#D9AE52" }) {
           <span
             aria-hidden="true"
             className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full border-2"
-            style={{ background: "#22c55e", borderColor: "#0B1220" }}
+            style={{ background: "var(--baaro-success)", borderColor: "#0B1220" }}
           />
         )}
       </button>

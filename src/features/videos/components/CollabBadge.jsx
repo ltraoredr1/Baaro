@@ -41,7 +41,7 @@ export default function CollabBadge({ video, onOpenSource }) {
         e.stopPropagation();
         onOpenSource?.(video);
       }}
-      className={`absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full border text-[10px] font-black flex items-center gap-1.5 ${cfg.className}`}
+      className={`absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full border text-[11px] font-black flex items-center gap-1.5 ${cfg.className}`}
     >
       <Icon size={12} />
       {cfg.label}

@@ -255,7 +255,7 @@ export function ChatInput({
         <div className="flex items-center gap-2 px-3 pt-2">
           <Reply size={16} className="flex-shrink-0 text-[#D9AE52]" />
           <div className="flex-1 min-w-0 border-l-2 border-[#D9AE52] pl-2">
-            <p className="text-[11px] font-semibold text-[#D9AE52] truncate">{t("chat2.reply_to", "Répondre à")} {replyTo.name}</p>
+            <p className="text-[12px] font-semibold text-[#D9AE52] truncate">{t("chat2.reply_to", "Répondre à")} {replyTo.name}</p>
             <p className="text-xs truncate text-[rgba(245,243,239,0.55)]">{replyTo.text}</p>
           </div>
           <button

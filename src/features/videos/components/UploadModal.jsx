@@ -187,7 +187,7 @@ export default function UploadModal({
         <div className="sticky top-0 z-10 flex items-center justify-between p-4 bg-zinc-950/95 backdrop-blur border-b border-white/10">
           <div>
             <h3 className="font-black text-lg">Nouvelle vidéo</h3>
-            <p className="text-[10px] text-white/60">
+            <p className="text-[11px] text-white/60">
               Publie ton contenu sur BAARO
             </p>
           </div>
@@ -217,14 +217,14 @@ export default function UploadModal({
                 />
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="text-[11px] text-white/45">
+                <p className="text-[12px] text-white/45">
                   Gardez l'application ouverte. Plus léger = envoi plus rapide
                   et moins de data pour les personnes qui vous suivent.
                 </p>
                 <button
                   type="button"
                   onClick={compression.cancel}
-                  className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold"
+                  className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-bold"
                 >
                   Ignorer
                 </button>
@@ -241,8 +241,8 @@ export default function UploadModal({
               )}
               <div className="min-w-0">
                 <p className="text-xs font-black text-violet-200">{collab.mode === "duo" ? "Duo" : "Stitch"} avec cette vidéo</p>
-                <p className="mt-1 truncate text-[11px] text-white/60">{collab.sourceTitle || "Vidéo source"}</p>
-                {collab.mode === "stitch" && <p className="mt-1 text-[10px] text-cyan-200">Extrait source : 0 à 5 secondes</p>}
+                <p className="mt-1 truncate text-[12px] text-white/60">{collab.sourceTitle || "Vidéo source"}</p>
+                {collab.mode === "stitch" && <p className="mt-1 text-[11px] text-cyan-200">Extrait source : 0 à 5 secondes</p>}
               </div>
             </div>
           )}
@@ -273,7 +273,7 @@ export default function UploadModal({
                   <Leaf size={14} className="text-emerald-400" />
                   Alléger la vidéo avant l'envoi
                 </div>
-                <div className="text-[11px] text-white/60">
+                <div className="text-[12px] text-white/60">
                   Fichiers de plus de 8 Mo : jusqu'à 75 s sur mobile et 120 s sur ordinateur. Si l'appareil ne le permet pas, l'original est conservé.
                 </div>
               </div>
@@ -320,7 +320,7 @@ export default function UploadModal({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-black text-violet-200">BAARO AI Cut</div>
-                  <p className="text-[11px] text-white/50">
+                  <p className="text-[12px] text-white/50">
                     Génère un plan de montage, un hook et des idées de couverture.
                   </p>
                 </div>
@@ -386,7 +386,7 @@ export default function UploadModal({
                       ))}
                     </div>
                   )}
-                  <p className="text-[10px] text-white/60">
+                  <p className="text-[11px] text-white/60">
                     Suggestions IA uniquement : rien n'est modifié dans ta vidéo sans ton action.
                   </p>
                 </div>
@@ -442,7 +442,7 @@ export default function UploadModal({
                 </select>
               )}
               {seriesMode !== "none" && selectedFiles.length > 1 && (
-                <p className="text-[11px] text-white/60">
+                <p className="text-[12px] text-white/60">
                   Tes {selectedFiles.length} vidéos seront publiées comme parties successives.
                 </p>
               )}
@@ -559,7 +559,7 @@ export default function UploadModal({
                   })}
                 </div>
               )}
-              <p className="text-[11px] text-white/60">Max 3 produits. Ils seront liés après publication.</p>
+              <p className="text-[12px] text-white/60">Max 3 produits. Ils seront liés après publication.</p>
               <button
                 type="button"
                 onClick={() => setShowProductForm(false)}

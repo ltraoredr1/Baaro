@@ -226,13 +226,13 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
               <div className="min-w-0 flex-1">
                 <h3 className={`text-sm font-bold break-words ${item.status === "done" ? "line-through opacity-70" : ""}`}>{item.title}</h3>
                 {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
-                <p className="text-[10px] mt-2" style={{ color: C.muted }}>
+                <p className="text-[11px] mt-2" style={{ color: C.muted }}>
                   {isEvents ? new Date(item.starts_at).toLocaleString() : `${STATUS_LABELS[item.status] || "À faire"}${item.due_at ? ` · échéance ${new Date(item.due_at).toLocaleString()}` : ""}`}
                   {isEvents && item.location ? ` · ${item.location}` : ""}
                 </p>
                 {isEvents && <EventTicket event={item} userId={userId} C={C} />}
               </div>
-              {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} disabled={Boolean(taskBusyId)} className="text-[10px] underline text-red-400 disabled:opacity-50">Supprimer</button>}
+              {!isEvents && (item.created_by === userId || canManageTasks) && <button type="button" onClick={() => removeTask(item)} disabled={Boolean(taskBusyId)} className="text-[11px] underline text-red-400 disabled:opacity-50">Supprimer</button>}
             </div>
           </article>
         ))}

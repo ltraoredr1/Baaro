@@ -371,7 +371,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         </div>
       )}
 
-      {error && <p className="text-sm" style={{ color: "#ef4444" }}>{error}</p>}
+      {error && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{error}</p>}
 
       <button
         type="submit"

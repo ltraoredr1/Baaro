@@ -71,7 +71,7 @@ export function StoryGrid({
             <div className="font-bold text-sm" style={{ color: C.ivory }}>
               {composerOpen ? 'Compositeur ouvert' : 'Créer une story'}
             </div>
-            <div className="text-[11px] mt-0.5" style={{ color: C.muted }}>
+            <div className="text-[12px] mt-0.5" style={{ color: C.muted }}>
               {composerOpen ? 'Touche pour fermer' : 'Photo, vidéo, texte…'}
             </div>
           </div>

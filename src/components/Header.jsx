@@ -155,7 +155,7 @@ export function Header({
           {[...TICKER_EVENTS, ...TICKER_EVENTS].map((event, index) => (
             <span
               key={index}
-              className="mx-4 text-[10px] tracking-wide flex items-center gap-1"
+              className="mx-4 text-[11px] tracking-wide flex items-center gap-1"
               style={{
                 color: C.muted,
                 fontFamily: "'IBM Plex Mono', monospace",
@@ -200,7 +200,7 @@ export function Header({
           </div>
 
           <div
-            className="text-[10px] px-1.5 py-0.5 rounded-full uppercase tracking-wide font-bold"
+            className="text-[11px] px-1.5 py-0.5 rounded-full uppercase tracking-wide font-bold"
             style={{
               background: C.tealGlow,
               color: C.teal,
@@ -245,7 +245,7 @@ export function Header({
           {/* Badge invité */}
           {isAnonymous && (
             <div
-              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full border text-[10px] font-bold"
+              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-bold"
               style={{
                 background: "rgba(236,72,153,0.12)",
                 borderColor: "rgba(236,72,153,0.35)",
@@ -299,7 +299,7 @@ export function Header({
               }}
             >
               <Globe2 size={12} style={{ color: C.teal }} />
-              <span className="uppercase text-[10px]">
+              <span className="uppercase text-[11px]">
                 {currentLang}
               </span>
               <ChevronDown size={10} style={{ color: C.muted }} />
@@ -354,7 +354,7 @@ export function Header({
             <Bell size={14} />
             {notificationCount > 0 && (
               <span
-                className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
+                className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center"
                 style={{ background: C.gold, color: C.bg }}
               >
                 {notificationCount > 99 ? "99+" : notificationCount}

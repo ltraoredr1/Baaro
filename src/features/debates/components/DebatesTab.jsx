@@ -108,13 +108,13 @@ const DebateCard = memo(function DebateCard({ debate, onOpen }) {
           <span
             className="absolute -top-1 -right-1 w-3 h-3 rounded-full"
             style={{
-              background: "#ef4444",
+              background: "var(--baaro-danger)",
               boxShadow: "0 0 0 0 rgba(239,68,68,0.7)",
             }}
           >
             <span
               className="absolute inset-0 rounded-full animate-ping"
-              style={{ background: "#ef4444", opacity: 0.6 }}
+              style={{ background: "var(--baaro-danger)", opacity: 0.6 }}
             />
           </span>
         </div>
@@ -127,8 +127,8 @@ const DebateCard = memo(function DebateCard({ debate, onOpen }) {
               {debate.title || "Débat"}
             </h3>
             <span
-              className="shrink-0 text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider"
-              style={{ background: "rgba(239,68,68,0.2)", color: "#f87171" }}
+              className="shrink-0 text-[11px] font-black px-1.5 py-0.5 rounded tracking-wider"
+              style={{ background: "rgba(239,68,68,0.2)", color: "var(--baaro-danger-soft)" }}
             >
               LIVE
             </span>
@@ -140,7 +140,7 @@ const DebateCard = memo(function DebateCard({ debate, onOpen }) {
             <Hash size={12} className="shrink-0" />
             <span className="truncate">{debate.topic || "Général"}</span>
           </div>
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-[12px]">
             <span
               className="px-2 py-0.5 rounded-md font-medium"
               style={{ background: C.surface2, color: C.muted }}
@@ -366,7 +366,7 @@ export default function DebatesTab({
               </p>
               {!loading && (
                 <p
-                  className="text-[11px] mt-2 font-mono"
+                  className="text-[12px] mt-2 font-mono"
                   style={{ color: C.teal }}
                 >
                   {debates.length} salle{debates.length !== 1 ? "s" : ""} active
@@ -445,7 +445,7 @@ export default function DebatesTab({
             style={{
               background: "rgba(239,68,68,0.1)",
               borderColor: "rgba(239,68,68,0.3)",
-              color: "#f87171",
+              color: "var(--baaro-danger-soft)",
             }}
           >
             {error}

@@ -77,7 +77,7 @@ const ChatMessage = memo(function ChatMessage({ msg, currentId, name, isRoomHost
       >
         {!isMe && (
           <p
-            className="text-[11px] font-semibold mb-1 truncate"
+            className="text-[12px] font-semibold mb-1 truncate"
             style={{ color: isAI ? "#a78bfa" : C.teal }}
           >
             {isAI ? "Assistant IA" : name || "Membre"}
@@ -98,7 +98,7 @@ const ChatMessage = memo(function ChatMessage({ msg, currentId, name, isRoomHost
           </div>
         )}
         <p
-          className={`text-[10px] mt-1.5 ${
+          className={`text-[11px] mt-1.5 ${
             isMe ? "text-black/60" : "text-gray-400"
           }`}
         >
@@ -124,12 +124,12 @@ function ControlButton({ onClick, active, danger, label, children }) {
         className="w-14 h-14 rounded-full flex items-center justify-center border"
         style={{
           background: danger
-            ? "#dc2626"
+            ? "var(--baaro-danger-strong)"
             : active
               ? C.surface2
               : "rgba(239,68,68,0.2)",
-          borderColor: danger ? "#dc2626" : C.border,
-          color: danger ? "#fff" : active ? C.ivory : "#f87171",
+          borderColor: danger ? "var(--baaro-danger-strong)" : C.border,
+          color: danger ? "#fff" : active ? C.ivory : "var(--baaro-danger-soft)",
         }}
       >
         {children}
@@ -597,7 +597,7 @@ export function DebateRoom({ inviteCode, onBack }) {
                 setCodeCopied(true);
                 setTimeout(() => setCodeCopied(false), 2000);
               }}
-              className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold"
+              className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[12px] font-bold"
               style={{
                 borderColor: codeCopied ? C.teal : C.border,
                 color: codeCopied ? C.teal : C.gold,

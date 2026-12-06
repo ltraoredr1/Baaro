@@ -279,7 +279,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                   key={i}
                   type="button"
                   onClick={() => toggleDay(i)}
-                  className="px-2 py-1 rounded-lg text-[11px] border"
+                  className="px-2 py-1 rounded-lg text-[12px] border"
                   style={{
                     background: progDays.includes(i) ? COLORS.goldGlow : COLORS.surface2,
                     borderColor: progDays.includes(i) ? COLORS.borderGold : COLORS.border,
@@ -325,7 +325,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "#f87171" }}
+                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>
@@ -410,7 +410,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "#f87171" }}
+                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>
@@ -474,7 +474,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "#f87171" }}
+                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>

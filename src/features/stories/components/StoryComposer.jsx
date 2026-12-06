@@ -19,7 +19,7 @@ const GOLD = C.gold || '#f59e0b';
 const ACTIVE_BG = 'rgba(245, 158, 11, 0.12)';
 
 const tileBase =
-  'relative flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-[11px] font-medium cursor-pointer select-none transition-all hover:bg-white/5 active:scale-95';
+  'relative flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-[12px] font-medium cursor-pointer select-none transition-all hover:bg-white/5 active:scale-95';
 
 /** Petite tuile d'outil (bouton ou label pour les champs fichier). */
 function Tile({ icon: Icon, label, active = false, badge = 0, onClick, as = 'button', children }) {
@@ -38,7 +38,7 @@ function Tile({ icon: Icon, label, active = false, badge = 0, onClick, as = 'but
       <span>{label}</span>
       {badge > 0 && (
         <span
-          className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
+          className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center"
           style={{ background: GOLD, color: '#000' }}
         >
           {badge}

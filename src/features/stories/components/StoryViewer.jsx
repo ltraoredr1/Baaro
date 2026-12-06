@@ -66,8 +66,8 @@ export function StoryViewer({
           onOpenProduct={onOpenProduct}
         />
 
-        <div className="absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={viewer.previous} />
-        <div className="absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={viewer.next} />
+        <div role="button" tabIndex={0} aria-label="Précédent" className="absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={viewer.previous} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") { e.preventDefault(); viewer.previous(); } }} />
+        <div role="button" tabIndex={0} aria-label="Suivant" className="absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={viewer.next} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); viewer.next(); } }} />
 
         {!readOnly && actions && (
           <div className="absolute bottom-0 inset-x-0 z-30 p-4 pt-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-2">

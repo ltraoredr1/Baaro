@@ -233,7 +233,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
                 <div>
                   {translatedField(`tariff-${t.id}-name`, t.name, "space-y-1.5 font-bold text-sm", { color: COLORS.ivory })}
                   {translatedField(`tariff-${t.id}-description`, t.description, "mt-1 space-y-1.5 text-xs", { color: COLORS.muted })}
-                  {translatedField(`tariff-${t.id}-unit`, t.unit, "mt-1 space-y-1.5 text-[11px]", { color: COLORS.muted })}
+                  {translatedField(`tariff-${t.id}-unit`, t.unit, "mt-1 space-y-1.5 text-[12px]", { color: COLORS.muted })}
                 </div>
                 <div className="text-sm font-bold shrink-0" style={{ color: COLORS.gold }}>
                   {Number(t.price).toLocaleString()} {t.currency}

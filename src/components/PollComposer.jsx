@@ -159,7 +159,7 @@ export function PollComposer({ value, onChange, onClose }) {
         </button>
       )}
 
-      <p className="text-[10px]" style={{ color: COLORS.muted }}>
+      <p className="text-[11px]" style={{ color: COLORS.muted }}>
         2 à 4 options • Un vote par personne
       </p>
     </div>

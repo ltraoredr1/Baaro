@@ -39,7 +39,7 @@ function Chip({ active, disabled, onClick, sw, emoji, label }) {
       >
         {emoji}
       </span>
-      <span className={`w-full truncate text-center text-[10px] ${active ? "font-black text-white" : "text-white/55"}`}>
+      <span className={`w-full truncate text-center text-[11px] ${active ? "font-black text-white" : "text-white/55"}`}>
         {label}
       </span>
     </button>
@@ -95,7 +95,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
                 {state.id === FILTER_RANDOM ? info.label : "Génère un filtre unique"}
               </div>
               {state.id === FILTER_RANDOM && (
-                <div className="text-[10px] text-white/45">Filtre n° {state.seed}</div>
+                <div className="text-[11px] text-white/45">Filtre n° {state.seed}</div>
               )}
             </div>
             <button
@@ -117,7 +117,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
           >
             <Shuffle size={16} /> Surprends-moi
           </button>
-          <p className="text-center text-[10px] text-white/60">
+          <p className="text-center text-[11px] text-white/60">
             Chaque numéro est un filtre différent : couleurs, effets et ambiance. Fais défiler avec ◀ ▶.
           </p>
         </div>
@@ -157,7 +157,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
                   type="button"
                   disabled={disabled}
                   onClick={() => step(1)}
-                  className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
+                  className="rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-bold disabled:opacity-40"
                 >
                   Variante {state.seed + 1}
                 </button>
@@ -183,7 +183,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
             </div>
           </div>
 
-          <label className="block text-[11px] text-white/60">
+          <label className="block text-[12px] text-white/60">
             <span className="flex justify-between">
               Intensité <span>{Math.round(state.intensity * 100)}%</span>
             </span>
@@ -201,7 +201,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
 
           {mixer &&
             MIXER.map(([key, label, min, max, stepSize, fmt]) => (
-              <label key={key} className="block text-[11px] text-white/60">
+              <label key={key} className="block text-[12px] text-white/60">
                 <span className="flex justify-between">
                   {label} <span>{fmt(state[key])}</span>
                 </span>

@@ -46,13 +46,13 @@ export function StoryCard({ story: s, isMine, counts, onOpen }) {
       )}
 
       {s.product?.name && (
-        <div className="my-1 px-2 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-[11px] truncate text-amber-400">🛍️ {s.product.name}</div>
+        <div className="my-1 px-2 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-[12px] truncate text-amber-400">🛍️ {s.product.name}</div>
       )}
       {s.poll?.question && (
-        <div className="my-1 px-2 py-1 rounded bg-teal-500/10 border border-teal-500/20 text-[11px] truncate" style={{ color: C.teal || '#2dd4bf' }}>📊 {s.poll.question}</div>
+        <div className="my-1 px-2 py-1 rounded bg-teal-500/10 border border-teal-500/20 text-[12px] truncate" style={{ color: C.teal || '#2dd4bf' }}>📊 {s.poll.question}</div>
       )}
 
-      <div className="text-[10px] opacity-60 flex items-center justify-between gap-2 z-10">
+      <div className="text-[11px] opacity-60 flex items-center justify-between gap-2 z-10">
         <span>{new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         {isMine && <span>👁 {counts ? counts.views : '—'} · ❤️ {counts ? counts.likes : '—'}</span>}
       </div>

@@ -145,7 +145,7 @@ export default function GuideTour({
         }}
       >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-mono" style={{ color: COLORS.muted }}>
+          <span className="text-[12px] font-mono" style={{ color: COLORS.muted }}>
             {t.step} {stepIndex + 1}/{STEPS.length}
           </span>
           <button
@@ -200,7 +200,7 @@ export default function GuideTour({
           </p>
         )}
         {isAnonymous && isFirst && (
-          <p className="text-[11px] mt-2" style={{ color: COLORS.muted }}>
+          <p className="text-[12px] mt-2" style={{ color: COLORS.muted }}>
             {t.guestHint}
           </p>
         )}
@@ -230,7 +230,7 @@ export default function GuideTour({
           </button>
         </div>
 
-        <div className="flex items-center justify-between mt-3 text-[11px]">
+        <div className="flex items-center justify-between mt-3 text-[12px]">
           <button
             type="button"
             onClick={() => onAskAi?.(text.title)}

@@ -134,7 +134,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             type="button"
             disabled={!!busy}
             onClick={() => coverRef.current?.click()}
-            className="text-[11px] font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1"
+            className="text-[12px] font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1"
             style={{
               borderColor: COLORS.borderGold,
               color: COLORS.gold,
@@ -153,7 +153,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
               type="button"
               disabled={!!busy}
               onClick={() => clear("cover")}
-              className="text-[11px] px-2 py-1.5 rounded-lg border flex items-center gap-1"
+              className="text-[12px] px-2 py-1.5 rounded-lg border flex items-center gap-1"
               style={{
                 borderColor: COLORS.border,
                 color: COLORS.muted,
@@ -211,7 +211,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             type="button"
             disabled={!!busy}
             onClick={() => avatarRef.current?.click()}
-            className="text-[11px] font-bold px-3 py-1.5 rounded-lg border self-start flex items-center gap-1.5"
+            className="text-[12px] font-bold px-3 py-1.5 rounded-lg border self-start flex items-center gap-1.5"
             style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
           >
             <Camera size={12} />
@@ -222,14 +222,14 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
               type="button"
               disabled={!!busy}
               onClick={() => clear("avatar")}
-              className="text-[11px] self-start flex items-center gap-1"
+              className="text-[12px] self-start flex items-center gap-1"
               style={{ color: COLORS.muted }}
             >
               <Trash2 size={12} />
               Retirer
             </button>
           )}
-          <p className="text-[10px]" style={{ color: COLORS.muted }}>
+          <p className="text-[11px]" style={{ color: COLORS.muted }}>
             JPEG, PNG, WebP, GIF · max 5 Mo
           </p>
         </div>

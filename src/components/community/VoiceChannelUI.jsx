@@ -188,7 +188,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
           role="alert"
           style={{
             background: "rgba(239,68,68,0.12)",
-            color: "#f87171",
+            color: "var(--baaro-danger-soft)",
           }}
         >
           <AlertCircle size={18} className="shrink-0 mt-0.5" />
@@ -281,7 +281,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
             type="button"
             onClick={leave}
             className="p-4 rounded-full"
-            style={{ background: "#dc2626", color: "#fff" }}
+            style={{ background: "var(--baaro-danger-strong)", color: "#fff" }}
             aria-label="Quitter le canal vocal"
             title="Quitter le canal vocal"
           >

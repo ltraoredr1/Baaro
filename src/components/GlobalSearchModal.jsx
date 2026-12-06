@@ -661,7 +661,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                       <div className="font-bold" style={{ color: COLORS.ivory }}>
                         {statsLoading ? '…' : selectedStats ? Number(selectedStats[key] || 0).toLocaleString() : '–'}
                       </div>
-                      <div className="text-[10px]" style={{ color: COLORS.muted }}>
+                      <div className="text-[11px]" style={{ color: COLORS.muted }}>
                         {label}
                       </div>
                     </div>
@@ -679,7 +679,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                 >
                   Ouvrir le profil
                 </button>
-                <p className="text-[10px] leading-relaxed" style={{ color: COLORS.muted }}>
+                <p className="text-[11px] leading-relaxed" style={{ color: COLORS.muted }}>
                   Lecture seule depuis la recherche. La modification du profil se fait uniquement dans Réglages.
                 </p>
               </div>
