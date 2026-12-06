@@ -99,6 +99,7 @@ export default function VideoCard({
   const handleLike = actions.handleLike || actions.toggleLike;
 
   const [captionOpen, setCaptionOpen] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [castAvailable, setCastAvailable] = useState(false);
@@ -704,18 +705,46 @@ export default function VideoCard({
           <Repeat2 size={21} />
         </button>
 
-        <button
-          type="button"
-          onClick={() => handleShare(video)}
-          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
-          aria-label="Partager"
-        >
-          {shareId === video.id ? (
-            <Check size={21} style={{ color: COLORS.success }} />
-          ) : (
-            <Share2 size={21} />
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => (onShareToUser ? setShareMenuOpen((open) => !open) : handleShare(video))}
+            className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+            aria-label="Partager"
+            aria-haspopup={onShareToUser ? "menu" : undefined}
+            aria-expanded={onShareToUser ? shareMenuOpen : undefined}
+          >
+            {shareId === video.id ? (
+              <Check size={21} style={{ color: COLORS.success }} />
+            ) : (
+              <Share2 size={21} />
+            )}
+          </button>
+          {shareMenuOpen && (
+            <div
+              role="menu"
+              className="absolute right-12 top-0 z-30 w-56 rounded-2xl border p-1 shadow-xl"
+              style={{ background: "rgba(11,18,32,.96)", borderColor: "rgba(255,255,255,.12)", color: "#F4EFE3" }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setShareMenuOpen(false); onShareToUser(video); }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+              >
+                <Send size={18} /> Envoyer à un membre
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setShareMenuOpen(false); handleShare(video); }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+              >
+                <Share2 size={18} /> Partager le lien
+              </button>
+            </div>
           )}
-        </button>
+        </div>
 
         {!isImage && (
           <>
@@ -745,16 +774,6 @@ export default function VideoCard({
             </button>
           </>
         )}
-
-        <button
-          type="button"
-          onClick={() => onShareToUser?.(video)}
-          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
-          aria-label="Envoyer cette vidéo à un membre Baarö"
-          title="Envoyer à un membre Baarö"
-        >
-          <Send size={20} />
-        </button>
 
         {/* POURBOIRE : visible pour tout le monde sauf l'auteur */}
         {canTip && (
