@@ -104,10 +104,20 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   });
   try { callObject.setSubscribeToTracksAutomatically(true); } catch {}
   try {
-    await callObject.join({ url: roomUrl, token });
+    // Sans délai maximum, une connexion bloquée laissait l'appel sonner sans jamais s'établir.
+    let timer;
+    await Promise.race([
+      callObject.join({ url: roomUrl, token }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Connexion trop lente. Vérifie ton réseau et réessaie.")), 25000);
+      }),
+    ]).finally(() => clearTimeout(timer));
     await callObject.setLocalAudio(true);
     if (video) await callObject.setLocalVideo(true);
-    try { await callObject.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } }); } catch {}
+    // Réduction de bruit : jamais bloquante, et inutile sur l'app native (le traitement peut ne jamais répondre).
+    if (!Capacitor.isNativePlatform()) {
+      Promise.resolve(callObject.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } })).catch(() => {});
+    }
   } catch (e) { await destroyExistingCall(); throw e; }
   return callObject;
 }
