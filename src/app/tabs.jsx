@@ -34,6 +34,7 @@ function lazyRetry(importFn, name) {
 
 export const tabs = {
   feed: lazyRetry(() => import("../features/feed/index.js").then(m => ({ default: m.FeedTab })), "feed"),
+  saved: lazyRetry(() => import("../features/feed/SavedCollectionsTab.jsx").then(m => ({ default: m.SavedCollectionsTab })), "saved"),
   videos: lazyRetry(() => import("../features/videos/index.js").then(m => ({ default: m.VideosTab })), "videos"),
   messages: lazyRetry(() => import("../features/messaging/index.js").then(m => ({ default: m.MessagesTab })), "messages"),
   friends: lazyRetry(() => import("../features/friends/index.js").then(m => ({ default: m.FriendsTab })), "friends"),

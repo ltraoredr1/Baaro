@@ -15,6 +15,7 @@ import { useProfile, useProfileStats } from "../hooks/useProfile.js";
 import ProfileContactLinksView from "./ProfileContactLinksView.jsx";
 import ProfileContactsLinks from "./ProfileContactsLinks.jsx";
 import ProfilePhotosEditor from "./ProfilePhotosEditor.jsx";
+import ProfilePostsGallery from "./ProfilePostsGallery.jsx";
 import FollowButton from "../features/friends/FollowButton.jsx";
 import { useToast } from "./ToastContext.jsx";
 import { COLORS } from "../theme.js";
@@ -319,6 +320,8 @@ export function ProfileModal({
               <div className="mt-5">
                 <ProfileContactLinksView contacts={contacts} links={links} socials={socials} />
               </div>
+
+              <ProfilePostsGallery authorId={authorId} />
 
               {isOwnProfile && !readOnly && (
                 <div className="mt-5 space-y-4">

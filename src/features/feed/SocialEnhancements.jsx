@@ -629,10 +629,11 @@ export const SocialPostEnhancements = memo(
           onInteraction?.(post.id, { saved: false });
           void removeCachedPublication(user_id, post.id).catch(() => {});
         } else {
+          const collection = window.prompt("Classer dans un thème (optionnel)", "")?.trim().slice(0, 60) || null;
           const { error } = await supabase
             .from("post_bookmarks")
             .upsert(
-              { post_id: post.id, user_id },
+              { post_id: post.id, user_id, collection },
               { onConflict: "post_id,user_id", ignoreDuplicates: true }
             );
 

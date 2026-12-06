@@ -15,6 +15,7 @@ import {
   Banknote,
   X,
   Menu,
+  Bookmark,
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import { useFeedTabPulse } from "../lib/feedTabRefresh.jsx";
@@ -46,6 +47,7 @@ const MORE_ITEMS = [
   { id: "community", label: "Espaces", icon: Users },
   { id: "economy", label: "Revenus", icon: Banknote },
   { id: "discover", label: "Découvrir", icon: Compass },
+  { id: "saved", label: "Favoris", icon: Bookmark },
   { id: "companies", label: "Entreprises", icon: Building2 },
   { id: "offline", label: "Sans internet", icon: WifiOff },
   { id: "assistant", label: "Assistant", icon: Sparkles },

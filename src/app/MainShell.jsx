@@ -696,6 +696,11 @@ export function MainShell() {
       isActive: activeTab === "discover",
     },
 
+    saved: {
+      id,
+      onOpenProfile: setInspectingProfileId,
+    },
+
     privacy: {
       onBack: () => setActiveTab("settings"),
     },

@@ -22,6 +22,7 @@ import {
   Shield,
   ChevronLeft,
   ChevronRight,
+  Pin,
   Play,
   Pause,
   Volume2,
@@ -994,15 +995,41 @@ export function FeedTab({
     return () => { active = false; };
   }, [feedDraftKey]);
   useEffect(() => {
+    if (!activeUserId) return undefined;
+    let active = true;
+    supabase.from("post_drafts").select("text,mood,is_shadow,shadow_village,poll_data,updated_at").eq("user_id", activeUserId).maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data || !data.updated_at) return;
+        setNewText(data.text || "");
+        setMood(data.mood || "");
+        setIsShadow(Boolean(data.is_shadow));
+        setShadowVillage(data.shadow_village || "");
+        setPollData(data.poll_data || null);
+        setDraftAvailable(Boolean(data.text?.trim() || data.mood || data.is_shadow || data.shadow_village || data.poll_data?.question));
+      }).catch(() => {});
+    return () => { active = false; };
+  }, [activeUserId]);
+  useEffect(() => {
     if (!feedDraftKey || !draftReady) return undefined;
     const draft = { text: newText, mood, isShadow, shadowVillage, pollData };
     const hasDraft = Boolean(newText.trim() || mood || isShadow || shadowVillage || pollData?.question);
     const timer = window.setTimeout(() => {
       void setSecureItem(feedDraftKey, hasDraft ? JSON.stringify(draft) : "");
+      if (activeUserId) {
+        void supabase.from("post_drafts").upsert({
+          user_id: activeUserId,
+          text: newText,
+          mood: mood || null,
+          is_shadow: Boolean(isShadow),
+          shadow_village: shadowVillage || null,
+          poll_data: pollData || null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+      }
       setDraftAvailable(hasDraft);
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [feedDraftKey, draftReady, newText, mood, isShadow, shadowVillage, pollData]);
+  }, [feedDraftKey, activeUserId, draftReady, newText, mood, isShadow, shadowVillage, pollData]);
   const offlinePostObjectUrlsRef = useRef([]);
   const releaseOfflinePostUrls = useCallback(() => {
     releaseCachedSavedPublicationUrls(offlinePostObjectUrlsRef.current);
@@ -1427,7 +1454,7 @@ export function FeedTab({
     const isStale = () => sharedPostRequestRef.current !== sharedPostId;
     let retryOnOnline = null;
     (async () => {
-      const withMedia = "id, text, media_url, media_type, media_urls, audience, is_shadow, shadow_village, created_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
+      const withMedia = "id, text, media_url, media_type, media_urls, audience, is_shadow, shadow_village, is_pinned, created_at, updated_at, author_id, likes_count, reposts_count, comments_count, views_count, profiles:author_id ( display_name, handle, flag, avatar_url )";
       const withoutMedia = withMedia.replace("media_urls, ", "").replace("audience, ", "");
       let result = await supabase
         .from("posts")
@@ -1583,6 +1610,18 @@ export function FeedTab({
     }
   };
 
+  const handleTogglePinPost = async (post) => {
+    try {
+      const next = !Boolean(post.is_pinned);
+      const { error } = await supabase.from("posts").update({ is_pinned: next }).eq("id", post.id).eq("author_id", activeUserId);
+      if (error) throw error;
+      setPosts((prev) => prev.map((item) => item.id === post.id ? { ...item, is_pinned: next } : item));
+      showToast(next ? "Publication épinglée sur votre profil" : "Publication désépinglée", "success");
+    } catch (error) {
+      handleDbError(error, showToast, "Impossible de modifier l’épingle");
+    }
+  };
+
   const handleSaveEdit = async (postId) => {
     if (!editText.trim()) return;
     setSavingEdit(true);
@@ -1593,8 +1632,9 @@ export function FeedTab({
         .eq("id", postId)
         .eq("author_id", activeUserId);
       if (error) throw error;
+      const editedAt = new Date().toISOString();
       setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, text: editText.trim() } : p))
+        prev.map((p) => (p.id === postId ? { ...p, text: editText.trim(), updated_at: editedAt } : p))
       );
       setEditingId(null);
       setTranslatedMap((prev) => ({ ...prev, [postId]: null }));
@@ -2827,6 +2867,15 @@ export function FeedTab({
                         >
                           <Pencil size={14} /> Modifier
                         </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setMenuOpenId(null); void handleTogglePinPost(post); }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
+                          style={{ color: post.is_pinned ? COLORS.gold : COLORS.ivory }}
+                        >
+                          <Pin size={14} fill={post.is_pinned ? "currentColor" : "none"} /> {post.is_pinned ? "Désépingler" : "Épingler sur le profil"}
+                        </button>
                         {!post.is_shadow && post.audience !== "subscribers" && (
                           <button
                             type="button"
@@ -2917,13 +2966,18 @@ export function FeedTab({
                 </div>
               </div>
             ) : (
-              <PostText
-                text={post.text}
-                translated={translatedMap[post.id]}
-                hasMedia={getPostMedia(post).length > 0}
-                onHashtagClick={handleHashtagClick}
-                onMentionClick={handleMentionClick}
-              />
+              <>
+                <PostText
+                  text={post.text}
+                  translated={translatedMap[post.id]}
+                  hasMedia={getPostMedia(post).length > 0}
+                  onHashtagClick={handleHashtagClick}
+                  onMentionClick={handleMentionClick}
+                />
+                {post.updated_at && post.created_at && new Date(post.updated_at).getTime() - new Date(post.created_at).getTime() > 1500 && (
+                  <span className="mt-1 block text-[10px] italic" style={{ color: COLORS.muted }}>Modifiée</span>
+                )}
+              </>
             )}
 
             {editingId !== post.id && post.text?.trim() && (
