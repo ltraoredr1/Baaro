@@ -112,7 +112,10 @@ async function isBlocked(admin, a, b) {
     .select("blocker_id")
     .or(`and(blocker_id.eq.${a},blocked_id.eq.${b}),and(blocker_id.eq.${b},blocked_id.eq.${a})`)
     .limit(1);
-  if (error) console.warn("[social] user_blocks", error.message || error);
+  if (error) {
+    console.warn("[social] user_blocks", error.message || error);
+    throw error;
+  }
   return Boolean(data?.length);
 }
 
@@ -424,6 +427,16 @@ async function handleComment(admin, user, body) {
     return { status: 400, body: { ok: false, error: "post_id ou video_id UUID requis" } };
   }
 
+  const contentType = isUuid(postId) ? "post" : "video";
+  const contentId = isUuid(postId) ? postId : videoId;
+  const content = await loadContent(admin, contentType, contentId);
+  if (!content?.authorId) {
+    return { status: 404, body: { ok: false, error: "Publication introuvable" } };
+  }
+  if (content.authorId !== user.id && await isBlocked(admin, user.id, content.authorId)) {
+    return { status: 403, body: { ok: false, error: "Cette interaction n'est pas autorisée" } };
+  }
+
   // Refuser uniquement les cas graves avec un niveau de confiance élevé.
   // Les cas ambigus restent publiables.
   try {
@@ -465,7 +478,6 @@ async function handleComment(admin, user, body) {
       };
     }
 
-    const content = await loadContent(admin, "post", postId);
     if (content?.authorId && content.authorId !== user.id) {
       const rule = CONTENT_TYPES.post.comment;
       await insertNotificationAndPush(admin, {
@@ -504,7 +516,6 @@ async function handleComment(admin, user, body) {
       };
     }
 
-    const content = await loadContent(admin, "video", videoId);
     if (content?.authorId && content.authorId !== user.id) {
       const rule = CONTENT_TYPES.video.comment;
       await insertNotificationAndPush(admin, {
@@ -893,17 +904,6 @@ async function handleSavePreferences(admin, user, body) {
       : body;
 
   const context = contextPatch(patch);
-  if (Object.keys(context).length) {
-    const { error } = await admin
-      .from("notification_preferences")
-      .upsert({ user_id: user.id, ...context, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    if (error) {
-      console.error("[social] save_context", error.message || error);
-      return { status: 500, body: { ok: false, error: "Impossible d'enregistrer les préférences" } };
-    }
-    return { status: 200, body: { ok: true } };
-  }
-
   const safe = {};
   for (const key of PREFERENCE_KEYS) {
     if (key in patch) safe[key] = Boolean(patch[key]);
@@ -925,7 +925,7 @@ async function handleSavePreferences(admin, user, body) {
     soundPatch.sound_silent = Boolean(patch.sound_silent);
   }
 
-  if (Object.keys(safe).length === 0 && Object.keys(soundPatch).length === 0) {
+  if (Object.keys(context).length === 0 && Object.keys(safe).length === 0 && Object.keys(soundPatch).length === 0) {
     return { status: 400, body: { ok: false, error: "Aucune préférence valide" } };
   }
 
@@ -939,7 +939,7 @@ async function handleSavePreferences(admin, user, body) {
       .select("*")
       .maybeSingle();
 
-  let { data, error } = await upsertRow({ ...safe, ...soundPatch });
+  let { data, error } = await upsertRow({ ...context, ...safe, ...soundPatch });
   let soundSynced = Object.keys(soundPatch).length > 0;
 
   // Migration SQL pas encore appliquée : on enregistre quand même les
@@ -949,7 +949,7 @@ async function handleSavePreferences(admin, user, body) {
       "[social] save_preferences : colonnes sound_* absentes, migration SQL à appliquer."
     );
     soundSynced = false;
-    if (Object.keys(safe).length === 0) {
+    if (Object.keys(context).length === 0 && Object.keys(safe).length === 0) {
       return {
         status: 200,
         body: {
@@ -959,7 +959,7 @@ async function handleSavePreferences(admin, user, body) {
         },
       };
     }
-    ({ data, error } = await upsertRow(safe));
+    ({ data, error } = await upsertRow({ ...context, ...safe }));
   }
   if (error) {
     console.error("[social] save_preferences", error.message || error);
@@ -975,7 +975,7 @@ async function handleSavePreferences(admin, user, body) {
       sound_synced: soundSynced,
       data: {
         user_id: user.id,
-        ...normalizePreferences(data || { ...safe, ...soundPatch }),
+        ...normalizePreferences(data || { ...context, ...safe, ...soundPatch }),
       },
     },
   };

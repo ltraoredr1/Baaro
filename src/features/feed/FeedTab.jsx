@@ -2645,7 +2645,7 @@ export function FeedTab({
             style={
               feedTab === key
                 ? { background: COLORS.gold, color: "#000" }
-                : { color: COLORS.muted }
+                : { color: "var(--baaro-text-on-dark-muted, #c2cad8)" }
             }
           >
             {label}

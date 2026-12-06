@@ -151,11 +151,13 @@ export function usePosts(user_id, scope = "all") {
     });
 
     try {
+      let result;
       if (alreadyLiked) {
-        await supabase.from("post_likes").delete().eq("post_id", postId).eq("user_id", user_id);
+        result = await supabase.from("post_likes").delete().eq("post_id", postId).eq("user_id", user_id);
       } else {
-        await supabase.from("post_likes").insert({ post_id: postId, user_id: user_id });
+        result = await supabase.from("post_likes").insert({ post_id: postId, user_id: user_id });
       }
+      if (result?.error) throw result.error;
     } catch (e) {
       // Rollback si erreur
       setPosts((prev) =>
