@@ -15,7 +15,16 @@ const BaaroCallAudio = registerPlugin("BaaroCallAudio");
 
 export async function requestCallPermissions(video = false) {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return true;
-  const result = await BaaroCallAudio.requestCallPermissions({ video: !!video });
+  let result;
+  try {
+    result = await BaaroCallAudio.requestCallPermissions({ video: !!video });
+  } catch (error) {
+    // Refus explicite : on s'arrête. Plugin natif absent ou en erreur : le WebView
+    // demandera lui-même le micro/la caméra au démarrage de l'appel.
+    if (/refus|manquante/i.test(String(error?.message || ""))) throw error;
+    console.warn("[calls] Plugin d'autorisations indisponible :", error?.message || error);
+    return true;
+  }
   if (!result?.microphone || (video && !result?.camera)) throw new Error("Autorisation micro/caméra Android manquante.");
   return true;
 }
