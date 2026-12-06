@@ -124,8 +124,7 @@ const FriendRequestButton = ({ targetId }) => {
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); check(); }}
-        className="px-4 py-1.5 rounded-full text-xs font-black"
-        className="!bg-baaro-surface2 !text-baaro-muted"
+        className="px-4 py-1.5 rounded-full text-xs font-black !bg-baaro-surface2 !text-baaro-muted"
       >
         Réessayer
       </button>
@@ -154,8 +153,7 @@ const FriendRequestButton = ({ targetId }) => {
         disabled={busy}
         onClick={(e) => run(e, () => cancelFriendRequest(targetId), "Annuler la demande d'ami ?")}
         aria-label="Demande envoyée — annuler"
-        className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5"
-        className="!bg-baaro-surface2 !text-baaro-muted"
+        className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5 !bg-baaro-surface2 !text-baaro-muted"
       >
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
         Demande envoyée
