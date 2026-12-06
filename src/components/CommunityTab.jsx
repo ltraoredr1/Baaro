@@ -131,7 +131,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
             style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
         </label>
         <button type="button" onClick={handleCreate}
-          className="px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.gold, color: "#000" }}>
+          className="px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
           Générer
         </button>
       </div>
@@ -146,7 +146,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
         </div>
       )}
 
-      {err && <p className="text-xs text-red-400">{err}</p>}
+      {err && <p className="text-xs" style={{ color: "var(--baaro-danger)" }}>{err}</p>}
 
       <ul className="space-y-1.5 max-h-36 overflow-y-auto">
         {loading && <li className="text-xs" style={{ color: C.muted }}>…</li>}
@@ -157,7 +157,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
               <b>{inv.code}</b> · {inv.uses}/{inv.max_uses || "∞"}
               {inv.expires_at ? ` · ${new Date(inv.expires_at).toLocaleDateString()}` : ""}
             </span>
-            <button type="button" className="text-red-400 p-1" title="Révoquer"
+            <button type="button" className="p-1" style={{ color: "var(--baaro-danger)" }} title="Révoquer"
               onClick={async () => { await revokeInvite(inv.id); reload(); }}>
               <Trash2 size={12} />
             </button>
@@ -679,7 +679,7 @@ export default function CommunityTab({ onOpenProfile }) {
                 {peek.description && <p className="text-xs mt-1" style={{ color: C.muted }}>{peek.description}</p>}
               </div>
             )}
-            {peek && !peek.ok && <p className="text-xs text-red-400">Invitation invalide ou expirée</p>}
+            {peek && !peek.ok && <p className="text-xs" style={{ color: "var(--baaro-danger)" }}>Invitation invalide ou expirée</p>}
           </div>
 
           <h2 className="font-bold text-lg" style={{ color: C.gold }}>Espaces publics</h2>
@@ -723,7 +723,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
                 </div>
                 <button type="button" onClick={() => { setFormError(""); setShowCreateGroup(true); }}
-                  className="p-2 rounded-xl" style={{ background: C.gold, color: "#000" }} title="Créer un espace">
+                  className="p-2 rounded-xl" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }} title="Créer un espace">
                   <Plus size={18} />
                 </button>
               </div>
@@ -743,7 +743,7 @@ export default function CommunityTab({ onOpenProfile }) {
                 <div className="p-4 text-center text-sm" style={{ color: C.muted }}>
                   <p>Aucun espace pour le moment</p>
                   <button type="button" onClick={() => setShowCreateGroup(true)}
-                    className="mt-3 px-4 py-2 rounded-xl text-sm font-bold" style={{ background: C.gold, color: "#000" }}>
+                    className="mt-3 px-4 py-2 rounded-xl text-sm font-bold" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
                     + Créer le premier espace
                   </button>
                 </div>
@@ -1116,7 +1116,7 @@ export default function CommunityTab({ onOpenProfile }) {
                             className="flex-1 px-3 py-2.5 rounded-xl border text-sm outline-none"
                             style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
                           <button type="submit" disabled={!msgText.trim() || sending}
-                            className="p-2.5 rounded-xl disabled:opacity-40" style={{ background: C.gold, color: "#000" }}>
+                            className="p-2.5 rounded-xl disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
                             <Send size={18} />
                           </button>
                         </form>
@@ -1183,7 +1183,7 @@ export default function CommunityTab({ onOpenProfile }) {
               <h3 className="font-bold" style={{ color: C.gold }}>Nouvel espace</h3>
               <button type="button" onClick={() => setShowCreateGroup(false)}><X size={18} /></button>
             </div>
-            {formError && <p className="text-sm text-red-400">{formError}</p>}
+            {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
             <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Nom de l’espace" maxLength={80}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
@@ -1201,7 +1201,7 @@ export default function CommunityTab({ onOpenProfile }) {
               ))}
             </select>
             <button type="submit" disabled={creating || !gName.trim()}
-              className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "#000" }}>
+              className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
               {creating ? "Création…" : "Créer le groupe"}
             </button>
           </form>
@@ -1218,7 +1218,7 @@ export default function CommunityTab({ onOpenProfile }) {
               <button type="button" onClick={() => setShowCreateChannel(false)}><X size={18} /></button>
             </div>
             <p className="text-xs" style={{ color: C.muted }}>Espace : {selectedGroup?.name}</p>
-            {formError && <p className="text-sm text-red-400">{formError}</p>}
+            {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
             <input required value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Nom (ex: annonces)" maxLength={40}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
@@ -1242,7 +1242,7 @@ export default function CommunityTab({ onOpenProfile }) {
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
             <button type="submit" disabled={creating || !cName.trim()}
-              className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "#000" }}>
+              className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
               {creating ? "Création…" : "Créer le canal"}
             </button>
           </form>

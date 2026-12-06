@@ -2559,7 +2559,7 @@ export function FeedTab({
                   <button
                     type="button"
                     onClick={stopRecording}
-                    className="p-1.5 rounded-lg bg-red-500/20 text-red-400 flex items-center gap-1.5 text-xs font-medium animate-pulse transition-colors"
+                    className="p-1.5 rounded-lg bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] flex items-center gap-1.5 text-xs font-medium animate-pulse transition-colors"
                   >
                     <Square size={16} fill="currentColor" />
                     <span>Arrêter</span>
@@ -2576,7 +2576,7 @@ export function FeedTab({
                     <button
                       type="button"
                       onClick={discardRecording}
-                      className="p-1.5 rounded-lg hover:bg-red-500/20 text-red-400 transition-colors"
+                      className="p-1.5 rounded-lg hover:bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] transition-colors"
                       title="Supprimer l'enregistrement"
                     >
                       <Trash2 size={16} />
@@ -2924,7 +2924,7 @@ export function FeedTab({
                             setMenuOpenId(null);
                             handleDeletePost(post.id);
                           }}
-                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-red-500/10 text-red-400"
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)]"
                         >
                           <Trash2 size={14} /> Supprimer
                         </button>
@@ -2938,7 +2938,7 @@ export function FeedTab({
                           setReportPost(post);
                           setMenuOpenId(null);
                         }}
-                        className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 text-amber-400"
+                        className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-[var(--baaro-surface-hover)] text-[var(--baaro-warning)]"
                       >
                         <Flag size={14} /> Signaler
                       </button>
@@ -3040,7 +3040,7 @@ export function FeedTab({
                   onClick={() => handleRepost(post)}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 transition active:scale-95 hover:bg-white/5"
                   style={{
-                    color: repostedPosts[post.id] ? "#10B981" : COLORS.muted,
+                    color: repostedPosts[post.id] ? COLORS.success : COLORS.muted,
                   }}
                 >
                   <Repeat2 size={15} />
@@ -3183,7 +3183,7 @@ export function FeedTab({
                           type="button"
                           onClick={() => handleDeleteComment(post.id, c.id)}
                           aria-label="Supprimer ce commentaire"
-                          className="shrink-0 p-1 text-red-400 hover:text-red-300"
+                          className="shrink-0 p-1 text-[var(--baaro-danger)] hover:opacity-75"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -3219,7 +3219,7 @@ export function FeedTab({
                       <button
                         type="button"
                         onClick={stopCommentRecording}
-                        className="p-1.5 rounded-lg bg-red-500/20 text-red-400 animate-pulse"
+                        className="p-1.5 rounded-lg bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] animate-pulse"
                         aria-label="Arrêter l'enregistrement"
                       >
                         <Square size={13} fill="currentColor" />
@@ -3234,7 +3234,7 @@ export function FeedTab({
                         <button
                           type="button"
                           onClick={discardCommentRecording}
-                          className="p-1.5 text-red-400"
+                          className="p-1.5 text-[var(--baaro-danger)]"
                           aria-label="Supprimer le vocal"
                         >
                           <Trash2 size={13} />
@@ -3368,7 +3368,7 @@ export function FeedTab({
               <button
                 type="button"
                 onClick={handleSendReport}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--baaro-warning)] text-[var(--baaro-bg,#0B1220)]"
               >
                 Envoyer le signalement
               </button>

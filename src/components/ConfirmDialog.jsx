@@ -113,7 +113,7 @@ export function ConfirmDialog({
         style={{
           background: C.surface,
           borderColor: danger
-            ? "rgba(239,68,68,0.4)"
+            ? "var(--baaro-danger-glow)"
             : C.borderGold,
         }}
         role="dialog"
@@ -157,7 +157,7 @@ export function ConfirmDialog({
             className="px-4 py-2 rounded-xl text-sm font-bold active:scale-[0.98] transition"
             style={{
               background: danger ? "var(--baaro-danger)" : C.gold,
-              color: danger ? "#fff" : "#0B1220",
+              color: danger ? "#fff" : "var(--baaro-bg, #0B1220)",
             }}
           >
             {confirmLabel}

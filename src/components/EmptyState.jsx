@@ -4,9 +4,9 @@
 import { COLORS as THEME_COLORS } from "../theme.js";
 
 const FALLBACK_COLORS = {
-  ivory: "#F5F3EF",
-  muted: "rgba(245,243,239,0.55)",
-  gold: "#D9AE52",
+  ivory: "var(--baaro-text-primary, #F5F3EF)",
+  muted: "var(--baaro-text-muted, rgba(245,243,239,0.55))",
+  gold: "var(--baaro-accent, #D9AE52)",
   surface: "#121212",
 };
 
@@ -46,7 +46,7 @@ export function EmptyState({
           type="button"
           onClick={onAction}
           className="px-5 py-2.5 rounded-xl text-[13px] font-bold active:scale-[0.98] transition-transform"
-          style={{ background: C.gold, color: "#0B1220" }}
+          style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}
         >
           {actionLabel}
         </button>

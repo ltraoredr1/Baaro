@@ -33,9 +33,9 @@ export function ConnectionStatus() {
       <div
         className="fixed top-2 right-2 z-40 flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shadow-lg transition-all duration-300"
         style={{
-          background: isOnline ? "rgba(45, 191, 166, 0.15)" : "rgba(239, 68, 68, 0.15)",
+          background: isOnline ? "var(--baaro-teal-glow, rgba(45,191,166,.15))" : "var(--baaro-danger-glow)",
           color: isOnline ? COLORS.teal : "var(--baaro-danger)",
-          border: `1px solid ${isOnline ? COLORS.teal : "#ef4444"}40`,
+          border: `1px solid ${isOnline ? COLORS.teal : COLORS.danger}40`,
           backdropFilter: "blur(8px)"
         }}
       >
@@ -48,7 +48,7 @@ export function ConnectionStatus() {
         <div
           className="fixed top-12 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-xl shadow-2xl animate-in slide-in-from-top fade-in duration-300"
           style={{
-            background: "rgba(239, 68, 68, 0.95)",
+            background: "var(--baaro-danger-strong, var(--baaro-danger))",
             color: "#fff",
             backdropFilter: "blur(12px)"
           }}
@@ -65,7 +65,7 @@ export function ConnectionStatus() {
         <div
           className="fixed top-12 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-xl shadow-2xl animate-in slide-in-from-top fade-in duration-300"
           style={{
-            background: "rgba(45, 191, 166, 0.95)",
+            background: "var(--baaro-teal, #2DBFA6)",
             color: "#fff",
             backdropFilter: "blur(12px)"
           }}
