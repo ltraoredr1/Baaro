@@ -2763,7 +2763,7 @@ export function FeedTab({
             key={post.id}
             data-post-id={post.id}
             data-author-id={post.author_id}
-            className="glass-card rounded-2xl p-5 shadow-xl border flex flex-col gap-3 relative"
+            className="glass-card baaro-feed-post rounded-2xl p-5 shadow-xl border flex flex-col gap-3 relative"
             style={{ borderColor: COLORS.border }}
             onDoubleClick={() => {
               if (!activeUserId || post.is_shadow) return;
