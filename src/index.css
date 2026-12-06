@@ -781,3 +781,120 @@ html[data-baaro-theme] .onboarding-screen {
 html[data-baaro-theme="light"] .onboarding-copy p {
   color:rgba(23,32,51,.72);
 }
+
+
+/* BAARO_COMPONENT_POLISH_V2 */
+
+/* Couleurs natives et cohérence des thèmes */
+html[data-baaro-theme="light"] {
+  color-scheme: light;
+}
+html[data-baaro-theme]:not([data-baaro-theme="light"]) {
+  color-scheme: dark;
+}
+
+/* Fond et panneaux */
+html[data-baaro-theme] body,
+html[data-baaro-theme] #root {
+  background-color: transparent;
+  color: var(--baaro-text-primary);
+}
+
+html[data-baaro-theme] .glass-panel {
+  background-color: var(--baaro-panel);
+  border: 1px solid var(--baaro-border);
+  color: var(--baaro-text-primary);
+}
+
+html[data-baaro-theme] .glass-card {
+  background: var(--baaro-surface-2);
+  border: 1px solid var(--baaro-border);
+  color: var(--baaro-text-primary);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+html[data-baaro-theme] .glass-card:hover {
+  border-color: var(--baaro-border-accent);
+}
+
+/* Champs de formulaire */
+html[data-baaro-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html[data-baaro-theme] textarea,
+html[data-baaro-theme] select {
+  color: var(--baaro-text-primary);
+  border-color: var(--baaro-border);
+}
+
+html[data-baaro-theme] input::placeholder,
+html[data-baaro-theme] textarea::placeholder {
+  color: var(--baaro-text-muted);
+  opacity: 1;
+}
+
+html[data-baaro-theme] input:disabled,
+html[data-baaro-theme] textarea:disabled,
+html[data-baaro-theme] select:disabled,
+html[data-baaro-theme] button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Menus déroulants */
+html[data-baaro-theme] select option {
+  background: var(--baaro-panel);
+  color: var(--baaro-text-primary);
+}
+
+/* Focus visible au clavier et au tactile */
+html[data-baaro-theme] :focus-visible {
+  outline: 2px solid var(--baaro-accent);
+  outline-offset: 3px;
+}
+
+html[data-baaro-theme] button:focus:not(:focus-visible),
+html[data-baaro-theme] a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Sélection du texte */
+html[data-baaro-theme] ::selection {
+  background: var(--baaro-accent);
+  color: var(--baaro-bg);
+}
+
+/* Défilement cohérent */
+html[data-baaro-theme] {
+  scrollbar-color: var(--baaro-accent) var(--baaro-bg);
+}
+
+html[data-baaro-theme] ::-webkit-scrollbar-track {
+  background: var(--baaro-bg);
+}
+
+html[data-baaro-theme] ::-webkit-scrollbar-thumb {
+  background: var(--baaro-accent);
+  border-radius: 999px;
+}
+
+/* Transitions discrètes */
+html[data-baaro-theme] button,
+html[data-baaro-theme] a,
+html[data-baaro-theme] input,
+html[data-baaro-theme] textarea,
+html[data-baaro-theme] select {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: .18s;
+  transition-timing-function: ease;
+}
+
+/* Réduction des animations */
+@media (prefers-reduced-motion: reduce) {
+  html[data-baaro-theme] *,
+  html[data-baaro-theme] *::before,
+  html[data-baaro-theme] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
