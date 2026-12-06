@@ -113,7 +113,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 isActive ? "shadow-md scale-[1.02]" : "hover:bg-white/5"
               }`}
               style={{
-                background: isActive ? "rgba(217,174,82,0.15)" : "transparent",
+                background: isActive ? C.goldGlow : "transparent",
                 borderColor: isActive ? C.borderGold : "transparent",
                 color: isActive ? C.gold : C.ivory,
                 borderWidth: isActive ? "1px" : "0px",
@@ -123,7 +123,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 size={19}
                 className={`${
                   pulsing ? "baaro-tab-pulse" : "transition-transform group-hover:scale-110"
-                } ${isActive ? "text-amber-400" : "text-white/70"}`}
+                }`}
+                style={{ color: isActive ? C.gold : C.muted }}
               />
 
               <span className={`font-semibold text-xs tracking-wide ${isActive ? "font-bold" : ""}`}>
@@ -147,13 +148,14 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
 
         <div
           className="border-t my-2"
-          style={{ borderColor: "rgba(255,255,255,0.06)" }}
+          style={{ borderColor: C.border }}
         />
 
         <button
           data-guide-tab="more"
           onClick={() => setMoreOpen(true)}
-          className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/5 transition-all duration-300 text-white/70 hover:text-white cursor-pointer"
+          className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 cursor-pointer"
+          style={{ color: C.muted }}
         >
           <Menu size={19} />
           <span className="font-semibold text-xs">
@@ -169,7 +171,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
         className="lg:hidden fixed bottom-0 left-0 end-0 border-t z-50 backdrop-blur-2xl shadow-2xl"
         style={{
           background: C.bg,
-          borderColor: "rgba(255,255,255,0.08)",
+          borderColor: C.border,
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
@@ -193,7 +195,10 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                   color: isActive ? C.gold : C.muted,
                 }}
               >
-                <div className={`relative p-1 rounded-xl transition-all ${isActive ? "bg-amber-400/15 shadow-inner" : ""}`}>
+                <div
+                  className="relative p-1 rounded-xl transition-all"
+                  style={{ background: isActive ? C.goldGlow : "transparent" }}
+                >
                   <span className={pulsing ? "baaro-tab-pulse" : "inline-flex"}>
                     <Icon size={iconSize} />
                   </span>
@@ -220,6 +225,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
             className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
               moreItems.some((m) => m.id === activeTab) || moreOpen ? "scale-105" : "opacity-70 hover:opacity-100"
             }`}
+            style={{ color: moreItems.some((m) => m.id === activeTab) || moreOpen ? C.gold : C.muted }}
           >
             <div className="p-1 rounded-xl" style={{ background: C.surface2 }}>
               <Menu size={iconSize} />
@@ -264,7 +270,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label={t("common.close", "Fermer")}
-                className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition text-white/70 cursor-pointer"
+                className="p-2 rounded-full border transition cursor-pointer"
+              style={{ background: C.surface2, borderColor: C.border, color: C.muted }}
               >
                 <X size={20} />
               </button>
@@ -276,8 +283,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               aria-pressed={simple}
               className="w-full mb-4 min-h-14 px-4 py-3 rounded-2xl border font-extrabold text-base flex items-center justify-between active:scale-[0.98] transition"
               style={{
-                background: simple ? "rgba(45,191,166,0.2)" : "rgba(255,255,255,0.05)",
-                borderColor: simple ? "rgba(45,191,166,0.6)" : "rgba(255,255,255,0.12)",
+                background: simple ? C.tealGlow : C.surface2,
+                borderColor: simple ? C.borderTeal : C.border,
                 color: simple ? "#2DBFA6" : C.ivory,
               }}
             >
@@ -302,12 +309,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                     {...warm(item.id)}
                     className="relative flex flex-col items-center gap-2.5 p-3.5 rounded-2xl border transition-all duration-300 active:scale-95 group shadow-lg cursor-pointer"
                     style={{
-                      background: isActive
-                        ? "rgba(217,174,82,0.18)"
-                        : "rgba(255,255,255,0.04)",
-                      borderColor: isActive
-                        ? C.borderGold
-                        : "rgba(255,255,255,0.08)",
+                      background: isActive ? C.goldGlow : C.surface2,
+                      borderColor: isActive ? C.borderGold : C.border,
                       color: isActive ? C.gold : C.ivory,
                     }}
                   >

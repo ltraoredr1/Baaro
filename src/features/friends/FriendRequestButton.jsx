@@ -139,7 +139,7 @@ const FriendRequestButton = ({ targetId }) => {
         onClick={(e) => run(e, () => removeFriend(targetId), "Retirer cette personne de vos amis ?")}
         aria-label="Amis — retirer"
         className="px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5"
-        style={{ background: "rgba(16,185,129,0.15)", color: "#10b981" }}
+        style={{ background: COLORS.tealGlow, color: COLORS.teal }}
       >
         <Users size={13} /> Amis
       </button>
@@ -169,7 +169,7 @@ const FriendRequestButton = ({ targetId }) => {
         onClick={(e) => receivedFollowId && run(e, () => acceptFriendRequest(receivedFollowId))}
         disabled={busy}
         className="px-4 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 shadow-lg flex items-center gap-1.5 disabled:opacity-50"
-        style={{ background: "rgba(16,185,129,0.18)", color: "#10b981" }}
+        style={{ background: COLORS.tealGlow, color: COLORS.teal }}
       >
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Users size={13} />}
         Accepter
@@ -180,7 +180,7 @@ const FriendRequestButton = ({ targetId }) => {
         onClick={(e) => receivedFollowId && run(e, () => rejectFriendRequest(receivedFollowId))}
         aria-label="Refuser la demande"
         className="h-7 w-7 rounded-full flex items-center justify-center disabled:opacity-50"
-        style={{ background: "rgba(239,68,68,0.18)", color: "var(--baaro-danger)" }}
+        style={{ background: COLORS.dangerGlow, color: COLORS.danger }}
       >
         <X size={13} />
       </button>
@@ -195,7 +195,7 @@ const FriendRequestButton = ({ targetId }) => {
       disabled={busy || !id}
       className="px-4 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 hover:scale-105 shadow-lg flex items-center gap-1.5 disabled:opacity-50"
       style={{
-        background: `linear-gradient(135deg, ${COLORS.gold}, #ff8c42)`,
+        background: `linear-gradient(135deg, ${COLORS.gold}, ${COLORS.goldLight})`,
         color: COLORS.bg,
       }}
     >
