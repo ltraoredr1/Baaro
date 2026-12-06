@@ -111,8 +111,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
 
       {/* ── Couverture ── */}
       <div
-        className="relative w-full h-28 rounded-2xl overflow-hidden border"
-        className="!border-baaro-border !bg-baaro-surface2"
+        className="relative w-full h-28 rounded-2xl overflow-hidden border !border-baaro-border !bg-baaro-surface2"
       >
         {coverUrl ? (
           <LazyImage
@@ -182,8 +181,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
       {/* ── Avatar ── */}
       <div className="flex items-center gap-4">
         <div
-          className="relative w-20 h-20 rounded-full overflow-hidden border-2 shrink-0"
-          className="!border-baaro-border-gold !bg-baaro-surface2"
+          className="relative w-20 h-20 rounded-full overflow-hidden border-2 shrink-0 !border-baaro-border-gold !bg-baaro-surface2"
         >
           {avatarUrl ? (
             <LazyImage
@@ -193,8 +191,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             />
           ) : (
             <div
-              className="w-full h-full flex items-center justify-center text-2xl font-bold"
-              className="!text-baaro-gold"
+              className="w-full h-full flex items-center justify-center text-2xl font-bold !text-baaro-gold"
             >
               {initial}
             </div>
@@ -211,8 +208,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             type="button"
             disabled={!!busy}
             onClick={() => avatarRef.current?.click()}
-            className="text-[12px] font-bold px-3 py-1.5 rounded-lg border self-start flex items-center gap-1.5"
-            className="!border-baaro-border-gold !text-baaro-gold"
+            className="text-[12px] font-bold px-3 py-1.5 rounded-lg border self-start flex items-center gap-1.5 !border-baaro-border-gold !text-baaro-gold"
           >
             <Camera size={12} />
             Photo de profil
@@ -222,8 +218,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
               type="button"
               disabled={!!busy}
               onClick={() => clear("avatar")}
-              className="text-[12px] self-start flex items-center gap-1"
-              className="!text-baaro-muted"
+              className="text-[12px] self-start flex items-center gap-1 !text-baaro-muted"
             >
               <Trash2 size={12} />
               Retirer

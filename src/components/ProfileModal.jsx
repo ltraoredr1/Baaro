@@ -195,8 +195,7 @@ export function ProfileModal({
             <div className="relative min-w-0 px-4 pb-5 sm:px-6">
               <div className="-mt-12 mb-3 flex flex-col gap-3 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
                 <div
-                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 shadow-xl sm:h-28 sm:w-28"
-                  className="!bg-baaro-surface" style={{ borderColor: COLORS.background || "#0B1220" }}
+                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 shadow-xl sm:h-28 sm:w-28 !bg-baaro-surface" style={{ borderColor: COLORS.background || "#0B1220" }}
                 >
                   {profile?.avatar_url && !avatarBroken ? (
                     <img
@@ -216,8 +215,7 @@ export function ProfileModal({
                     <button
                       type="button"
                       onClick={onOpenSettings}
-                      className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
-                      className="!bg-baaro-surface !border-baaro-border-gold !text-baaro-gold"
+                      className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4 !bg-baaro-surface !border-baaro-border-gold !text-baaro-gold"
                     >
                       <Edit3 size={16} />
                       <span>Modifier</span>
@@ -231,8 +229,7 @@ export function ProfileModal({
                       <button
                         type="button"
                         onClick={handleMessage}
-                        className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
-                        className="!bg-baaro-surface !border-baaro-border !text-baaro-ivory"
+                        className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4 !bg-baaro-surface !border-baaro-border !text-baaro-ivory"
                       >
                         <MessageCircle size={16} />
                         <span>Message</span>
@@ -242,8 +239,7 @@ export function ProfileModal({
                         onClick={handleBlock}
                         aria-label="Bloquer"
                         title="Bloquer"
-                        className="flex h-11 w-11 items-center justify-center rounded-full border"
-                        className="!bg-baaro-surface !border-baaro-border" style={{ color: "var(--baaro-danger)" }}
+                        className="flex h-11 w-11 items-center justify-center rounded-full border !bg-baaro-surface !border-baaro-border" style={{ color: "var(--baaro-danger)" }}
                       >
                         <Ban size={16} />
                       </button>
@@ -268,8 +264,7 @@ export function ProfileModal({
                 <InlineTranslate
                   text={profile.bio}
                   as="p"
-                  className="mt-4"
-                  className="!text-baaro-ivory"
+                  className="mt-4 !text-baaro-ivory"
                 />
               )}
 
