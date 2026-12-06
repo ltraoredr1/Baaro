@@ -171,6 +171,10 @@ export function applySettingsToDom(settings) {
     root.dataset.baaroAiRegion = s.ai_region || "auto";
     root.dataset.baaroAiSuggest = flag(s.ai_suggest);
     root.dataset.baaroTheme = s.theme || "midnight";
+    try {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.setAttribute("content", s.theme === "light" ? "light" : "dark");
+    } catch (_) {}
     root.dataset.baaroAutoTranslate = flag(s.auto_translate);
     root.dataset.baaroTranslateMedia = flag(s.translate_media);
     root.dataset.baaroPreferDebates = flag(s.prefer_debates);

@@ -599,3 +599,20 @@ html[data-baaro-theme="light"] .\!bg-baaro-surface2,
 html[data-baaro-theme="light"] .\!bg-baaro-surface3,
 html[data-baaro-theme="light"] .\!bg-baaro-surface-hover { background-color: #eef1f6 !important; }
 html[data-baaro-theme="light"] .\!border-baaro-border { border-color: rgba(23, 32, 51, 0.12) !important; }
+
+/* Thème clair : fond de page toujours clair, et le navigateur sait que la page est claire */
+html[data-baaro-theme="light"] {
+  color-scheme: light;
+  background-color: #f7f8fb !important;
+}
+html[data-baaro-theme="light"] body,
+html[data-baaro-theme="light"] #root {
+  background-color: #f7f8fb !important;
+  color: #172033;
+}
+html[data-baaro-theme="light"] #main-content .text-white\/90 { color: #172033; }
+html[data-baaro-theme="light"] #main-content [class*="text-slate-"],
+html[data-baaro-theme="light"] #main-content .text-gray-400,
+html[data-baaro-theme="light"] #main-content .text-gray-500 { color: #536078; }
+html[data-baaro-theme="light"] #main-content .bg-black\/40,
+html[data-baaro-theme="light"] #main-content .bg-black\/50 { background-color: rgba(23, 32, 51, 0.08); }
