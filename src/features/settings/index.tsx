@@ -988,6 +988,16 @@ export default function SettingsTab({
     userProfile?.avatar_url ||
     `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&backgroundColor=1A2740`;
   const activeTheme = settings.theme;
+  const themeAccents: Record<string, string> = {
+    midnight: "#D9AE52",
+    oled: "#F5C86B",
+    emerald: "#75D6A2",
+    sunset: "#F0A36B",
+    ocean: "#75BDF5",
+    forest: "#B7CF78",
+    desert: "#E6BD73",
+    light: "#94620B",
+  };
   const countryMeta =
     COUNTRIES.find((c) => c.code === settings.country) ||
     COUNTRIES[COUNTRIES.length - 1];
@@ -1300,7 +1310,7 @@ export default function SettingsTab({
                   {t("handle_label")}
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold" style={{ color: COLORS.gold }}>@</span>
+                  <span className="text-sm font-bold" style={{ color: previewAccent }}>@</span>
                   <input
                     value={(editHandle || "").replace(/^@/, "")}
                     onChange={(e) => setEditHandle(e.target.value)}
@@ -1595,6 +1605,9 @@ export default function SettingsTab({
             {THEMES.map((th) => {
               const selected = activeTheme === th.id;
               const isCustom = th.id === "custom";
+              const previewAccent = isCustom
+                ? customTheme.accent
+                : themeAccents[th.id] || "#D9AE52";
               return (
                 <button
                   key={th.id}
@@ -1609,7 +1622,7 @@ export default function SettingsTab({
                         : undefined,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
-                    borderColor: selected ? COLORS.gold : COLORS.border,
+                    borderColor: selected ? previewAccent : COLORS.border,
                     color: th.id === "light" ? "#0B1220" : COLORS.ivory,
                   }}
                 >
