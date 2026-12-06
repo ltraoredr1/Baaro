@@ -2210,16 +2210,12 @@ export function FeedTab({
       if (!postErr) break;
       const message = String(postErr.message || "");
       const missingMediaUrls = "media_urls" in attemptPayload && /media_urls/i.test(message) && /column|schema cache|does not exist|could not find/i.test(message);
-      const missingAudience = "audience" in attemptPayload && /audience/i.test(message) && /column|schema cache|does not exist|could not find/i.test(message);
-      if (!missingMediaUrls && !missingAudience) break;
+      // Ne jamais supprimer le champ audience lors d’un retry : une publication
+      // réservée pourrait sinon être rendue publique sur un schéma ancien.
+      if (!missingMediaUrls) break;
       legacyMode = true;
-      if (missingMediaUrls) {
-        const { media_urls: _ignored, ...rest } = attemptPayload;
-        attemptPayload = rest;
-      } else {
-        const { audience: _ignored, ...rest } = attemptPayload;
-        attemptPayload = rest;
-      }
+      const { media_urls: _ignored, ...rest } = attemptPayload;
+      attemptPayload = rest;
     }
     if (!postErr && legacyMode && uploaded.length > 1 && !("media_urls" in attemptPayload)) {
       showToast("Seul le premier média a été publié (migration SQL manquante)", "info");

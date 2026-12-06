@@ -15,6 +15,15 @@ const MAX_OBJECT_BYTES = 5 * 1024 * 1024 * 1024 * 1024; // plafond objet R2 : 5 
 const MAX_PARTS = 10000;
 const MIB = 1024 * 1024;
 const MIN_PART_SIZE = 64 * MIB; // parties raisonnables pour un telephone (memoire, reprise)
+const VIDEO_EXT_BY_MIME = {
+  'video/mp4': 'mp4',
+  'video/x-m4v': 'm4v',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+  'video/x-matroska': 'mkv',
+  'video/3gpp': '3gp',
+  'video/x-msvideo': 'avi',
+};
 
 function httpError(message, status = 400) {
   const error = new Error(message);
@@ -40,11 +49,8 @@ function r2() {
   });
 }
 
-function ext(name, mime) {
-  const match = String(name || '').match(/\.([a-z0-9]{1,10})$/i);
-  if (match) return match[1].toLowerCase();
-  const map = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-matroska': 'mkv' };
-  return map[mime] || 'bin';
+function ext(mime) {
+  return VIDEO_EXT_BY_MIME[mime] || 'bin';
 }
 
 // Une cle n'est utilisable que par son proprietaire : videos/<id utilisateur>/...
@@ -57,13 +63,13 @@ function assertOwnKey(user, key) {
 export async function prepareLargeVideo(req, body) {
   const user = await requireSupabaseUser(req);
   const size = Number(body.size);
-  const contentType = String(body.contentType || 'video/mp4');
+  const contentType = String(body.contentType || 'video/mp4').split(';')[0].trim().toLowerCase();
   const fileName = String(body.fileName || 'video').slice(0, 255);
   if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_OBJECT_BYTES) {
     throw httpError('Vidéo invalide ou au-delà de la limite du stockage R2 (5 To)');
   }
-  if (!contentType.startsWith('video/')) {
-    throw httpError('Seules les vidéos sont acceptées');
+  if (!Object.hasOwn(VIDEO_EXT_BY_MIME, contentType)) {
+    throw httpError('Format vidéo non pris en charge');
   }
   if (!config.r2.publicBaseUrl) {
     throw httpError('R2_PUBLIC_BASE_URL manquante sur le worker', 500);
@@ -76,7 +82,7 @@ export async function prepareLargeVideo(req, body) {
 
   const client = r2();
   const bucket = config.r2.bucket;
-  const key = `videos/${user.id}/${crypto.randomUUID()}.${ext(fileName, contentType)}`;
+  const key = `videos/${user.id}/${crypto.randomUUID()}.${ext(contentType)}`;
   const created = await client.send(new CreateMultipartUploadCommand({
     Bucket: bucket,
     Key: key,
