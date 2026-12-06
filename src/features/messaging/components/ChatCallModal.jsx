@@ -110,6 +110,8 @@ export function ChatCallModal({
   const [camOn, setCamOn] = useState(callType === "video");
   const [duration, setDuration] = useState(0);
   const [speakerOn, setSpeakerOn] = useState(false);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const timerRef = useRef(null);
@@ -118,6 +120,7 @@ export function ChatCallModal({
   const unsubscribeRef = useRef(null);
   const endedRef = useRef(false);
   const wakeLockRef = useRef(null);
+  const lifecycleRef = useRef(0);
 
   // Callbacks parent stockés en refs → dépendances d'effets stables
   const onCloseRef = useRef(onClose);
@@ -218,6 +221,7 @@ export function ChatCallModal({
   const endCall = useCallback(
     (finalStatus = "ended") => {
       if (endedRef.current) return;
+      const wasIncoming = statusRef.current === "incoming";
       endedRef.current = true;
 
       stopAllSounds();
@@ -234,6 +238,7 @@ export function ChatCallModal({
       // Libérer immédiatement l'interface et les médias.
       cleanupMedia();
 
+      statusRef.current = "ended";
       if (mountedRef.current) setStatus("ended");
 
       // Ne pas laisser le réseau bloquer le bouton raccrocher.
@@ -251,6 +256,7 @@ export function ChatCallModal({
           .catch((e) => console.warn("Statut de l'appel :", e));
       }
 
+      if (finalStatus === "missed" && wasIncoming) onRejectedRef.current?.();
       onCloseRef.current?.();
     },
     [callRecord?.id, cleanupMedia, stopAllSounds]
@@ -284,20 +290,7 @@ export function ChatCallModal({
   useEffect(() => {
     if (status !== "outgoing" && status !== "incoming") return;
     const t = setTimeout(() => {
-      if (status === "incoming") {
-        stopAllSounds();
-        if (callRecord?.id) {
-          updateCallStatus(callRecord.id, {
-            status: "missed",
-            ended_at: new Date().toISOString(),
-          }).catch(() => {});
-        }
-        endedRef.current = true;
-        onRejectedRef.current?.();
-        onCloseRef.current?.();
-      } else {
-        endCall("missed");
-      }
+      endCall("missed");
     }, NO_ANSWER_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [status, callRecord?.id, endCall, stopAllSounds]);
@@ -331,16 +324,17 @@ export function ChatCallModal({
     if (connectedRef.current || !mountedRef.current || endedRef.current) return;
     connectedRef.current = true;
     stopAllSounds();
+    statusRef.current = "active";
     setStatus("active");
     startedAtRef.current = Date.now();
-    if (callRecord?.id) {
+    if (mode === "incoming" && callRecord?.id) {
       updateCallStatus(callRecord.id, {
         status: "ongoing",
         started_at: new Date().toISOString(),
       }).catch(() => {});
     }
     onAcceptedRef.current?.();
-  }, [callRecord?.id, stopAllSounds]);
+  }, [mode, callRecord?.id, stopAllSounds]);
 
   // ── Appelant : surveiller le statut en base (refus, manqué, fin) ──────────
   useEffect(() => {
@@ -382,7 +376,10 @@ export function ChatCallModal({
     (async () => {
       try {
         await startCall({ roomUrl, token, video: callType === "video" });
-        if (cancelled || !mountedRef.current) return;
+        if (cancelled || !mountedRef.current || endedRef.current) {
+          await leaveCall().catch(() => {});
+          return;
+        }
         unsubscribeRef.current = subscribeCallEvents({
           onParticipantJoined: () => markConnected(),
           onParticipantLeft: () => endCall("ended"),
@@ -398,7 +395,7 @@ export function ChatCallModal({
           alert(
             "Connexion à l'appel impossible : " + callErrorText(e)
           );
-          onCloseRef.current?.();
+          endCall("cancelled");
         }
       }
     })();
@@ -426,17 +423,45 @@ export function ChatCallModal({
     return () => clearInterval(timerRef.current);
   }, [status]);
 
-  // Montage / démontage
+  // Montage / démontage. Le microtask évite que le cleanup simulé par
+  // React StrictMode annule un appel lors de son remontage immédiat.
   useEffect(() => {
     mountedRef.current = true;
+    const lifecycle = ++lifecycleRef.current;
     return () => {
       mountedRef.current = false;
-      stopAllSounds();
-      clearInterval(timerRef.current);
-      cleanupMedia();
-      leaveCall().catch(() => {});
+      const wasEnded = endedRef.current;
+      const previousStatus = statusRef.current;
+      const finalStatus = previousStatus === "outgoing"
+        ? "cancelled"
+        : previousStatus === "active"
+          ? "ended"
+          : previousStatus === "incoming"
+            ? "missed"
+            : null;
+      const callId = callRecord?.id;
+      const durationSeconds = startedAtRef.current
+        ? Math.floor((Date.now() - startedAtRef.current) / 1000)
+        : 0;
+
+      Promise.resolve().then(async () => {
+        if (mountedRef.current || lifecycleRef.current !== lifecycle) return;
+        stopAllSounds();
+        clearInterval(timerRef.current);
+        cleanupMedia();
+        if (!wasEnded && !endedRef.current && finalStatus && callId) {
+          endedRef.current = true;
+          statusRef.current = "ended";
+          Promise.resolve(updateCallStatus(callId, {
+            status: finalStatus,
+            ended_at: new Date().toISOString(),
+            ...(finalStatus === "ended" ? { duration_seconds: durationSeconds } : {}),
+          })).catch((e) => console.warn("Statut de l'appel après fermeture :", e));
+        }
+        await leaveCall().catch(() => {});
+      });
     };
-  }, [cleanupMedia, stopAllSounds]);
+  }, [cleanupMedia, stopAllSounds, callRecord?.id]);
 
   // ── Appel entrant : décrocher ─────────────────────────────────────────────
   const acceptIncoming = async () => {
@@ -450,11 +475,15 @@ export function ChatCallModal({
       alert(
         "Connexion à l'appel impossible : " + callErrorText(e)
       );
-      onCloseRef.current?.();
+      endCall("missed");
       return;
     }
 
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || endedRef.current) {
+      await leaveCall().catch(() => {});
+      return;
+    }
+    statusRef.current = "active";
     setStatus("active");
     startedAtRef.current = Date.now();
     unsubscribeRef.current = subscribeCallEvents({
@@ -476,9 +505,11 @@ export function ChatCallModal({
   const rejectIncoming = () => {
     if (endedRef.current) return;
     endedRef.current = true;
+    statusRef.current = "ended";
 
     stopAllSounds();
     cleanupMedia();
+    leaveCall().catch(() => {});
 
     if (callRecord?.id) {
       updateCallStatus(callRecord.id, {
@@ -492,6 +523,7 @@ export function ChatCallModal({
   };
 
   const toggleMic = async () => {
+    if (statusRef.current !== "active") return;
     try {
       await enableMic(!micOn);
       setMicOn((v) => !v);
@@ -501,6 +533,7 @@ export function ChatCallModal({
   };
 
   const toggleCam = async () => {
+    if (statusRef.current !== "active") return;
     try {
       await enableCamera(!camOn);
       setCamOn((v) => !v);
@@ -725,6 +758,7 @@ export function ChatCallModal({
             <>
               <button
                 type="button"
+                disabled={status !== "active"}
                 onClick={toggleMic}
                 className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                 style={{
@@ -739,6 +773,7 @@ export function ChatCallModal({
 
               <button
                 type="button"
+                disabled={status !== "active"}
                 onClick={toggleSpeaker}
                 className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                 style={{
@@ -754,6 +789,7 @@ export function ChatCallModal({
               {callType === "video" && (
                 <button
                   type="button"
+                  disabled={status !== "active"}
                   onClick={toggleCam}
                   className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                   style={{

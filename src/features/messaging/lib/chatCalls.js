@@ -108,27 +108,44 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   // Daily gère la capture média ; le plugin natif prépare les autorisations Android.
   // Aucun appel de la messagerie ne dépend du plugin Nearby.
   await destroyExistingCall();
-  callObject = DailyIframe.createCallObject({
+  const instance = DailyIframe.createCallObject({
     audioSource: true, videoSource: !!video, subscribeToTracksAutomatically: true, dailyConfig: { avoidEval: true },
   });
-  try { callObject.setSubscribeToTracksAutomatically(true); } catch {}
+  callObject = instance;
+  try { instance.setSubscribeToTracksAutomatically(true); } catch {}
   try {
     // Sans délai maximum, une connexion bloquée laissait l'appel sonner sans jamais s'établir.
     let timer;
+    const joining = instance.join({ url: roomUrl, token });
+    joining.then(() => {
+      if (callObject !== instance) {
+        Promise.resolve(instance.leave()).catch(() => {}).finally(() => {
+          try { instance.destroy(); } catch {}
+        });
+      }
+    }, () => {});
     await Promise.race([
-      callObject.join({ url: roomUrl, token }),
+      joining,
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error("Connexion trop lente. Vérifie ton réseau et réessaie.")), 25000);
       }),
     ]).finally(() => clearTimeout(timer));
-    await callObject.setLocalAudio(true);
-    if (video) await callObject.setLocalVideo(true);
+    if (callObject !== instance) throw new Error("L’appel a été fermé pendant la connexion.");
+    await instance.setLocalAudio(true);
+    if (video) await instance.setLocalVideo(true);
     // Réduction de bruit : jamais bloquante, et inutile sur l'app native (le traitement peut ne jamais répondre).
     if (!Capacitor.isNativePlatform()) {
-      Promise.resolve(callObject.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } })).catch(() => {});
+      Promise.resolve(instance.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } })).catch(() => {});
     }
-  } catch (e) { await destroyExistingCall(); throw e; }
-  return callObject;
+  } catch (e) {
+    if (callObject === instance) await destroyExistingCall();
+    else {
+      try { await instance.leave(); } catch {}
+      try { instance.destroy(); } catch {}
+    }
+    throw e;
+  }
+  return instance;
 }
 
 export async function startCall(opts) {

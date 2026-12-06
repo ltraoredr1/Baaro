@@ -735,22 +735,18 @@ export async function startNearbyCall(media, endpointId = null) {
   }
   const plugin = requirePlugin();
   requireMethod(plugin, "startCall", "passer un appel");
-  if (!(await ensureNearbyMicrophone())) {
-    throw new Error("Autorise le micro dans les paramètres de BAARO pour appeler.");
-  }
+  await ensureNativeCallPermissions(media === "video");
   const result = await plugin.startCall({ media, ...(endpointId ? { endpointId } : {}) });
   return { callId: String(result.callId) };
 }
 
-export async function answerNearbyCall(callId, accept) {
+export async function answerNearbyCall(callId, accept, media = "audio") {
   if (typeof callId !== "string" || !callId) {
     throw new Error("Appel invalide.");
   }
   const plugin = requirePlugin();
   requireMethod(plugin, "answerCall", "répondre à un appel");
-  if (accept && !(await ensureNearbyMicrophone())) {
-    throw new Error("Autorise le micro dans les paramètres de BAARO pour répondre.");
-  }
+  if (accept) await ensureNativeCallPermissions(media === "video");
   await plugin.answerCall({ callId, accept: accept === true });
 }
 

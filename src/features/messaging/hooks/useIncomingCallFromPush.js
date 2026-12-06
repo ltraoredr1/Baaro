@@ -49,12 +49,33 @@ export function useIncomingCallFromPush(userId) {
       if (!userId || !call_id) return;
 
       if (action === "reject") {
-        await supabase
+        const { data: rejected, error: rejectError } = await supabase
           .from("calls")
           .update({ status: "rejected", ended_at: new Date().toISOString() })
           .eq("id", call_id)
           .eq("callee_id", userId)
-          .eq("status", "ringing");
+          .eq("status", "ringing")
+          .select("id")
+          .maybeSingle();
+
+        if (rejectError) {
+          console.warn("[useIncomingCallFromPush] Rejet de l'appel impossible :", rejectError.message);
+          return;
+        }
+
+        if (!rejected) {
+          const { data: stillRinging, error: statusError } = await supabase
+            .from("calls")
+            .select("id")
+            .eq("id", call_id)
+            .eq("callee_id", userId)
+            .eq("status", "ringing")
+            .maybeSingle();
+          if (statusError || stillRinging) {
+            console.warn("[useIncomingCallFromPush] Le rejet reste à confirmer.", statusError?.message || "");
+            return;
+          }
+        }
         clearCallQuery();
         return;
       }

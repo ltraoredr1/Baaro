@@ -191,13 +191,13 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
   if (!call) return null;
 
   const handleAccept = () => {
-    answerNearbyCall(call.callId, true).catch((error) =>
+    answerNearbyCall(call.callId, true, call.media).catch((error) =>
       showToast?.(errorText(error), "error")
     );
   };
 
   const handleDecline = () => {
-    answerNearbyCall(call.callId, false).catch((error) =>
+    answerNearbyCall(call.callId, false, call.media).catch((error) =>
       showToast?.(errorText(error), "error")
     );
   };
