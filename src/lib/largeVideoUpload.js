@@ -456,7 +456,7 @@ async function uploadViaWorker(file, onProgress) {
 // ---------------------------------------------------------------------------
 
 export async function enqueueOfflineUpload(meta) {
-  const id = meta.id || `q-\( {Date.now()}- \){Math.random().toString(36).slice(2, 8)}`;
+  const id = meta.id || `q-( {Date.now()}- ){Math.random().toString(36).slice(2, 8)}`;
   await idbPut(IDB_QUEUE, {
     id,
     ...meta,
