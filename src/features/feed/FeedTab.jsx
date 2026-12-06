@@ -2336,7 +2336,7 @@ export function FeedTab({
   );
 
   return (
-    <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full pb-20">
+    <div className="flex flex-col gap-4 sm:gap-6 max-w-2xl mx-auto w-full pb-20">
       {/* Le bouton est rendu via un portail dans document.body : il faut donc le
           démonter explicitement quand l'onglet Feed (gardé en vie) est caché. */}
       {profilePostsAuthorId && (
@@ -2629,7 +2629,7 @@ export function FeedTab({
       )}
 
       {!profilePostsAuthorId && <div
-        className="sticky top-0 z-30 flex gap-1 p-1 rounded-xl border backdrop-blur"
+        className="sticky top-16 z-30 flex gap-1 p-1 rounded-xl border backdrop-blur"
         className="!border-baaro-border !bg-baaro-surface"
       >
         {FEED_TABS.map(([key, label]) => (
@@ -2641,7 +2641,7 @@ export function FeedTab({
               setFeedTab(key);
               window.scrollTo({ top: 0 });
             }}
-            className="flex-1 py-2 rounded-lg text-xs font-bold transition active:scale-95"
+            className="flex-1 min-h-10 py-2 rounded-lg text-xs font-bold transition active:scale-95"
             style={
               feedTab === key
                 ? { background: COLORS.gold, color: "#000" }
@@ -2763,7 +2763,7 @@ export function FeedTab({
             key={post.id}
             data-post-id={post.id}
             data-author-id={post.author_id}
-            className="glass-card baaro-feed-post rounded-2xl p-5 shadow-xl border flex flex-col gap-3 relative"
+            className="glass-card baaro-feed-post rounded-2xl p-3 sm:p-5 shadow-xl border flex flex-col gap-3 relative"
             className="!border-baaro-border"
             onDoubleClick={() => {
               if (!activeUserId || post.is_shadow) return;
