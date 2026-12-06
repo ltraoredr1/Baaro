@@ -58,7 +58,7 @@ export function TipButton({ recipientId, postId = null, liveId = null, compact =
         : <><Gift size={15} /> {busy ? '…' : t('economy.tip')}</>}
     </button>
     {open && <div className={`absolute bottom-full z-50 mb-2 w-52 ${iconOnly ? "right-0" : "left-0"} rounded-2xl border border-white/10 bg-black/70 backdrop-blur-md p-2 shadow-2xl`}>
-      <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-white/40">
+      <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-white/60">
         {amount ? 'Moyen de paiement' : t("economy.support_creator")}
       </div>
       {!amount && OPTIONS.map(o => <button key={o.amount} type="button" onClick={() => setAmount(o.amount)} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">{o.label}</button>)}

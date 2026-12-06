@@ -16,7 +16,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
               <Crown size={16} style={{ color: COLORS.gold }} />
               Top donateurs
             </h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               {days ? `${days} derniers jours` : "Tout le temps"}
             </p>
           </div>
@@ -31,7 +31,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {rows.length === 0 ? (
-            <p className="text-center text-white/40 text-sm py-10">
+            <p className="text-center text-white/60 text-sm py-10">
               Aucun cadeau pour le moment.
             </p>
           ) : (
@@ -61,7 +61,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-black truncate">@{handle}</div>
-                    <div className="text-[10px] text-white/40">
+                    <div className="text-[10px] text-white/60">
                       {row.gift_count} cadeau(x)
                     </div>
                   </div>

@@ -2813,7 +2813,7 @@ export function FeedTab({
                       {formatDate(post.created_at)}
                     </span>
                     {post.audience === "subscribers" && (
-                      <span className="rounded-full border px-1.5 text-[9px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+                      <span className="rounded-full border px-1.5 text-[10px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
                         Abonnés payants
                       </span>
                     )}

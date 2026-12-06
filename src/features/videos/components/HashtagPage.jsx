@@ -64,7 +64,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
             <Hash size={18} style={{ color: COLORS.gold }} />
             {clean}
           </div>
-          <p className="text-[11px] text-white/40">
+          <p className="text-[11px] text-white/60">
             {rows.length} vidéo(s) · classement engagement
           </p>
         </div>
@@ -94,13 +94,13 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
       )}
 
       {loading && (
-        <p className="text-center text-white/40 text-sm py-16">Chargement…</p>
+        <p className="text-center text-white/60 text-sm py-16">Chargement…</p>
       )}
       {error && (
         <p className="text-center text-red-300 text-sm py-16">{error}</p>
       )}
       {!loading && !error && rows.length === 0 && (
-        <p className="text-center text-white/40 text-sm py-16">
+        <p className="text-center text-white/60 text-sm py-16">
           Aucune vidéo pour #{clean} pour l&apos;instant.
         </p>
       )}

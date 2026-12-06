@@ -117,7 +117,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
           >
             <Shuffle size={16} /> Surprends-moi
           </button>
-          <p className="text-center text-[10px] text-white/40">
+          <p className="text-center text-[10px] text-white/60">
             Chaque numéro est un filtre différent : couleurs, effets et ambiance. Fais défiler avec ◀ ▶.
           </p>
         </div>

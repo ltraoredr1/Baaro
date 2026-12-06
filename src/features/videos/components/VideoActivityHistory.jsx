@@ -143,7 +143,7 @@ export default function VideoActivityHistory({ user, onClose, onOpenVideo }) {
                     <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                       {video.thumbnail_url
                         ? <img src={video.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                        : <div className="flex h-full items-center justify-center text-white/40"><Play size={22} /></div>}
+                        : <div className="flex h-full items-center justify-center text-white/60"><Play size={22} /></div>}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-red-300">

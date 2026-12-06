@@ -77,7 +77,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
           <button type="button" disabled={disabled} onClick={surprise} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-black disabled:opacity-40" style={{ background: COLORS.gold, color: "#000" }}>
             <Shuffle size={16} /> Mute-moi
           </button>
-          <p className="text-center text-[10px] text-white/40">Chaque numéro combine yeux, nez, bouche, mâchoire… différemment. Fais défiler avec ◀ ▶.</p>
+          <p className="text-center text-[10px] text-white/60">Chaque numéro combine yeux, nez, bouche, mâchoire… différemment. Fais défiler avec ◀ ▶.</p>
           <div className="flex items-center gap-2 pt-2">
             <button type="button" disabled={disabled || state.mask.id !== MASK_RANDOM} onClick={() => maskStep(-1)} aria-label="Animal précédent" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 disabled:opacity-40">
               <ChevronLeft size={18} />
@@ -116,7 +116,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
         </p>
       )}
       {active && !err && !loading && tracker.status.face === "ready" && (
-        <p className="text-center text-[10px] text-white/40">
+        <p className="text-center text-[10px] text-white/60">
           {resolved.needsPose ? "Place-toi en entier dans le cadre pour les effets corps." : "Le visage doit être face caméra et bien éclairé."}
         </p>
       )}
@@ -158,7 +158,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
           {mixer &&
             GROUPS.map(([title, list]) => (
               <div key={title} className="space-y-1.5">
-                <div className="pt-1 text-[10px] font-black uppercase tracking-wide text-white/40">{title}</div>
+                <div className="pt-1 text-[10px] font-black uppercase tracking-wide text-white/60">{title}</div>
                 {list.map((p) => (
                   <label key={p.id} className="block text-[11px] text-white/60">
                     <span className="flex justify-between">{p.label} <span>{Math.round(value(p.id) * 100)}</span></span>

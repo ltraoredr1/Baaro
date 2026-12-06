@@ -142,11 +142,11 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
               </div>
               <a href={item.source_url} target="_blank" rel="noreferrer" className="ml-11 text-[10px] text-yellow-300 underline">Source et licence</a>
             </div>)}
-            <p className="text-[10px] text-white/40">Wikimedia Commons — audio libre. Vérifie les conditions de licence et l’attribution avant publication.</p>
+            <p className="text-[10px] text-white/60">Wikimedia Commons — audio libre. Vérifie les conditions de licence et l’attribution avant publication.</p>
           </div>
           <div className="max-h-56 overflow-y-auto">
             {sounds.length === 0 && (
-              <p className="px-4 py-4 text-xs text-white/40">
+              <p className="px-4 py-4 text-xs text-white/60">
                 Aucun son dans la bibliothèque. Importe ton propre audio
                 ci-dessus.
               </p>
@@ -173,7 +173,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
                     <div className="font-bold truncate">
                       {item.title || item.name || "Son BAARO"}
                     </div>
-                    <div className="text-[10px] text-white/40 truncate">
+                    <div className="text-[10px] text-white/60 truncate">
                       {item.artist || "Audio BAARO"}
                     </div>
                   </button>

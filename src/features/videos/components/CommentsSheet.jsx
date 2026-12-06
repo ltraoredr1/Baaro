@@ -24,7 +24,7 @@ export default function CommentsSheet({
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
           <div>
             <h3 className="font-black">Commentaires</h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               {comments.length} commentaire(s)
             </p>
           </div>
@@ -39,7 +39,7 @@ export default function CommentsSheet({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {comments.length === 0 ? (
-            <div className="py-12 text-center text-white/40 text-sm">
+            <div className="py-12 text-center text-white/60 text-sm">
               Aucun commentaire. Sois le premier !
             </div>
           ) : (
@@ -67,7 +67,7 @@ export default function CommentsSheet({
                     <div className="flex items-center gap-2">
                       <div className="text-xs font-black">@{commentHandle}</div>
                       {comment.has_video_reply && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-bold">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-bold">
                           Réponse vidéo
                         </span>
                       )}

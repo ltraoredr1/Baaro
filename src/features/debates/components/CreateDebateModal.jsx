@@ -236,7 +236,7 @@ export function CreateDebateModal(props) {
                   >
                     <Icon size={20} />
                     <span className="text-xs font-bold">{m.label}</span>
-                    <span className="text-[9px] opacity-70 text-center">
+                    <span className="text-[10px] opacity-70 text-center">
                       {m.hint}
                     </span>
                   </button>

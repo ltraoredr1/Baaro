@@ -60,7 +60,7 @@ export default function KycForm({ onChange }) {
       {LABELS[status] && <p className="text-xs text-white/60">{LABELS[status]}</p>}
       {!locked && (
         <>
-          <p className="text-xs text-white/40">Nécessaire avant tout retrait. Pièce d’identité (recto, verso) et, si possible, une photo de vous.</p>
+          <p className="text-xs text-white/60">Nécessaire avant tout retrait. Pièce d’identité (recto, verso) et, si possible, une photo de vous.</p>
           <input className={input} placeholder="Nom complet (comme sur la pièce)" value={name} onChange={(e) => setName(e.target.value)} />
           <input className={input} placeholder="Pays (ML, SN, CI…)" maxLength={2} value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
           <input className={input} type="file" multiple accept={Object.keys(TYPES).join(",")} onChange={(e) => setFiles([...e.target.files])} />

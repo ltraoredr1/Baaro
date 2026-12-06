@@ -221,7 +221,7 @@ export default function VideoNextGenStudio({
                     </ChoiceButton>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-white/40">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-white/60">
                   Pas de préchargement de la vidéo suivante. « Auto »
                   s'active sur réseau lent ou en mode économie de données du
                   téléphone.
@@ -231,7 +231,7 @@ export default function VideoNextGenStudio({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold">Lecture continue</div>
-                  <div className="text-[11px] text-white/40">
+                  <div className="text-[11px] text-white/60">
                     Passe seul à la suite (sinon la vidéo boucle).
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export default function VideoNextGenStudio({
                     <div className="flex items-center gap-2 text-sm font-black">
                       {title}
                       {isNew && (
-                        <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                        <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">
                           NOUVEAU
                         </span>
                       )}

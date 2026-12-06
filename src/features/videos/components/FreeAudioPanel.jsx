@@ -174,7 +174,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
               <TrackRow key={m.id} item={m} {...{ previewingSoundId, toggleSoundPreview, chooseSound }} />
             ))}
           </div>
-          <p className="text-[10px] text-white/40">Chaque mélodie est unique, créée sur ton téléphone, libre de droits.</p>
+          <p className="text-[10px] text-white/60">Chaque mélodie est unique, créée sur ton téléphone, libre de droits.</p>
         </div>
       )}
 
@@ -270,7 +270,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
         </div>
       )}
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
-      {tab !== "melodies" && <p className="text-[10px] text-white/40">Internet Archive — audio gratuit. Vérifie la licence avant publication.</p>}
+      {tab !== "melodies" && <p className="text-[10px] text-white/60">Internet Archive — audio gratuit. Vérifie la licence avant publication.</p>}
     </div>
   );
 }

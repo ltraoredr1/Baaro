@@ -153,7 +153,7 @@ export default function GroupModerationPanel({
 
     return (
       <span
-        className="text-[9px] px-1.5 py-0.5 rounded-full font-bold"
+        className="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
         style={{ background: style.bg, color: style.color }}
       >
         {role || "member"}

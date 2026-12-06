@@ -114,7 +114,7 @@ export function InnovationHub({ user_id }) {
         <p className="mt-1 text-xs text-white/45">Les prochains moteurs pourront transformer cet objectif en parcours personnalisé.</p>
         {notice && <p role="alert" className="mt-2 text-xs text-amber-300">{notice}</p>}
         <form onSubmit={addGoal} className="mt-3 flex gap-2">
-          <input value={goal} onChange={e => setGoal(e.target.value)} maxLength={160} placeholder="Ex. trouver des clients pour mon activité" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30" />
+          <input value={goal} onChange={e => setGoal(e.target.value)} maxLength={160} placeholder="Ex. trouver des clients pour mon activité" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/60" />
           <button disabled={!goal.trim() || busy} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-black disabled:opacity-40">Créer</button>
         </form>
         {goals.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{goals.map(g => <span key={g.id} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white/70">{g.title}</span>)}</div>}

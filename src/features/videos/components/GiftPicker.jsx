@@ -22,7 +22,7 @@ export default function GiftPicker({
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="font-black text-lg">Offrir un cadeau</h3>
-            <p className="text-[11px] text-white/40 truncate max-w-[240px]">
+            <p className="text-[11px] text-white/60 truncate max-w-[240px]">
               {videoTitle || "Soutiens le créateur"}
             </p>
           </div>
@@ -60,7 +60,7 @@ export default function GiftPicker({
         </div>
 
         {!catalog.length && (
-          <p className="text-center text-sm text-white/40 py-8">
+          <p className="text-center text-sm text-white/60 py-8">
             Catalogue cadeaux indisponible.
           </p>
         )}

@@ -164,7 +164,7 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
                 {row.flag && <span>{row.flag}</span>}
                 {row.reaction && <span className="text-lg">{row.reaction}</span>}
                 {(row.viewed_at || row.created_at) && (
-                  <span className="text-[9px] shrink-0" style={{ color: COLORS.muted }}>
+                  <span className="text-[10px] shrink-0" style={{ color: COLORS.muted }}>
                     {new Date(row.viewed_at || row.created_at).toLocaleString("fr-FR", {
                       day: "2-digit",
                       month: "short",

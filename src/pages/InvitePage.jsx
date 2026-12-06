@@ -74,7 +74,7 @@ export default function InvitePage() {
           <div className="flex flex-col items-center gap-3">
             <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">✓</div>
             <p className="text-sm">Tu as rejoint <b>{groupName}</b> !</p>
-            <p className="text-xs text-white/40">Redirection...</p>
+            <p className="text-xs text-white/60">Redirection...</p>
           </div>
         )}
         {status === 'error' && (

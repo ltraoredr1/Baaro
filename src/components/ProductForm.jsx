@@ -139,7 +139,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
             <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border" style={{ borderColor: COLORS.border }}>
               <img src={img} alt="" className="w-full h-full object-cover" />
               <button type="button" onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 p-1 rounded-full bg-red-500/90 text-white"><Trash2 size={12} /></button>
-              {idx === 0 && <span className="absolute bottom-1 left-1 text-[8px] px-1.5 py-0.5 rounded bg-yellow-500/90 text-black font-bold">PRINCIPALE</span>}
+              {idx === 0 && <span className="absolute bottom-1 left-1 text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/90 text-black font-bold">PRINCIPALE</span>}
             </div>
           ))}
           {images.length < 5 && (

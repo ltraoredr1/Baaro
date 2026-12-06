@@ -104,7 +104,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
                   <Sparkles size={15} style={{ color: '#22d3ee' }} />
                   <h3 id="future-panel-title" className="text-sm font-bold">{item.title}</h3>
                   <span
-                    className="text-[9px] rounded-full px-2 py-0.5"
+                    className="text-[10px] rounded-full px-2 py-0.5"
                     style={{ background: 'rgba(45,191,166,.12)', color: '#5eead4' }}
                   >
                     FUTUR

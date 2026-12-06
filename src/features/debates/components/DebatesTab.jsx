@@ -127,7 +127,7 @@ const DebateCard = memo(function DebateCard({ debate, onOpen }) {
               {debate.title || "Débat"}
             </h3>
             <span
-              className="shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider"
+              className="shrink-0 text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider"
               style={{ background: "rgba(239,68,68,0.2)", color: "#f87171" }}
             >
               LIVE

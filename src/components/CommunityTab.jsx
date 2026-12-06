@@ -760,7 +760,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{g.name}</span>
                       {g.is_public ? <Globe size={11} style={{ color: C.teal }} /> : <Lock size={11} style={{ color: C.muted }} />}
-                      {mine && <span className="text-[9px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>membre</span>}
+                      {mine && <span className="text-[10px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>membre</span>}
                     </div>
                     <div className="text-[10px]" style={{ color: C.muted }}>
                       {g.channels?.length || 0} canaux · {g.members?.length || 0} membres
@@ -901,7 +901,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     : <Hash size={16} style={{ color: C.gold }} />}
                   <span className="font-bold text-sm">{activeChannel.name}</span>
                   {activeChannel.type === "announce" && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded font-bold"
+                    <span className="text-[10px] px-1.5 py-0.5 rounded font-bold"
                       style={{ background: "rgba(217,174,82,0.2)", color: C.gold }}>Annonces</span>
                   )}
                 </div>

@@ -132,7 +132,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
 
               {(item.badge || (item.id === "messages" && unreadMessages > 0)) && (
                 <span
-                  className="ms-auto text-[9px] px-2 py-0.5 rounded-full font-mono font-bold shadow-sm"
+                  className="ms-auto text-[10px] px-2 py-0.5 rounded-full font-mono font-bold shadow-sm"
                   style={{
                     background: C.gold,
                     color: C.bg,
@@ -198,7 +198,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                     <Icon size={iconSize} />
                   </span>
                   {item.id === "messages" && unreadMessages > 0 && (
-                    <span className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[8px] font-bold flex items-center justify-center" style={{ background: C.gold, color: C.bg }}>
+                    <span className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: C.gold, color: C.bg }}>
                       {unreadMessages > 99 ? "99+" : unreadMessages}
                     </span>
                   )}
@@ -321,7 +321,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
 
                     {item.badge && (
                       <span
-                        className="absolute top-2 end-2 text-[8px] px-1.5 py-0.5 rounded-full font-mono font-bold shadow-md"
+                        className="absolute top-2 end-2 text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold shadow-md"
                         style={{
                           background: C.gold,
                           color: C.bg,

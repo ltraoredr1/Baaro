@@ -1,6 +1,9 @@
 // Palette de couleurs de BAARO : fond marine sombre, accents or et teal, texte ivoire.
 export const COLORS = {
   bg: "#0B1220",
+  background: "#0B1220",
+  panel: "#111A2C",
+  surface3: "#243558",
   surface: "#111A2C",
   surface2: "#1A2740",
   surfaceHover: "#203152",

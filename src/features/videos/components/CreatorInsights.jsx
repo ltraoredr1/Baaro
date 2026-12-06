@@ -56,7 +56,7 @@ export default function CreatorInsights({user,onClose}) {
           {stats.top.length?<div className="space-y-3">{stats.top.map(v=><div key={v.id}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="truncate text-white/80">{v.title||"Vidéo sans titre"}</span><strong>{(v.retention*100).toFixed(1)}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-yellow-400" style={{width:`${Math.max(0,Math.min(100,v.retention*100))}%`}}/></div></div>)}</div>:<p className="text-xs text-white/45">Pas encore assez de données de visionnage.</p>}
         </div>
         {!rows.length&&<p className="mt-5 text-center text-xs text-white/45">Aucune vidéo sur cette période.</p>}
-        <p className="mt-5 text-[11px] leading-relaxed text-white/40">Le temps regardé est estimé à partir de la durée et des ratios enregistrés. Les relectures distinctes et la répartition géographique ne sont pas encore mesurées.</p>
+        <p className="mt-5 text-[11px] leading-relaxed text-white/60">Le temps regardé est estimé à partir de la durée et des ratios enregistrés. Les relectures distinctes et la répartition géographique ne sont pas encore mesurées.</p>
       </>}
     </section>
   </div>;

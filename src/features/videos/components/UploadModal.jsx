@@ -187,7 +187,7 @@ export default function UploadModal({
         <div className="sticky top-0 z-10 flex items-center justify-between p-4 bg-zinc-950/95 backdrop-blur border-b border-white/10">
           <div>
             <h3 className="font-black text-lg">Nouvelle vidéo</h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               Publie ton contenu sur BAARO
             </p>
           </div>
@@ -273,7 +273,7 @@ export default function UploadModal({
                   <Leaf size={14} className="text-emerald-400" />
                   Alléger la vidéo avant l'envoi
                 </div>
-                <div className="text-[11px] text-white/40">
+                <div className="text-[11px] text-white/60">
                   Fichiers de plus de 8 Mo : jusqu'à 75 s sur mobile et 120 s sur ordinateur. Si l'appareil ne le permet pas, l'original est conservé.
                 </div>
               </div>
@@ -386,7 +386,7 @@ export default function UploadModal({
                       ))}
                     </div>
                   )}
-                  <p className="text-[10px] text-white/40">
+                  <p className="text-[10px] text-white/60">
                     Suggestions IA uniquement : rien n'est modifié dans ta vidéo sans ton action.
                   </p>
                 </div>
@@ -559,7 +559,7 @@ export default function UploadModal({
                   })}
                 </div>
               )}
-              <p className="text-[11px] text-white/40">Max 3 produits. Ils seront liés après publication.</p>
+              <p className="text-[11px] text-white/60">Max 3 produits. Ils seront liés après publication.</p>
               <button
                 type="button"
                 onClick={() => setShowProductForm(false)}

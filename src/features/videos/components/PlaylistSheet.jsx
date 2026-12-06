@@ -36,7 +36,7 @@ export default function PlaylistSheet({
               <ListVideo size={16} />
               Séries
             </h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               Regroupe tes vidéos · lecture enchaînée
             </p>
           </div>
@@ -69,7 +69,7 @@ export default function PlaylistSheet({
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {playlists.length === 0 ? (
-            <p className="text-center text-white/40 text-sm py-10">
+            <p className="text-center text-white/60 text-sm py-10">
               Aucune série. Crée-en une ci-dessus.
             </p>
           ) : (
@@ -84,7 +84,7 @@ export default function PlaylistSheet({
                   onClick={() => onOpenPlaylist?.(pl.id)}
                 >
                   <div className="text-sm font-black truncate">{pl.title}</div>
-                  <div className="text-[10px] text-white/40">
+                  <div className="text-[10px] text-white/60">
                     {pl.is_series ? "Série" : "Playlist"}
                   </div>
                 </button>

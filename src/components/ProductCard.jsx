@@ -56,7 +56,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
           {imageUrl ? (
             <button type="button" onClick={() => setGalleryOpen(true)} className="block w-full h-full" aria-label={`Voir les photos de ${product.name}`}>
               <img src={imageUrl} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
-              {gallery.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-bold text-white">1/{gallery.length}</span>}
+              {gallery.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">1/{gallery.length}</span>}
             </button>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -64,7 +64,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             </div>
           )}
           {hasDiscount && (
-            <span className="absolute top-1 left-1 text-[9px] font-black px-1.5 py-0.5 rounded bg-red-500 text-white shadow-sm">
+            <span className="absolute top-1 left-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-red-500 text-white shadow-sm">
               -{discountPercent}%
             </span>
           )}
@@ -108,14 +108,14 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
           <div className="flex items-end justify-between mt-2">
             <div className="flex flex-col gap-1">
               {stockBadge && (
-                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded w-fit" style={{ background: stockBadge.bg, color: stockBadge.color }}>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded w-fit" style={{ background: stockBadge.bg, color: stockBadge.color }}>
                   <stockBadge.icon size={10} /> {stockBadge.label}
                 </span>
               )}
               {product.tags?.length > 0 && (
                 <div className="flex gap-1 flex-wrap">
                   {product.tags.slice(0, 2).map((tag, i) => (
-                    <span key={i} className="text-[9px] px-1.5 py-0.5 rounded" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>{tag}</span>
+                    <span key={i} className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: `${COLORS.teal}22`, color: COLORS.teal }}>{tag}</span>
                   ))}
                 </div>
               )}

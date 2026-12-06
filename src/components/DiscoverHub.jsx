@@ -204,7 +204,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
         <Compass size={20} style={{ color: COLORS.gold }} />
         <div>
           <h2 className="text-white font-bold text-[16px]">Découvrir</h2>
-          <p className="text-[11px] text-white/40">Vidéos et personnes pour toi</p>
+          <p className="text-[11px] text-white/60">Vidéos et personnes pour toi</p>
         </div>
       </div>
 
@@ -287,7 +287,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
                     {post.text || "Vidéo BAARO"}
                   </div>
 
-                  <div className="text-white/50 text-[9px] mt-1 flex items-center justify-between">
+                  <div className="text-white/50 text-[10px] mt-1 flex items-center justify-between">
                     <span>♥ {post.likes_count || 0} · 💬 {post.comments_count || 0}</span>
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
       )}
 
       {videos.length === 0 && (
-        <p className="text-xs text-white/40 px-1">
+        <p className="text-xs text-white/60 px-1">
           Aucune vidéo à découvrir pour le moment.
         </p>
       )}
@@ -339,7 +339,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
                     <p className="text-[11px] font-bold truncate max-w-[90px] mx-auto text-white">
                       {profile.display_name || profile.handle || "Membre"}
                     </p>
-                    <p className="text-[9px] opacity-40 truncate">
+                    <p className="text-[10px] opacity-40 truncate">
                       {profile.handle || ""}
                     </p>
                   </div>

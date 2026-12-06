@@ -194,12 +194,12 @@ export function ShopProductManager({ shopId, shopCurrency, user_id }) {
               <div key={product.id} className="flex items-start gap-3 rounded-xl border p-3 transition-all" style={{ background: COLORS.surface, borderColor: COLORS.border, opacity: product.is_available ? 1 : 0.6 }}>
                 <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 relative" style={{ background: COLORS.surface2 }}>
                   {(product.images?.[0] || product.image_url) ? <img src={product.images?.[0] || product.image_url} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><Package size={20} style={{ color: COLORS.muted }} /></div>}
-                  {hasDiscount && <span className="absolute top-1 left-1 text-[8px] font-black px-1 py-0.5 rounded bg-red-500 text-white">-{Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100)}%</span>}
+                  {hasDiscount && <span className="absolute top-1 left-1 text-[10px] font-black px-1 py-0.5 rounded bg-red-500 text-white">-{Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100)}%</span>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="font-bold text-sm truncate" style={{ color: COLORS.ivory }}>{product.name}</h4>
-                    {!product.is_available && <span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-500/20 text-gray-400 font-bold shrink-0">MASQUÉ</span>}
+                    {!product.is_available && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/20 text-gray-400 font-bold shrink-0">MASQUÉ</span>}
                   </div>
                   {product.category && <p className="text-[10px] mt-0.5 flex items-center gap-1" style={{ color: COLORS.muted }}><Tag size={10} /> {product.category}{product.sku && <span className="ml-1 opacity-70">· SKU: {product.sku}</span>}</p>}
                   <div className="flex items-baseline gap-2 mt-1">

@@ -200,7 +200,7 @@ export function Header({
           </div>
 
           <div
-            className="text-[9px] px-1.5 py-0.5 rounded-full uppercase tracking-wide font-bold"
+            className="text-[10px] px-1.5 py-0.5 rounded-full uppercase tracking-wide font-bold"
             style={{
               background: C.tealGlow,
               color: C.teal,
@@ -354,7 +354,7 @@ export function Header({
             <Bell size={14} />
             {notificationCount > 0 && (
               <span
-                className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
+                className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
                 style={{ background: C.gold, color: C.bg }}
               >
                 {notificationCount > 99 ? "99+" : notificationCount}

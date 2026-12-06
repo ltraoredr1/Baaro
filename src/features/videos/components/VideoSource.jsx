@@ -20,7 +20,7 @@ export default function VideoSource({ creator, camera }) {
           <span className="text-3xl">📹</span>
         </div>
         <p className="font-black text-lg">Filmer avec la caméra</p>
-        <p className="text-xs text-white/40 mt-1 px-6 text-center">
+        <p className="text-xs text-white/60 mt-1 px-6 text-center">
           Caméra + micro · aucune limite de durée imposée par BAARO
         </p>
       </button>

@@ -26,7 +26,7 @@ export default function SeriesSheet({
               <ListVideo size={16} className="shrink-0" />
               <span className="truncate">{title}</span>
             </h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               {parts.length} partie{parts.length > 1 ? "s" : ""} · lecture enchaînée
             </p>
           </div>
