@@ -5,8 +5,8 @@ export default {
     extend: {
       colors: {
         baaro: {
-          bg: "#0B1220",
-          "background": "#0B1220",
+          bg: "var(--baaro-bg, #0B1220)",
+          "background": "var(--baaro-bg, #0B1220)",
           "panel": "var(--baaro-panel, #111A2C)",
           "surface-hover": "var(--baaro-surface-hover, #203152)",
           "purple": "#8B5CF6",
@@ -18,10 +18,10 @@ export default {
           surface: "var(--baaro-surface, #111A2C)",
           surface2: "var(--baaro-surface-2, #1A2740)",
           surface3: "var(--baaro-surface-3, #243558)",
-          gold: "#D9AE52",
-          "gold-light": "#F5C86B",
-          teal: "#2DBFA6",
-          "teal-light": "#4EE1C8",
+          gold: "var(--baaro-accent, #D9AE52)",
+          "gold-light": "var(--baaro-accent-light, #F5C86B)",
+          teal: "var(--baaro-teal, #2DBFA6)",
+          "teal-light": "var(--baaro-teal-light, #4EE1C8)",
           ivory: "var(--baaro-text-primary, #F4EFE3)",
           muted: "var(--baaro-text-muted, #8A93A6)",
         },
