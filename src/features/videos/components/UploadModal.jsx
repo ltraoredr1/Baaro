@@ -575,6 +575,15 @@ export default function UploadModal({
                   }}
                 />
               </div>
+              {typeof creator.cancelUpload === "function" && (
+                <button
+                  type="button"
+                  onClick={creator.cancelUpload}
+                  className="mt-3 w-full py-2.5 rounded-xl text-sm font-semibold bg-white/10"
+                >
+                  Annuler l’envoi
+                </button>
+              )}
             </div>
           )}
 
