@@ -507,3 +507,48 @@ html[data-baaro-simple="1"] header button > svg {
   width: 26px;
   height: 26px;
 }
+
+/* Barre de stories du fil */
+.stories-rail-item {
+  display: flex;
+  width: 4.35rem;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  color: var(--color-muted, #a9a39a);
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: center;
+}
+.stories-rail-ring {
+  display: grid;
+  width: 3.35rem;
+  height: 3.35rem;
+  place-items: center;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: linear-gradient(var(--color-surface, #171717), var(--color-surface, #171717)) padding-box, linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7) border-box;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.08);
+}
+.stories-rail-create { color: var(--color-gold, #d8ad52); background: var(--color-surface, #171717); border-color: var(--color-gold, #d8ad52); }
+.stories-rail-text { color: var(--color-gold, #d8ad52); font-size: 1.25rem; }
+.doubletap-heart {
+  pointer-events: none;
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  color: #ff4f76;
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,.35));
+  transform: translate(-50%, -50%) scale(.35);
+  animation: doubletap-heart-pop .75s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes doubletap-heart-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25) rotate(-12deg); }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(4deg); }
+  55% { opacity: 1; transform: translate(-50%, -50%) scale(.94) rotate(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doubletap-heart { animation: none; opacity: 1; transform: translate(-50%, -50%); }
+}

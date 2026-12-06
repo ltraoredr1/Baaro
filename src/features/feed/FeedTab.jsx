@@ -26,6 +26,7 @@ import {
   Play,
   Pause,
   Volume2,
+  Heart,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
@@ -55,6 +56,7 @@ import { TranslateButton } from "@/components/TranslateButton.jsx";
 import { ImageTranslateControls } from "@/components/ImageTranslateControls.jsx";
 import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx";
 import { GuestBanner } from "@/components/GuestBanner.jsx";
+import StoriesRail from "./StoriesRail.jsx";
 import { FloatingCreateButton } from "@/components/FloatingCreateButton.jsx";
 import { LazyImage, LazyVideo } from "@/components/LazyMedia.jsx";
 import CreateHub from "@/features/create/CreateHub.jsx";
@@ -948,6 +950,7 @@ export function FeedTab({
   const [commentsMap, setCommentsMap] = useState({});
   const [newCommentText, setNewCommentText] = useState({});
   const [translatedMap, setTranslatedMap] = useState({});
+  const [doubleTapPostId, setDoubleTapPostId] = useState(null);
 
   const fileInputRef = useRef(null);
   const mediaItemsRef = useRef([]);
@@ -960,6 +963,11 @@ export function FeedTab({
   const autoLoadsRef = useRef(0);
 
   const activeUserId = currentUserId || propUserId || null;
+
+  const showDoubleTapHeart = useCallback((postId) => {
+    setDoubleTapPostId(postId);
+    window.setTimeout(() => setDoubleTapPostId((current) => current === postId ? null : current), 750);
+  }, []);
 
   useEffect(() => {
     if (!activeUserId) return setCanRestrict(false);
@@ -2609,6 +2617,8 @@ export function FeedTab({
 
       {!profilePostsAuthorId && <GuestBanner onUpgrade={onSaveGuestAccount} />}
 
+      {!profilePostsAuthorId && activeUserId && <StoriesRail id={activeUserId} onOpenProfile={onOpenProfile} />}
+
       {activeUserId && !profilePostsAuthorId && (
         <SocialSuggestions
           user_id={activeUserId}
@@ -2755,7 +2765,13 @@ export function FeedTab({
             data-author-id={post.author_id}
             className="glass-card rounded-2xl p-5 shadow-xl border flex flex-col gap-3 relative"
             style={{ borderColor: COLORS.border }}
+            onDoubleClick={() => {
+              if (!activeUserId || post.is_shadow) return;
+              window.dispatchEvent(new CustomEvent("baaro:double-like", { detail: { postId: post.id } }));
+              showDoubleTapHeart(post.id);
+            }}
           >
+            {doubleTapPostId === post.id && <div className="doubletap-heart" aria-hidden="true"><Heart size={104} fill="currentColor" strokeWidth={1.2} /></div>}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button

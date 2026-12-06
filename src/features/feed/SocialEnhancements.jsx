@@ -605,6 +605,16 @@ export const SocialPostEnhancements = memo(
       }
     };
 
+    useEffect(() => {
+      if (!post?.id) return undefined;
+      const handleDoubleLike = (event) => {
+        if (event.detail?.postId !== post.id || reaction === "like") return;
+        void chooseReaction("like");
+      };
+      window.addEventListener("baaro:double-like", handleDoubleLike);
+      return () => window.removeEventListener("baaro:double-like", handleDoubleLike);
+    }, [post?.id, reaction, chooseReaction]);
+
     const bookmark = async () => {
       if (!isValidAuthUserId(user_id)) {
         showToast("Connectez-vous pour enregistrer", "info");
