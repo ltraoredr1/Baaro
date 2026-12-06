@@ -1287,3 +1287,37 @@ html[data-baaro-theme] #main-content :focus-visible {
     transition: none !important;
   }
 }
+
+/* Thème clair : accents assombris (contraste ≥ 4,5:1 sur fond blanc).
+   --baaro-bg devient clair pour que le texte posé sur un bouton or/teal soit blanc. */
+html[data-baaro-theme="light"] {
+  --baaro-bg: #ffffff;
+  --baaro-accent: #8a6410;
+  --baaro-accent-light: #6f4f0c;
+  --baaro-accent-glow: rgba(138, 100, 16, .18);
+  --baaro-teal: #0b7566;
+  --baaro-teal-light: #085e52;
+  --baaro-teal-glow: rgba(11, 117, 102, .18);
+  --baaro-purple: #6d3fd8;
+  --baaro-rose: #be1f73;
+  --baaro-warning: #8f5a00;
+  --baaro-info: #1d6fc0;
+  --baaro-border-accent: rgba(138, 100, 16, .35);
+  --baaro-border-teal: rgba(11, 117, 102, .35);
+}
+/* Les cartes du fil restent sombres : elles gardent les accents clairs. */
+html[data-baaro-theme="light"] .baaro-feed-post {
+  --baaro-bg: #0b1220;
+  --baaro-accent: #d9ae52;
+  --baaro-accent-light: #f5c86b;
+  --baaro-accent-glow: rgba(217, 174, 82, .25);
+  --baaro-teal: #2dbfa6;
+  --baaro-teal-light: #4ee1c8;
+  --baaro-teal-glow: rgba(45, 191, 166, .25);
+  --baaro-purple: #8b5cf6;
+  --baaro-rose: #ec4899;
+  --baaro-warning: #e6ad45;
+  --baaro-info: #4c9fe8;
+  --baaro-border-accent: rgba(217, 174, 82, .3);
+  --baaro-border-teal: rgba(45, 191, 166, .3);
+}
