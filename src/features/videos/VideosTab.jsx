@@ -32,6 +32,7 @@ import { useSounds } from "./hooks/useSounds.js";
 import { useVideoActions } from "./hooks/useVideoActions.js";
 import { useVideoComments } from "./hooks/useVideoComments.js";
 import { useVideoCreator } from "./hooks/useVideoCreator.js";
+import { useVideoCollab } from "./hooks/useVideoCollab.js";
 import { useVideoFeed } from "./hooks/useVideoFeed.js";
 import { useSeriesParts } from "./hooks/useSeriesParts.js";
 import { getSeriesPosition } from "./utils/seriesNav.js";
@@ -142,6 +143,14 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     onCollabConsumed: () => setVideoCollab(null),
     filter,
     onVideoPublished: handleVideoPublished,
+  });
+
+  const videoCollabActions = useVideoCollab({
+    soundPicker,
+    onOpenComposer: (payload) => {
+      setVideoCollab(payload);
+      creator.setShowUpload(true);
+    },
   });
 
   // Compression avant envoi : tout fichier (galerie ou caméra) passe par ici.
@@ -308,6 +317,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
       videoActions.handleLike || videoActions.toggleLike,
     openComments: commentsState.openComments,
     onUseSound: handleUseSound,
+    startDuo: videoCollabActions.startDuo,
+    startStitch: videoCollabActions.startStitch,
     onOpenProfile,
     onShareToUser: openShareToUser,
   };

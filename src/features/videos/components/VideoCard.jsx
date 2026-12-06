@@ -16,6 +16,8 @@ import {
   Volume2,
   VolumeX,
   Radio,
+  UsersRound,
+  Scissors,
 } from "lucide-react";
 import { COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -88,6 +90,8 @@ export default function VideoCard({
     storyBusyId,
     shareId,
     onUseSound,
+    startDuo,
+    startStitch,
     onOpenProfile,
   } = actions;
 
@@ -710,6 +714,35 @@ export default function VideoCard({
             <Share2 size={21} />
           )}
         </button>
+
+        {!isImage && (
+          <>
+            <button
+              type="button"
+              onClick={() => startDuo?.(video)}
+              className="flex flex-col items-center"
+              aria-label="Faire un Duo avec cette vidéo"
+              title="Duo"
+            >
+              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+                <UsersRound size={20} />
+              </span>
+              <span className="text-[10px] font-black mt-1">Duo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => startStitch?.(video)}
+              className="flex flex-col items-center"
+              aria-label="Faire un Stitch avec cette vidéo"
+              title="Stitch"
+            >
+              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+                <Scissors size={20} />
+              </span>
+              <span className="text-[10px] font-black mt-1">Stitch</span>
+            </button>
+          </>
+        )}
 
         <button
           type="button"

@@ -48,6 +48,7 @@ export default function UploadModal({
     seriesId = "",
     setSeriesId,
     mySeries = [],
+    collab = null,
   } = creator;
 
   const [showPollForm, setShowPollForm] = useState(false);
@@ -227,6 +228,21 @@ export default function UploadModal({
                 >
                   Ignorer
                 </button>
+              </div>
+            </div>
+          )}
+
+          {collab?.mode && (collab.mode === "duo" || collab.mode === "stitch") && (
+            <div className="flex items-center gap-3 rounded-2xl border border-violet-300/20 bg-violet-400/[0.08] p-3">
+              {collab.sourceUrl ? (
+                <video src={collab.sourceUrl} poster={collab.sourceThumb || undefined} muted playsInline preload="metadata" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <div className="h-16 w-16 shrink-0 rounded-xl bg-white/10" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-black text-violet-200">{collab.mode === "duo" ? "Duo" : "Stitch"} avec cette vidéo</p>
+                <p className="mt-1 truncate text-[11px] text-white/60">{collab.sourceTitle || "Vidéo source"}</p>
+                {collab.mode === "stitch" && <p className="mt-1 text-[10px] text-cyan-200">Extrait source : 0 à 5 secondes</p>}
               </div>
             </div>
           )}
