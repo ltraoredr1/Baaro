@@ -391,6 +391,10 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
   );
 
   useEffect(() => {
+    if (sharedVideoId) setMode("newest");
+  }, [sharedVideoId, setMode]);
+
+  useEffect(() => {
     const onSharedLink = (event) => {
       const videoId = new URLSearchParams(event.detail?.search || "").get("video");
       if (!videoId) return;
@@ -470,6 +474,25 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [feedKey, sharedVideoId, visibleVideos]);
+
+  useEffect(() => {
+    if (
+      !sharedVideoId ||
+      loading ||
+      loadError ||
+      videos.some((video) => String(video.id) === String(sharedVideoId))
+    ) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("video");
+    window.history.replaceState(
+      window.history.state,
+      document.title,
+      `${url.pathname}${url.search}${url.hash}`
+    );
+    setSharedVideoId(null);
+    showToast("Cette vidéo n’est pas accessible ou a été supprimée.", "error");
+  }, [sharedVideoId, loading, loadError, videos, showToast]);
 
   useEffect(() => {
     if (historyTargetId == null) return;

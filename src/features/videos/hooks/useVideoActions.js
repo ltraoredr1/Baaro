@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { insertVideo } from "../utils/videosApi.js";
 import { API_BASE } from "../../../config.js";
 import { callSocial } from "../../../lib/notifyInteraction.js";
+import { copyTextToClipboard, videoShareUrl } from "../../../lib/shareLinks.js";
 
 // Actions vidéo : likes, partages, reposts et suppression.
 // Les notifications utilisent l'API existante /api/social.
@@ -76,6 +77,7 @@ export function useVideoActions({
   const { showToast, showPointsReward } = useToast();
   const [shareId, setShareId] = useState(null);
   const [storyBusyId, setStoryBusyId] = useState(null);
+  const shareInFlightRef = useRef(new Set());
 
   // Publie une de ses propres vidéos (ou photos) en story pour 24 h.
   // Le fichier est déjà hébergé : on réutilise son URL, aucun nouvel envoi.
@@ -219,64 +221,77 @@ export function useVideoActions({
   };
 
   const handleShare = async (video) => {
-    if (!video?.id) return;
-
-    const shareOrigin = Capacitor.isNativePlatform()
-      ? import.meta.env.VITE_PUBLIC_APP_URL || API_BASE || "https://baaro-xi.vercel.app"
-      : window.location.origin;
-    const url = new URL("/", shareOrigin);
-    url.searchParams.set("video", String(video.id));
-    const shareUrl = url.toString();
+    const videoId = String(video?.id ?? "");
+    if (!videoId || typeof window === "undefined" || shareInFlightRef.current.has(videoId)) return;
+    shareInFlightRef.current.add(videoId);
 
     try {
+      const shareOrigin = Capacitor.isNativePlatform()
+        ? import.meta.env.VITE_PUBLIC_APP_URL || "https://baaro-xi.vercel.app"
+        : window.location.origin;
+      const shareUrl = videoShareUrl(shareOrigin, videoId);
+      const shareData = {
+        title: video.title || "Vidéo BAARO",
+        text: "Regarde cette vidéo sur BAARO",
+        url: shareUrl,
+      };
       let shared = false;
-      if (navigator.share) {
+      let canUseNativeShare =
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function";
+      if (canUseNativeShare && typeof navigator.canShare === "function") {
         try {
-          await navigator.share({
-            title: video.title || "Vidéo BAARO",
-            text: "Regarde cette vidéo sur BAARO",
-            url: shareUrl,
-          });
+          canUseNativeShare = navigator.canShare(shareData);
+        } catch {
+          canUseNativeShare = false;
+        }
+      }
+      if (canUseNativeShare) {
+        try {
+          await navigator.share(shareData);
           shared = true;
         } catch (shareErr) {
           if (shareErr?.name === "AbortError") throw shareErr;
-          // fallback clipboard
+          console.debug("[video-share] Feuille de partage indisponible :", shareErr);
         }
       }
+
       if (!shared) {
-        if (!navigator.clipboard?.writeText) {
+        if (!(await copyTextToClipboard(shareUrl))) {
           showToast("Impossible de copier le lien sur cet appareil.", "error");
           return;
         }
-        await navigator.clipboard.writeText(shareUrl);
-        setShareId(video.id);
+        setShareId(videoId);
         showToast("Lien copié !", "success");
         window.setTimeout(() => {
-          setShareId((current) => (current === video.id ? null : current));
+          setShareId((current) => (current === videoId ? null : current));
         }, 1800);
+      } else {
+        showToast("Vidéo partagée !", "success");
       }
 
-      // Une notification est demandée uniquement après
-      // le succès du partage ou de la copie du lien.
-      if (user) {
+      // Ces écritures sont idempotentes et restent hors du chemin utilisateur.
+      if (user?.id) {
         // Compteur de partages (score du fil). Silencieux : ne bloque jamais le partage.
         // ignoreDuplicates : un 2e partage de la même vidéo ne fait rien (clé user_id + video_id).
-        try {
-          await supabase
+        void (async () => {
+          const { error } = await supabase
             .from("video_shares")
             .upsert(
-              { user_id: user.id, video_id: video.id },
+              { user_id: user.id, video_id: videoId },
               { onConflict: "user_id,video_id", ignoreDuplicates: true },
             );
-        } catch (shareError) {
-          console.debug("[video-share-count]", shareError);
-        }
+          if (error) {
+            console.debug("[video-share-count]", error);
+            return;
+          }
 
-        await notifyVideoInteraction({
-          contentId: video.id,
-          interactionType: "share",
-          recipientId: video.author_id || video.user_id,
-        });
+          await notifyVideoInteraction({
+            contentId: videoId,
+            interactionType: "share",
+            recipientId: video.author_id || video.user_id,
+          });
+        })().catch((shareError) => console.debug("[video-share-count]", shareError));
       }
     } catch (error) {
       // Annulation du menu de partage : aucune notification.
@@ -284,6 +299,8 @@ export function useVideoActions({
         console.warn("[video-share]", error);
         showToast("Impossible de partager cette vidéo.", "error");
       }
+    } finally {
+      shareInFlightRef.current.delete(videoId);
     }
   };
 

@@ -11,7 +11,13 @@ import { unlockAudio } from "../lib/callRingtone.js";
 import { getPushState } from "../lib/pushState.js";
 import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
 import { openNotificationUrl } from "../lib/openNotificationTarget.js";
-import { postIdFromPath, rememberSharedPost, takeSharedPost } from "../lib/shareLinks.js";
+import {
+  postIdFromPath,
+  rememberSharedPost,
+  rememberSharedVideo,
+  takeSharedPost,
+  takeSharedVideo,
+} from "../lib/shareLinks.js";
 
 // ---------------------------------------------------------------
 // Chargement à la demande : le bundle de démarrage ne contient plus
@@ -25,6 +31,7 @@ const MainShell = lazy(loadMainShell);
 loadMainShell();
 
 const SharedPostPage = lazy(() => import("../features/feed/SharedPostPage.jsx"));
+const SharedVideoPage = lazy(() => import("../features/videos/SharedVideoPage.jsx"));
 const AuthScreen = lazy(() => import("../features/auth/index.js"));
 const BiometricGate = lazy(() => import("../features/auth/BiometricGate.jsx"));
 const InvitePage = lazy(() => import("../pages/InvitePage.jsx"));
@@ -92,7 +99,9 @@ function AppShell() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const sharedPostId = new URLSearchParams(search).get("post");
+  const sharedVideoId = new URLSearchParams(search).get("video");
   const [skippedPostId, setSkippedPostId] = useState(null);
+  const [skippedVideoId, setSkippedVideoId] = useState(null);
 
   // Lien partagé retrouvé après la connexion.
   useEffect(() => {
@@ -100,6 +109,18 @@ function AppShell() {
     const saved = takeSharedPost();
     if (!saved || new URLSearchParams(window.location.search).get("post")) return;
     const next = `?post=${encodeURIComponent(saved)}`;
+    navigate({ pathname: "/", search: next }, { replace: true });
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: next } }));
+    }, 0);
+  }, [user?.id, isGuest, loading, navigate]);
+
+  useEffect(() => {
+    if (loading || !(user?.id || isGuest)) return;
+    const saved = takeSharedVideo();
+    const params = new URLSearchParams(window.location.search);
+    if (!saved || params.has("post") || params.has("video")) return;
+    const next = `?video=${encodeURIComponent(saved)}`;
     navigate({ pathname: "/", search: next }, { replace: true });
     window.setTimeout(() => {
       window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: next } }));
@@ -248,6 +269,19 @@ function AppShell() {
             onContinue={() => {
               rememberSharedPost(sharedPostId);
               setSkippedPostId(sharedPostId);
+            }}
+          />
+        </Suspense>
+      );
+    }
+    if (sharedVideoId && sharedVideoId !== skippedVideoId) {
+      return (
+        <Suspense fallback={<LoadingScreen />}>
+          <SharedVideoPage
+            videoId={sharedVideoId}
+            onContinue={() => {
+              rememberSharedVideo(sharedVideoId);
+              setSkippedVideoId(sharedVideoId);
             }}
           />
         </Suspense>
