@@ -118,7 +118,7 @@ export function VoiceTranscript({ src, isMe = false }) {
               key={l.code}
               type="button"
               onClick={() => run(l.code)}
-              className="px-3 py-1 rounded-full bg-[#D9AE52] text-[#0B1220] font-semibold"
+              className="px-3 py-1 rounded-full bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent,#0B1220)] font-semibold"
             >
               {l.label}
             </button>
@@ -154,7 +154,7 @@ export function VoiceTranscript({ src, isMe = false }) {
         </div>
         {pct != null && (
           <div className="h-1 rounded-full bg-white/15 mt-2">
-            <div className="h-full rounded-full bg-[#D9AE52]" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-[var(--baaro-accent)]" style={{ width: `${pct}%` }} />
           </div>
         )}
       </div>
@@ -233,7 +233,7 @@ export function VoiceTranscript({ src, isMe = false }) {
               type="button"
               onClick={translateTranscript}
               disabled={translating}
-              className="px-3 py-1.5 rounded-full bg-[#D9AE52] text-[#0B1220] text-xs font-semibold disabled:opacity-50"
+              className="px-3 py-1.5 rounded-full bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent,#0B1220)] text-xs font-semibold disabled:opacity-50"
             >
               {translating ? "Traduction…" : "Traduire"}
             </button>

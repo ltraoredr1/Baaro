@@ -137,7 +137,7 @@ export function ChatTranslate({ text, isMe = false }) {
               giveChatConsent();
               run(target);
             }}
-            className="px-2.5 py-1 rounded-full bg-[#D9AE52] text-[#0B1220] font-semibold"
+            className="px-2.5 py-1 rounded-full bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent,#0B1220)] font-semibold"
           >
             Traduire
           </button>

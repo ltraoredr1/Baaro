@@ -250,18 +250,18 @@ export function ChatInput({
   };
 
   return (
-    <div className="border-t border-white/10 bg-[#0B1220]">
+    <div className="border-t border-white/10 bg-[var(--baaro-surface)]">
       {replyTo && !isRecording && (
         <div className="flex items-center gap-2 px-3 pt-2">
-          <Reply size={16} className="flex-shrink-0 text-[#D9AE52]" />
-          <div className="flex-1 min-w-0 border-l-2 border-[#D9AE52] pl-2">
-            <p className="text-[12px] font-semibold text-[#D9AE52] truncate">{t("chat2.reply_to", "Répondre à")} {replyTo.name}</p>
-            <p className="text-xs truncate text-[rgba(245,243,239,0.55)]">{replyTo.text}</p>
+          <Reply size={16} className="flex-shrink-0 text-[var(--baaro-accent)]" />
+          <div className="flex-1 min-w-0 border-l-2 border-[var(--baaro-accent)] pl-2">
+            <p className="text-[12px] font-semibold text-[var(--baaro-accent)] truncate">{t("chat2.reply_to", "Répondre à")} {replyTo.name}</p>
+            <p className="text-xs truncate text-[var(--baaro-text-muted)]">{replyTo.text}</p>
           </div>
           <button
             type="button"
             onClick={onCancelReply}
-            className="p-1.5 rounded-full hover:bg-white/10 text-[rgba(245,243,239,0.55)]"
+            className="p-1.5 rounded-full hover:bg-white/10 text-[var(--baaro-text-muted)]"
             aria-label={t("chat2.cancel_reply", "Annuler la réponse")}
           >
             <X size={16} />
@@ -313,7 +313,7 @@ export function ChatInput({
                 type="button"
                 onClick={onStartVideoCall}
                 disabled={disabled || callDisabled}
-                className="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[#D9AE52] disabled:opacity-40"
+                className="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-white/10 text-[var(--baaro-accent)] disabled:opacity-40"
                 title={t("chat2.call_video", "Appel vidéo")}
                 aria-label={t("chat2.call_video", "Appel vidéo")}
               >
@@ -327,7 +327,7 @@ export function ChatInput({
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={disabled}
-                  className="p-2 rounded-full hover:bg-white/10 text-[rgba(245,243,239,0.55)] disabled:opacity-40"
+                  className="p-2 rounded-full hover:bg-white/10 text-[var(--baaro-text-muted)] disabled:opacity-40"
                   title={t("chat2.attach", "Joindre un fichier")}
                   aria-label={t("chat2.attach", "Joindre un fichier")}
                 >
@@ -364,7 +364,7 @@ export function ChatInput({
               placeholder={placeholder}
               rows={1}
               disabled={disabled}
-              className="flex-1 resize-none max-h-28 rounded-2xl bg-white/[0.06] px-4 py-3 text-base outline-none text-[#F5F3EF] placeholder:text-[rgba(245,243,239,0.4)]"
+              className="flex-1 resize-none max-h-28 rounded-2xl bg-white/[0.06] px-4 py-3 text-base outline-none text-[var(--baaro-text-primary)] placeholder:text-[var(--baaro-text-muted)]"
             />
 
             {text.trim() || !onSendVoice ? (
@@ -372,7 +372,7 @@ export function ChatInput({
                 type="button"
                 onClick={handleSend}
                 disabled={disabled || sendingText || !text.trim()}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-[#D9AE52] text-[#0B1220] disabled:opacity-40"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent,#0B1220)] disabled:opacity-40"
                 title={t("chat2.send", "Envoyer")}
                 aria-label={t("chat2.send", "Envoyer")}
               >
@@ -383,7 +383,7 @@ export function ChatInput({
                 type="button"
                 onClick={startRecording}
                 disabled={disabled}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-[#D9AE52]/20 text-[#D9AE52] disabled:opacity-40"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-[var(--baaro-accent)]/20 text-[var(--baaro-accent)] disabled:opacity-40"
                 title={t("chat2.rec_voice", "Enregistrer un vocal")}
                 aria-label={t("chat2.rec_voice", "Enregistrer un vocal")}
               >

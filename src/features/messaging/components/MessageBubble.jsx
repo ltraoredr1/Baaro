@@ -164,7 +164,7 @@ function VoicePlayer({ src, duration, isMe }) {
         onClick={toggle}
         aria-label={playing ? "Pause" : "Lecture"}
         className={`w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center ${
-          isMe ? "bg-white/20" : "bg-[#D9AE52] text-[#0B1220]"
+          isMe ? "bg-white/20" : "bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent,#0B1220)]"
         }`}
       >
         {playing ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
@@ -175,7 +175,7 @@ function VoicePlayer({ src, duration, isMe }) {
           className={`h-1.5 rounded-full cursor-pointer ${isMe ? "bg-white/25" : "bg-white/15"}`}
         >
           <div
-            className={`h-full rounded-full ${isMe ? "bg-white" : "bg-[#D9AE52]"}`}
+            className={`h-full rounded-full ${isMe ? "bg-white" : "bg-[var(--baaro-accent)]"}`}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -264,7 +264,7 @@ export function MessageBubble({
     setMenuOpen(false);
   };
 
-  const pill = "flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[#F5F3EF]";
+  const pill = "flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[var(--baaro-text-primary)]";
 
   return (
     <div id={domId} className={`flex ${isMe ? "justify-end" : "justify-start"} px-3 py-1`}>
@@ -273,13 +273,13 @@ export function MessageBubble({
           className={`rounded-2xl px-3 py-2 text-sm ${
             isMe
               ? "bg-blue-600 text-white rounded-br-sm"
-              : "bg-[#1A2438] text-[#F5F3EF] rounded-bl-sm"
+              : "bg-[#1A2438] text-[var(--baaro-text-primary)] rounded-bl-sm"
           } ${isExpired || isDeleted ? "opacity-50 italic" : ""}`}
         >
           {message.reply_to_id && !isDeleted && (
             <div
               className={`mb-1.5 pl-2 pr-2 py-1 border-l-2 rounded-sm text-xs not-italic ${
-                isMe ? "border-white/60 bg-white/10" : "border-[#D9AE52] bg-white/5"
+                isMe ? "border-white/60 bg-white/10" : "border-[var(--baaro-accent)] bg-white/5"
               }`}
             >
               {reply ? (
@@ -433,7 +433,7 @@ export function MessageBubble({
                 disabled={!canAct || !onReact}
                 onClick={() => onReact?.(message, r.emoji)}
                 className={`text-xs px-2 py-0.5 rounded-full border ${
-                  r.mine ? "border-[#D9AE52] bg-[#D9AE52]/20 text-[#F5F3EF]" : "border-white/15 bg-white/5 text-[#F5F3EF]"
+                  r.mine ? "border-[var(--baaro-accent)] bg-[var(--baaro-accent)]/20 text-[var(--baaro-text-primary)]" : "border-white/15 bg-white/5 text-[var(--baaro-text-primary)]"
                 }`}
                 aria-label={`${r.emoji} ${r.count}`}
               >
