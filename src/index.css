@@ -955,3 +955,185 @@ html[data-baaro-theme="light"] {
   --baaro-teal-glow: rgba(8,126,114,.14);
   --baaro-text-muted-light: #66748D;
 }
+
+
+
+/* BAARO_GLOBAL_DESIGN_SYSTEM_V3 */
+
+/* Palette sémantique commune à tous les thèmes */
+:root {
+  --baaro-purple: #8B5CF6;
+  --baaro-rose: #EC4899;
+  --baaro-success: #2DBF86;
+  --baaro-warning: #E6AD45;
+  --baaro-danger: #E05260;
+  --baaro-info: #4C9FE8;
+  --baaro-focus: var(--baaro-accent);
+}
+
+html[data-baaro-theme="light"] {
+  --baaro-purple: #7041C7;
+  --baaro-rose: #C02670;
+  --baaro-success: #15803D;
+  --baaro-warning: #A16207;
+  --baaro-danger: #B91C1C;
+  --baaro-info: #1D65B5;
+}
+
+/* Texte et hiérarchie */
+html[data-baaro-theme] #main-content {
+  color: var(--baaro-text-primary);
+}
+
+html[data-baaro-theme] #main-content h1,
+html[data-baaro-theme] #main-content h2,
+html[data-baaro-theme] #main-content h3,
+html[data-baaro-theme] #main-content h4 {
+  color: var(--baaro-text-primary);
+  text-wrap: balance;
+}
+
+html[data-baaro-theme] #main-content p {
+  text-wrap: pretty;
+}
+
+html[data-baaro-theme] #main-content small {
+  color: var(--baaro-text-muted);
+}
+
+/* Formulaires : même apparence et meilleure lisibilité */
+html[data-baaro-theme] #main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html[data-baaro-theme] #main-content textarea,
+html[data-baaro-theme] #main-content select {
+  background-color: var(--baaro-surface);
+  color: var(--baaro-text-primary);
+  border-color: var(--baaro-border);
+  border-radius: 0.75rem;
+}
+
+html[data-baaro-theme] #main-content input:hover:not(:disabled),
+html[data-baaro-theme] #main-content textarea:hover:not(:disabled),
+html[data-baaro-theme] #main-content select:hover:not(:disabled) {
+  border-color: var(--baaro-border-accent);
+}
+
+html[data-baaro-theme] #main-content input:focus-visible,
+html[data-baaro-theme] #main-content textarea:focus-visible,
+html[data-baaro-theme] #main-content select:focus-visible {
+  border-color: var(--baaro-accent);
+  outline: 2px solid var(--baaro-accent-glow);
+  outline-offset: 1px;
+}
+
+html[data-baaro-theme] input[type="checkbox"],
+html[data-baaro-theme] input[type="radio"] {
+  accent-color: var(--baaro-accent);
+}
+
+/* Tableaux */
+html[data-baaro-theme] #main-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--baaro-text-primary);
+}
+
+html[data-baaro-theme] #main-content th {
+  background: var(--baaro-surface-2);
+  color: var(--baaro-text-primary);
+  font-weight: 800;
+}
+
+html[data-baaro-theme] #main-content td,
+html[data-baaro-theme] #main-content th {
+  border-color: var(--baaro-border);
+}
+
+html[data-baaro-theme] #main-content tbody tr:hover {
+  background: var(--baaro-surface-hover);
+}
+
+/* Contenus longs, citations et code */
+html[data-baaro-theme] #main-content blockquote {
+  border-inline-start: 3px solid var(--baaro-accent);
+  background: var(--baaro-surface-2);
+  color: var(--baaro-text-muted-light);
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  padding: 0.75rem 1rem;
+}
+
+html[data-baaro-theme] #main-content :not(pre) > code {
+  background: var(--baaro-surface-2);
+  color: var(--baaro-accent-light);
+  border: 1px solid var(--baaro-border);
+  border-radius: 0.4rem;
+  padding: 0.12rem 0.35rem;
+}
+
+html[data-baaro-theme] #main-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--baaro-panel);
+  color: var(--baaro-text-primary);
+  border: 1px solid var(--baaro-border);
+  border-radius: 0.85rem;
+}
+
+/* Séparateurs et indicateurs natifs */
+html[data-baaro-theme] #main-content hr {
+  border: 0;
+  border-top: 1px solid var(--baaro-border);
+}
+
+html[data-baaro-theme] #main-content progress {
+  accent-color: var(--baaro-accent);
+}
+
+html[data-baaro-theme] #main-content meter {
+  accent-color: var(--baaro-teal);
+}
+
+/* États désactivés et éléments indisponibles */
+html[data-baaro-theme] #main-content [aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+html[data-baaro-theme] #main-content button:disabled {
+  filter: saturate(0.55);
+}
+
+/* Interactions tactiles */
+html[data-baaro-theme] #main-content button,
+html[data-baaro-theme] #main-content a,
+html[data-baaro-theme] #main-content [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-baaro-theme] #main-content button:active:not(:disabled),
+html[data-baaro-theme] #main-content [role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.985);
+}
+
+/* Lisibilité sur petits écrans */
+@media (max-width: 480px) {
+  html[data-baaro-theme] #main-content {
+    overflow-wrap: anywhere;
+  }
+
+  html[data-baaro-theme] #main-content pre {
+    font-size: 0.85rem;
+  }
+
+  html[data-baaro-theme] #main-content table {
+    font-size: 0.88rem;
+  }
+}
+
+/* Respect des préférences d'accessibilité */
+@media (prefers-reduced-motion: reduce) {
+  html[data-baaro-theme] #main-content button:active,
+  html[data-baaro-theme] #main-content [role="button"]:active {
+    transform: none;
+  }
+}
