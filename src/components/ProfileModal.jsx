@@ -53,6 +53,7 @@ export function ProfileModal({
   onClose,
   onNavigateToMessages,
   onOpenSettings,
+  onOpenPublications,
   readOnly = false,
 }) {
   const authorId = id;
@@ -287,10 +288,16 @@ export function ProfileModal({
               </div>
 
               <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border sm:grid-cols-5" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                <div className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4">
+                <button
+                  type="button"
+                  onClick={() => onOpenPublications?.(authorId)}
+                  disabled={!stats.posts}
+                  aria-label={`Voir les ${stats.posts} publications`}
+                  className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4 disabled:cursor-default enabled:hover:bg-white/5"
+                >
                   <strong className="text-base sm:text-lg">{stats.posts}</strong>
                   <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Publications</span>
-                </div>
+                </button>
                 <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
                   <strong className="text-base sm:text-lg">{stats.likes}</strong>
                   <span className="text-center text-[11px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Likes</span>

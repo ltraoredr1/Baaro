@@ -182,6 +182,7 @@ export function MainShell() {
 
   const [inspectingProfileId, setInspectingProfileId] = useState(null);
   const [profileReadOnly, setProfileReadOnly] = useState(false);
+  const [profilePostsAuthorId, setProfilePostsAuthorId] = useState(null);
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [forceOnboarding, setForceOnboarding] = useState(false);
@@ -649,6 +650,8 @@ export function MainShell() {
       id,
       user_id: id,
       onOpenProfile: setInspectingProfileId,
+      profilePostsAuthorId,
+      onExitProfilePosts: () => setProfilePostsAuthorId(null),
       onOpenDebates: () => setActiveTab("debates"),
       onSaveGuestAccount: () => {
         setGuestAccountFocus((value) => value + 1);
@@ -915,6 +918,12 @@ export function MainShell() {
               setInspectingProfileId(null);
               setProfileReadOnly(false);
               setActiveTab("settings");
+            }}
+            onOpenPublications={(authorId) => {
+              setInspectingProfileId(null);
+              setProfileReadOnly(false);
+              setProfilePostsAuthorId(authorId);
+              setActiveTab("feed");
             }}
             readOnly={profileReadOnly}
           />

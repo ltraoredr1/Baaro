@@ -11,7 +11,7 @@ import { dedupeFeedRows, mergeFeedRows, mergeLatestFeedRows } from "../lib/feedS
  * - refreshLatest() : ajoute les nouveautés sans perdre les pages chargées
  * - loadMore() : charge la page suivante
  */
-export function useCursorFeed({ onError } = {}) {
+export function useCursorFeed({ onError, authorId = null } = {}) {
   const [posts, setPosts] = useState([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -41,6 +41,7 @@ export function useCursorFeed({ onError } = {}) {
     try {
       const { rows = [], nextCursor = null, rankingContext } = await fetchFeedPage({
         cursor: requestedCursor,
+        authorId,
       });
 
       if (generation !== generationRef.current) return null;
@@ -74,7 +75,7 @@ export function useCursorFeed({ onError } = {}) {
         if (reset) setLoading(false);
       }
     }
-  }, []);
+  }, [authorId]);
 
   // Charge les nouveautés en parallèle d'une pagination éventuelle, sans
   // modifier le curseur des pages déjà parcourues.
@@ -91,7 +92,7 @@ export function useCursorFeed({ onError } = {}) {
       let reachedBoundary = false;
 
       do {
-        const page = await fetchFeedPage({ cursor });
+        const page = await fetchFeedPage({ cursor, authorId });
         if (
           generation !== generationRef.current ||
           refreshVersion !== refreshVersionRef.current
@@ -127,7 +128,7 @@ export function useCursorFeed({ onError } = {}) {
       }
       return null;
     }
-  }, []);
+  }, [authorId]);
 
   const reload = useCallback((opts) => load({ ...opts, reset: true }), [load]);
   const loadMore = useCallback(() => load({ reset: false }), [load]);

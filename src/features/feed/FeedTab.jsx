@@ -821,6 +821,8 @@ export function FeedTab({
   isCreateOpen,
   setIsCreateOpen,
   isActive = true,
+  profilePostsAuthorId = null,
+  onExitProfilePosts,
 }) {
   const propUserId = id || user_id || null;
   const { showToast, showPointsReward } = useToast();
@@ -836,6 +838,7 @@ export function FeedTab({
     refreshLatest,
     loadMore,
   } = useCursorFeed({
+    authorId: profilePostsAuthorId,
     onError: (error) => handleDbError(error, showToast, "Erreur lors du chargement du fil"),
   });
 
@@ -1012,7 +1015,7 @@ export function FeedTab({
       releaseOfflinePostUrls();
       return rows;
     }
-    if (!activeUserId) return rows;
+    if (!activeUserId || profilePostsAuthorId) return rows;
     try {
       const cached = await getCachedSavedPublications(activeUserId);
       if (!cached.length) return rows;
@@ -1027,9 +1030,13 @@ export function FeedTab({
       console.warn("[offline-content] Impossible de lire les publications enregistrées :", error);
       return rows;
     }
-  }, [activeUserId, reload, releaseOfflinePostUrls, setPosts]);
+  }, [activeUserId, profilePostsAuthorId, reload, releaseOfflinePostUrls, setPosts]);
 
   const checkForNewPosts = useCallback(async () => {
+    if (profilePostsAuthorId) {
+      setNewPostsCount(0);
+      return;
+    }
     if (!newestPostCreatedAt) {
       const rows = await loadPosts({ silent: true });
       if (Array.isArray(rows) && rows.length === 0) setNewPostsCount(0);
@@ -1045,7 +1052,7 @@ export function FeedTab({
     } catch (error) {
       console.warn("[feed] Impossible de vérifier les nouvelles publications :", error);
     }
-  }, [loadPosts, newestPostCreatedAt]);
+  }, [loadPosts, newestPostCreatedAt, profilePostsAuthorId]);
 
   const showNewPosts = useCallback(async () => {
     const freshRows = await refreshLatest(newestPostCreatedAt);
@@ -1111,6 +1118,15 @@ export function FeedTab({
   const [tagFilter, setTagFilter] = useState(null);
   const [countryFilter, setCountryFilter] = useState("");
   const [languageFilter, setLanguageFilter] = useState("");
+  useEffect(() => {
+    if (!profilePostsAuthorId) return;
+    setFeedTab("foryou");
+    setTagFilter(null);
+    setCountryFilter("");
+    setLanguageFilter("");
+    setNewPostsCount(0);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [profilePostsAuthorId]);
   const weeklyTrends = useMemo(() => {
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const counts = new Map();
@@ -1135,6 +1151,10 @@ export function FeedTab({
   const visiblePosts = useMemo(() => {
     let list = posts;
 
+    if (profilePostsAuthorId) {
+      list = list.filter((post) => post.author_id === profilePostsAuthorId);
+    }
+
     if (feedTab === "following") {
       if (!followingIds) return [];
       list = list.filter(
@@ -1154,7 +1174,7 @@ export function FeedTab({
     if (languageFilter) list = list.filter((post) => detectPostLanguage(post.text) === languageFilter);
 
     return list;
-  }, [feedTab, posts, followingIds, activeUserId, tagFilter, countryFilter, languageFilter]);
+  }, [feedTab, posts, followingIds, activeUserId, tagFilter, countryFilter, languageFilter, profilePostsAuthorId]);
 
   const [interactionMap, patchInteraction] = useFeedInteractions(
     visiblePosts.map((post) => post.id),
@@ -1531,7 +1551,7 @@ export function FeedTab({
       (entries) => {
         if (!entries[0].isIntersecting || loadingMore) return;
 
-        const filtered = feedTab === "following" || Boolean(tagFilter || countryFilter || languageFilter);
+        const filtered = Boolean(profilePostsAuthorId) || feedTab === "following" || Boolean(tagFilter || countryFilter || languageFilter);
         if (filtered && visiblePosts.length < 5) {
           if (autoLoadsRef.current >= 10) return;
           autoLoadsRef.current += 1;
@@ -1545,7 +1565,7 @@ export function FeedTab({
 
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, visiblePosts.length]);
+  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, visiblePosts.length]);
 
   const handleDeletePost = async (postId) => {
     if (!window.confirm("Voulez-vous vraiment supprimer cette publication ?")) return;
@@ -2271,11 +2291,20 @@ export function FeedTab({
     <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full pb-20">
       {/* Le bouton est rendu via un portail dans document.body : il faut donc le
           démonter explicitement quand l'onglet Feed (gardé en vie) est caché. */}
-      {isActive && activeUserId && !isCreateOpen && (
+      {profilePostsAuthorId && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
+          <strong className="text-sm" style={{ color: COLORS.ivory }}>Publications du membre</strong>
+          <button type="button" onClick={onExitProfilePosts} className="shrink-0 text-xs font-semibold underline" style={{ color: COLORS.gold }}>
+            Retour au fil
+          </button>
+        </div>
+      )}
+
+      {isActive && activeUserId && !isCreateOpen && !profilePostsAuthorId && (
         <FloatingCreateButton onCreatePost={openCreate} />
       )}
 
-      {activeUserId && (
+      {activeUserId && !profilePostsAuthorId && (
         <CreateHub
           open={Boolean(isCreateOpen)}
           onClose={() => setIsCreateOpen?.(false)}
@@ -2538,11 +2567,9 @@ export function FeedTab({
         </div>
       )}
 
-      <GuestBanner
-        onUpgrade={onSaveGuestAccount}
-      />
+      {!profilePostsAuthorId && <GuestBanner onUpgrade={onSaveGuestAccount} />}
 
-      {activeUserId && (
+      {activeUserId && !profilePostsAuthorId && (
         <SocialSuggestions
           user_id={activeUserId}
           followingIds={followingIds}
@@ -2551,7 +2578,7 @@ export function FeedTab({
         />
       )}
 
-      <div
+      {!profilePostsAuthorId && <div
         className="sticky top-0 z-30 flex gap-1 p-1 rounded-xl border backdrop-blur"
         style={{ borderColor: COLORS.border, background: COLORS.surface }}
       >
@@ -2574,9 +2601,9 @@ export function FeedTab({
             {label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {weeklyTrends.length > 0 && (
+      {!profilePostsAuthorId && weeklyTrends.length > 0 && (
         <section className="rounded-xl border p-3" style={{ borderColor: COLORS.border, background: COLORS.surface }} aria-label="Tendances de la semaine">
           <div className="text-[10px] uppercase tracking-wide font-bold mb-2" style={{ color: COLORS.muted }}>Tendances de la semaine · posts chargés</div>
           <div className="flex gap-2 overflow-x-auto">
@@ -2596,7 +2623,7 @@ export function FeedTab({
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      {!profilePostsAuthorId && <div className="grid grid-cols-2 gap-2">
         <select
           value={countryFilter}
           onChange={(event) => { autoLoadsRef.current = 0; setCountryFilter(event.target.value); }}
@@ -2621,13 +2648,13 @@ export function FeedTab({
             <option key={code} value={code}>{label} · estimée</option>
           ))}
         </select>
-      </div>
-      {languageFilter && (
+      </div>}
+      {!profilePostsAuthorId && languageFilter && (
         <p className="-mt-1 text-[10px]" style={{ color: COLORS.muted }}>
           Filtre linguistique indicatif, calculé localement sur le texte des publications.
         </p>
       )}
-      {(tagFilter || countryFilter || languageFilter) && (
+      {!profilePostsAuthorId && (tagFilter || countryFilter || languageFilter) && (
         <button
           type="button"
           onClick={() => { setTagFilter(null); setCountryFilter(""); setLanguageFilter(""); autoLoadsRef.current = 0; }}
@@ -2638,7 +2665,7 @@ export function FeedTab({
         </button>
       )}
 
-      {newPostsCount > 0 && (
+      {!profilePostsAuthorId && newPostsCount > 0 && (
         <button
           key={newPostsCount}
           type="button"
@@ -2653,7 +2680,7 @@ export function FeedTab({
         </button>
       )}
 
-      {tagFilter && (
+      {!profilePostsAuthorId && tagFilter && (
         <div
           className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs"
           style={{ borderColor: COLORS.borderTeal, background: COLORS.surface }}
@@ -2678,7 +2705,7 @@ export function FeedTab({
       )}
 
       <div className="flex flex-col gap-4">
-        {feedTab === "foryou" && !tagFilter && (
+        {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && (
           <SponsoredPosts onOpenProfile={onOpenProfile} />
         )}
         {visiblePosts.map((post) => (
@@ -3183,7 +3210,8 @@ export function FeedTab({
 
         {visiblePosts.length === 0 && !hasMore && (
             <p className="text-center text-xs py-10" style={{ color: COLORS.muted }}>
-              {offlineFallback ? "Aucune publication enregistrée n’est disponible hors ligne."
+              {profilePostsAuthorId ? "Ce membre n’a pas encore de publication visible."
+                : offlineFallback ? "Aucune publication enregistrée n’est disponible hors ligne."
                 : tagFilter ? `Aucune publication avec #${tagFilter} pour l'instant.`
                 : countryFilter ? `Aucune publication chargée pour ${COUNTRY_BY_FLAG.get(countryFilter)?.label || "ce pays"}.`
                   : languageFilter ? `Aucune publication chargée correspondant à la langue ${POST_LANGUAGE_OPTIONS.find(([code]) => code === languageFilter)?.[1] || "choisie"}.`

@@ -80,13 +80,15 @@ async function getFollowingIds() {
    Le curseur est indépendant du score; le hook reclasse tous les posts chargés.
    ========================================================= */
 
-function buildQuery(columns, cursor, pageSize) {
+function buildQuery(columns, cursor, pageSize, authorId) {
   let q = supabase
     .from("posts")
     .select(columns)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(pageSize);
+
+  if (authorId) q = q.eq("author_id", authorId);
 
   if (cursor?.created_at && cursor?.id) {
     q = q.or(
@@ -101,17 +103,18 @@ function buildQuery(columns, cursor, pageSize) {
 export async function fetchFeedPage({
   cursor = null,
   pageSize = PAGE_SIZE,
+  authorId = null,
 } = {}) {
   return withRetry(
     async () => {
-      let { data, error } = await buildQuery(feedColumns(), cursor, pageSize);
+      let { data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId);
 
       // Colonne facultative absente : on réessaie sans elle (et on s'en souvient)
       for (let attempt = 0; error && attempt < 2; attempt += 1) {
         if (useMediaUrls && /media_urls/i.test(error.message || "")) useMediaUrls = false;
         else if (useAudience && /audience/i.test(error.message || "")) useAudience = false;
         else break;
-        ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize));
+        ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId));
       }
       if (error) throw error;
 
