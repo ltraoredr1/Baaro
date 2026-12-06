@@ -33,6 +33,12 @@ body,
   --baaro-danger-soft: #f87171;
   --baaro-danger-softer: #fca5a5;
   --baaro-success: #22c55e;
+  --baaro-surface: #111a2c;
+  --baaro-surface-2: #1a2740;
+  --baaro-surface-3: #243558;
+  --baaro-surface-hover: #203152;
+  --baaro-panel: #111a2c;
+  --baaro-border: rgba(255, 255, 255, 0.08);
 }
 
 /* =========================================================
@@ -574,12 +580,6 @@ html[data-baaro-theme="light"] {
   --baaro-danger-softer: #b91c1c;
   --baaro-success: #15803d;
 }
-html[data-baaro-theme="light"] [style*="rgb(11, 18, 32)"],
-html[data-baaro-theme="light"] [style*="rgb(17, 26, 44)"] { background-color: #ffffff !important; }
-html[data-baaro-theme="light"] [style*="background: rgb(26, 39, 64)"],
-html[data-baaro-theme="light"] [style*="background-color: rgb(26, 39, 64)"],
-html[data-baaro-theme="light"] [style*="rgb(32, 49, 82)"],
-html[data-baaro-theme="light"] [style*="rgb(36, 53, 88)"] { background-color: #eef1f6 !important; }
 html[data-baaro-theme="light"] #main-content .text-white\/90,
 html[data-baaro-theme="light"] #main-content .text-white\/80,
 html[data-baaro-theme="light"] #main-content .text-white\/70 { color: #172033; }
@@ -591,14 +591,6 @@ html[data-baaro-theme="light"] #main-content .bg-white\/5,
 html[data-baaro-theme="light"] #main-content .bg-white\/10 { background-color: rgba(23, 32, 51, 0.06); }
 
 /* Thème clair : classes Tailwind issues des anciens styles inline */
-html[data-baaro-theme="light"] .\!bg-baaro-bg,
-html[data-baaro-theme="light"] .\!bg-baaro-background,
-html[data-baaro-theme="light"] .\!bg-baaro-panel,
-html[data-baaro-theme="light"] .\!bg-baaro-surface { background-color: #ffffff !important; }
-html[data-baaro-theme="light"] .\!bg-baaro-surface2,
-html[data-baaro-theme="light"] .\!bg-baaro-surface3,
-html[data-baaro-theme="light"] .\!bg-baaro-surface-hover { background-color: #eef1f6 !important; }
-html[data-baaro-theme="light"] .\!border-baaro-border { border-color: rgba(23, 32, 51, 0.12) !important; }
 
 /* Thème clair : fond de page toujours clair, et le navigateur sait que la page est claire */
 html[data-baaro-theme="light"] {
@@ -616,3 +608,22 @@ html[data-baaro-theme="light"] #main-content .text-gray-400,
 html[data-baaro-theme="light"] #main-content .text-gray-500 { color: #536078; }
 html[data-baaro-theme="light"] #main-content .bg-black\/40,
 html[data-baaro-theme="light"] #main-content .bg-black\/50 { background-color: rgba(23, 32, 51, 0.08); }
+
+/* Thème clair : vraie palette claire pour les surfaces */
+html[data-baaro-theme="light"] {
+  --baaro-surface: #ffffff;
+  --baaro-surface-2: #eef1f6;
+  --baaro-surface-3: #e2e8f0;
+  --baaro-surface-hover: #e6ebf3;
+  --baaro-panel: #ffffff;
+  --baaro-border: rgba(23, 32, 51, 0.12);
+}
+/* Les posts du fil restent des cartes sombres en thème clair */
+html[data-baaro-theme="light"] .baaro-feed-post {
+  --baaro-surface: #111a2c;
+  --baaro-surface-2: #1a2740;
+  --baaro-surface-3: #243558;
+  --baaro-surface-hover: #203152;
+  --baaro-panel: #111a2c;
+  --baaro-border: rgba(255, 255, 255, 0.08);
+}
