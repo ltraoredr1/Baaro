@@ -898,3 +898,60 @@ html[data-baaro-theme] select {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* BAARO_THEME_ACCENT_CONSISTENCY_V1 */
+html[data-baaro-theme="midnight"] {
+  --baaro-accent-glow: rgba(217,174,82,.25);
+  --baaro-teal-glow: rgba(45,191,166,.25);
+  --baaro-border-accent: rgba(217,174,82,.3);
+  --baaro-border-teal: rgba(45,191,166,.3);
+  --baaro-text-muted-light: #B9C2D2;
+}
+html[data-baaro-theme="oled"] {
+  --baaro-accent-glow: rgba(245,200,107,.25);
+  --baaro-teal-glow: rgba(66,217,189,.25);
+  --baaro-border-accent: rgba(245,200,107,.3);
+  --baaro-border-teal: rgba(66,217,189,.3);
+  --baaro-text-muted-light: #C4C4C4;
+}
+html[data-baaro-theme="emerald"] {
+  --baaro-accent-glow: rgba(117,214,162,.25);
+  --baaro-teal-glow: rgba(72,205,178,.25);
+  --baaro-border-accent: rgba(117,214,162,.3);
+  --baaro-border-teal: rgba(72,205,178,.3);
+  --baaro-text-muted-light: #C0DCCB;
+}
+html[data-baaro-theme="sunset"] {
+  --baaro-accent-glow: rgba(240,163,107,.25);
+  --baaro-teal-glow: rgba(226,141,130,.25);
+  --baaro-border-accent: rgba(240,163,107,.3);
+  --baaro-border-teal: rgba(226,141,130,.3);
+  --baaro-text-muted-light: #E8C1B8;
+}
+html[data-baaro-theme="ocean"] {
+  --baaro-accent-glow: rgba(117,189,245,.25);
+  --baaro-teal-glow: rgba(69,213,197,.25);
+  --baaro-border-accent: rgba(117,189,245,.3);
+  --baaro-border-teal: rgba(69,213,197,.3);
+  --baaro-text-muted-light: #C5D9EA;
+}
+html[data-baaro-theme="forest"] {
+  --baaro-accent-glow: rgba(183,207,120,.25);
+  --baaro-teal-glow: rgba(114,201,154,.25);
+  --baaro-border-accent: rgba(183,207,120,.3);
+  --baaro-border-teal: rgba(114,201,154,.3);
+  --baaro-text-muted-light: #D0DCC4;
+}
+html[data-baaro-theme="desert"] {
+  --baaro-accent-glow: rgba(230,189,115,.25);
+  --baaro-teal-glow: rgba(143,196,170,.25);
+  --baaro-border-accent: rgba(230,189,115,.3);
+  --baaro-border-teal: rgba(143,196,170,.3);
+  --baaro-text-muted-light: #E0D1B9;
+}
+html[data-baaro-theme="light"] {
+  --baaro-accent-glow: rgba(148,98,11,.14);
+  --baaro-teal-glow: rgba(8,126,114,.14);
+  --baaro-text-muted-light: #66748D;
+}
