@@ -41,11 +41,12 @@ import { looksLikeVideo } from "../../services/mediaService.js";
 import VideoNextGenStudio from "./VideoNextGenStudio.jsx";
 import SeriesSheet from "./components/SeriesSheet.jsx";
 import ShareVideoDialog from "./components/ShareVideoDialog.jsx";
+import VideoAccountSuggestions from "./components/VideoAccountSuggestions.jsx";
 
 import { useToast } from "../../components/ToastContext.jsx";
 import { EngagementList } from "../../components/EngagementList.jsx";
 
-import { Gauge, Leaf, History, BarChart3,
+import { Gauge, Leaf, History, BarChart3, Users,
   Trash2,
 } from "lucide-react";
 
@@ -326,6 +327,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
   const [studioOpen, setStudioOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [historyTargetId, setHistoryTargetId] = useState(null);
   const [viewersVideoId, setViewersVideoId] = useState(null);
   const [seriesOpen, setSeriesOpen] = useState(false);
@@ -1205,6 +1207,15 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
             </button>
             <button
               type="button"
+              onClick={() => setSuggestionsOpen(true)}
+              className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20"
+              aria-label="Comptes à découvrir"
+            >
+              <Users size={16} />
+              Comptes
+            </button>
+            <button
+              type="button"
               onClick={() => setInsightsOpen(true)}
               className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20"
               aria-label="Ouvrir les statistiques créateur"
@@ -1431,6 +1442,12 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
         />
       )}
       {insightsOpen && <CreatorInsights user={user} onClose={() => setInsightsOpen(false)} />}
+      <VideoAccountSuggestions
+        open={suggestionsOpen}
+        onClose={() => setSuggestionsOpen(false)}
+        userId={user?.id}
+        onOpenProfile={onOpenProfile}
+      />
 
       {/* Parties de la série */}
       {seriesOpen && seriesData && (
