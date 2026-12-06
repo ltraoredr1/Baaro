@@ -608,7 +608,7 @@ export default function UploadModal({
             disabled={busy || !selectedFile}
             onClick={handleUpload}
             className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="!bg-baaro-gold" style={{ color: "#000" }}
           >
             {uploading
               ? `Publication… ${uploadProgress}%`

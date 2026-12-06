@@ -134,12 +134,12 @@ export default function ShopDetail({ shopId, id, onBack }) {
 
   return (
     <div className="flex flex-col gap-4 pb-24">
-      <button type="button" onClick={onBack} className="flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80 w-fit" style={{ color: COLORS.ivory }}><ArrowLeft size={16} /> Retour</button>
-      <section className="rounded-2xl border p-4 shadow-sm" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
+      <button type="button" onClick={onBack} className="flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80 w-fit !text-baaro-ivory" ><ArrowLeft size={16} /> Retour</button>
+      <section className="rounded-2xl border p-4 shadow-sm !bg-baaro-surface !border-baaro-border" >
         {shop.logo_url && <img src={shop.logo_url} alt={shop.name} className="mb-3 h-32 w-full rounded-xl object-cover" />}
-        <h2 className="text-xl font-bold" style={{ color: COLORS.ivory }}>{shop.name}</h2>
-        <p className="mt-1 text-xs flex flex-wrap gap-1" style={{ color: COLORS.muted }}>{[shop.category, shop.city, shop.country].filter(Boolean).map((item, i, arr) => (<span key={i}>{item}{i < arr.length - 1 ? " · " : ""}</span>))}</p>
-        {shop.description && <InlineTranslate text={shop.description} as="p" className="mt-3 text-sm leading-relaxed" style={{ color: COLORS.muted }} />}
+        <h2 className="text-xl font-bold !text-baaro-ivory" >{shop.name}</h2>
+        <p className="mt-1 text-xs flex flex-wrap gap-1 !text-baaro-muted" >{[shop.category, shop.city, shop.country].filter(Boolean).map((item, i, arr) => (<span key={i}>{item}{i < arr.length - 1 ? " · " : ""}</span>))}</p>
+        {shop.description && <InlineTranslate text={shop.description} as="p" className="mt-3 text-sm leading-relaxed !text-baaro-muted" />}
       </section>
       <div className="flex flex-col gap-3">
         {promos.length > 0 && (

@@ -56,10 +56,10 @@ function ChoiceCard({ icon: Icon, color, title, desc, onClick }) {
         <Icon size={20} />
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+        <p className="text-sm font-bold !text-baaro-ivory" >
           {title}
         </p>
-        <p className="text-xs mt-0.5 leading-relaxed" style={{ color: COLORS.muted }}>
+        <p className="text-xs mt-0.5 leading-relaxed !text-baaro-muted" >
           {desc}
         </p>
       </div>
@@ -168,18 +168,18 @@ export default function GuideHost({
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-3xl border shadow-2xl p-5"
-            style={{ background: COLORS.surface, borderColor: COLORS.borderGold }}
+            className="!bg-baaro-surface !border-baaro-border-gold"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
                   id="guide-choose-title"
                   className="text-lg font-bold"
-                  style={{ color: COLORS.ivory }}
+                  className="!text-baaro-ivory"
                 >
                   {t.chooseTitle}
                 </h2>
-                <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                <p className="text-xs mt-1 !text-baaro-muted" >
                   {t.chooseSub}
                 </p>
               </div>
@@ -187,7 +187,7 @@ export default function GuideHost({
                 type="button"
                 onClick={() => choose("later")}
                 className="p-1.5 rounded-full hover:bg-white/10 transition"
-                style={{ color: COLORS.muted }}
+                className="!text-baaro-muted"
                 aria-label={t.close}
               >
                 <X size={18} />

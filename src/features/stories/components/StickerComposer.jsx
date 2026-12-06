@@ -45,9 +45,9 @@ export function StickerComposer({ stickers, onAdd, onRemove, onClose }) {
   };
 
   return (
-    <div className="p-3 rounded-xl border space-y-3 bg-black/30" style={{ borderColor: C.border }}>
+    <div className="p-3 rounded-xl border space-y-3 bg-black/30 !border-baaro-border" >
       <div className="flex justify-between items-center">
-        <span className="text-xs font-bold" style={{ color: C.gold }}>Stickers ({stickers.length}/{MAX_STICKERS})</span>
+        <span className="text-xs font-bold !text-baaro-gold" >Stickers ({stickers.length}/{MAX_STICKERS})</span>
         <button onClick={onClose} className="text-zinc-400 hover:text-white"><X size={14} /></button>
       </div>
 
@@ -82,7 +82,7 @@ export function StickerComposer({ stickers, onAdd, onRemove, onClose }) {
           {type === 'question' && (
             <div className="space-y-2">
               <input className={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="Pose ta question…" />
-              <button onClick={addQuestion} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black" style={{ background: C.gold }}>Ajouter</button>
+              <button onClick={addQuestion} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black !bg-baaro-gold" >Ajouter</button>
             </div>
           )}
 
@@ -90,14 +90,14 @@ export function StickerComposer({ stickers, onAdd, onRemove, onClose }) {
             <div className="space-y-2">
               <input className={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder="Titre (ex : Lancement)" />
               <input className={input} type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
-              <button onClick={addCountdown} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black" style={{ background: C.gold }}>Ajouter</button>
+              <button onClick={addCountdown} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black !bg-baaro-gold" >Ajouter</button>
             </div>
           )}
 
           {type === 'location' && (
             <div className="space-y-2">
               <input className={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder="Lieu (ex : Marché Dantokpa, Cotonou)" />
-              <button onClick={addLocation} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black" style={{ background: C.gold }}>Ajouter</button>
+              <button onClick={addLocation} className="px-3 py-1.5 rounded-lg text-xs font-bold text-black !bg-baaro-gold" >Ajouter</button>
             </div>
           )}
 

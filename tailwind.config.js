@@ -6,6 +6,15 @@ export default {
       colors: {
         baaro: {
           bg: "#0B1220",
+          "background": "#0B1220",
+          "panel": "#111A2C",
+          "surface-hover": "#203152",
+          "purple": "#8B5CF6",
+          "rose": "#EC4899",
+          "muted-light": "var(--baaro-text-muted-light, #A0ABC0)",
+          "border": "rgba(255, 255, 255, 0.08)",
+          "border-gold": "rgba(217, 174, 82, 0.3)",
+          "border-teal": "rgba(45, 191, 166, 0.3)",
           surface: "#111A2C",
           surface2: "#1A2740",
           surface3: "#243558",

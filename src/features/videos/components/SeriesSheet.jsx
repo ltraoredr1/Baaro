@@ -53,7 +53,7 @@ export default function SeriesSheet({
               >
                 <span
                   className="h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-black"
-                  style={{ background: COLORS.gold, color: "#000" }}
+                  className="!bg-baaro-gold" style={{ color: "#000" }}
                 >
                   {index + 1}
                 </span>

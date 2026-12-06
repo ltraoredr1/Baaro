@@ -98,17 +98,17 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
     >
       <div
         className="w-full max-w-md max-h-[78dvh] rounded-3xl border overflow-hidden"
-        style={{ background: COLORS.surface, borderColor: COLORS.borderGold, color: COLORS.ivory }}
+        className="!bg-baaro-surface !border-baaro-border-gold !text-baaro-ivory"
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className="flex items-center justify-between px-4 py-4 border-b"
-          style={{ borderColor: COLORS.border }}
+          className="!border-baaro-border"
         >
           <div className="flex items-center gap-2 font-black">
             <span
               className="h-9 w-9 rounded-full flex items-center justify-center"
-              style={{ background: COLORS.surface2 }}
+              className="!bg-baaro-surface2"
             >
               {isViews ? <Eye size={17} /> : isReposts ? <Repeat2 size={17} /> : <Heart size={17} />}
             </span>
@@ -123,13 +123,13 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
         </div>
         <div className="overflow-y-auto p-3 space-y-2">
           {loading && (
-            <p className="text-sm p-4" style={{ color: COLORS.muted }}>
+            <p className="text-sm p-4 !text-baaro-muted" >
               Chargement…
             </p>
           )}
           {!loading && error && <p className="text-sm p-4 text-red-300">{error}</p>}
           {!loading && !error && !rows.length && (
-            <p className="text-sm p-4" style={{ color: COLORS.muted }}>
+            <p className="text-sm p-4 !text-baaro-muted" >
               Aucune personne pour le moment.
             </p>
           )}
@@ -141,30 +141,30 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
                   row.viewed_at || row.created_at || row.reaction || "x"
                 }`}
                 className="flex items-center gap-3 rounded-2xl border p-2.5"
-                style={{ borderColor: COLORS.border, background: COLORS.surface2 }}
+                className="!border-baaro-border !bg-baaro-surface2"
               >
                 <div
                   className="h-10 w-10 rounded-full overflow-hidden border flex items-center justify-center shrink-0"
-                  style={{ borderColor: COLORS.borderGold }}
+                  className="!border-baaro-border-gold"
                 >
                   {row.avatar_url ? (
                     <img src={row.avatar_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span style={{ color: COLORS.gold }}>{row.display_name?.charAt(0) || "?"}</span>
+                    <span className="!text-baaro-gold">{row.display_name?.charAt(0) || "?"}</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-sm truncate">
                     {row.display_name || "Membre BAARO"}
                   </div>
-                  <div className="text-[12px] truncate" style={{ color: COLORS.muted }}>
+                  <div className="text-[12px] truncate !text-baaro-muted" >
                     @{String(row.handle || "membre").replace(/^@/, "")}
                   </div>
                 </div>
                 {row.flag && <span>{row.flag}</span>}
                 {row.reaction && <span className="text-lg">{row.reaction}</span>}
                 {(row.viewed_at || row.created_at) && (
-                  <span className="text-[11px] shrink-0" style={{ color: COLORS.muted }}>
+                  <span className="text-[11px] shrink-0 !text-baaro-muted" >
                     {new Date(row.viewed_at || row.created_at).toLocaleString("fr-FR", {
                       day: "2-digit",
                       month: "short",

@@ -159,7 +159,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
             </select>
             <button type="button" onClick={() => makeMelodies(3)} disabled={busy}
               className="flex-1 rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-2"
-              style={{ background: COLORS.gold, color: "#000" }}>
+              className="!bg-baaro-gold" style={{ color: "#000" }}>
               {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
               {melodies.length ? "Encore des mélodies" : "Créer des mélodies"}
             </button>
@@ -186,7 +186,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
             placeholder="Nom du récitateur (Sudais, Husary, Minshawi…)"
             className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm outline-none" />
           <button type="button" onClick={() => findReciters(0)} disabled={!reciterQuery.trim()}
-            className="rounded-xl px-3 py-2" style={{ background: COLORS.gold, color: "#000" }} aria-label="Chercher un récitateur">
+            className="rounded-xl px-3 py-2 !bg-baaro-gold" style={{ color: "#000" }} aria-label="Chercher un récitateur">
             {reciters.loading ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
           </button>
         </div>
@@ -246,7 +246,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
               placeholder="Sourate, psaume, nasheed, gospel…"
               className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm outline-none" />
             <button type="button" onClick={() => query.trim() && open({ type: "search", q: query.trim() })}
-              className="rounded-xl px-3 py-2" style={{ background: COLORS.gold, color: "#000" }} aria-label="Rechercher">
+              className="rounded-xl px-3 py-2 !bg-baaro-gold" style={{ color: "#000" }} aria-label="Rechercher">
               <Search size={16} />
             </button>
           </div>

@@ -251,7 +251,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
 
   if (checkingTrial) {
     return (
-      <p className="text-sm text-center p-4" style={{ color: COLORS.muted }}>
+      <p className="text-sm text-center p-4 !text-baaro-muted" >
         Vérification de l&apos;offre d&apos;essai…
       </p>
     );
@@ -259,11 +259,11 @@ export default function ShopRegistrationForm({ onRegistered }) {
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md mx-auto space-y-4 p-4">
-      <h2 className="text-lg font-semibold" style={{ color: COLORS.ivory }}>
+      <h2 className="text-lg font-semibold !text-baaro-ivory" >
         Créer ma boutique
       </h2>
       <div className="mb-4">
-        <p className="text-xs mb-2 font-bold" style={{ color: COLORS.muted }}>Logo boutique</p>
+        <p className="text-xs mb-2 font-bold !text-baaro-muted" >Logo boutique</p>
         <ImageUpload
           user_id={ownerId}
           folder="shops"
@@ -275,7 +275,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
       </div>
 
       {eligibleForTrial ? (
-        <div className="rounded-xl p-3 text-sm border" style={{ background: "rgba(45, 191, 166, 0.1)", borderColor: COLORS.borderTeal, color: COLORS.teal }}>
+        <div className="rounded-xl p-3 text-sm border !border-baaro-border-teal !text-baaro-teal" style={{ background: "rgba(45, 191, 166, 0.1)" }}>
           <strong>Offre de bienvenue</strong>
           <br />
           Création <strong>gratuite pendant {TRIAL_DAYS} jours</strong> pour les nouveaux utilisateurs. Ensuite, abonnement annuel selon ton pays.
@@ -292,10 +292,10 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={country}
         onChange={(e) => { setCountry(e.target.value); setCurrencyChoice(null); }}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
       >
         {Object.keys(COUNTRY_CURRENCY).map((code) => (
-          <option key={code} value={code} style={{ background: COLORS.surface, color: COLORS.ivory }}>
+          <option key={code} value={code} className="!bg-baaro-surface !text-baaro-ivory">
             {code}
           </option>
         ))}
@@ -305,11 +305,11 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={shopCurrency}
         onChange={(e) => setCurrencyChoice(e.target.value)}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
         aria-label="Devise de la boutique"
       >
         {CURRENCIES.map((c) => (
-          <option key={c.code} value={c.code} style={{ background: COLORS.surface, color: COLORS.ivory }}>
+          <option key={c.code} value={c.code} className="!bg-baaro-surface !text-baaro-ivory">
             {c.label}
           </option>
         ))}
@@ -321,7 +321,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
         required
       />
       <input
@@ -330,7 +330,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={category}
         onChange={(e) => setCategory(e.target.value)}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
       />
       <input
         type="text"
@@ -338,7 +338,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={city}
         onChange={(e) => setCity(e.target.value)}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
         required
       />
       <textarea
@@ -346,13 +346,13 @@ export default function ShopRegistrationForm({ onRegistered }) {
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none resize-none"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+        className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
         rows={3}
       />
 
       {!eligibleForTrial && providers.length > 0 && (
         <div className="space-y-2">
-          <label className="text-sm font-medium" style={{ color: COLORS.ivory }}>Moyen de paiement</label>
+          <label className="text-sm font-medium !text-baaro-ivory" >Moyen de paiement</label>
           {providers.map((p) => (
             <button
               key={p.id}
@@ -377,7 +377,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         type="submit"
         disabled={loading || (!eligibleForTrial && !pricing)}
         className="w-full rounded-xl py-2.5 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{ background: COLORS.gold, color: COLORS.bg }}
+        className="!bg-baaro-gold !text-baaro-bg"
       >
         {loading
           ? eligibleForTrial ? "Activation de l'essai…" : "Préparation du paiement…"
@@ -386,7 +386,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
             : price ? `Payer ${price} ${currency} et activer` : "Chargement…"}
       </button>
 
-      <p className="text-xs text-center" style={{ color: COLORS.muted }}>
+      <p className="text-xs text-center !text-baaro-muted" >
         {eligibleForTrial
           ? `Après ${TRIAL_DAYS} jours, un abonnement annuel sera requis pour rester visible.`
           : "Paiement sécurisé — le montant est revalidé côté serveur."}

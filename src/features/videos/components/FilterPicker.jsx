@@ -113,7 +113,7 @@ export default function FilterPicker({ filter, disabled = false, className = "" 
             disabled={disabled}
             onClick={surprise}
             className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-black disabled:opacity-40"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="!bg-baaro-gold" style={{ color: "#000" }}
           >
             <Shuffle size={16} /> Surprends-moi
           </button>

@@ -556,7 +556,7 @@ function PostSpeechButton({ text, showToast }) {
     window.speechSynthesis.speak(utterance);
   };
   return (
-    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition hover:bg-white/5" style={{ color: speaking ? COLORS.teal : COLORS.muted, borderColor: COLORS.border }} aria-label={speaking ? "Arrêter la lecture du post" : "Écouter le texte du post"}>
+    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition hover:bg-white/5 !border-baaro-border" style={{ color: speaking ? COLORS.teal : COLORS.muted }} aria-label={speaking ? "Arrêter la lecture du post" : "Écouter le texte du post"}>
       <Volume2 size={13} /> {speaking ? "Arrêter" : "Écouter"}
     </button>
   );
@@ -787,7 +787,7 @@ function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick }
         {translated ? (
           <p
             className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${textClass}`}
-            style={{ color: COLORS.ivory }}
+            className="!text-baaro-ivory"
           >
             {translated}
           </p>
@@ -806,7 +806,7 @@ function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick }
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className="mt-1.5 text-xs font-semibold active:opacity-70"
-          style={{ color: COLORS.gold }}
+          className="!text-baaro-gold"
         >
           {expanded ? "Voir moins" : "Voir plus"}
         </button>
@@ -2316,14 +2316,14 @@ export function FeedTab({
   if (feedError && !rawPosts.length) {
     return (
       <div className="text-center py-12 space-y-3" role="alert">
-        <p className="text-sm" style={{ color: COLORS.muted }}>
+        <p className="text-sm !text-baaro-muted" >
           Impossible de charger le fil pour le moment.
         </p>
         <button
           type="button"
           onClick={() => loadPosts()}
           className="rounded-xl border px-4 py-2 text-xs font-bold"
-          style={{ borderColor: COLORS.borderTeal, color: COLORS.teal }}
+          className="!border-baaro-border-teal !text-baaro-teal"
         >
           Réessayer
         </button>
@@ -2340,9 +2340,9 @@ export function FeedTab({
       {/* Le bouton est rendu via un portail dans document.body : il faut donc le
           démonter explicitement quand l'onglet Feed (gardé en vie) est caché. */}
       {profilePostsAuthorId && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-          <strong className="text-sm" style={{ color: COLORS.ivory }}>Publications du membre</strong>
-          <button type="button" onClick={onExitProfilePosts} className="shrink-0 text-xs font-semibold underline" style={{ color: COLORS.gold }}>
+        <div className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 !border-baaro-border !bg-baaro-surface" >
+          <strong className="text-sm !text-baaro-ivory" >Publications du membre</strong>
+          <button type="button" onClick={onExitProfilePosts} className="shrink-0 text-xs font-semibold underline !text-baaro-gold" >
             Retour au fil
           </button>
         </div>
@@ -2404,7 +2404,7 @@ export function FeedTab({
               {textToolsOpen && (
                 <div
                   className="p-3 rounded-xl border flex flex-col gap-2 animate-in fade-in duration-150"
-                  style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                  className="!bg-baaro-surface2 !border-baaro-border"
                 >
                   <RichTextComposer
                     value={newText}
@@ -2430,13 +2430,13 @@ export function FeedTab({
                 }}
               />
               {draftAvailable && !submitting && (
-                <p className="text-[11px]" style={{ color: COLORS.muted }}>
+                <p className="text-[11px] !text-baaro-muted" >
                   Brouillon enregistré automatiquement sur cet appareil
                 </p>
               )}
 
               {canRestrict && !isShadow && (
-                <label className="flex items-center gap-2 text-xs select-none" style={{ color: COLORS.ivory }}>
+                <label className="flex items-center gap-2 text-xs select-none !text-baaro-ivory" >
                   <input type="checkbox" checked={subscribersOnly} disabled={submitting} onChange={(e) => setSubscribersOnly(e.target.checked)} />
                   <span>Réservé à mes abonnés payants</span>
                 </label>
@@ -2464,7 +2464,7 @@ export function FeedTab({
                 <div className="flex flex-col gap-1.5">
                   <div
                     className="flex items-center justify-between text-[12px]"
-                    style={{ color: COLORS.muted }}
+                    className="!text-baaro-muted"
                   >
                     <span>
                       {mediaItems.length}/{MAX_MEDIA_COUNT} média
@@ -2479,7 +2479,7 @@ export function FeedTab({
                       <div
                         key={m.id}
                         className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden border"
-                        style={{ borderColor: COLORS.border }}
+                        className="!border-baaro-border"
                       >
                         <button
                           type="button"
@@ -2511,11 +2511,11 @@ export function FeedTab({
 
             <div
               className="flex items-center justify-between border-t p-3 flex-wrap gap-2 shrink-0 bg-inherit"
-              style={{ borderColor: COLORS.border }}
+              className="!border-baaro-border"
             >
               {uploadProgress && (
                 <div className="basis-full" role="status" aria-live="polite">
-                  <div className="flex justify-between text-[12px] mb-1" style={{ color: COLORS.muted }}>
+                  <div className="flex justify-between text-[12px] mb-1 !text-baaro-muted" >
                     <span>{uploadFailed ? "Échec de l’envoi — réessayez" : uploadProgress.label}</span>
                     <span>{uploadProgress.percent}%</span>
                   </div>
@@ -2537,7 +2537,7 @@ export function FeedTab({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="p-1.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium transition-colors"
-                  style={{ color: COLORS.gold }}
+                  className="!text-baaro-gold"
                 >
                   <ImageIcon size={16} />
                   <span>Médias</span>
@@ -2548,7 +2548,7 @@ export function FeedTab({
                     type="button"
                     onClick={startRecording}
                     className="p-1.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium transition-colors"
-                    style={{ color: COLORS.teal }}
+                    className="!text-baaro-teal"
                   >
                     <Mic size={16} />
                     <span>Vocal</span>
@@ -2590,7 +2590,7 @@ export function FeedTab({
                 onClick={handlePublish}
                 disabled={submitting || !canPublish}
                 className={`px-4 py-1.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 disabled:opacity-50 transition-opacity ${submitting ? "publish-pop" : ""}`}
-                style={{ background: COLORS.gold, color: "#000" }}
+                className="!bg-baaro-gold" style={{ color: "#000" }}
               >
                 {submitting ? "Publication..." : uploadFailed ? "Réessayer" : "Publier"} <Send size={13} />
               </button>
@@ -2610,7 +2610,7 @@ export function FeedTab({
       )}
 
       {offlineFallback && (
-        <div className="rounded-xl border px-3 py-2 text-xs" role="status" style={{ borderColor: COLORS.borderGold, color: COLORS.gold, background: COLORS.surface }}>
+        <div className="rounded-xl border px-3 py-2 text-xs !border-baaro-border-gold !text-baaro-gold !bg-baaro-surface" role="status" >
           Hors connexion : affichage de vos publications enregistrées hors ligne.
         </div>
       )}
@@ -2630,7 +2630,7 @@ export function FeedTab({
 
       {!profilePostsAuthorId && <div
         className="sticky top-0 z-30 flex gap-1 p-1 rounded-xl border backdrop-blur"
-        style={{ borderColor: COLORS.border, background: COLORS.surface }}
+        className="!border-baaro-border !bg-baaro-surface"
       >
         {FEED_TABS.map(([key, label]) => (
           <button
@@ -2654,8 +2654,8 @@ export function FeedTab({
       </div>}
 
       {!profilePostsAuthorId && weeklyTrends.length > 0 && (
-        <section className="rounded-xl border p-3" style={{ borderColor: COLORS.border, background: COLORS.surface }} aria-label="Tendances de la semaine">
-          <div className="text-[11px] uppercase tracking-wide font-bold mb-2" style={{ color: COLORS.muted }}>Tendances de la semaine · posts chargés</div>
+        <section className="rounded-xl border p-3 !border-baaro-border !bg-baaro-surface"  aria-label="Tendances de la semaine">
+          <div className="text-[11px] uppercase tracking-wide font-bold mb-2 !text-baaro-muted" >Tendances de la semaine · posts chargés</div>
           <div className="flex gap-2 overflow-x-auto">
             {weeklyTrends.map(([tag, count]) => (
               <button
@@ -2679,7 +2679,7 @@ export function FeedTab({
           onChange={(event) => { autoLoadsRef.current = 0; setCountryFilter(event.target.value); }}
           aria-label="Filtrer le feed par pays"
           className="min-w-0 rounded-xl border px-3 py-2 text-xs outline-none"
-          style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.ivory }}
+          className="!border-baaro-border !bg-baaro-surface !text-baaro-ivory"
         >
           <option value="">Tous les pays</option>
           {availableCountries.map((country) => (
@@ -2691,7 +2691,7 @@ export function FeedTab({
           onChange={(event) => { autoLoadsRef.current = 0; setLanguageFilter(event.target.value); }}
           aria-label="Filtrer le feed par langue estimée"
           className="min-w-0 rounded-xl border px-3 py-2 text-xs outline-none"
-          style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.ivory }}
+          className="!border-baaro-border !bg-baaro-surface !text-baaro-ivory"
         >
           <option value="">Toutes les langues</option>
           {POST_LANGUAGE_OPTIONS.map(([code, label]) => (
@@ -2700,7 +2700,7 @@ export function FeedTab({
         </select>
       </div>}
       {!profilePostsAuthorId && languageFilter && (
-        <p className="-mt-1 text-[11px]" style={{ color: COLORS.muted }}>
+        <p className="-mt-1 text-[11px] !text-baaro-muted" >
           Filtre linguistique indicatif, calculé localement sur le texte des publications.
         </p>
       )}
@@ -2709,7 +2709,7 @@ export function FeedTab({
           type="button"
           onClick={() => { setTagFilter(null); setCountryFilter(""); setLanguageFilter(""); autoLoadsRef.current = 0; }}
           className="self-start text-[11px] underline"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
         >
           Effacer les filtres
         </button>
@@ -2721,7 +2721,7 @@ export function FeedTab({
           type="button"
           onClick={showNewPosts}
           className="animate-feed-new-posts fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-bold shadow-xl transition active:scale-95"
-          style={{ borderColor: COLORS.teal, background: COLORS.surface, color: COLORS.teal }}
+          className="!border-baaro-teal !bg-baaro-surface !text-baaro-teal"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -2733,11 +2733,11 @@ export function FeedTab({
       {!profilePostsAuthorId && tagFilter && (
         <div
           className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs"
-          style={{ borderColor: COLORS.borderTeal, background: COLORS.surface }}
+          className="!border-baaro-border-teal !bg-baaro-surface"
         >
-          <span style={{ color: COLORS.ivory }}>
+          <span className="!text-baaro-ivory">
             Publications avec{" "}
-            <strong style={{ color: COLORS.teal }}>#{tagFilter}</strong>
+            <strong className="!text-baaro-teal">#{tagFilter}</strong>
           </span>
           <button
             type="button"
@@ -2746,7 +2746,7 @@ export function FeedTab({
               setTagFilter(null);
             }}
             className="p-1 rounded-lg hover:bg-white/10"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
             aria-label="Retirer le filtre"
           >
             <X size={14} />
@@ -2764,7 +2764,7 @@ export function FeedTab({
             data-post-id={post.id}
             data-author-id={post.author_id}
             className="glass-card baaro-feed-post rounded-2xl p-5 shadow-xl border flex flex-col gap-3 relative"
-            style={{ borderColor: COLORS.border }}
+            className="!border-baaro-border"
             onDoubleClick={() => {
               if (!activeUserId || post.is_shadow) return;
               window.dispatchEvent(new CustomEvent("baaro:double-like", { detail: { postId: post.id } }));
@@ -2790,7 +2790,7 @@ export function FeedTab({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span style={{ color: COLORS.gold }}>
+                    <span className="!text-baaro-gold">
                       {post.display_name?.charAt(0) || "?"}
                     </span>
                   )}
@@ -2799,26 +2799,26 @@ export function FeedTab({
                   <div className="flex items-center gap-2">
                     <p
                       className="font-bold text-sm flex items-center gap-1"
-                      style={{ color: COLORS.ivory }}
+                      className="!text-baaro-ivory"
                     >
                       {post.display_name} {post.flag}
                     </p>
-                    <span className="text-xs" style={{ color: COLORS.muted }}>
+                    <span className="text-xs !text-baaro-muted" >
                       ·
                     </span>
                     <span
                       className="text-xs font-normal"
-                      style={{ color: COLORS.muted }}
+                      className="!text-baaro-muted"
                     >
                       {formatDate(post.created_at)}
                     </span>
                     {post.audience === "subscribers" && (
-                      <span className="rounded-full border px-1.5 text-[11px] font-bold" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+                      <span className="rounded-full border px-1.5 text-[11px] font-bold !border-baaro-border-gold !text-baaro-gold" >
                         Abonnés payants
                       </span>
                     )}
                   </div>
-                  <p className="text-xs" style={{ color: COLORS.muted }}>
+                  <p className="text-xs !text-baaro-muted" >
                     {post.handle}
                   </p>
                 </div>
@@ -2879,7 +2879,7 @@ export function FeedTab({
                             setMenuOpenId(null);
                           }}
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
-                          style={{ color: COLORS.ivory }}
+                          className="!text-baaro-ivory"
                         >
                           <Pencil size={14} /> Modifier
                         </button>
@@ -2912,7 +2912,7 @@ export function FeedTab({
                               }
                             }}
                             className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
-                            style={{ color: COLORS.gold }}
+                            className="!text-baaro-gold"
                           >
                             Booster 24 h
                           </button>
@@ -2966,7 +2966,7 @@ export function FeedTab({
                     type="button"
                     onClick={() => setEditingId(null)}
                     className="px-3 py-1 rounded-lg text-xs"
-                    style={{ color: COLORS.muted }}
+                    className="!text-baaro-muted"
                   >
                     Annuler
                   </button>
@@ -2975,7 +2975,7 @@ export function FeedTab({
                     onClick={() => handleSaveEdit(post.id)}
                     disabled={savingEdit}
                     className="px-3 py-1 rounded-lg text-xs font-bold"
-                    style={{ background: COLORS.gold, color: "#000" }}
+                    className="!bg-baaro-gold" style={{ color: "#000" }}
                   >
                     {savingEdit ? "Enregistrement..." : "Enregistrer"}
                   </button>
@@ -2991,7 +2991,7 @@ export function FeedTab({
                   onMentionClick={handleMentionClick}
                 />
                 {post.updated_at && post.created_at && new Date(post.updated_at).getTime() - new Date(post.created_at).getTime() > 1500 && (
-                  <span className="mt-1 block text-[11px] italic" style={{ color: COLORS.muted }}>Modifiée</span>
+                  <span className="mt-1 block text-[11px] italic !text-baaro-muted" >Modifiée</span>
                 )}
               </>
             )}
@@ -3003,7 +3003,7 @@ export function FeedTab({
             )}
 
             {translatedMap[post.id] && (
-              <p className="text-[11px]" style={{ color: COLORS.muted }}>
+              <p className="text-[11px] !text-baaro-muted" >
                 Traduit par BAARO
               </p>
             )}
@@ -3029,11 +3029,11 @@ export function FeedTab({
 
             <div
               className="flex flex-col gap-2 pt-2 border-t"
-              style={{ borderColor: COLORS.border }}
+              className="!border-baaro-border"
             >
               <div
                 className="flex w-full items-center gap-2 overflow-x-auto pb-0.5 text-[12px] font-medium"
-                style={{ color: COLORS.muted }}
+                className="!text-baaro-muted"
               >
                 <button
                   type="button"
@@ -3051,7 +3051,7 @@ export function FeedTab({
                   type="button"
                   onClick={(event) => openQuoteComposer(post, event)}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 transition active:scale-95 hover:bg-white/5"
-                  style={{ color: COLORS.muted }}
+                  className="!text-baaro-muted"
                   aria-label="Citer cette publication"
                   title="Citer cette publication"
                 >
@@ -3112,7 +3112,7 @@ export function FeedTab({
                   aria-label={commentOpen[post.id] ? "Masquer les commentaires" : "Afficher les commentaires"}
                   aria-expanded={Boolean(commentOpen[post.id])}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs transition hover:bg-white/5"
-                  style={{ color: COLORS.muted }}
+                  className="!text-baaro-muted"
                 >
                   <MessageCircle size={15} />
                   <span>{post.comments_count || 0} Commentaires</span>
@@ -3151,7 +3151,7 @@ export function FeedTab({
             {commentOpen[post.id] && (
               <div
                 className="pt-3 border-t space-y-2"
-                style={{ borderColor: COLORS.border }}
+                className="!border-baaro-border"
               >
                 {(commentsMap[post.id] || []).map((c) => {
                   const { voiceUrl, caption } = parseComment(c.text);
@@ -3159,12 +3159,12 @@ export function FeedTab({
                     <div
                       key={c.id}
                       className="text-xs flex items-start justify-between gap-2"
-                      style={{ color: COLORS.muted }}
+                      className="!text-baaro-muted"
                     >
                       <div className="min-w-0">
                         <span
                           className="font-bold"
-                          style={{ color: COLORS.ivory }}
+                          className="!text-baaro-ivory"
                         >
                           {c.author}
                         </span>
@@ -3250,7 +3250,7 @@ export function FeedTab({
                           (commentRec.blob && commentRec.postId !== post.id)
                         }
                         className="p-1.5 rounded-lg disabled:opacity-40"
-                        style={{ color: COLORS.teal }}
+                        className="!text-baaro-teal"
                         aria-label={
                           commentRecordingPending || commentRec.recording || commentRec.blob
                             ? "Enregistrement vocal indisponible pour cette publication"
@@ -3267,7 +3267,7 @@ export function FeedTab({
                       disabled={sendingComments.has(post.id)}
                       aria-label="Envoyer le commentaire"
                       className="p-1.5 rounded-lg disabled:opacity-50"
-                      style={{ background: COLORS.gold, color: "#000" }}
+                      className="!bg-baaro-gold" style={{ color: "#000" }}
                     >
                       <Send size={13} />
                     </button>
@@ -3279,7 +3279,7 @@ export function FeedTab({
         ))}
 
         {visiblePosts.length === 0 && !hasMore && (
-            <p className="text-center text-xs py-10" style={{ color: COLORS.muted }}>
+            <p className="text-center text-xs py-10 !text-baaro-muted" >
               {profilePostsAuthorId ? "Ce membre n’a pas encore de publication visible."
                 : offlineFallback ? "Aucune publication enregistrée n’est disponible hors ligne."
                 : tagFilter ? `Aucune publication avec #${tagFilter} pour l'instant.`
@@ -3292,7 +3292,7 @@ export function FeedTab({
       </div>
 
       {hasMore && (
-        <div className="py-4 text-center" style={{ color: COLORS.muted }}>
+        <div className="py-4 text-center !text-baaro-muted" >
           <div ref={sentinelRef} aria-hidden="true" className="h-1" />
           {loadingMore ? (
             <p role="status" className="text-[12px]">Chargement…</p>
@@ -3304,7 +3304,7 @@ export function FeedTab({
                 void loadMore();
               }}
               className="rounded-full border px-4 py-2 text-xs font-semibold"
-              style={{ borderColor: COLORS.border, color: COLORS.ivory }}
+              className="!border-baaro-border !text-baaro-ivory"
             >
               Charger plus de publications
             </button>
@@ -3313,7 +3313,7 @@ export function FeedTab({
       )}
 
       {!hasMore && visiblePosts.length > 0 && (
-        <p className="text-center text-[12px] py-6" style={{ color: COLORS.muted }}>
+        <p className="text-center text-[12px] py-6 !text-baaro-muted" >
           Vous avez tout vu 🎉
         </p>
       )}
@@ -3326,12 +3326,12 @@ export function FeedTab({
             aria-modal="true"
             aria-labelledby="report-post-title"
             className="w-full max-w-md rounded-2xl p-5 border flex flex-col gap-4"
-            style={{ background: COLORS.surface, borderColor: COLORS.border }}
+            className="!bg-baaro-surface !border-baaro-border"
           >
-            <h3 id="report-post-title" className="font-bold text-sm" style={{ color: COLORS.ivory }}>
+            <h3 id="report-post-title" className="font-bold text-sm !text-baaro-ivory" >
               Signaler cette publication
             </h3>
-            <p className="text-xs" style={{ color: COLORS.muted }}>
+            <p className="text-xs !text-baaro-muted" >
               Choisissez le motif du signalement :
             </p>
             <div className="flex flex-col gap-2">
@@ -3339,7 +3339,7 @@ export function FeedTab({
                 <label
                   key={reason}
                   className="flex items-center gap-2 text-xs cursor-pointer"
-                  style={{ color: COLORS.ivory }}
+                  className="!text-baaro-ivory"
                 >
                   <input
                     type="radio"
@@ -3355,13 +3355,13 @@ export function FeedTab({
             </div>
             <div
               className="flex justify-end gap-2 pt-2 border-t"
-              style={{ borderColor: COLORS.border }}
+              className="!border-baaro-border"
             >
               <button
                 type="button"
                 onClick={() => setReportPost(null)}
                 className="px-3 py-1.5 rounded-lg text-xs"
-                style={{ color: COLORS.muted }}
+                className="!text-baaro-muted"
               >
                 Annuler
               </button>
@@ -3386,11 +3386,11 @@ export function FeedTab({
             aria-labelledby="quote-post-title"
             tabIndex={-1}
             className="w-full max-w-md rounded-2xl border p-4 flex flex-col gap-3"
-            style={{ background: COLORS.surface, borderColor: COLORS.border }}
+            className="!bg-baaro-surface !border-baaro-border"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id="quote-post-title" className="font-bold text-sm" style={{ color: COLORS.ivory }}>Citer cette publication</h3>
-            <div className="flex items-center justify-between gap-2 text-xs" style={{ color: COLORS.muted }}>
+            <h3 id="quote-post-title" className="font-bold text-sm !text-baaro-ivory" >Citer cette publication</h3>
+            <div className="flex items-center justify-between gap-2 text-xs !text-baaro-muted" >
               <span className="font-semibold">{quotePost.display_name || "Membre BAARO"} <span className="font-normal">{quotePost.handle || ""}</span></span>
               <span>{getPostMedia(quotePost).length ? `${getPostMedia(quotePost).length} média(s)` : "Publication texte"}</span>
             </div>
@@ -3403,15 +3403,15 @@ export function FeedTab({
               maxLength={2000}
               placeholder="Ajoutez votre commentaire…"
               className="w-full rounded-xl border p-3 text-sm outline-none resize-none"
-              style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+              className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
             />
-            <blockquote className="rounded-xl border-l-2 p-3 text-xs" style={{ borderColor: COLORS.teal, background: COLORS.surface2, color: COLORS.muted }}>
+            <blockquote className="rounded-xl border-l-2 p-3 text-xs !border-baaro-teal !bg-baaro-surface2 !text-baaro-muted" >
               {String(quotePost.text || "Publication média").slice(0, 320)}
               {String(quotePost.text || "").length > 320 ? "…" : ""}
             </blockquote>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setQuotePost(null)} className="rounded-lg px-3 py-2 text-xs" style={{ color: COLORS.muted }}>Annuler</button>
-              <button type="button" onClick={handleQuoteRepost} disabled={!quoteText.trim() || quoteSubmitting} className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: COLORS.gold, color: "#000" }}>{quoteSubmitting ? "Publication…" : "Publier la citation"}</button>
+              <button type="button" onClick={() => setQuotePost(null)} className="rounded-lg px-3 py-2 text-xs !text-baaro-muted" >Annuler</button>
+              <button type="button" onClick={handleQuoteRepost} disabled={!quoteText.trim() || quoteSubmitting} className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}>{quoteSubmitting ? "Publication…" : "Publier la citation"}</button>
             </div>
           </div>
         </div>
@@ -3426,11 +3426,11 @@ export function FeedTab({
             aria-labelledby="performance-dialog-title"
             tabIndex={-1}
             className="w-full max-w-sm rounded-2xl border p-4"
-            style={{ background: COLORS.surface, borderColor: COLORS.border }}
+            className="!bg-baaro-surface !border-baaro-border"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 id="performance-dialog-title" className="font-bold text-sm" style={{ color: COLORS.ivory }}>Performance de votre post</h3>
+              <h3 id="performance-dialog-title" className="font-bold text-sm !text-baaro-ivory" >Performance de votre post</h3>
               <button ref={performanceInitialFocusRef} type="button" onClick={() => setPerformancePost(null)} aria-label="Fermer" className="p-1"><X size={18} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -3440,13 +3440,13 @@ export function FeedTab({
                 ["Reposts", performancePost.reposts_count ?? 0],
                 ["Commentaires", performancePost.comments_count ?? 0],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-xl p-3" style={{ background: COLORS.surface2 }}>
-                  <p className="text-[11px]" style={{ color: COLORS.muted }}>{label}</p>
-                  <p className="text-xl font-black" style={{ color: COLORS.teal }}>{Number(value) || 0}</p>
+                <div key={label} className="rounded-xl p-3 !bg-baaro-surface2" >
+                  <p className="text-[11px] !text-baaro-muted" >{label}</p>
+                  <p className="text-xl font-black !text-baaro-teal" >{Number(value) || 0}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[11px]" style={{ color: COLORS.muted }}>Statistiques visibles uniquement par l’auteur de cette publication.</p>
+            <p className="mt-3 text-[11px] !text-baaro-muted" >Statistiques visibles uniquement par l’auteur de cette publication.</p>
           </div>
         </div>
       )}

@@ -21,7 +21,7 @@ function Row({ person, onOpen, children }) {
   return (
     <li
       className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+      className="!bg-baaro-surface2 !border-baaro-border"
     >
       <button type="button" onClick={onOpen} className="flex flex-1 min-w-0 items-center gap-3 text-left">
         <img
@@ -29,13 +29,13 @@ function Row({ person, onOpen, children }) {
           alt=""
           loading="lazy"
           className="w-12 h-12 rounded-full object-cover border-2"
-          style={{ borderColor: COLORS.gold }}
+          className="!border-baaro-gold"
         />
         <span className="min-w-0">
-          <span className="block font-black text-[14px] truncate" style={{ color: COLORS.ivory }}>
+          <span className="block font-black text-[14px] truncate !text-baaro-ivory" >
             {person.display_name || "Membre BAARO"} {person.flag || ""}
           </span>
-          <span className="block text-xs truncate" style={{ color: COLORS.muted }}>
+          <span className="block text-xs truncate !text-baaro-muted" >
             {handleOf(person)}
           </span>
         </span>
@@ -135,7 +135,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
 
   if (!id)
     return (
-      <div className="p-4 text-center" style={{ color: COLORS.muted }}>
+      <div className="p-4 text-center !text-baaro-muted" >
         Veuillez vous connecter pour voir vos amis.
       </div>
     );
@@ -150,7 +150,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
       <FriendRequests onOpenProfile={onOpenProfile} />
 
       <section>
-        <h3 className="text-xl font-bold mb-3" style={{ color: COLORS.ivory }}>
+        <h3 className="text-xl font-bold mb-3 !text-baaro-ivory" >
           Mes Amis{loading && !friends.length ? "" : ` (${friends.length})`}
         </h3>
         {(friends.length > 5 || query) && (
@@ -159,7 +159,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un ami"
             className="w-full mb-3 px-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
-            style={{ background: COLORS.surface2, borderColor: COLORS.border, color: COLORS.ivory }}
+            className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
           />
         )}
         {error && !friends.length ? (
@@ -167,9 +167,9 @@ export const FriendsTab = ({ onOpenProfile }) => {
             {friendError(error)} Toucher pour réessayer.
           </button>
         ) : loading && !friends.length ? (
-          <p style={{ color: COLORS.muted }}>Chargement...</p>
+          <p className="!text-baaro-muted">Chargement...</p>
         ) : !visible.length ? (
-          <p style={{ color: COLORS.muted }}>
+          <p className="!text-baaro-muted">
             {q ? "Aucun ami trouvé." : "Pas encore d'amis. Ajoutez-en depuis Contacts ou un profil."}
           </p>
         ) : (
@@ -211,7 +211,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
 
       {(sent.length > 0 || sentLoading || sentError) && (
         <section>
-          <h3 className="text-sm font-black mb-2" style={{ color: COLORS.gold }}>
+          <h3 className="text-sm font-black mb-2 !text-baaro-gold" >
             Demandes envoyées ({sent.length})
           </h3>
           {sentError && (
@@ -223,7 +223,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
             </p>
           )}
           {sentLoading && !sent.length && (
-            <p className="mb-2 text-sm" style={{ color: COLORS.muted }}>Chargement…</p>
+            <p className="mb-2 text-sm !text-baaro-muted" >Chargement…</p>
           )}
           <ul className="space-y-2">
             {sent.map((p) => (

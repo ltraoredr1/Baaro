@@ -459,11 +459,11 @@ export function AiAssistantTab({
       {/* En-tête */}
       <div
         className="rounded-2xl p-3 border flex items-center gap-3"
-        style={{ background: COLORS.surface, borderColor: COLORS.borderGold }}
+        className="!bg-baaro-surface !border-baaro-border-gold"
       >
         <div
           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: COLORS.gold, color: "#000" }}
+          className="!bg-baaro-gold" style={{ color: "#000" }}
         >
           {isGriot ? <span className="text-xl">👩🏾</span> : <Bot size={20} />}
         </div>
@@ -479,7 +479,7 @@ export function AiAssistantTab({
 
         <span
           className="text-[11px] font-mono px-2 py-1 rounded-full border whitespace-nowrap shrink-0"
-          style={{ borderColor: COLORS.borderTeal, color: COLORS.teal }}
+          className="!border-baaro-border-teal !text-baaro-teal"
         >
           {getProviderLabel(provider, isGriot)}
         </span>
@@ -578,7 +578,7 @@ export function AiAssistantTab({
                 color: COLORS.ivory,
               }}
             >
-              <PresetIcon size={13} style={{ color: COLORS.gold }} />
+              <PresetIcon size={13} className="!text-baaro-gold" />
               {preset.text}
             </button>
           );
@@ -588,7 +588,7 @@ export function AiAssistantTab({
       {/* Conversation */}
       <div
         className="rounded-2xl border p-3 flex flex-col"
-        style={{ background: COLORS.surface, borderColor: COLORS.border }}
+        className="!bg-baaro-surface !border-baaro-border"
       >
         <div
           className="overflow-y-auto space-y-4 min-h-[180px] max-h-[48vh] pr-1"
@@ -614,7 +614,7 @@ export function AiAssistantTab({
           {loading && (
             <div
               className="flex items-center gap-2 text-xs"
-              style={{ color: COLORS.gold }}
+              className="!text-baaro-gold"
               role="status"
             >
               <Sparkles size={14} className="animate-spin" />
@@ -634,7 +634,7 @@ export function AiAssistantTab({
             handleSend();
           }}
           className="flex items-end gap-2 pt-3 border-t mt-3"
-          style={{ borderColor: COLORS.border }}
+          className="!border-baaro-border"
         >
           <button
             type="button"
@@ -700,7 +700,7 @@ export function AiAssistantTab({
               type="submit"
               disabled={!input.trim()}
               className="p-2.5 rounded-xl font-bold disabled:opacity-40 transition-all active:scale-95 flex items-center justify-center shrink-0"
-              style={{ background: COLORS.gold, color: "#000" }}
+              className="!bg-baaro-gold" style={{ color: "#000" }}
               aria-label="Envoyer"
             >
               <Send size={16} />

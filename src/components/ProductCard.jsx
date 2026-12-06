@@ -50,7 +50,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
   const imageUrl = gallery[0];
 
   return (
-    <div className="rounded-xl border overflow-hidden transition-all hover:shadow-md" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
+    <div className="rounded-xl border overflow-hidden transition-all hover:shadow-md !bg-baaro-surface2 !border-baaro-border" >
       <div className="flex gap-3 p-3">
         <div className="w-24 h-24 rounded-lg shrink-0 overflow-hidden relative" style={{ background: "rgba(255,255,255,0.05)" }}>
           {imageUrl ? (
@@ -60,7 +60,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             </button>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <ShoppingCart size={24} style={{ color: COLORS.muted, opacity: 0.5 }} />
+              <ShoppingCart size={24} className="!text-baaro-muted" style={{ opacity: 0.5 }} />
             </div>
           )}
           {hasDiscount && (
@@ -73,14 +73,14 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
         <div className="flex-1 min-w-0 flex flex-col justify-between">
           <div>
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-sm font-bold leading-tight break-words" style={{ color: COLORS.ivory }}>
+              <h3 className="text-sm font-bold leading-tight break-words !text-baaro-ivory" >
                 {translations.name || product.name}
               </h3>
               {translatedField("name", product.name)}
             </div>
             {product.category && (
               <div>
-                <p className="text-[11px] mt-0.5" style={{ color: COLORS.muted }}>
+                <p className="text-[11px] mt-0.5 !text-baaro-muted" >
                   {translations.category || product.category}
                 </p>
                 {translatedField("category", product.category)}
@@ -88,7 +88,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             )}
             {product.description && (
               <div className="mt-2">
-                <p className="text-xs leading-relaxed whitespace-pre-wrap" style={{ color: COLORS.muted }}>
+                <p className="text-xs leading-relaxed whitespace-pre-wrap !text-baaro-muted" >
                   {translations.description || product.description}
                 </p>
                 {translatedField("description", product.description)}
@@ -96,7 +96,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             )}
             <div className="flex flex-wrap items-baseline gap-2 mt-1">
               <span className="text-base font-black" style={{ color: hasDiscount ? "var(--baaro-danger-soft)" : COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}</span>
-              {hasDiscount && <span className="text-xs line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()} {product.currency}</span>}
+              {hasDiscount && <span className="text-xs line-through !text-baaro-muted" >{Number(product.compare_at_price).toLocaleString()} {product.currency}</span>}
             </div>
             {hasDiscount && (
               <span className="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-bold" style={{ background: "rgba(34,197,94,0.15)", color: "var(--baaro-success)" }}>
@@ -122,10 +122,10 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
             </div>
 
             {quantity > 0 ? (
-              <div className="flex items-center gap-2 rounded-lg border p-1" style={{ borderColor: COLORS.gold }}>
-                <button onClick={onRemove} className="p-1 rounded hover:bg-white/10" style={{ color: COLORS.gold }}><Minus size={16} /></button>
-                <span className="text-sm font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{quantity}</span>
-                <button onClick={onAdd} className="p-1 rounded hover:bg-white/10" style={{ color: COLORS.gold }}><Plus size={16} /></button>
+              <div className="flex items-center gap-2 rounded-lg border p-1 !border-baaro-gold" >
+                <button onClick={onRemove} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Minus size={16} /></button>
+                <span className="text-sm font-bold min-w-[20px] text-center !text-baaro-ivory" >{quantity}</span>
+                <button onClick={onAdd} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Plus size={16} /></button>
               </div>
             ) : (
               <button

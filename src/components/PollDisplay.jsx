@@ -223,7 +223,7 @@ export function PollDisplay({
     >
       <p
         className="text-sm font-semibold"
-        style={{ color: COLORS.ivory }}
+        className="!text-baaro-ivory"
       >
         {question}
       </p>
@@ -231,7 +231,7 @@ export function PollDisplay({
       {loading ? (
         <p
           className="text-xs"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
           role="status"
         >
           Chargement...
@@ -239,7 +239,7 @@ export function PollDisplay({
       ) : loadFailed ? (
         <p
           className="text-xs"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
           role="status"
         >
           Impossible de charger les votes.
@@ -309,7 +309,7 @@ export function PollDisplay({
                   {showResults && (
                     <span
                       className="text-xs tabular-nums"
-                      style={{ color: COLORS.muted }}
+                      className="!text-baaro-muted"
                     >
                       {percentage}% · {count}
                     </span>
@@ -323,7 +323,7 @@ export function PollDisplay({
 
       <p
         className="text-[11px]"
-        style={{ color: COLORS.muted }}
+        className="!text-baaro-muted"
       >
         {totalVotes} vote{totalVotes !== 1 ? "s" : ""}
         {isClosed ? " · Terminé" : ""}

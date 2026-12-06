@@ -50,7 +50,7 @@ export default function GiftPicker({
                 <div className="text-xs font-black text-white">{gift.name}</div>
                 <div
                   className="text-[11px] font-bold mt-1"
-                  style={{ color: COLORS.gold }}
+                  className="!text-baaro-gold"
                 >
                   {busy ? "…" : formatXof(gift.price_minor)}
                 </div>

@@ -54,14 +54,14 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
 
   if (loading) {
     return (
-      <p className="text-sm p-4" style={{ color: COLORS.muted }}>
+      <p className="text-sm p-4 !text-baaro-muted" >
         Chargement…
       </p>
     );
   }
   if (!company) {
     return (
-      <p className="text-sm p-4" style={{ color: COLORS.muted }}>
+      <p className="text-sm p-4 !text-baaro-muted" >
         Entreprise introuvable.
       </p>
     );
@@ -100,7 +100,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
 
       <div
         className="rounded-2xl border p-4"
-        style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+        className="!bg-baaro-surface2 !border-baaro-border"
       >
         <div className="flex items-start gap-3">
           <div
@@ -114,14 +114,14 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
             )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold" style={{ color: COLORS.ivory }}>
+            <h2 className="text-lg font-bold !text-baaro-ivory" >
               {company.name}
             </h2>
-            <p className="text-xs mt-0.5" style={{ color: COLORS.gold }}>
+            <p className="text-xs mt-0.5 !text-baaro-gold" >
               {typeMeta?.label}
               {company.category ? ` · ${company.category}` : ""}
             </p>
-            <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+            <p className="text-xs mt-1 !text-baaro-muted" >
               {[company.city, company.country].filter(Boolean).join(" · ")}
             </p>
           </div>
@@ -129,7 +129,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
 
         {translatedField("company-description", company.description, "mt-3 space-y-1.5 text-sm", { color: COLORS.muted })}
 
-        <div className="flex flex-wrap gap-3 mt-3 text-xs" style={{ color: COLORS.muted }}>
+        <div className="flex flex-wrap gap-3 mt-3 text-xs !text-baaro-muted" >
           {company.phone && (
             <a href={`tel:${company.phone}`} className="flex items-center gap-1">
               <Phone size={12} /> {company.phone}
@@ -179,7 +179,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
       {tab === "programs" && (
         <div className="flex flex-col gap-2">
           {programs.length === 0 ? (
-            <p className="text-sm" style={{ color: COLORS.muted }}>
+            <p className="text-sm !text-baaro-muted" >
               Aucun programme publié.
             </p>
           ) : (
@@ -187,11 +187,11 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
               <div
                 key={p.id}
                 className="rounded-xl border p-3"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 {translatedField(`program-${p.id}-title`, p.title, "space-y-1.5 font-bold text-sm", { color: COLORS.ivory })}
                 {translatedField(`program-${p.id}-description`, p.description, "mt-1 space-y-1.5 text-xs", { color: COLORS.muted })}
-                <div className="text-xs mt-2 flex flex-wrap gap-2" style={{ color: COLORS.muted }}>
+                <div className="text-xs mt-2 flex flex-wrap gap-2 !text-baaro-muted" >
                   {p.program_type === "route" && (p.origin || p.destination) && (
                     <span>
                       {p.origin || "?"} → {p.destination || "?"}
@@ -206,7 +206,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
                   {p.days_of_week?.length > 0 && <span>{formatDays(p.days_of_week)}</span>}
                   {p.frequency && <span>{p.frequency}</span>}
                   {p.price != null && (
-                    <span style={{ color: COLORS.gold }}>
+                    <span className="!text-baaro-gold">
                       {Number(p.price).toLocaleString()} {p.currency}
                     </span>
                   )}
@@ -220,7 +220,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
       {tab === "tariffs" && (
         <div className="flex flex-col gap-2">
           {tariffs.length === 0 ? (
-            <p className="text-sm" style={{ color: COLORS.muted }}>
+            <p className="text-sm !text-baaro-muted" >
               Aucun tarif publié.
             </p>
           ) : (
@@ -228,14 +228,14 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
               <div
                 key={t.id}
                 className="rounded-xl border p-3 flex justify-between items-start"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 <div>
                   {translatedField(`tariff-${t.id}-name`, t.name, "space-y-1.5 font-bold text-sm", { color: COLORS.ivory })}
                   {translatedField(`tariff-${t.id}-description`, t.description, "mt-1 space-y-1.5 text-xs", { color: COLORS.muted })}
                   {translatedField(`tariff-${t.id}-unit`, t.unit, "mt-1 space-y-1.5 text-[12px]", { color: COLORS.muted })}
                 </div>
-                <div className="text-sm font-bold shrink-0" style={{ color: COLORS.gold }}>
+                <div className="text-sm font-bold shrink-0 !text-baaro-gold" >
                   {Number(t.price).toLocaleString()} {t.currency}
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
       {tab === "infos" && (
         <div className="flex flex-col gap-2">
           {infos.length === 0 ? (
-            <p className="text-sm" style={{ color: COLORS.muted }}>
+            <p className="text-sm !text-baaro-muted" >
               Aucune information supplémentaire.
             </p>
           ) : (
@@ -255,7 +255,7 @@ export default function CompanyDetail({ companyId, user_id, onBack }) {
               <div
                 key={i.id}
                 className="rounded-xl border p-3"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 {translatedField(`info-${i.id}-title`, i.title, "space-y-1.5 font-bold text-sm", { color: COLORS.ivory })}
                 {translatedField(`info-${i.id}-content`, i.content, "mt-2 space-y-1.5 text-xs whitespace-pre-wrap", { color: COLORS.muted })}

@@ -24,7 +24,7 @@ function renderInline(line, key) {
     <span key={key}>
       {parts.map((p, i) =>
         p.startsWith("**") && p.endsWith("**") ? (
-          <strong key={i} style={{ color: COLORS.ivory }}>
+          <strong key={i} className="!text-baaro-ivory">
             {p.slice(2, -2)}
           </strong>
         ) : (
@@ -44,7 +44,7 @@ function MessageText({ text }) {
         if (/^\s*[-•]\s+/.test(line)) {
           return (
             <div key={i} className="flex gap-2">
-              <span style={{ color: COLORS.gold }}>•</span>
+              <span className="!text-baaro-gold">•</span>
               {renderInline(line.replace(/^\s*[-•]\s+/, ""), i)}
             </div>
           );
@@ -173,27 +173,27 @@ export default function GuideAiChat({
       role="dialog"
       aria-label={t.aiTitle}
       className="fixed z-[1100] inset-x-2 bottom-[88px] top-16 md:inset-x-auto md:right-6 md:bottom-6 md:top-auto md:w-[400px] md:h-[600px] flex flex-col rounded-3xl border shadow-2xl overflow-hidden"
-      style={{ background: COLORS.bg, borderColor: COLORS.borderGold }}
+      className="!bg-baaro-bg !border-baaro-border-gold"
     >
       <div
         className="flex items-center gap-2 px-4 py-3 border-b"
-        style={{ borderColor: COLORS.border, background: COLORS.surface }}
+        className="!border-baaro-border !bg-baaro-surface"
       >
         <div
           className="w-8 h-8 rounded-xl flex items-center justify-center"
-          style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+          className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
         >
           <Bot size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+          <p className="text-sm font-bold !text-baaro-ivory" >
             {t.aiTitle}
           </p>
           <button
             type="button"
             onClick={onChangeMode}
             className="text-[12px] underline underline-offset-2 hover:opacity-80"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             {t.switchToTour}
           </button>
@@ -202,7 +202,7 @@ export default function GuideAiChat({
           type="button"
           onClick={onClose}
           className="p-1.5 rounded-full hover:bg-white/10 transition"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
           aria-label={t.close}
         >
           <X size={18} />
@@ -212,7 +212,7 @@ export default function GuideAiChat({
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         <div
           className="max-w-[90%] rounded-2xl rounded-tl-md px-3 py-2 text-sm leading-relaxed"
-          style={{ background: COLORS.surface2, color: COLORS.mutedLight }}
+          className="!bg-baaro-surface2 !text-baaro-muted-light"
         >
           {t.aiHello}
         </div>
@@ -238,7 +238,7 @@ export default function GuideAiChat({
                       type="button"
                       onClick={() => onNavigate?.(tab)}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-bold transition hover:opacity-90"
-                      style={{ background: COLORS.gold, color: COLORS.bg }}
+                      className="!bg-baaro-gold !text-baaro-bg"
                     >
                       {t.goTo} {tabLabel(tab, lang)}
                       <ArrowRight size={12} />
@@ -251,7 +251,7 @@ export default function GuideAiChat({
         ))}
 
         {loading && (
-          <div className="text-xs" style={{ color: COLORS.muted }} aria-live="polite">
+          <div className="text-xs !text-baaro-muted"  aria-live="polite">
             {t.thinking}
           </div>
         )}
@@ -265,7 +265,7 @@ export default function GuideAiChat({
               type="button"
               onClick={() => ask(s.q)}
               className="px-2.5 py-1.5 rounded-full text-[12px] font-semibold border transition hover:bg-white/5"
-              style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+              className="!border-baaro-border-gold !text-baaro-gold"
             >
               {s.label}
             </button>
@@ -275,7 +275,7 @@ export default function GuideAiChat({
 
       <form
         className="flex items-center gap-2 p-3 border-t"
-        style={{ borderColor: COLORS.border, background: COLORS.surface }}
+        className="!border-baaro-border !bg-baaro-surface"
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);
@@ -296,7 +296,7 @@ export default function GuideAiChat({
           type="submit"
           disabled={loading || !input.trim()}
           className="p-2.5 rounded-xl disabled:opacity-40 transition"
-          style={{ background: COLORS.gold, color: COLORS.bg }}
+          className="!bg-baaro-gold !text-baaro-bg"
           aria-label={t.send}
         >
           <Send size={16} />

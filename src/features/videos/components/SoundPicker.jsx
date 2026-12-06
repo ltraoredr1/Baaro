@@ -103,7 +103,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
           <button
             onClick={() => soundFileInputRef.current?.click()}
             className="w-full px-4 py-3 text-left text-sm font-bold border-b border-white/10"
-            style={{ color: COLORS.gold }}
+            className="!text-baaro-gold"
           >
             🎵 Importer mon audio
           </button>
@@ -121,7 +121,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
                 onKeyDown={(event) => { if (event.key === "Enter") setCommonsSearch(commonsQuery.trim()); }}
                 placeholder="Rechercher Coran, piano, pluie…" className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm outline-none"/>
               <button type="button" onClick={() => setCommonsSearch(commonsQuery.trim())}
-                className="rounded-xl px-3 py-2" style={{background: COLORS.gold, color: "#000"}} aria-label="Rechercher des sons"><Search size={16}/></button>
+                className="rounded-xl px-3 py-2 !bg-baaro-gold" style={{ color: "#000" }} aria-label="Rechercher des sons"><Search size={16}/></button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {SOUND_CATEGORIES.map(([label, query]) => <button key={label} type="button"

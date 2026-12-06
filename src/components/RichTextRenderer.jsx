@@ -388,7 +388,7 @@ export function RichTextRenderer({
   return (
     <div
       className={`rich-text min-w-0 max-w-full [overflow-wrap:anywhere] [&>*:last-child]:mb-0 ${className}`}
-      style={{ color: COLORS.ivory }}
+      className="!text-baaro-ivory"
       onClick={interactive ? trigger : undefined}
       onKeyDown={
         interactive

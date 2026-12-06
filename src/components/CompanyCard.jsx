@@ -13,7 +13,7 @@ export default function CompanyCard({ company, onClick }) {
       type="button"
       onClick={() => onClick?.(company)}
       className="w-full text-left rounded-2xl border p-3 flex gap-3 transition active:scale-[0.98]"
-      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+      className="!bg-baaro-surface2 !border-baaro-border"
     >
       <div
         className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 overflow-hidden text-2xl"
@@ -26,17 +26,17 @@ export default function CompanyCard({ company, onClick }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="font-bold text-sm truncate" style={{ color: COLORS.ivory }}>
+        <div className="font-bold text-sm truncate !text-baaro-ivory" >
           {company.name}
         </div>
-        <div className="text-xs mt-0.5 flex items-center gap-1" style={{ color: COLORS.muted }}>
+        <div className="text-xs mt-0.5 flex items-center gap-1 !text-baaro-muted" >
           <MapPin size={12} />
           {[company.city, company.country].filter(Boolean).join(" · ")}
         </div>
         <div className="text-[12px] mt-1 flex gap-2 flex-wrap">
-          <span style={{ color: COLORS.gold }}>{typeMeta.label}</span>
+          <span className="!text-baaro-gold">{typeMeta.label}</span>
           {company.category && (
-            <span style={{ color: COLORS.muted }}>· {company.category}</span>
+            <span className="!text-baaro-muted">· {company.category}</span>
           )}
         </div>
       </div>

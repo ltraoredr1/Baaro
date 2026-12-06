@@ -11,7 +11,7 @@ export function StoryCard({ story: s, isMine, counts, onOpen }) {
     <button
       onClick={onOpen}
       className="text-left rounded-2xl overflow-hidden border min-h-48 p-3 flex flex-col justify-between active:scale-[0.98] transition-all hover:shadow-lg relative group"
-      style={{ background: s.background || C.surface, borderColor: C.border, color: C.ivory }}
+      className="!border-baaro-border !text-baaro-ivory" style={{ background: s.background || C.surface }}
     >
       <div className="z-10">
         <b className="truncate block">{s.profiles?.display_name || 'Membre'}</b>

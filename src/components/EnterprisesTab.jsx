@@ -77,7 +77,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
           type="button"
           onClick={() => setMode("directory")}
           className="flex items-center gap-2 text-xs"
-          style={{ color: COLORS.teal }}
+          className="!text-baaro-teal"
         >
           <ArrowLeft size={14} /> Retour à l’annuaire
         </button>
@@ -101,7 +101,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
           type="button"
           onClick={() => setMode("directory")}
           className="flex items-center gap-2 text-xs"
-          style={{ color: COLORS.teal }}
+          className="!text-baaro-teal"
         >
           <ArrowLeft size={14} /> Retour à l’annuaire
         </button>
@@ -118,12 +118,12 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
     <div className="space-y-4 pb-28">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Building2 size={22} style={{ color: COLORS.gold }} />
+          <Building2 size={22} className="!text-baaro-gold" />
           <div>
-            <h1 className="text-lg font-bold" style={{ color: COLORS.ivory }}>
+            <h1 className="text-lg font-bold !text-baaro-ivory" >
               Entreprises & services
             </h1>
-            <p className="text-xs" style={{ color: COLORS.muted }}>
+            <p className="text-xs !text-baaro-muted" >
               Transport, médias, banques, santé…
             </p>
           </div>
@@ -134,7 +134,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
               type="button"
               onClick={() => setMode("manage")}
               className="px-3 py-2 rounded-xl text-xs font-semibold border"
-              style={{ borderColor: COLORS.border, color: COLORS.ivory }}
+              className="!border-baaro-border !text-baaro-ivory"
             >
               Gérer ma fiche
             </button>
@@ -159,7 +159,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
           <Search
             size={14}
             className="absolute left-3 top-1/2 -translate-y-1/2"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           />
           <input
             value={query}
@@ -198,7 +198,7 @@ export default function EnterprisesTab({ id, onOpenProfile }) {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="animate-spin" style={{ color: COLORS.gold }} />
+          <Loader2 className="animate-spin !text-baaro-gold" />
         </div>
       ) : companies.length === 0 ? (
         <EmptyState

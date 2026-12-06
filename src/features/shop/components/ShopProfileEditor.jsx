@@ -56,20 +56,20 @@ export default function ShopProfileEditor({ shopId, user_id }) {
   };
 
   return (
-    <details className="rounded-xl border p-3" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
-      <summary className="cursor-pointer text-sm font-bold" style={{ color: COLORS.ivory }}>Nom et photo de la boutique</summary>
+    <details className="rounded-xl border p-3 !bg-baaro-surface2 !border-baaro-border" >
+      <summary className="cursor-pointer text-sm font-bold !text-baaro-ivory" >Nom et photo de la boutique</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div>
-          <p className="mb-2 text-xs" style={{ color: COLORS.muted }}>{logoDate ? `Photo modifiable à partir du ${logoDate}` : "Photo : un changement tous les 6 mois"}</p>
+          <p className="mb-2 text-xs !text-baaro-muted" >{logoDate ? `Photo modifiable à partir du ${logoDate}` : "Photo : un changement tous les 6 mois"}</p>
           {logoDate
             ? shop.logo_url && <img src={shop.logo_url} alt="" className="h-20 w-20 rounded-lg object-cover" />
             : <ImageUpload user_id={user_id} folder="shops" value={logo} onChange={setLogo} label="Photo" compact />}
         </div>
         <div>
-          <p className="mb-2 text-xs" style={{ color: COLORS.muted }}>{nameDate ? `Nom modifiable à partir du ${nameDate}` : "Nom : un changement par an"}</p>
-          <input type="text" value={name} maxLength={80} disabled={Boolean(nameDate)} onChange={(e) => setName(e.target.value)} aria-label="Nom de la boutique" className="w-full rounded-xl border px-3 py-2 text-sm outline-none disabled:opacity-50" style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.ivory }} />
+          <p className="mb-2 text-xs !text-baaro-muted" >{nameDate ? `Nom modifiable à partir du ${nameDate}` : "Nom : un changement par an"}</p>
+          <input type="text" value={name} maxLength={80} disabled={Boolean(nameDate)} onChange={(e) => setName(e.target.value)} aria-label="Nom de la boutique" className="w-full rounded-xl border px-3 py-2 text-sm outline-none disabled:opacity-50 !bg-baaro-surface !border-baaro-border !text-baaro-ivory" />
         </div>
-        <button type="button" disabled={!hasChanges || saving} onClick={() => setConfirm(true)} className="rounded-xl py-2.5 text-sm font-bold disabled:opacity-50" style={{ background: COLORS.gold, color: COLORS.bg }}>{saving ? "Enregistrement…" : "Enregistrer"}</button>
+        <button type="button" disabled={!hasChanges || saving} onClick={() => setConfirm(true)} className="rounded-xl py-2.5 text-sm font-bold disabled:opacity-50 !bg-baaro-gold !text-baaro-bg" >{saving ? "Enregistrement…" : "Enregistrer"}</button>
       </div>
       <ConfirmDialog open={confirm} title="Confirmer le changement ?" message="Vous devrez attendre avant de pouvoir le modifier à nouveau (photo : 6 mois, nom : 1 an)." confirmLabel="Confirmer" cancelLabel="Annuler" onConfirm={save} onCancel={() => setConfirm(false)} />
     </details>

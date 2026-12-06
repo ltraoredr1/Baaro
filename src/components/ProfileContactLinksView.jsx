@@ -79,7 +79,7 @@ export default function ProfileContactLinksView({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: COLORS.muted }}>
+      <h3 className="text-xs font-bold uppercase tracking-wide !text-baaro-muted" >
         Coordonnées & réseaux
       </h3>
 
@@ -93,7 +93,7 @@ export default function ProfileContactLinksView({
               className="flex items-center gap-2 text-sm rounded-xl border px-3 py-2.5 baaro-tap"
               style={chip}
             >
-              <Phone size={16} style={{ color: COLORS.gold }} aria-hidden />
+              <Phone size={16} className="!text-baaro-gold" aria-hidden />
               <span className="min-w-0 truncate">
                 {x.label ? `${x.label} · ` : ""}
                 {x.value}
@@ -107,7 +107,7 @@ export default function ProfileContactLinksView({
               className="flex items-center gap-2 text-sm rounded-xl border px-3 py-2.5 baaro-tap"
               style={chip}
             >
-              <Mail size={16} style={{ color: COLORS.gold }} aria-hidden />
+              <Mail size={16} className="!text-baaro-gold" aria-hidden />
               <span className="min-w-0 truncate">
                 {x.label ? `${x.label} · ` : ""}
                 {x.value}
@@ -129,9 +129,9 @@ export default function ProfileContactLinksView({
               className="flex items-center gap-2 text-sm rounded-xl border px-3 py-2.5 baaro-tap"
               style={chip}
             >
-              <Globe size={16} style={{ color: COLORS.gold }} aria-hidden />
+              <Globe size={16} className="!text-baaro-gold" aria-hidden />
               <span className="min-w-0 truncate flex-1">{x.label || "Site Web"}</span>
-              <ExternalLink size={13} style={{ color: COLORS.muted }} aria-hidden />
+              <ExternalLink size={13} className="!text-baaro-muted" aria-hidden />
             </a>
           ))}
         </div>
@@ -153,7 +153,7 @@ export default function ProfileContactLinksView({
                 style={chip}
                 title={meta.label}
               >
-                <Icon size={15} style={{ color: COLORS.gold }} aria-hidden />
+                <Icon size={15} className="!text-baaro-gold" aria-hidden />
                 <span className="truncate font-medium">
                   {x.username ? `@${String(x.username).replace(/^@/, "")}` : meta.label}
                 </span>

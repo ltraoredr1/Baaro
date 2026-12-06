@@ -210,7 +210,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
 
   if (checkingTrial) {
     return (
-      <p className="text-sm text-center p-4" style={{ color: COLORS.muted }}>
+      <p className="text-sm text-center p-4 !text-baaro-muted" >
         Vérification de l'offre d'essai…
       </p>
     );
@@ -218,7 +218,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-md">
-      <h2 className="text-lg font-semibold" style={{ color: COLORS.ivory }}>
+      <h2 className="text-lg font-semibold !text-baaro-ivory" >
         Inscrire mon entreprise
       </h2>
 
@@ -238,7 +238,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
       ) : pricing ? (
         <div
           className="rounded-xl p-3 text-sm"
-          style={{ background: COLORS.surface2, color: COLORS.muted }}
+          className="!bg-baaro-surface2 !text-baaro-muted"
         >
           Tarif : {pricing.amount_normal} {currency} / an
         </div>
@@ -367,7 +367,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
 
       {!eligibleForTrial && providers.length > 0 && (
         <div className="space-y-1">
-          <label className="text-xs font-medium" style={{ color: COLORS.muted }}>
+          <label className="text-xs font-medium !text-baaro-muted" >
             Moyen de paiement
           </label>
           {providers.map((p) => (
@@ -400,7 +400,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         type="submit"
         disabled={loading || (!eligibleForTrial && !pricing)}
         className="w-full py-3 rounded-xl font-bold text-sm disabled:opacity-50"
-        style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+        className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
       >
         {loading
           ? eligibleForTrial

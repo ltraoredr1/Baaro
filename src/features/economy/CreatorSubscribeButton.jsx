@@ -39,12 +39,12 @@ export default function CreatorSubscribeButton({ creatorId }) {
   return (
     <div className="mt-4">
       {offer.until && (
-        <p className="mb-2 text-xs" style={{ color: COLORS.muted }}>
+        <p className="mb-2 text-xs !text-baaro-muted" >
           Abonné jusqu’au {new Date(offer.until).toLocaleDateString()}
         </p>
       )}
       {offer.enabled && (
-        <button type="button" onClick={subscribe} disabled={busy} className="w-full rounded-xl border px-4 py-2 text-sm font-bold disabled:opacity-50" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+        <button type="button" onClick={subscribe} disabled={busy} className="w-full rounded-xl border px-4 py-2 text-sm font-bold disabled:opacity-50 !border-baaro-border-gold !text-baaro-gold" >
           {busy ? "…" : `${offer.until ? "Prolonger" : "Soutenir"} · ${Number(offer.price_minor) / 100} FCFA / 30 jours`}
         </button>
       )}

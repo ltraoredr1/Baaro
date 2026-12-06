@@ -17,7 +17,7 @@ export function AskAiButton({ text }) {
         )
       }
       className="flex items-center gap-1.5 text-xs transition hover:opacity-80"
-      style={{ color: COLORS.muted }}
+      className="!text-baaro-muted"
       title="Demander à l'IA"
     >
       <Sparkles size={16} />

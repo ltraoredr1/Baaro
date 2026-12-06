@@ -128,7 +128,7 @@ export default function CommentsSheet({
             type="button"
             onClick={onSend}
             className="h-12 w-12 rounded-2xl flex items-center justify-center"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="!bg-baaro-gold" style={{ color: "#000" }}
           >
             <Send size={18} />
           </button>

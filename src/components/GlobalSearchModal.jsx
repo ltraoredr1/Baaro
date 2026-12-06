@@ -87,7 +87,7 @@ function Highlight({ text, query }) {
     <>
       {parts.map((part, i) =>
         part.match ? (
-          <mark key={i} style={{ background: 'transparent', color: COLORS.gold, fontWeight: 700 }}>
+          <mark key={i} className="!text-baaro-gold" style={{ background: 'transparent', fontWeight: 700 }}>
             {part.text}
           </mark>
         ) : (
@@ -102,7 +102,7 @@ function Thumb({ src, fallback, round = true, size = 36 }) {
   return (
     <span
       className={`flex flex-shrink-0 items-center justify-center overflow-hidden text-lg ${round ? 'rounded-full' : 'rounded-lg'}`}
-      style={{ width: size, height: size, backgroundColor: COLORS.surface2 }}
+      className="!bg-baaro-surface2" style={{ width: size, height: size }}
     >
       {src ? (
         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -121,11 +121,11 @@ function ResultRow({ type, data, query }) {
         <>
           <Thumb src={data.avatar_url} fallback={data.flag || '🌍'} />
           <span className="flex min-w-0 flex-col overflow-hidden">
-            <span className="flex items-center gap-1 truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+            <span className="flex items-center gap-1 truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.display_name} query={query} />
               {data.is_verified && <VerifiedBadge />}
             </span>
-            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+            <span className="truncate text-xs !text-baaro-muted" >
               <Highlight text={data.handle} query={query} />
             </span>
           </span>
@@ -136,11 +136,11 @@ function ResultRow({ type, data, query }) {
         <>
           <Thumb src={data.avatar_url} fallback="🌍" round={false} />
           <span className="min-w-0">
-            <b className="block truncate text-sm" style={{ color: COLORS.ivory }}>
+            <b className="block truncate text-sm !text-baaro-ivory" >
               <Highlight text={data.name} query={query} />
             </b>
             {data.description && (
-              <span className="block truncate text-xs" style={{ color: COLORS.muted }}>
+              <span className="block truncate text-xs !text-baaro-muted" >
                 {data.description}
               </span>
             )}
@@ -150,11 +150,11 @@ function ResultRow({ type, data, query }) {
     case 'posts':
       return (
         <span className="flex min-w-0 flex-col">
-          <span className="line-clamp-2 text-sm" style={{ color: COLORS.ivory }}>
+          <span className="line-clamp-2 text-sm !text-baaro-ivory" >
             {data.text ? <Highlight text={data.text} query={query} /> : 'Publication média'}
           </span>
           {(data.author_name || data.author_handle) && (
-            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+            <span className="truncate text-xs !text-baaro-muted" >
               {data.author_name || data.author_handle}
             </span>
           )}
@@ -165,10 +165,10 @@ function ResultRow({ type, data, query }) {
         <>
           <Thumb src={data.thumbnail_url} fallback="🎬" round={false} size={44} />
           <span className="flex min-w-0 flex-col overflow-hidden">
-            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+            <span className="truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.title} query={query} />
             </span>
-            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+            <span className="truncate text-xs !text-baaro-muted" >
               {[data.author_name, `${formatCount(data.views)} vues`].filter(Boolean).join(' · ')}
             </span>
           </span>
@@ -179,10 +179,10 @@ function ResultRow({ type, data, query }) {
         <>
           <Thumb src={data.logo_url} fallback="🛍️" round={false} />
           <span className="flex min-w-0 flex-col overflow-hidden">
-            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+            <span className="truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.name} query={query} />
             </span>
-            <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+            <span className="truncate text-xs !text-baaro-muted" >
               {[data.category, data.city, data.country].filter(Boolean).join(' · ')}
             </span>
           </span>
@@ -191,13 +191,13 @@ function ResultRow({ type, data, query }) {
     case 'debates':
       return (
         <>
-          <span className="ml-1 mr-2 h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: COLORS.teal }} />
+          <span className="ml-1 mr-2 h-2 w-2 flex-shrink-0 rounded-full !bg-baaro-teal" />
           <span className="flex min-w-0 flex-col overflow-hidden">
-            <span className="truncate text-sm font-semibold" style={{ color: COLORS.ivory }}>
+            <span className="truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.title} query={query} />
             </span>
             {data.topic && (
-              <span className="truncate text-xs" style={{ color: COLORS.muted }}>
+              <span className="truncate text-xs !text-baaro-muted" >
                 {data.topic}
               </span>
             )}
@@ -207,10 +207,10 @@ function ResultRow({ type, data, query }) {
     case 'hashtags':
       return (
         <>
-          <span className="text-sm font-semibold" style={{ color: COLORS.gold }}>
+          <span className="text-sm font-semibold !text-baaro-gold" >
             #<Highlight text={data.tag} query={query} />
           </span>
-          <span className="text-xs" style={{ color: COLORS.muted }}>
+          <span className="text-xs !text-baaro-muted" >
             {data.count} vidéo{data.count > 1 ? 's' : ''}
           </span>
         </>
@@ -432,7 +432,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
       >
         {/* En-tête */}
         <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
-          <SearchIcon style={{ color: COLORS.muted }} />
+          <SearchIcon className="!text-baaro-muted" />
           <input
             ref={inputRef}
             type="text"
@@ -448,7 +448,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             enterKeyHint="search"
             maxLength={80}
             className="flex-1 bg-transparent text-[0.95rem] outline-none"
-            style={{ color: COLORS.ivory }}
+            className="!text-baaro-ivory"
             placeholder="Personnes, publications, vidéos, boutiques, communautés, débats, mots-clés…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -457,7 +457,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           {loading && (
             <span
               className="h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none motion-reduce:opacity-70"
-              style={{ borderColor: COLORS.border, borderTopColor: COLORS.gold }}
+              className="!border-baaro-border" style={{ borderTopColor: COLORS.gold }}
               aria-hidden="true"
             />
           )}
@@ -470,7 +470,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
               }}
               aria-label="Effacer la recherche"
               className="rounded-full p-1"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             >
               <XIcon size={14} />
             </button>
@@ -480,7 +480,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             onClick={onClose}
             aria-label="Fermer la recherche"
             className="ml-1 rounded-full p-1"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             <XIcon size={16} />
           </button>
@@ -524,7 +524,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           {/* Résultats */}
           <div className="overflow-y-auto px-2 py-2">
             {!showResults && recents.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm" style={{ color: COLORS.muted }}>
+              <p className="px-3 py-6 text-center text-sm !text-baaro-muted" >
                 Tapez au moins 2 caractères pour lancer la recherche.
               </p>
             )}
@@ -532,10 +532,10 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             {!showResults && recents.length > 0 && (
               <div>
                 <div className="flex items-center justify-between px-3 pb-1 pt-2">
-                  <p className="text-xs" style={{ color: COLORS.mutedLight }}>
+                  <p className="text-xs !text-baaro-muted-light" >
                     Recherches récentes
                   </p>
-                  <button type="button" onClick={clearRecents} className="text-xs" style={{ color: COLORS.muted }}>
+                  <button type="button" onClick={clearRecents} className="text-xs !text-baaro-muted" >
                     Effacer
                   </button>
                 </div>
@@ -549,8 +549,8 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
                   >
-                    <SearchIcon style={{ color: COLORS.muted }} />
-                    <span className="truncate text-sm" style={{ color: COLORS.ivory }}>
+                    <SearchIcon className="!text-baaro-muted" />
+                    <span className="truncate text-sm !text-baaro-ivory" >
                       {recent}
                     </span>
                   </button>
@@ -559,13 +559,13 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             )}
 
             {showResults && error && (
-              <div className="px-3 py-4 text-sm" style={{ color: COLORS.muted }}>
+              <div className="px-3 py-4 text-sm !text-baaro-muted" >
                 <p>{error}</p>
                 <button
                   type="button"
                   onClick={retry}
                   className="mt-2 rounded-xl border px-3 py-1 text-xs font-semibold"
-                  style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+                  className="!border-baaro-border-gold !text-baaro-gold"
                 >
                   Réessayer
                 </button>
@@ -573,7 +573,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             )}
 
             {showResults && !error && !loading && total === 0 && (
-              <p className="px-3 py-4 text-sm" style={{ color: COLORS.muted }}>
+              <p className="px-3 py-4 text-sm !text-baaro-muted" >
                 Aucun résultat pour « {trimmed} ». Vérifiez l'orthographe ou essayez un mot plus court.
               </p>
             )}
@@ -582,7 +582,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
               <div role="listbox" id={LISTBOX_ID} aria-label="Résultats de recherche">
                 {SECTION_ORDER.filter((key) => sectionOffsets[key] !== undefined && results[key]?.length).map((key) => (
                   <div key={key} role="group" aria-labelledby={`${LISTBOX_ID}-${key}`} className="pt-1">
-                    <p id={`${LISTBOX_ID}-${key}`} className="px-3 pb-1 pt-2 text-xs" style={{ color: COLORS.mutedLight }}>
+                    <p id={`${LISTBOX_ID}-${key}`} className="px-3 pb-1 pt-2 text-xs !text-baaro-muted-light" >
                       {SECTIONS[key].label}
                     </p>
                     {results[key].map((data, i) => {
@@ -615,10 +615,10 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           {/* Panneau profil */}
           <aside
             className="flex max-h-[45vh] flex-col overflow-y-auto border-t p-4 md:max-h-none md:border-l md:border-t-0"
-            style={{ borderColor: COLORS.border, backgroundColor: COLORS.surface2 }}
+            className="!border-baaro-border !bg-baaro-surface2"
           >
             {!selectedUser ? (
-              <div className="m-auto text-center text-sm" style={{ color: COLORS.muted }}>
+              <div className="m-auto text-center text-sm !text-baaro-muted" >
                 Sélectionnez une personne pour afficher son profil ici.
               </div>
             ) : (
@@ -626,7 +626,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                 <div className="flex items-center gap-3">
                   <div
                     className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full"
-                    style={{ background: COLORS.surface }}
+                    className="!bg-baaro-surface"
                   >
                     {selectedUser.avatar_url ? (
                       <img src={selectedUser.avatar_url} alt="" className="h-full w-full object-cover" />
@@ -635,11 +635,11 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1 truncate font-bold" style={{ color: COLORS.ivory }}>
+                    <div className="flex items-center gap-1 truncate font-bold !text-baaro-ivory" >
                       {selectedUser.display_name}
                       {selectedUser.is_verified && <VerifiedBadge />}
                     </div>
-                    <div className="truncate text-xs" style={{ color: COLORS.muted }}>
+                    <div className="truncate text-xs !text-baaro-muted" >
                       {selectedUser.handle}
                     </div>
                   </div>
@@ -656,12 +656,12 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     <div
                       key={key}
                       className="rounded-xl border p-2"
-                      style={{ borderColor: COLORS.border, background: COLORS.surface }}
+                      className="!border-baaro-border !bg-baaro-surface"
                     >
-                      <div className="font-bold" style={{ color: COLORS.ivory }}>
+                      <div className="font-bold !text-baaro-ivory" >
                         {statsLoading ? '…' : selectedStats ? Number(selectedStats[key] || 0).toLocaleString() : '–'}
                       </div>
-                      <div className="text-[11px]" style={{ color: COLORS.muted }}>
+                      <div className="text-[11px] !text-baaro-muted" >
                         {label}
                       </div>
                     </div>
@@ -675,11 +675,11 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     onClose?.();
                   }}
                   className="w-full rounded-xl border py-2 text-sm font-bold"
-                  style={{ borderColor: COLORS.borderGold, color: COLORS.gold, background: COLORS.surface }}
+                  className="!border-baaro-border-gold !text-baaro-gold !bg-baaro-surface"
                 >
                   Ouvrir le profil
                 </button>
-                <p className="text-[11px] leading-relaxed" style={{ color: COLORS.muted }}>
+                <p className="text-[11px] leading-relaxed !text-baaro-muted" >
                   Lecture seule depuis la recherche. La modification du profil se fait uniquement dans Réglages.
                 </p>
               </div>

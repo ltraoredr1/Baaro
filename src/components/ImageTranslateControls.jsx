@@ -43,7 +43,7 @@ export function ImageTranslateControls({ mediaUrl }) {
       onClick={(event) => event.stopPropagation()}
     >
       <div className="flex items-center gap-2">
-        <Languages size={17} style={{ color: COLORS.teal }} />
+        <Languages size={17} className="!text-baaro-teal" />
         <span className="text-xs font-semibold text-white">Traduire l'image</span>
         <div className="flex-1" />
         {result && (
@@ -77,7 +77,7 @@ export function ImageTranslateControls({ mediaUrl }) {
             onClick={run}
             disabled={loading}
             className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50"
-            style={{ background: COLORS.teal, color: "#071014" }}
+            className="!bg-baaro-teal" style={{ color: "#071014" }}
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : "Traduire"}
           </button>
@@ -91,7 +91,7 @@ export function ImageTranslateControls({ mediaUrl }) {
             </div>
           )}
           <div>
-            <p className="mb-1" style={{ color: COLORS.teal }}>Traduction</p>
+            <p className="mb-1 !text-baaro-teal" >Traduction</p>
             <p className="text-white whitespace-pre-wrap">{result.translatedText}</p>
           </div>
         </div>

@@ -224,14 +224,14 @@ export default function ProfileContactsLinks({ user_id }) {
             />
           </div>
           <button type="button" aria-label={`Supprimer ${type === "phone" ? "ce numéro" : "cet e-mail"}`} onClick={() => setRows(rows.filter((x) => x.id !== row.id))}
-            className="p-2 rounded-xl border" style={{ borderColor: COLORS.border, color: COLORS.muted }}>
+            className="p-2 rounded-xl border !border-baaro-border !text-baaro-muted" >
             <Trash2 size={16} />
           </button>
         </div>
       ))}
       <button type="button" onClick={() => addContact(type)}
         className="self-start flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold"
-        style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}>
+        className="!border-baaro-border-gold !text-baaro-gold">
         <Plus size={14} /> Ajouter {type === "phone" ? "un numéro" : "un e-mail"}
       </button>
     </div>
@@ -239,49 +239,49 @@ export default function ProfileContactsLinks({ user_id }) {
 
 
   if (!isProfileUserId(user_id)) return null;
-  if (loading) return <div className="text-sm" style={{ color: COLORS.muted }}>Chargement...</div>;
+  if (loading) return <div className="text-sm !text-baaro-muted" >Chargement...</div>;
 
   return (
     <div className="flex flex-col gap-5">
       <fieldset disabled={saving} className="contents">
-      <section className="rounded-2xl border p-4" style={{ borderColor: COLORS.border }}>
-        <h3 className="font-bold mb-3" style={{ color: COLORS.ivory }}>Téléphones</h3>
+      <section className="rounded-2xl border p-4 !border-baaro-border" >
+        <h3 className="font-bold mb-3 !text-baaro-ivory" >Téléphones</h3>
         <ContactRows type="phone" rows={phones} setRows={setPhones} />
       </section>
 
-      <section className="rounded-2xl border p-4" style={{ borderColor: COLORS.border }}>
-        <h3 className="font-bold mb-3" style={{ color: COLORS.ivory }}>E-mails</h3>
+      <section className="rounded-2xl border p-4 !border-baaro-border" >
+        <h3 className="font-bold mb-3 !text-baaro-ivory" >E-mails</h3>
         <ContactRows type="email" rows={emails} setRows={setEmails} />
       </section>
 
-      <section className="rounded-2xl border p-4" style={{ borderColor: COLORS.border }}>
-        <h3 className="font-bold mb-3" style={{ color: COLORS.ivory }}>Site Web et liens</h3>
+      <section className="rounded-2xl border p-4 !border-baaro-border" >
+        <h3 className="font-bold mb-3 !text-baaro-ivory" >Site Web et liens</h3>
         {links.map((row) => (
           <div key={row.id} className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 mb-2">
-            <Globe size={18} className="mt-2" style={{ color: COLORS.gold }} />
+            <Globe size={18} className="mt-2 !text-baaro-gold" />
             <input value={row.label} onChange={(e) => setLinks(links.map(x => x.id === row.id ? {...x,label:e.target.value} : x))}
               placeholder="Nom" className="rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
             <input value={row.url} onChange={(e) => setLinks(links.map(x => x.id === row.id ? {...x,url:e.target.value} : x))}
               placeholder="https://..." className="rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
-            <button type="button" onClick={() => setLinks(links.filter(x => x.id !== row.id))} className="p-2" style={{color:COLORS.muted}}><Trash2 size={16}/></button>
+            <button type="button" onClick={() => setLinks(links.filter(x => x.id !== row.id))} className="p-2 !text-baaro-muted" ><Trash2 size={16}/></button>
           </div>
         ))}
         <button type="button" onClick={() => setLinks([...links, { id:`new-link-${Date.now()}`, link_type:"link", label:"Site Web", url:"", position:links.length+1 }])}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold" style={{borderColor:COLORS.borderGold,color:COLORS.gold}}>
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold !border-baaro-border-gold !text-baaro-gold" >
           <Plus size={14}/> Ajouter un lien
         </button>
       </section>
 
-      <section className="rounded-2xl border p-4" style={{ borderColor: COLORS.border }}>
-        <h3 className="font-bold mb-3" style={{ color: COLORS.ivory }}>Réseaux sociaux</h3>
+      <section className="rounded-2xl border p-4 !border-baaro-border" >
+        <h3 className="font-bold mb-3 !text-baaro-ivory" >Réseaux sociaux</h3>
         <div className="grid sm:grid-cols-2 gap-2">
           {SOCIALS.map(([key, label, Icon]) => {
             const row = socials.find(x => x.platform === key);
             return (
-              <div key={key} className="rounded-xl border p-3" style={{borderColor:COLORS.border}}>
+              <div key={key} className="rounded-xl border p-3 !border-baaro-border" >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="flex items-center gap-2 text-sm font-semibold" style={{color:COLORS.ivory}}><Icon size={16}/> {label}</span>
-                  {row && <button type="button" onClick={() => setSocials(socials.filter(x=>x.platform!==key))} style={{color:COLORS.muted}}><Trash2 size={15}/></button>}
+                  <span className="flex items-center gap-2 text-sm font-semibold !text-baaro-ivory" ><Icon size={16}/> {label}</span>
+                  {row && <button type="button" onClick={() => setSocials(socials.filter(x=>x.platform!==key))} className="!text-baaro-muted"><Trash2 size={15}/></button>}
                 </div>
                 {row ? (
                   <div className="flex flex-col gap-2">
@@ -292,7 +292,7 @@ export default function ProfileContactsLinks({ user_id }) {
                   </div>
                 ) : (
                   <button type="button" onClick={()=>setSocials([...socials,{id:`new-social-${key}`,platform:key,username:"",url:"",position:1}])}
-                    className="w-full py-2 rounded-xl border text-xs" style={{borderColor:COLORS.border,color:COLORS.ivory}}>Connecter</button>
+                    className="w-full py-2 rounded-xl border text-xs !border-baaro-border !text-baaro-ivory" >Connecter</button>
                 )}
               </div>
             );
@@ -302,7 +302,7 @@ export default function ProfileContactsLinks({ user_id }) {
 
       <button type="button" disabled={saving} onClick={save}
         className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold"
-        style={{background:COLORS.gold,color:COLORS.bg,opacity:saving?.6:1}}>
+        className="!bg-baaro-gold !text-baaro-bg" style={{ opacity:saving?.6:1 }}>
         <Save size={17}/> {saving ? "Enregistrement..." : "Enregistrer"}
       </button>
       </fieldset>

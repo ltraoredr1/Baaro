@@ -103,7 +103,7 @@ export default function CompanyReviews({ companyId, user_id }) {
 
   if (loading) {
     return (
-      <p className="text-sm" style={{ color: COLORS.muted }}>
+      <p className="text-sm !text-baaro-muted" >
         Chargement des avis…
       </p>
     );
@@ -112,14 +112,14 @@ export default function CompanyReviews({ companyId, user_id }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <h3 className="font-bold text-sm" style={{ color: COLORS.ivory }}>
+        <h3 className="font-bold text-sm !text-baaro-ivory" >
           Avis
         </h3>
         {avg && (
-          <span className="flex items-center gap-1 text-sm font-bold" style={{ color: COLORS.gold }}>
+          <span className="flex items-center gap-1 text-sm font-bold !text-baaro-gold" >
             <Star size={14} fill={COLORS.gold} />
             {avg}
-            <span className="font-normal text-xs" style={{ color: COLORS.muted }}>
+            <span className="font-normal text-xs !text-baaro-muted" >
               ({reviews.length})
             </span>
           </span>
@@ -131,9 +131,9 @@ export default function CompanyReviews({ companyId, user_id }) {
         <form
           onSubmit={handleSubmit}
           className="rounded-xl border p-3 flex flex-col gap-2"
-          style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+          className="!bg-baaro-surface2 !border-baaro-border"
         >
-          <p className="text-xs font-bold" style={{ color: COLORS.ivory }}>
+          <p className="text-xs font-bold !text-baaro-ivory" >
             {myReview ? "Modifier mon avis" : "Laisser un avis"}
           </p>
           <div className="flex gap-1">
@@ -163,7 +163,7 @@ export default function CompanyReviews({ companyId, user_id }) {
             type="submit"
             disabled={submitting}
             className="rounded-xl py-2 text-sm font-bold disabled:opacity-50"
-            style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+            className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
           >
             {submitting ? "Envoi…" : myReview ? "Mettre à jour" : "Publier"}
           </button>
@@ -171,7 +171,7 @@ export default function CompanyReviews({ companyId, user_id }) {
       )}
 
       {reviews.length === 0 ? (
-        <p className="text-sm" style={{ color: COLORS.muted }}>
+        <p className="text-sm !text-baaro-muted" >
           Aucun avis pour le moment.
         </p>
       ) : (
@@ -180,7 +180,7 @@ export default function CompanyReviews({ companyId, user_id }) {
             <div
               key={r.id}
               className="rounded-xl border p-3"
-              style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+              className="!bg-baaro-surface2 !border-baaro-border"
             >
               <div className="flex items-center gap-1 mb-1">
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -191,14 +191,14 @@ export default function CompanyReviews({ companyId, user_id }) {
                     style={{ color: n <= r.rating ? COLORS.gold : COLORS.muted }}
                   />
                 ))}
-                <span className="text-[12px] ml-2" style={{ color: COLORS.muted }}>
+                <span className="text-[12px] ml-2 !text-baaro-muted" >
                   {new Date(r.created_at).toLocaleDateString("fr-FR")}
                   {r.user_id === user_id ? " · (toi)" : ""}
                 </span>
               </div>
               {r.comment && (
                 <div className="space-y-1.5">
-                  <p className="text-xs" style={{ color: COLORS.ivory }}>
+                  <p className="text-xs !text-baaro-ivory" >
                     {translations[r.id] || r.comment}
                   </p>
                   <TranslateButton

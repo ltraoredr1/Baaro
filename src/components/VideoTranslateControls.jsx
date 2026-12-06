@@ -405,22 +405,22 @@ export function VideoTranslateControls({
         }}
       >
         {loading ? (
-          <Loader2 size={14} className="animate-spin" style={{ color: COLORS.gold }} />
+          <Loader2 size={14} className="animate-spin !text-baaro-gold" />
         ) : (
-          <Languages size={14} style={{ color: COLORS.gold }} />
+          <Languages size={14} className="!text-baaro-gold" />
         )}
         {loading ? t("video_translate.translating") : t("video_translate.translate")}
-        <ChevronDown size={12} style={{ color: COLORS.muted }} />
+        <ChevronDown size={12} className="!text-baaro-muted" />
       </button>
 
       {open && (
         <div
           className="absolute right-0 bottom-full mb-2 z-50 w-56 rounded-xl border shadow-2xl p-2"
-          style={{ background: COLORS.surface2, borderColor: COLORS.borderGold }}
+          className="!bg-baaro-surface2 !border-baaro-border-gold"
         >
           <p
             className="px-2 py-1 text-[11px] uppercase tracking-wider"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             {t("video_translate.mode")}
           </p>
@@ -456,7 +456,7 @@ export function VideoTranslateControls({
 
           <p
             className="px-2 py-1 text-[11px] uppercase tracking-wider"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             {t("video_translate.language")}
           </p>
@@ -467,14 +467,14 @@ export function VideoTranslateControls({
                 type="button"
                 onClick={() => run(l.code, mode)}
                 className="w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition hover:bg-white/5"
-                style={{ color: COLORS.ivory }}
+                className="!text-baaro-ivory"
               >
                 {l.label}
               </button>
             ))}
           </div>
           {mode === "dub" && (
-            <p className="px-2 pt-2 text-[11px] leading-relaxed" style={{ color: COLORS.muted }}>
+            <p className="px-2 pt-2 text-[11px] leading-relaxed !text-baaro-muted" >
               {t("video_translate.dub_hint")}
             </p>
           )}

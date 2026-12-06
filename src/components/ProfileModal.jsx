@@ -167,8 +167,8 @@ export function ProfileModal({
         {loading ? (
           <div className="flex min-h-[420px] items-center justify-center">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 size={32} className="animate-spin" style={{ color: COLORS.gold }} />
-              <span className="text-sm" style={{ color: COLORS.muted }}>Chargement du profil…</span>
+              <Loader2 size={32} className="animate-spin !text-baaro-gold" />
+              <span className="text-sm !text-baaro-muted" >Chargement du profil…</span>
             </div>
           </div>
         ) : (
@@ -196,7 +196,7 @@ export function ProfileModal({
               <div className="-mt-12 mb-3 flex flex-col gap-3 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
                 <div
                   className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 shadow-xl sm:h-28 sm:w-28"
-                  style={{ background: COLORS.surface, borderColor: COLORS.background || "#0B1220" }}
+                  className="!bg-baaro-surface" style={{ borderColor: COLORS.background || "#0B1220" }}
                 >
                   {profile?.avatar_url && !avatarBroken ? (
                     <img
@@ -207,7 +207,7 @@ export function ProfileModal({
                       onError={() => setFailedAvatarUrl(profile.avatar_url)}
                     />
                   ) : (
-                    <span className="text-2xl font-bold sm:text-3xl" style={{ color: COLORS.gold }}>{initials}</span>
+                    <span className="text-2xl font-bold sm:text-3xl !text-baaro-gold" >{initials}</span>
                   )}
                 </div>
 
@@ -217,7 +217,7 @@ export function ProfileModal({
                       type="button"
                       onClick={onOpenSettings}
                       className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
-                      style={{ background: COLORS.surface, borderColor: COLORS.borderGold, color: COLORS.gold }}
+                      className="!bg-baaro-surface !border-baaro-border-gold !text-baaro-gold"
                     >
                       <Edit3 size={16} />
                       <span>Modifier</span>
@@ -232,7 +232,7 @@ export function ProfileModal({
                         type="button"
                         onClick={handleMessage}
                         className="flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition hover:scale-[1.02] sm:px-4"
-                        style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.ivory }}
+                        className="!bg-baaro-surface !border-baaro-border !text-baaro-ivory"
                       >
                         <MessageCircle size={16} />
                         <span>Message</span>
@@ -243,7 +243,7 @@ export function ProfileModal({
                         aria-label="Bloquer"
                         title="Bloquer"
                         className="flex h-11 w-11 items-center justify-center rounded-full border"
-                        style={{ background: COLORS.surface, borderColor: COLORS.border, color: "var(--baaro-danger)" }}
+                        className="!bg-baaro-surface !border-baaro-border" style={{ color: "var(--baaro-danger)" }}
                       >
                         <Ban size={16} />
                       </button>
@@ -257,7 +257,7 @@ export function ProfileModal({
                   <h2 className="min-w-0 break-words text-xl font-bold leading-tight sm:text-2xl">{profile?.display_name || "Nouveau membre"}</h2>
                   {profile?.flag && <span className="text-xl" title="Pays">{profile.flag}</span>}
                 </div>
-                <p className="mt-1 break-all text-sm" style={{ color: COLORS.muted }}>
+                <p className="mt-1 break-all text-sm !text-baaro-muted" >
                   {profile?.handle ? (profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`) : "@membre"}
                 </p>
               </div>
@@ -269,26 +269,26 @@ export function ProfileModal({
                   text={profile.bio}
                   as="p"
                   className="mt-4"
-                  style={{ color: COLORS.ivory }}
+                  className="!text-baaro-ivory"
                 />
               )}
 
               <div className="mt-4 flex min-w-0 flex-wrap gap-2">
                 {profile?.location && (
-                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs !border-baaro-border !bg-baaro-surface !text-baaro-muted" >
                     <MapPin size={14} />
                     <span className="min-w-0 break-words">{profile.location}</span>
                   </div>
                 )}
                 {profile?.created_at && (
-                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs !border-baaro-border !bg-baaro-surface !text-baaro-muted" >
                     <Calendar size={14} />
                     <span className="min-w-0 break-words">Membre depuis {formatDate(profile.created_at)}</span>
                   </div>
                 )}
               </div>
 
-              <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border sm:grid-cols-5" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
+              <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border sm:grid-cols-5 !border-baaro-border !bg-baaro-surface" >
                 <button
                   type="button"
                   onClick={() => onOpenPublications?.(authorId)}
@@ -297,23 +297,23 @@ export function ProfileModal({
                   className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4 disabled:cursor-default enabled:hover:bg-white/5"
                 >
                   <strong className="text-base sm:text-lg">{stats.posts}</strong>
-                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Publications</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs !text-baaro-muted" >Publications</span>
                 </button>
-                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4 !border-baaro-border" >
                   <strong className="text-base sm:text-lg">{stats.likes}</strong>
-                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Likes</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs !text-baaro-muted" >Likes</span>
                 </div>
-                <div className="flex flex-col items-center px-1 py-3 sm:border-x sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-x sm:px-2 sm:py-4 !border-baaro-border" >
                   <strong className="text-base sm:text-lg">{stats.followers}</strong>
-                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Abonnés</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs !text-baaro-muted" >Abonnés</span>
                 </div>
                 <div className="flex flex-col items-center px-1 py-3 sm:px-2 sm:py-4">
                   <strong className="text-base sm:text-lg">{stats.following}</strong>
-                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Comptes suivis</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs !text-baaro-muted" >Comptes suivis</span>
                 </div>
-                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4" style={{ borderColor: COLORS.border }}>
+                <div className="flex flex-col items-center px-1 py-3 sm:border-l sm:px-2 sm:py-4 !border-baaro-border" >
                   <strong className="text-base sm:text-lg">{stats.friends}</strong>
-                  <span className="text-center text-[12px] leading-tight sm:text-xs" style={{ color: COLORS.muted }}>Amis</span>
+                  <span className="text-center text-[12px] leading-tight sm:text-xs !text-baaro-muted" >Amis</span>
                 </div>
               </div>
 
@@ -325,8 +325,8 @@ export function ProfileModal({
 
               {isOwnProfile && !readOnly && (
                 <div className="mt-5 space-y-4">
-                  <div className="rounded-2xl border p-4" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                    <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: COLORS.gold }}>
+                  <div className="rounded-2xl border p-4 !border-baaro-border !bg-baaro-surface" >
+                    <p className="text-xs font-bold uppercase tracking-widest mb-3 !text-baaro-gold" >
                       Photos de profil
                     </p>
                     <ProfilePhotosEditor
@@ -335,8 +335,8 @@ export function ProfileModal({
                       onUpdated={() => reload?.()}
                     />
                   </div>
-                  <div className="rounded-2xl border p-4" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                    <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: COLORS.gold }}>
+                  <div className="rounded-2xl border p-4 !border-baaro-border !bg-baaro-surface" >
+                    <p className="text-xs font-bold uppercase tracking-widest mb-3 !text-baaro-gold" >
                       Contacts & réseaux
                     </p>
                     <ProfileContactsLinks user_id={currentUserId} />
@@ -345,14 +345,14 @@ export function ProfileModal({
               )}
 
               {!profile?.bio && !profile?.location && contacts.phones.length === 0 && contacts.emails.length === 0 && links.length === 0 && socials.length === 0 && (
-                <div className="mt-5 rounded-2xl border p-5 text-center" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                  <User size={24} className="mx-auto mb-2" style={{ color: COLORS.muted }} />
-                  <p className="text-sm" style={{ color: COLORS.muted }}>Ce membre n'a pas encore ajouté d'informations publiques supplémentaires.</p>
+                <div className="mt-5 rounded-2xl border p-5 text-center !border-baaro-border !bg-baaro-surface" >
+                  <User size={24} className="mx-auto mb-2 !text-baaro-muted" />
+                  <p className="text-sm !text-baaro-muted" >Ce membre n'a pas encore ajouté d'informations publiques supplémentaires.</p>
                 </div>
               )}
 
               <div className="mt-5 flex justify-center pb-2">
-                <button type="button" onClick={reload} className="text-xs transition hover:underline" style={{ color: COLORS.muted }}>
+                <button type="button" onClick={reload} className="text-xs transition hover:underline !text-baaro-muted" >
                   Actualiser le profil
                 </button>
               </div>

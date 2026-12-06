@@ -85,7 +85,7 @@ export function AiMessageItem({
                     target="_blank"
                     rel="noreferrer"
                     className="block text-[12px] underline underline-offset-2 truncate"
-                    style={{ color: COLORS.teal }}
+                    className="!text-baaro-teal"
                   >
                     [{index + 1}] {source.title || href}
                   </a>

@@ -69,7 +69,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       style={embedded ? undefined : { background: C.surface, borderColor: C.border }}
     >
       {!embedded && (
-        <div className="flex items-center justify-between px-3 py-2.5 border-b" style={{ borderColor: C.border }}>
+        <div className="flex items-center justify-between px-3 py-2.5 border-b !border-baaro-border" >
           <span className="text-sm font-bold" style={{ color: GOLD }}>Nouvelle story</span>
           <button
             onClick={() => c.setIsOpen(false)}
@@ -112,7 +112,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
 
         {/* Produit choisi */}
         {c.product && (
-          <div className="relative border rounded-xl p-2 bg-white/5" style={{ borderColor: C.border }}>
+          <div className="relative border rounded-xl p-2 bg-white/5 !border-baaro-border" >
             <button
               onClick={() => c.setProduct(null)}
               aria-label="Retirer le produit"
@@ -200,7 +200,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       </div>
 
       {/* Pied fixe : bouton de publication */}
-      <div className="px-3 py-2.5 border-t" style={{ borderColor: C.border }}>
+      <div className="px-3 py-2.5 border-t !border-baaro-border" >
         <button
           disabled={c.creating || c.isEmpty}
           onClick={c.submit}

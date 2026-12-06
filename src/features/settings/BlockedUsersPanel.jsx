@@ -92,7 +92,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
 
   if (loading) {
     return (
-      <p className="text-sm" style={{ color: COLORS.muted }}>
+      <p className="text-sm !text-baaro-muted" >
         …
       </p>
     );
@@ -108,7 +108,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
           type="button"
           onClick={load}
           className="self-start rounded-lg border px-3 py-2 text-xs"
-          style={{ color: COLORS.ivory, borderColor: COLORS.border }}
+          className="!text-baaro-ivory !border-baaro-border"
         >
           {t("retry")}
         </button>
@@ -118,7 +118,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
 
   if (items.length === 0) {
     return (
-      <p className="text-sm" style={{ color: COLORS.muted }}>
+      <p className="text-sm !text-baaro-muted" >
         {t("blocked_none")}
       </p>
     );
@@ -142,7 +142,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
           <div
             key={item.id}
             className="flex items-center gap-3 py-2.5 border-t first:border-t-0"
-            style={{ borderColor: COLORS.border }}
+            className="!border-baaro-border"
           >
             <img
               src={
@@ -157,12 +157,12 @@ export default function BlockedUsersPanel({ user_id, t }) {
             <div className="min-w-0 flex-1">
               <p
                 className="truncate text-sm font-semibold"
-                style={{ color: COLORS.ivory }}
+                className="!text-baaro-ivory"
               >
                 {name}
               </p>
               {item.profile?.handle && (
-                <p className="truncate text-xs" style={{ color: COLORS.muted }}>
+                <p className="truncate text-xs !text-baaro-muted" >
                   @{String(item.profile.handle).replace(/^@/, "")}
                 </p>
               )}
@@ -173,7 +173,7 @@ export default function BlockedUsersPanel({ user_id, t }) {
               onClick={() => handleUnblock(item.id)}
               disabled={busyId === item.id}
               className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
-              style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+              className="!border-baaro-border-gold !text-baaro-gold"
             >
               {t("unblock")}
             </button>

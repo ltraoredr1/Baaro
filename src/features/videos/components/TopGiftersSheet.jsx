@@ -13,7 +13,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
           <div>
             <h3 className="font-black flex items-center gap-2">
-              <Crown size={16} style={{ color: COLORS.gold }} />
+              <Crown size={16} className="!text-baaro-gold" />
               Top donateurs
             </h3>
             <p className="text-[11px] text-white/60">
@@ -65,7 +65,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
                       {row.gift_count} cadeau(x)
                     </div>
                   </div>
-                  <div className="text-xs font-black" style={{ color: COLORS.gold }}>
+                  <div className="text-xs font-black !text-baaro-gold" >
                     {formatXof(row.total_minor)}
                   </div>
                 </div>

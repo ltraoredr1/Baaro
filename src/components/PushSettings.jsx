@@ -46,7 +46,7 @@ export function PushSettings() {
 
   if (!state) {
     return (
-      <div className="rounded-2xl p-4 border text-xs" style={{ ...box, color: COLORS.muted }}>
+      <div className="rounded-2xl p-4 border text-xs !text-baaro-muted" style={{ ...box }}>
         …
       </div>
     );
@@ -54,7 +54,7 @@ export function PushSettings() {
 
   if (state.reason === "unsupported") {
     return (
-      <div className="rounded-2xl p-4 border text-xs" style={{ ...box, color: COLORS.muted }}>
+      <div className="rounded-2xl p-4 border text-xs !text-baaro-muted" style={{ ...box }}>
         {STATUS.unsupported}
       </div>
     );
@@ -65,7 +65,7 @@ export function PushSettings() {
 
   return (
     <div className="rounded-2xl p-5 border flex flex-col gap-3" style={box}>
-      <p className="text-xs" style={{ color: COLORS.muted }}>
+      <p className="text-xs !text-baaro-muted" >
         Recevez des alertes pour les messages, lives et récompenses.
       </p>
       <p className="text-[12px]" style={{ color: state.effective ? COLORS.teal : COLORS.muted }}>
@@ -84,7 +84,7 @@ export function PushSettings() {
             <BellOff size={14} />
             {busy ? "…" : "Désactiver sur cet appareil"}
           </button>
-          <p className="text-[11px]" style={{ color: COLORS.muted }}>
+          <p className="text-[11px] !text-baaro-muted" >
             Vos autres appareils ne sont pas modifiés.
           </p>
         </>

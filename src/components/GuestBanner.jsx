@@ -45,18 +45,18 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
     >
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-        style={{ background: "rgba(217, 174, 82, 0.2)", color: COLORS.gold }}
+        className="!text-baaro-gold" style={{ background: "rgba(217, 174, 82, 0.2)" }}
       >
         <ShieldCheck size={20} />
       </div>
 
       <div className="flex-1 min-w-0 pr-6">
-        <p className="text-lg font-extrabold" style={{ color: COLORS.ivory }}>
+        <p className="text-lg font-extrabold !text-baaro-ivory" >
           Sauvegarde ton compte
         </p>
         <p
           className="text-base mt-1 leading-snug"
-          style={{ color: COLORS.ivory }}
+          className="!text-baaro-ivory"
         >
           {pointsHint > 0
             ? `Si tu perds ton téléphone, tu perds tes ${pointsHint} points. `
@@ -85,7 +85,7 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
         onClick={dismiss}
         aria-label="Masquer"
         className="absolute top-1 end-1 w-12 h-12 flex items-center justify-center rounded-lg hover:opacity-70"
-        style={{ color: COLORS.muted }}
+        className="!text-baaro-muted"
       >
         <X size={22} />
       </button>

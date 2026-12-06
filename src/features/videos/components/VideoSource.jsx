@@ -15,7 +15,7 @@ export default function VideoSource({ creator, camera }) {
       >
         <div
           className="h-20 w-20 rounded-full flex items-center justify-center mb-4"
-          style={{ background: COLORS.gold, color: "#000" }}
+          className="!bg-baaro-gold" style={{ color: "#000" }}
         >
           <span className="text-3xl">📹</span>
         </div>

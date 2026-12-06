@@ -134,7 +134,7 @@ export function NotificationPrefsPanel() {
 
   if (loading) {
     return (
-      <p className="text-sm" style={{ color: COLORS.muted }}>
+      <p className="text-sm !text-baaro-muted" >
         {tx.loading}
       </p>
     );
@@ -148,7 +148,7 @@ export function NotificationPrefsPanel() {
           className="flex items-center justify-between gap-3 text-sm cursor-pointer"
           style={{ opacity: key !== "push_enabled" && !prefs.push_enabled ? 0.5 : 1 }}
         >
-          <span style={{ color: COLORS.ivory }}>{tx.labels[key]}</span>
+          <span className="!text-baaro-ivory">{tx.labels[key]}</span>
           <input
             type="checkbox"
             checked={!!prefs[key]}

@@ -44,35 +44,35 @@ export default function OrdersSeller({ shopId }) {
     <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
       <AlertCircle size={32} style={{ color: "var(--baaro-danger)" }} />
       <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{error}</p>
-      <button onClick={loadOrders} className="px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95" style={{ borderColor: COLORS.border, color: COLORS.ivory }}>Réessayer</button>
+      <button onClick={loadOrders} className="px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 !border-baaro-border !text-baaro-ivory" >Réessayer</button>
     </div>
   );
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-bold mb-2" style={{ color: COLORS.ivory }}>Commandes reçues</h3>
+      <h3 className="text-sm font-bold mb-2 !text-baaro-ivory" >Commandes reçues</h3>
       {orders.length === 0 ? (
         <div className="text-center py-12" style={{ color: COLORS.muted }}><Package size={48} className="mx-auto mb-3 opacity-30" /><p>Aucune commande pour le moment</p></div>
       ) : (
         orders.map((order) => (
-          <div key={order.id} className="rounded-xl border p-4" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
+          <div key={order.id} className="rounded-xl border p-4 !bg-baaro-surface2 !border-baaro-border" >
             <div className="flex justify-between items-start mb-3">
               <div>
-                <p className="text-xs font-bold" style={{ color: COLORS.muted }}>{new Date(order.created_at).toLocaleDateString("fr-FR", { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' })}</p>
-                <p className="text-sm font-bold mt-1" style={{ color: COLORS.ivory }}>{order.method === "delivery" ? "🚚 Livraison" : "📍 Retrait en boutique"}</p>
-                {order.notes && <InlineTranslate text={order.notes} as="p" className="text-xs mt-1 italic" style={{ color: COLORS.muted }} />}
+                <p className="text-xs font-bold !text-baaro-muted" >{new Date(order.created_at).toLocaleDateString("fr-FR", { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' })}</p>
+                <p className="text-sm font-bold mt-1 !text-baaro-ivory" >{order.method === "delivery" ? "🚚 Livraison" : "📍 Retrait en boutique"}</p>
+                {order.notes && <InlineTranslate text={order.notes} as="p" className="text-xs mt-1 italic !text-baaro-muted" />}
               </div>
-              <span className="text-sm font-black" style={{ color: COLORS.gold }}>{Number(order.total_amount).toLocaleString()} {order.currency}</span>
+              <span className="text-sm font-black !text-baaro-gold" >{Number(order.total_amount).toLocaleString()} {order.currency}</span>
             </div>
             <div className="space-y-1 mb-4">
               {order.order_items?.map((item, idx) => (
-                <div key={idx} className="flex justify-between text-xs" style={{ color: COLORS.ivory }}>
+                <div key={idx} className="flex justify-between text-xs !text-baaro-ivory" >
                   <span>{item.quantity}x <InlineTranslate text={item.name} /></span>
                   <span>{(item.unit_price * item.quantity).toLocaleString()} {item.currency}</span>
                 </div>
               ))}
             </div>
-            <div className="border-t pt-3 flex flex-wrap gap-2" style={{ borderColor: COLORS.border }}>
+            <div className="border-t pt-3 flex flex-wrap gap-2 !border-baaro-border" >
               {order.status === "pending" && (<>
                 <button onClick={() => handleStatusChange(order.id, "confirmed")} disabled={updatingId === order.id} className="flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(59,130,246,0.15)", color: "#3b82f6" }}><CheckCircle size={12} /> Confirmer</button>
                 <button onClick={() => handleStatusChange(order.id, "cancelled")} disabled={updatingId === order.id} className="flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50" style={{ background: "rgba(239,68,68,0.15)", color: "var(--baaro-danger)" }}><XCircle size={12} /> Annuler</button>

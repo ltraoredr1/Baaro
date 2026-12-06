@@ -36,7 +36,7 @@ export function QuietHours() {
   };
 
   return (
-    <div className="space-y-2 text-sm" style={{ color: COLORS.ivory }}>
+    <div className="space-y-2 text-sm !text-baaro-ivory" >
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span>{tx.title}</span>
         <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={state.quiet_enabled}
@@ -53,7 +53,7 @@ export function QuietHours() {
           ))}
         </div>
       )}
-      {failed && <p className="text-xs" style={{ color: COLORS.gold }}>{tx.error}</p>}
+      {failed && <p className="text-xs !text-baaro-gold" >{tx.error}</p>}
     </div>
   );
 }

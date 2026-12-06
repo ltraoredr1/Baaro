@@ -505,7 +505,7 @@ export default function VideoCard({
                 }
               }}
               className="px-5 py-2.5 rounded-xl font-bold"
-              style={{ background: COLORS.gold, color: "#000" }}
+              className="!bg-baaro-gold" style={{ color: "#000" }}
             >
               Réessayer
             </button>

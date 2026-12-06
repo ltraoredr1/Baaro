@@ -73,8 +73,8 @@ export default function DiscoverabilityCard({
   const visible = status?.phone || status?.email;
 
   return (
-    <div className="p-3 rounded-[14px] border-2 space-y-2" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
-      <p className="text-[12px]" style={{ color: COLORS.ivory }}>
+    <div className="p-3 rounded-[14px] border-2 space-y-2 !bg-baaro-surface2 !border-baaro-border" >
+      <p className="text-[12px] !text-baaro-ivory" >
         {visible
           ? `Trouvable par : ${[status.phone && "téléphone", status.email && "e-mail"].filter(Boolean).join(" et ")}`
           : "Vous n'êtes pas trouvable par vos contacts."}
@@ -98,7 +98,7 @@ export default function DiscoverabilityCard({
             <button type="button" disabled={busy || !code.trim()} onClick={confirm} className={buttonClass} style={button}>
               Valider le code
             </button>
-            <button type="button" disabled={busy} onClick={() => { setSentTo(""); setCode(""); }} className="w-full text-[12px]" style={{ color: COLORS.muted }}>
+            <button type="button" disabled={busy} onClick={() => { setSentTo(""); setCode(""); }} className="w-full text-[12px] !text-baaro-muted" >
               Changer de numéro
             </button>
           </>
@@ -112,7 +112,7 @@ export default function DiscoverabilityCard({
         )
       )}
 
-      <p className="text-[10.5px]" style={{ color: COLORS.muted }}>
+      <p className="text-[10.5px] !text-baaro-muted" >
         Seuls le numéro et l'e-mail vérifiés de votre compte sont utilisés. Ils ne sont jamais montrés aux autres.
       </p>
     </div>

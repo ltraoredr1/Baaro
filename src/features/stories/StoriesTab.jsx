@@ -203,13 +203,13 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         <div>
           <h2
             className="text-xl font-bold"
-            style={{ color: C.ivory }}
+            className="!text-baaro-ivory"
           >
             Stories
           </h2>
           <p
             className="text-xs"
-            style={{ color: C.muted }}
+            className="!text-baaro-muted"
           >
             24 h · texte, média, produit, sondage, stickers et musique
           </p>
@@ -237,14 +237,14 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
             type="button"
             onClick={() => setShowMutedAuthors((value) => !value)}
             className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
-            style={{ borderColor: C.border, color: C.ivory, background: C.surface2 }}
+            className="!border-baaro-border !text-baaro-ivory !bg-baaro-surface2"
             aria-expanded={showMutedAuthors}
           >
             {showMutedAuthors ? <Eye size={14} /> : <EyeOff size={14} />}
             Auteurs masqués ({mutedAuthors.ids.size})
           </button>
           {showMutedAuthors && (
-            <div className="flex flex-wrap gap-2 rounded-xl border p-2" style={{ borderColor: C.border, background: C.surface }}>
+            <div className="flex flex-wrap gap-2 rounded-xl border p-2 !border-baaro-border !bg-baaro-surface" >
               {[...mutedAuthors.ids].map((authorId) => {
                 const hiddenStory = data.stories.find((story) => story.author_id === authorId);
                 const label = hiddenStory?.profiles?.display_name || hiddenStory?.profiles?.handle || `${authorId.slice(0, 8)}…`;
@@ -257,7 +257,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
                       setNotice(`Les stories de ${label} sont de nouveau visibles.`);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs"
-                    style={{ borderColor: C.border, color: C.gold }}
+                    className="!border-baaro-border !text-baaro-gold"
                   >
                     <Eye size={13} /> Réafficher {label}
                   </button>

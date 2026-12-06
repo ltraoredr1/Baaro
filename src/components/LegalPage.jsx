@@ -38,11 +38,11 @@ const DOCS = {
 
 export function LegalPage({ type="terms", onBack }) {
   const doc = DOCS[type] || DOCS.terms;
-  return <div className="max-w-2xl mx-auto w-full pb-28 px-3" style={{color:COLORS.ivory}}>
-    {onBack ? <BackBar title={doc.title} onBack={onBack}/> : <h1 className="text-xl font-bold mb-6" style={{color:COLORS.gold}}>{doc.title}</h1>}
-    <div className="space-y-5 text-sm leading-relaxed" style={{color:COLORS.mutedLight}}>
-      {doc.sections.map(([h,p])=><section key={h}><h2 className="font-bold mb-2" style={{color:COLORS.ivory}}>{h}</h2><p>{p}</p></section>)}
-      <p className="text-xs pt-4" style={{color:COLORS.muted}}>Dernière mise à jour : octobre 2026. À adapter à l'entité juridique, aux pays et aux prestataires réellement utilisés par BAARO et à faire valider par un conseil juridique avant publication.</p>
+  return <div className="max-w-2xl mx-auto w-full pb-28 px-3 !text-baaro-ivory" >
+    {onBack ? <BackBar title={doc.title} onBack={onBack}/> : <h1 className="text-xl font-bold mb-6 !text-baaro-gold" >{doc.title}</h1>}
+    <div className="space-y-5 text-sm leading-relaxed !text-baaro-muted-light" >
+      {doc.sections.map(([h,p])=><section key={h}><h2 className="font-bold mb-2 !text-baaro-ivory" >{h}</h2><p>{p}</p></section>)}
+      <p className="text-xs pt-4 !text-baaro-muted" >Dernière mise à jour : octobre 2026. À adapter à l'entité juridique, aux pays et aux prestataires réellement utilisés par BAARO et à faire valider par un conseil juridique avant publication.</p>
     </div>
   </div>;
 }

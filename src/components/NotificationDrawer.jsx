@@ -419,13 +419,13 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
           <div>
             <div
               className="text-base font-bold"
-              style={{ color: COLORS.ivory }}
+              className="!text-baaro-ivory"
             >
               Notifications
             </div>
 
             {unreadCount > 0 && (
-              <div className="mt-1 text-xs" style={{ color: COLORS.muted }}>
+              <div className="mt-1 text-xs !text-baaro-muted" >
                 {unreadCount} non lue{unreadCount > 1 ? "s" : ""}
               </div>
             )}
@@ -435,7 +435,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
             type="button"
             onClick={onClose}
             className="rounded-lg px-3 py-2 text-lg hover:bg-white/5"
-            style={{ color: COLORS.ivory }}
+            className="!text-baaro-ivory"
             aria-label="Fermer"
           >
             ×
@@ -451,7 +451,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
             onClick={markAllAsRead}
             disabled={notifs.length === 0}
             className="text-xs hover:underline disabled:opacity-40"
-            style={{ color: COLORS.gold }}
+            className="!text-baaro-gold"
           >
             Tout marquer comme lu
           </button>
@@ -471,7 +471,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
             onClick={deleteAllNotifications}
             disabled={notifs.length === 0}
             className="text-xs hover:underline disabled:opacity-40"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             Tout supprimer
           </button>
@@ -481,7 +481,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
           {loading && (
             <div
               className="px-4 py-8 text-center text-sm"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             >
               Chargement…
             </div>
@@ -510,7 +510,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
           {!loading && !error && notifs.length === 0 && (
             <div
               className="px-4 py-12 text-center text-sm"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             >
               Aucune notification.
             </div>
@@ -570,7 +570,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                         {notification.actorName &&
                         notification.message?.startsWith(notification.actorName) ? (
                           <>
-                            <span style={{ color: COLORS.gold, fontWeight: 700 }}>
+                            <span className="!text-baaro-gold" style={{ fontWeight: 700 }}>
                               {notification.actorName}
                             </span>
                             {notification.message.slice(notification.actorName.length)}
@@ -595,7 +595,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
                       <div
                         className="mt-1 text-xs"
-                        style={{ color: COLORS.muted }}
+                        className="!text-baaro-muted"
                       >
                         {formatDate(notification.created_at)}
                       </div>
@@ -607,7 +607,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                         deleteNotification(notification.ids)
                       }
                       className="shrink-0 rounded p-1 text-sm hover:bg-white/10"
-                      style={{ color: COLORS.muted }}
+                      className="!text-baaro-muted"
                       aria-label="Supprimer la notification"
                     >
                       ×
@@ -620,7 +620,7 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                   type="button"
                   onClick={() => setLimit((v) => v + 30)}
                   className="w-full py-3 text-xs hover:underline"
-                  style={{ color: COLORS.gold }}
+                  className="!text-baaro-gold"
                 >
                   Voir plus
                 </button>

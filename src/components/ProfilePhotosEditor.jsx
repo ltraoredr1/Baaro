@@ -105,14 +105,14 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs font-semibold" style={{ color: COLORS.muted }}>
+      <p className="text-xs font-semibold !text-baaro-muted" >
         Photos de profil
       </p>
 
       {/* ── Couverture ── */}
       <div
         className="relative w-full h-28 rounded-2xl overflow-hidden border"
-        style={{ borderColor: COLORS.border, background: COLORS.surface2 }}
+        className="!border-baaro-border !bg-baaro-surface2"
       >
         {coverUrl ? (
           <LazyImage
@@ -125,7 +125,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             className="w-full h-full flex items-center justify-center"
             style={{ background: `linear-gradient(135deg, ${COLORS.surface2}, ${COLORS.surface})` }}
           >
-            <ImagePlus size={28} style={{ color: COLORS.muted }} />
+            <ImagePlus size={28} className="!text-baaro-muted" />
           </div>
         )}
 
@@ -183,7 +183,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
       <div className="flex items-center gap-4">
         <div
           className="relative w-20 h-20 rounded-full overflow-hidden border-2 shrink-0"
-          style={{ borderColor: COLORS.borderGold, background: COLORS.surface2 }}
+          className="!border-baaro-border-gold !bg-baaro-surface2"
         >
           {avatarUrl ? (
             <LazyImage
@@ -194,14 +194,14 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
           ) : (
             <div
               className="w-full h-full flex items-center justify-center text-2xl font-bold"
-              style={{ color: COLORS.gold }}
+              className="!text-baaro-gold"
             >
               {initial}
             </div>
           )}
           {busy === "avatar" && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-              <Loader2 size={20} className="animate-spin" style={{ color: COLORS.gold }} />
+              <Loader2 size={20} className="animate-spin !text-baaro-gold" />
             </div>
           )}
         </div>
@@ -212,7 +212,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
             disabled={!!busy}
             onClick={() => avatarRef.current?.click()}
             className="text-[12px] font-bold px-3 py-1.5 rounded-lg border self-start flex items-center gap-1.5"
-            style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+            className="!border-baaro-border-gold !text-baaro-gold"
           >
             <Camera size={12} />
             Photo de profil
@@ -223,13 +223,13 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
               disabled={!!busy}
               onClick={() => clear("avatar")}
               className="text-[12px] self-start flex items-center gap-1"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             >
               <Trash2 size={12} />
               Retirer
             </button>
           )}
-          <p className="text-[11px]" style={{ color: COLORS.muted }}>
+          <p className="text-[11px] !text-baaro-muted" >
             JPEG, PNG, WebP, GIF · max 5 Mo
           </p>
         </div>

@@ -74,14 +74,14 @@ export default function BillingStatus({ kind, entityId }) {
   };
 
   return (
-    <div className="rounded-xl border p-3 text-sm space-y-2" style={{ borderColor: active ? COLORS.border : "var(--baaro-danger)", background: COLORS.surface2, color: COLORS.ivory }}>
+    <div className="rounded-xl border p-3 text-sm space-y-2 !bg-baaro-surface2 !text-baaro-ivory" style={{ borderColor: active ? COLORS.border : "var(--baaro-danger)" }}>
       <p>
         {!active
           ? "Abonnement expiré : votre fiche n’est plus mise en avant."
           : `${status === "trial" ? "Essai gratuit" : "Abonnement actif"}${end ? ` jusqu’au ${new Date(end).toLocaleDateString()}` : ""}`}
       </p>
       {canRenew && price != null && (
-        <button type="button" onClick={renew} disabled={busy} className="w-full rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: COLORS.gold, color: "#000" }}>
+        <button type="button" onClick={renew} disabled={busy} className="w-full rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}>
           {busy ? "…" : `Payer ${price} ${pricing.currency} pour 1 an`}
         </button>
       )}

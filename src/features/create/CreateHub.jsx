@@ -20,12 +20,12 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
     >
       <div
         className="w-full max-w-lg rounded-2xl border shadow-2xl flex flex-col max-h-[80vh] overflow-hidden"
-        style={{ borderColor: COLORS.borderGold, background: COLORS.surface }}
+        className="!border-baaro-border-gold !bg-baaro-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className="flex items-center justify-between border-b p-4 text-base font-bold shrink-0"
-          style={{ borderColor: COLORS.border, color: COLORS.gold }}
+          className="!border-baaro-border !text-baaro-gold"
         >
           <div className="flex items-center gap-2">
             <Sparkles size={14} />

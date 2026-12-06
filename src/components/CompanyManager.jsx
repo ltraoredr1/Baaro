@@ -187,7 +187,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
       </div>
 
       {loading && (
-        <p className="text-sm" style={{ color: COLORS.muted }}>
+        <p className="text-sm !text-baaro-muted" >
           Chargement…
         </p>
       )}
@@ -295,7 +295,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               type="submit"
               disabled={saving}
               className="rounded-xl py-2 text-sm font-bold"
-              style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+              className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
             >
               {saving ? "Ajout…" : "Ajouter le programme"}
             </button>
@@ -306,13 +306,13 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               <div
                 key={p.id}
                 className="rounded-xl border p-3 flex justify-between items-start"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 <div>
-                  <div className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+                  <div className="text-sm font-bold !text-baaro-ivory" >
                     {p.title}
                   </div>
-                  <div className="text-xs" style={{ color: COLORS.muted }}>
+                  <div className="text-xs !text-baaro-muted" >
                     {p.program_type}
                     {p.origin && ` · ${p.origin} → ${p.destination || "?"}`}
                     {p.price != null && ` · ${p.price} ${p.currency}`}
@@ -325,7 +325,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
+                  className="!border-baaro-border" style={{ color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>
@@ -381,7 +381,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               type="submit"
               disabled={saving}
               className="rounded-xl py-2 text-sm font-bold"
-              style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+              className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
             >
               {saving ? "Ajout…" : "Ajouter le tarif"}
             </button>
@@ -392,13 +392,13 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               <div
                 key={t.id}
                 className="rounded-xl border p-3 flex justify-between items-start"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 <div>
-                  <div className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+                  <div className="text-sm font-bold !text-baaro-ivory" >
                     {t.name}
                   </div>
-                  <div className="text-xs" style={{ color: COLORS.muted }}>
+                  <div className="text-xs !text-baaro-muted" >
                     {t.price} {t.currency}
                     {t.unit ? ` · ${t.unit}` : ""}
                   </div>
@@ -410,7 +410,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
+                  className="!border-baaro-border" style={{ color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>
@@ -446,7 +446,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               type="submit"
               disabled={saving}
               className="rounded-xl py-2 text-sm font-bold"
-              style={{ background: COLORS.goldGlow, color: COLORS.gold }}
+              className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
             >
               {saving ? "Ajout…" : "Ajouter l'info"}
             </button>
@@ -457,13 +457,13 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
               <div
                 key={i.id}
                 className="rounded-xl border p-3 flex justify-between items-start"
-                style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+                className="!bg-baaro-surface2 !border-baaro-border"
               >
                 <div>
-                  <div className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+                  <div className="text-sm font-bold !text-baaro-ivory" >
                     {i.title}
                   </div>
-                  <p className="text-xs mt-1 line-clamp-2" style={{ color: COLORS.muted }}>
+                  <p className="text-xs mt-1 line-clamp-2 !text-baaro-muted" >
                     {i.content}
                   </p>
                 </div>
@@ -474,7 +474,7 @@ export default function CompanyManager({ companyId, companyCurrency = "XOF" }) {
                     await reload();
                   }}
                   className="text-xs px-2 py-1 rounded-lg border"
-                  style={{ borderColor: COLORS.border, color: "var(--baaro-danger-soft)" }}
+                  className="!border-baaro-border" style={{ color: "var(--baaro-danger-soft)" }}
                 >
                   Suppr.
                 </button>

@@ -8,12 +8,12 @@ export function ProductStatsPanel({ stats, products }) {
   const { rows, loading, error } = stats;
 
   return (
-    <div className="rounded-2xl p-3 border space-y-3" style={{ background: C.surface, borderColor: C.border, color: C.ivory }}>
-      <div className="text-xs font-bold" style={{ color: C.gold }}>Stats boutique des stories</div>
-      {loading && <p className="text-xs" style={{ color: C.muted }}>Chargement…</p>}
+    <div className="rounded-2xl p-3 border space-y-3 !bg-baaro-surface !border-baaro-border !text-baaro-ivory" >
+      <div className="text-xs font-bold !text-baaro-gold" >Stats boutique des stories</div>
+      {loading && <p className="text-xs !text-baaro-muted" >Chargement…</p>}
       {error && <p className="text-xs text-red-300">{error}</p>}
       {!loading && !error && rows.length === 0 && (
-        <p className="text-xs" style={{ color: C.muted }}>Aucune donnée : publie une story avec un produit.</p>
+        <p className="text-xs !text-baaro-muted" >Aucune donnée : publie une story avec un produit.</p>
       )}
       {rows.map((r) => (
         <div key={`${r.story_id}-${r.product_id}`} className="rounded-xl p-2 bg-white/5 space-y-1">

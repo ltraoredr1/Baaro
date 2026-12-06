@@ -325,7 +325,7 @@ export default function VideoNextGenStudio({
             type="button"
             onClick={() => onCreate?.([...selected])}
             className="flex flex-[2] items-center justify-center gap-2 rounded-2xl py-3 text-sm font-black"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="!bg-baaro-gold" style={{ color: "#000" }}
           >
             <Sparkles size={17} />
             {count === 0

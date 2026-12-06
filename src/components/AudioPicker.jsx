@@ -270,18 +270,18 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
       {selectedAudio ? (
         <div
           className="p-3 rounded-xl border flex items-center justify-between gap-3"
-          style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+          className="!bg-baaro-surface2 !border-baaro-border"
         >
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm truncate" style={{ color: COLORS.ivory }}>
+            <p className="font-medium text-sm truncate !text-baaro-ivory" >
               {selectedAudio.title}
             </p>
-            <p className="text-xs truncate" style={{ color: COLORS.muted }}>
+            <p className="text-xs truncate !text-baaro-muted" >
               {selectedAudio.artist || "Audio"}
               {selectedAudio.duration_seconds ? ` • ${selectedAudio.duration_seconds}s` : ""}
             </p>
             {selectedAudio.license_name && (
-              <p className="text-[12px] mt-0.5" style={{ color: COLORS.teal }}>
+              <p className="text-[12px] mt-0.5 !text-baaro-teal" >
                 {selectedAudio.license_name}
                 {selectedAudio.attribution_required ? " • attribution requise" : ""}
               </p>
@@ -293,7 +293,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
             className="p-2 rounded-lg hover:bg-white/10 shrink-0"
             aria-label="Retirer l'audio"
           >
-            <X size={18} style={{ color: COLORS.muted }} />
+            <X size={18} className="!text-baaro-muted" />
           </button>
         </div>
       ) : (
@@ -301,7 +301,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
           type="button"
           onClick={() => setShowLibrary(true)}
           className="w-full px-4 py-3 border-2 border-dashed rounded-xl flex items-center justify-center gap-2 text-sm transition-colors"
-          style={{ borderColor: COLORS.border, color: COLORS.muted }}
+          className="!border-baaro-border !text-baaro-muted"
         >
           <Music size={18} />
           <span>Ajouter de la musique</span>
@@ -329,12 +329,12 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
               {/* Header */}
               <div
                 className="flex items-center justify-between p-4 border-b shrink-0"
-                style={{ borderColor: COLORS.border }}
+                className="!border-baaro-border"
               >
                 <h3
                   id="audio-library-title"
                   className="font-bold text-sm"
-                  style={{ color: COLORS.ivory }}
+                  className="!text-baaro-ivory"
                 >
                   BAARO Sounds
                 </h3>
@@ -347,12 +347,12 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                   className="p-1.5 rounded-lg hover:bg-white/10"
                   aria-label="Fermer"
                 >
-                  <X size={20} style={{ color: COLORS.muted }} />
+                  <X size={20} className="!text-baaro-muted" />
                 </button>
               </div>
 
               {/* Tabs */}
-              <div className="flex border-b shrink-0" style={{ borderColor: COLORS.border }}>
+              <div className="flex border-b shrink-0 !border-baaro-border" >
                 {TABS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
@@ -374,13 +374,13 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
               {/* Recherche (tous les onglets) + genres/upload (library) */}
               <div
                 className="p-4 space-y-3 border-b shrink-0"
-                style={{ borderColor: COLORS.border }}
+                className="!border-baaro-border"
               >
                 <div className="relative">
                   <Search
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2"
-                    style={{ color: COLORS.muted }}
+                    className="!text-baaro-muted"
                   />
                   <input
                     type="text"
@@ -428,7 +428,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium border transition-colors"
-                      style={{ borderColor: COLORS.border, color: COLORS.teal }}
+                      className="!border-baaro-border !text-baaro-teal"
                     >
                       <Upload size={14} />
                       Uploader un voiceover
@@ -454,11 +454,11 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                   <div className="flex justify-center py-12">
                     <div
                       className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-                      style={{ borderColor: COLORS.gold, borderTopColor: "transparent" }}
+                      className="!border-baaro-gold" style={{ borderTopColor: "transparent" }}
                     />
                   </div>
                 ) : currentList.length === 0 ? (
-                  <div className="text-center py-12" style={{ color: COLORS.muted }}>
+                  <div className="text-center py-12 !text-baaro-muted" >
                     <Music size={40} className="mx-auto mb-2 opacity-40" />
                     <p className="text-sm">
                       {tab === "favorites"
@@ -497,11 +497,11 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                         <div className="flex-1 min-w-0">
                           <p
                             className="text-sm font-medium truncate"
-                            style={{ color: COLORS.ivory }}
+                            className="!text-baaro-ivory"
                           >
                             {track.title}
                           </p>
-                          <p className="text-xs truncate" style={{ color: COLORS.muted }}>
+                          <p className="text-xs truncate !text-baaro-muted" >
                             {track.artist || "Sans artiste"}
                             {track.duration_seconds
                               ? ` • ${track.duration_seconds}s`
@@ -533,7 +533,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           onClick={() => handleSelectTrack(track)}
                           disabled={selectingId === track.id}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50"
-                          style={{ background: COLORS.gold, color: "#000" }}
+                          className="!bg-baaro-gold" style={{ color: "#000" }}
                         >
                           {selectingId === track.id ? "..." : "Utiliser"}
                         </button>
@@ -548,7 +548,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           onClick={() => loadLibrary({ reset: false })}
                           disabled={loadingMore}
                           className="px-4 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 mx-auto transition-colors"
-                          style={{ borderColor: COLORS.border, color: COLORS.ivory }}
+                          className="!border-baaro-border !text-baaro-ivory"
                         >
                           {loadingMore ? (
                             "Chargement..."
@@ -569,7 +569,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
           document.body
         )}
 
-      <p className="text-[12px]" style={{ color: COLORS.muted }}>
+      <p className="text-[12px] !text-baaro-muted" >
         La musique sera jouée en arrière-plan pendant la lecture du média
       </p>
     </div>

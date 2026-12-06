@@ -33,11 +33,11 @@ export function HelpPage({ onBack }) {
   const card = { background: COLORS.surface, borderColor: COLORS.border };
 
   return (
-    <div className="max-w-2xl mx-auto w-full pb-28 px-3" style={{ color: COLORS.ivory }}>
+    <div className="max-w-2xl mx-auto w-full pb-28 px-3 !text-baaro-ivory" >
       {onBack ? (
         <BackBar title={`🛟 ${c.title}`} onBack={onBack} />
       ) : (
-        <h1 className="text-2xl font-bold py-4" style={{ color: COLORS.gold }}>🛟 {c.title}</h1>
+        <h1 className="text-2xl font-bold py-4 !text-baaro-gold" >🛟 {c.title}</h1>
       )}
 
       <div className="overflow-x-auto py-3">
@@ -45,7 +45,7 @@ export function HelpPage({ onBack }) {
       </div>
 
       {lang !== textLang && (
-        <p className="text-base mb-3" style={{ color: COLORS.goldLight }}>⚠️ {c.other}</p>
+        <p className="text-base mb-3 !text-baaro-gold-light" >⚠️ {c.other}</p>
       )}
 
       <div dir={textLang === "ar" ? "rtl" : "ltr"} className="space-y-3">
@@ -63,7 +63,7 @@ export function HelpPage({ onBack }) {
                 type="button"
                 onClick={() => read(i, `${title}. ${text}`)}
                 className="mt-3 min-h-12 px-4 inline-flex items-center gap-2 rounded-full border font-bold"
-                style={{ color: COLORS.teal, borderColor: COLORS.borderTeal }}
+                className="!text-baaro-teal !border-baaro-border-teal"
               >
                 {playing === i ? <VolumeX size={22} /> : <Volume2 size={22} />}
                 {playing === i ? c.stop : c.listen}
@@ -78,7 +78,7 @@ export function HelpPage({ onBack }) {
             <a
               href={`mailto:${SUPPORT_EMAIL}?subject=BAARO%20-%20Aide`}
               className="flex items-center justify-center min-h-14 rounded-2xl font-extrabold text-lg"
-              style={{ background: COLORS.teal, color: COLORS.bg }}
+              className="!bg-baaro-teal !text-baaro-bg"
             >
               ✉️ {c.write}
             </a>

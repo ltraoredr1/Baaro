@@ -103,7 +103,7 @@ export function TranslateButton({
           type="button"
           onClick={onClear}
           className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs transition hover:opacity-80"
-          style={{ color: COLORS.teal }}
+          className="!text-baaro-teal"
           title={t("video_translate.original")}
         >
           <X size={14} />
@@ -120,11 +120,11 @@ export function TranslateButton({
         disabled={loading || !text?.trim()}
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs transition hover:opacity-80 disabled:opacity-40"
-        style={{ color: COLORS.muted }}
+        className="!text-baaro-muted"
         title={t("video_translate.translate")}
       >
         {loading ? (
-          <Loader2 size={16} className="animate-spin" style={{ color: COLORS.gold }} />
+          <Loader2 size={16} className="animate-spin !text-baaro-gold" />
         ) : (
           <Languages size={16} />
         )}

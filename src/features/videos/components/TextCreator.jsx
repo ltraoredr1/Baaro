@@ -54,7 +54,7 @@ export default function TextCreator({ creator }) {
         onClick={handleGenerate}
         disabled={generating || !textContent.trim()}
         className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40"
-        style={{ background: COLORS.gold, color: "#000" }}
+        className="!bg-baaro-gold" style={{ color: "#000" }}
       >
         {generating
           ? `Création… ${Math.round(generateProgress * 100)}%`

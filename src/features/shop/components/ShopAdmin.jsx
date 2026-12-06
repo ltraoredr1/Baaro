@@ -103,9 +103,9 @@ export default function ShopAdmin() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold" style={{ color: COLORS.ivory }}>Administration Shop</h2>
+      <h2 className="text-xl font-bold !text-baaro-ivory" >Administration Shop</h2>
       
-      <div className="flex flex-wrap gap-2 border-b pb-2" style={{ borderColor: COLORS.border }}>
+      <div className="flex flex-wrap gap-2 border-b pb-2 !border-baaro-border" >
         {tabs.map(tab => {
           const Icon = tab.icon;
           return (
@@ -128,27 +128,27 @@ export default function ShopAdmin() {
 
       {loading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="animate-spin" size={32} style={{ color: COLORS.gold }} />
+          <Loader2 className="animate-spin !text-baaro-gold" size={32} />
         </div>
       ) : (
         <>
           {activeTab === "shops" && (
             <div className="flex flex-col gap-3">
               {shops.length === 0 ? (
-                <p className="text-center py-8" style={{ color: COLORS.muted }}>Aucune boutique</p>
+                <p className="text-center py-8 !text-baaro-muted" >Aucune boutique</p>
               ) : (
                 shops.map(shop => (
-                  <div key={shop.id} className="rounded-xl border p-4" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
+                  <div key={shop.id} className="rounded-xl border p-4 !bg-baaro-surface2 !border-baaro-border" >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-bold" style={{ color: COLORS.ivory }}>{shop.name}</h3>
-                          {shop.is_verified && <CheckCircle size={14} style={{ color: COLORS.teal }} />}
+                          <h3 className="font-bold !text-baaro-ivory" >{shop.name}</h3>
+                          {shop.is_verified && <CheckCircle size={14} className="!text-baaro-teal" />}
                         </div>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           {shop.city}, {shop.country} · {shop.currency}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Propriétaire: {shop.profiles?.display_name || shop.profiles?.email || "N/A"}
                         </p>
                         <div className="flex gap-2 mt-2">
@@ -182,27 +182,27 @@ export default function ShopAdmin() {
           {activeTab === "reports" && (
             <div className="flex flex-col gap-3">
               {reports.length === 0 ? (
-                <p className="text-center py-8" style={{ color: COLORS.muted }}>Aucun signalement en attente</p>
+                <p className="text-center py-8 !text-baaro-muted" >Aucun signalement en attente</p>
               ) : (
                 reports.map(report => (
-                  <div key={report.id} className="rounded-xl border p-4" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
+                  <div key={report.id} className="rounded-xl border p-4 !bg-baaro-surface2 !border-baaro-border" >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
-                        <h3 className="font-bold text-sm" style={{ color: COLORS.ivory }}>
+                        <h3 className="font-bold text-sm !text-baaro-ivory" >
                           {report.shop_products?.name || "Produit inconnu"}
                         </h3>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Boutique: {report.shop_products?.shops?.name || "N/A"}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Raison: {report.reason}
                         </p>
                         {report.description && (
-                          <p className="text-xs mt-1 italic" style={{ color: COLORS.muted }}>
+                          <p className="text-xs mt-1 italic !text-baaro-muted" >
                             "{report.description}"
                           </p>
                         )}
-                        <p className="text-[11px] mt-2" style={{ color: COLORS.muted }}>
+                        <p className="text-[11px] mt-2 !text-baaro-muted" >
                           Signalé par: {report.profiles?.display_name || "Anonyme"} · {new Date(report.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </div>
@@ -224,30 +224,30 @@ export default function ShopAdmin() {
           {activeTab === "disputes" && (
             <div className="flex flex-col gap-3">
               {disputes.length === 0 ? (
-                <p className="text-center py-8" style={{ color: COLORS.muted }}>Aucun litige ouvert</p>
+                <p className="text-center py-8 !text-baaro-muted" >Aucun litige ouvert</p>
               ) : (
                 disputes.map(dispute => (
-                  <div key={dispute.id} className="rounded-xl border p-4" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
+                  <div key={dispute.id} className="rounded-xl border p-4 !bg-baaro-surface2 !border-baaro-border" >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
-                        <h3 className="font-bold text-sm" style={{ color: COLORS.ivory }}>
+                        <h3 className="font-bold text-sm !text-baaro-ivory" >
                           Litige #{dispute.id.slice(0, 8)}
                         </h3>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Commande: {dispute.orders?.total_amount?.toLocaleString()} {dispute.orders?.currency}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Boutique: {dispute.orders?.shops?.name || "N/A"}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                        <p className="text-xs mt-1 !text-baaro-muted" >
                           Raison: {dispute.reason}
                         </p>
                         {dispute.description && (
-                          <p className="text-xs mt-1 italic" style={{ color: COLORS.muted }}>
+                          <p className="text-xs mt-1 italic !text-baaro-muted" >
                             "{dispute.description}"
                           </p>
                         )}
-                        <p className="text-[11px] mt-2" style={{ color: COLORS.muted }}>
+                        <p className="text-[11px] mt-2 !text-baaro-muted" >
                           Créé par: {dispute.profiles?.display_name || "Anonyme"} · {new Date(dispute.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </div>
@@ -278,13 +278,13 @@ export default function ShopAdmin() {
                     {fraudAlerts.suspicious_users?.length > 0 ? (
                       <ul className="mt-2 space-y-1">
                         {fraudAlerts.suspicious_users.map(userId => (
-                          <li key={userId} className="text-xs" style={{ color: COLORS.ivory }}>
+                          <li key={userId} className="text-xs !text-baaro-ivory" >
                             {userId}
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-xs mt-2" style={{ color: COLORS.muted }}>Aucun utilisateur suspect détecté</p>
+                      <p className="text-xs mt-2 !text-baaro-muted" >Aucun utilisateur suspect détecté</p>
                     )}
                   </div>
 
@@ -296,22 +296,22 @@ export default function ShopAdmin() {
                     {fraudAlerts.high_value_orders?.length > 0 ? (
                       <ul className="mt-2 space-y-1">
                         {fraudAlerts.high_value_orders.map(order => (
-                          <li key={order.id} className="text-xs" style={{ color: COLORS.ivory }}>
+                          <li key={order.id} className="text-xs !text-baaro-ivory" >
                             Commande {order.id.slice(0, 8)}: {order.total_amount?.toLocaleString()} {order.currency}
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-xs mt-2" style={{ color: COLORS.muted }}>Aucune commande à haut risque</p>
+                      <p className="text-xs mt-2 !text-baaro-muted" >Aucune commande à haut risque</p>
                     )}
                   </div>
 
-                  <p className="text-[11px] text-center" style={{ color: COLORS.muted }}>
+                  <p className="text-[11px] text-center !text-baaro-muted" >
                     Dernière vérification: {new Date(fraudAlerts.detected_at).toLocaleString("fr-FR")}
                   </p>
                 </>
               ) : (
-                <p className="text-center py-8" style={{ color: COLORS.muted }}>Aucune donnée de fraude</p>
+                <p className="text-center py-8 !text-baaro-muted" >Aucune donnée de fraude</p>
               )}
             </div>
           )}
@@ -319,35 +319,35 @@ export default function ShopAdmin() {
           {activeTab === "commissions" && (
             <div className="flex flex-col gap-4">
               {Object.keys(commissionStats).length === 0 ? (
-                <p className="text-center py-8" style={{ color: COLORS.muted }}>Aucune commission enregistrée</p>
+                <p className="text-center py-8 !text-baaro-muted" >Aucune commission enregistrée</p>
               ) : (
                 Object.entries(commissionStats).map(([currency, stats]) => (
-                  <div key={currency} className="rounded-xl border p-4" style={{ background: COLORS.surface2, borderColor: COLORS.border }}>
-                    <h3 className="font-bold text-sm mb-3" style={{ color: COLORS.ivory }}>
+                  <div key={currency} className="rounded-xl border p-4 !bg-baaro-surface2 !border-baaro-border" >
+                    <h3 className="font-bold text-sm mb-3 !text-baaro-ivory" >
                       Statistiques {currency}
                     </h3>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <p className="text-xs" style={{ color: COLORS.muted }}>Commission BAARO</p>
-                        <p className="text-lg font-black" style={{ color: COLORS.gold }}>
+                        <p className="text-xs !text-baaro-muted" >Commission BAARO</p>
+                        <p className="text-lg font-black !text-baaro-gold" >
                           {stats.total_commission?.toLocaleString()} {currency}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs" style={{ color: COLORS.muted }}>Reversement vendeurs</p>
-                        <p className="text-lg font-black" style={{ color: COLORS.teal }}>
+                        <p className="text-xs !text-baaro-muted" >Reversement vendeurs</p>
+                        <p className="text-lg font-black !text-baaro-teal" >
                           {stats.total_seller?.toLocaleString()} {currency}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs" style={{ color: COLORS.muted }}>Volume total</p>
-                        <p className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+                        <p className="text-xs !text-baaro-muted" >Volume total</p>
+                        <p className="text-sm font-bold !text-baaro-ivory" >
                           {stats.total_amount?.toLocaleString()} {currency}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs" style={{ color: COLORS.muted }}>Nombre de commandes</p>
-                        <p className="text-sm font-bold" style={{ color: COLORS.ivory }}>
+                        <p className="text-xs !text-baaro-muted" >Nombre de commandes</p>
+                        <p className="text-sm font-bold !text-baaro-ivory" >
                           {stats.count}
                         </p>
                       </div>

@@ -15,7 +15,7 @@ import FriendRequestButton from "../friends/FriendRequestButton.jsx";
 const UserRow = ({ u, onOpenProfile }) => (
   <div
     className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-    style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+    className="!bg-baaro-surface2 !border-baaro-border"
   >
     <img
       src={
@@ -32,13 +32,13 @@ const UserRow = ({ u, onOpenProfile }) => (
     >
       <div
         className="font-black text-[14px] truncate flex items-center gap-1"
-        style={{ color: COLORS.ivory }}
+        className="!text-baaro-ivory"
       >
         {u.display_name || "Membre"} {u.flag && <span>{u.flag}</span>}
       </div>
       <div
         className="text-[12px] truncate flex items-center gap-1"
-        style={{ color: COLORS.muted }}
+        className="!text-baaro-muted"
       >
         @{u.handle || "membre"}
         {u.matched_via && (
@@ -59,22 +59,22 @@ const UnmatchedRow = ({ c, inviteContact }) => {
   return (
     <div
       className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-      style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+      className="!bg-baaro-surface2 !border-baaro-border"
     >
       <div
         className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px]"
-        style={{ background: COLORS.surface, color: COLORS.muted }}
+        className="!bg-baaro-surface !text-baaro-muted"
       >
         {(label[0] || "?").toUpperCase()}
       </div>
       <div className="flex-1 min-w-0">
         <div
           className="font-black text-[14px] truncate"
-          style={{ color: COLORS.ivory }}
+          className="!text-baaro-ivory"
         >
           {label}
         </div>
-        <div className="text-[12px] truncate" style={{ color: COLORS.muted }}>
+        <div className="text-[12px] truncate !text-baaro-muted" >
           {[c.tel?.[0], c.email?.[0]].filter(Boolean).join(" · ")}
         </div>
       </div>
@@ -145,7 +145,7 @@ export default function ContactsTab({ onOpenProfile }) {
       <div className="space-y-2">
         <p
           className="text-[12px] font-black uppercase tracking-widest"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
         >
           Ajouter via numéro ou e-mail
         </p>
@@ -154,7 +154,7 @@ export default function ContactsTab({ onOpenProfile }) {
             <Search
               size={16}
               className="absolute left-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             />
             <input
               value={query}
@@ -179,7 +179,7 @@ export default function ContactsTab({ onOpenProfile }) {
             onClick={handleSearch}
             disabled={searching || !query.trim()}
             className="px-4 rounded-[14px] font-black text-[13px] disabled:opacity-50"
-            style={{ background: COLORS.gold, color: COLORS.bg }}
+            className="!bg-baaro-gold !text-baaro-bg"
           >
             {searching ? (
               <Loader2 size={16} className="animate-spin" />
@@ -189,7 +189,7 @@ export default function ContactsTab({ onOpenProfile }) {
           </button>
         </div>
         {searchResult === null && (
-          <p className="text-[12px]" style={{ color: COLORS.muted }}>
+          <p className="text-[12px] !text-baaro-muted" >
             Personne trouvée avec ce numéro/e-mail sur BAARO.
           </p>
         )}
@@ -199,7 +199,7 @@ export default function ContactsTab({ onOpenProfile }) {
       <div className="space-y-2">
         <p
           className="text-[12px] font-black uppercase tracking-widest"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
         >
           Synchroniser mes contacts
         </p>
@@ -242,7 +242,7 @@ export default function ContactsTab({ onOpenProfile }) {
           <div className="space-y-2 pt-2">
             <p
               className="text-[12px] font-black"
-              style={{ color: COLORS.ivory }}
+              className="!text-baaro-ivory"
             >
               {matches.length} contact{matches.length > 1 ? "s" : ""} déjà sur
               BAARO
@@ -257,7 +257,7 @@ export default function ContactsTab({ onOpenProfile }) {
           <div className="space-y-2 pt-2">
             <p
               className="text-[12px] font-black flex items-center gap-1"
-              style={{ color: COLORS.ivory }}
+              className="!text-baaro-ivory"
             >
               <UserPlus size={14} /> {unmatched.length} contact
               {unmatched.length > 1 ? "s" : ""} pas encore sur BAARO
@@ -266,7 +266,7 @@ export default function ContactsTab({ onOpenProfile }) {
               <UnmatchedRow key={idx} c={c} inviteContact={inviteContact} />
             ))}
             {unmatched.length > 50 && (
-              <p className="text-[12px]" style={{ color: COLORS.muted }}>
+              <p className="text-[12px] !text-baaro-muted" >
                 + {unmatched.length - 50} autres non affichés
               </p>
             )}
@@ -277,7 +277,7 @@ export default function ContactsTab({ onOpenProfile }) {
       <div className="space-y-2">
         <p
           className="text-[12px] font-black uppercase tracking-widest"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
         >
           Être trouvable par mes contacts
         </p>

@@ -19,7 +19,7 @@ export function ScheduleField({ value, onChange }) {
         type="button"
         onClick={() => onChange(on ? '' : min)}
         className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all hover:bg-white/5"
-        style={{ borderColor: C.border, color: on ? C.gold : C.ivory }}
+        className="!border-baaro-border" style={{ color: on ? C.gold : C.ivory }}
       >
         <CalendarClock size={16} />
         <span className="text-sm">{on ? 'Annuler la programmation' : 'Programmer'}</span>

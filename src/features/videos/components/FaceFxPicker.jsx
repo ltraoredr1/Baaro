@@ -74,7 +74,7 @@ export default function FaceFxPicker({ fx, disabled = false }) {
               <ChevronRight size={18} />
             </button>
           </div>
-          <button type="button" disabled={disabled} onClick={surprise} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-black disabled:opacity-40" style={{ background: COLORS.gold, color: "#000" }}>
+          <button type="button" disabled={disabled} onClick={surprise} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-black disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}>
             <Shuffle size={16} /> Mute-moi
           </button>
           <p className="text-center text-[11px] text-white/60">Chaque numéro combine yeux, nez, bouche, mâchoire… différemment. Fais défiler avec ◀ ▶.</p>

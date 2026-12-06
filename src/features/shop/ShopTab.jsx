@@ -179,7 +179,7 @@ export default function ShopTab({ id }) {
         </>)}
         {id && (<>
           <button type="button" onClick={() => setMode("orders-buyer")} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={getButtonStyle(mode === "orders-buyer")} disabled={loadingShop}>Mes commandes</button>
-          <button type="button" onClick={() => setCartOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border" style={{ borderColor: COLORS.borderGold, color: COLORS.gold }} aria-label="Ouvrir le panier"><ShoppingCart size={14} /> Panier</button>
+          <button type="button" onClick={() => setCartOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border !border-baaro-border-gold !text-baaro-gold"  aria-label="Ouvrir le panier"><ShoppingCart size={14} /> Panier</button>
         </>)}
         {/* 👇 BOUTON ADMIN 👇 */}
         {isAdmin && (

@@ -17,14 +17,14 @@ export function StoryGrid({
   composerOpen = false,
 }) {
   if (loading) {
-    return <p style={{ color: C.muted }}>Chargement…</p>;
+    return <p className="!text-baaro-muted">Chargement…</p>;
   }
 
   const showCreateCard = Boolean(userId && onCreate);
 
   if (!showCreateCard && stories.length === 0) {
     return (
-      <p className="text-sm" style={{ color: C.muted }}>
+      <p className="text-sm !text-baaro-muted" >
         Aucune story pour le moment.
       </p>
     );
@@ -57,21 +57,21 @@ export function StoryGrid({
           >
             <div
               className="w-[52px] h-[52px] rounded-full flex items-center justify-center"
-              style={{ background: C.surface }}
+              className="!bg-baaro-surface"
             >
               {composerOpen ? (
-                <Sparkles size={22} style={{ color: C.gold }} />
+                <Sparkles size={22} className="!text-baaro-gold" />
               ) : (
-                <Plus size={26} strokeWidth={2.6} style={{ color: C.gold }} />
+                <Plus size={26} strokeWidth={2.6} className="!text-baaro-gold" />
               )}
             </div>
           </div>
 
           <div className="text-center px-1">
-            <div className="font-bold text-sm" style={{ color: C.ivory }}>
+            <div className="font-bold text-sm !text-baaro-ivory" >
               {composerOpen ? 'Compositeur ouvert' : 'Créer une story'}
             </div>
-            <div className="text-[12px] mt-0.5" style={{ color: C.muted }}>
+            <div className="text-[12px] mt-0.5 !text-baaro-muted" >
               {composerOpen ? 'Touche pour fermer' : 'Photo, vidéo, texte…'}
             </div>
           </div>

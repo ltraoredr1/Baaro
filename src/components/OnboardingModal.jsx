@@ -56,13 +56,13 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
     >
       <div
         className="w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto"
-        style={{ borderColor: COLORS.borderGold, background: COLORS.surface }}
+        className="!border-baaro-border-gold !bg-baaro-surface"
       >
         <div className="px-5 pt-6 pb-2 text-center">
           <h2
             id="onboarding-title"
             className="text-2xl font-extrabold"
-            style={{ color: COLORS.ivory }}
+            className="!text-baaro-ivory"
           >
             {step === 1 ? title1 : title2}
           </h2>
@@ -121,7 +121,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
                 color: COLORS.ivory,
               }}
             >
-              <LayoutGrid size={36} style={{ color: COLORS.gold }} />
+              <LayoutGrid size={36} className="!text-baaro-gold" />
               <span>
                 <span className="block text-xl font-extrabold">
                   {t("onboarding2.full", "Complet")}
@@ -136,7 +136,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               type="button"
               onClick={() => setStep(1)}
               className="min-h-12 text-base font-semibold"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
             >
               {t("onboarding2.back", "Retour")}
             </button>

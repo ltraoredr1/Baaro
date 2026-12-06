@@ -4,12 +4,12 @@ import { COLORS as C } from '../../../theme.js';
 export function ScheduledList({ items, onCancel }) {
   if (!items.length) return null;
   return (
-    <div className="rounded-2xl p-3 border space-y-2" style={{ background: C.surface, borderColor: C.border }}>
-      <div className="flex items-center gap-2 text-xs font-bold" style={{ color: C.gold }}>
+    <div className="rounded-2xl p-3 border space-y-2 !bg-baaro-surface !border-baaro-border" >
+      <div className="flex items-center gap-2 text-xs font-bold !text-baaro-gold" >
         <CalendarClock size={14} /> Stories programmées ({items.length})
       </div>
       {items.map((s) => (
-        <div key={s.id} className="flex items-center justify-between gap-2 text-xs" style={{ color: C.ivory }}>
+        <div key={s.id} className="flex items-center justify-between gap-2 text-xs !text-baaro-ivory" >
           <span className="truncate">
             {new Date(s.publish_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
             {' · '}

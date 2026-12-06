@@ -21,10 +21,10 @@ export default function SponsoredPosts({ onOpenProfile }) {
   }, []);
 
   return posts.map((post) => (
-    <article key={post.id} className="rounded-2xl border p-3 space-y-2" style={{ borderColor: COLORS.borderGold, background: COLORS.surface2, color: COLORS.ivory }}>
+    <article key={post.id} className="rounded-2xl border p-3 space-y-2 !border-baaro-border-gold !bg-baaro-surface2 !text-baaro-ivory" >
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={() => onOpenProfile?.(post.author_id)} className="text-sm font-bold">{post.name}</button>
-        <span className="text-[11px] font-bold" style={{ color: COLORS.gold }}>Sponsorisé</span>
+        <span className="text-[11px] font-bold !text-baaro-gold" >Sponsorisé</span>
       </div>
       {post.text && <p className="text-sm whitespace-pre-wrap break-words">{post.text}</p>}
       {post.media_url && post.media_type?.startsWith("image") && <img src={post.media_url} alt="" loading="lazy" className="w-full max-h-80 rounded-xl object-cover" />}

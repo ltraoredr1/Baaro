@@ -136,7 +136,7 @@ export default function CameraOverlay({ camera, filter }) {
           <button
             onClick={startCamera}
             className="rounded-2xl px-5 py-3 font-black"
-            style={{ background: COLORS.gold, color: "#000" }}
+            className="!bg-baaro-gold" style={{ color: "#000" }}
           >
             Réessayer la caméra
           </button>

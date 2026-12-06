@@ -201,7 +201,7 @@ export function DiscoverHub({ user_id, onOpenPost, isActive = true }) {
   return (
     <section className="space-y-4">
       <div className="flex items-center gap-2 px-1">
-        <Compass size={20} style={{ color: COLORS.gold }} />
+        <Compass size={20} className="!text-baaro-gold" />
         <div>
           <h2 className="text-white font-bold text-[16px]">Découvrir</h2>
           <p className="text-[12px] text-white/60">Vidéos et personnes pour toi</p>

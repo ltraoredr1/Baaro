@@ -235,10 +235,10 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
       aria-label="Appel Nearby"
     >
       <div className="text-center mt-8">
-        <p className="text-xl font-bold" style={{ color: COLORS.ivory }}>
+        <p className="text-xl font-bold !text-baaro-ivory" >
           {call.deviceName || "Appareil proche"}
         </p>
-        <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>
+        <p className="mt-1 text-sm !text-baaro-muted" >
           {statusLabel}
         </p>
       </div>
@@ -257,13 +257,13 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
               muted
               playsInline
               className="absolute bottom-2 right-2 w-24 rounded-xl border bg-black object-cover"
-              style={{ borderColor: COLORS.borderTeal, transform: "scaleX(-1)" }}
+              className="!border-baaro-border-teal" style={{ transform: "scaleX(-1)" }}
             />
           </>
         ) : (
           <div
             className="w-28 h-28 rounded-full flex items-center justify-center"
-            style={{ background: COLORS.tealGlow || "rgba(45,191,166,0.2)", color: COLORS.teal }}
+            className="!text-baaro-teal" style={{ background: COLORS.tealGlow || "rgba(45,191,166,0.2)" }}
           >
             {isVideo ? <Video size={48} /> : <Phone size={48} />}
           </div>
@@ -286,7 +286,7 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
               type="button"
               onClick={handleAccept}
               className={buttonBase}
-              style={{ background: COLORS.teal, color: COLORS.bg }}
+              className="!bg-baaro-teal !text-baaro-bg"
               aria-label="Répondre à l’appel"
             >
               <Phone size={24} />

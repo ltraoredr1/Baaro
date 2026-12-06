@@ -61,7 +61,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 font-black text-lg">
-            <Hash size={18} style={{ color: COLORS.gold }} />
+            <Hash size={18} className="!text-baaro-gold" />
             {clean}
           </div>
           <p className="text-[12px] text-white/60">

@@ -145,14 +145,14 @@ export default function GuideTour({
         }}
       >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[12px] font-mono" style={{ color: COLORS.muted }}>
+          <span className="text-[12px] font-mono !text-baaro-muted" >
             {t.step} {stepIndex + 1}/{STEPS.length}
           </span>
           <button
             type="button"
             onClick={onQuit}
             className="p-1.5 rounded-full hover:bg-white/10 transition"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
             aria-label={t.quit}
           >
             <X size={16} />
@@ -171,17 +171,17 @@ export default function GuideTour({
           ))}
         </div>
 
-        <h3 className="text-base font-bold" style={{ color: COLORS.ivory }}>
+        <h3 className="text-base font-bold !text-baaro-ivory" >
           {text.title}
         </h3>
-        <p className="text-sm mt-1.5 leading-relaxed" style={{ color: COLORS.mutedLight }}>
+        <p className="text-sm mt-1.5 leading-relaxed !text-baaro-muted-light" >
           {text.body}
         </p>
         <button
           type="button"
           onClick={speakStep}
           className="mt-3 min-h-11 px-4 rounded-xl border inline-flex items-center justify-center gap-2 text-sm font-semibold"
-          style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
+          className="!border-baaro-border-gold !text-baaro-gold"
           aria-label={speaking ? "Arrêter la lecture" : "Écouter les explications"}
         >
           {speaking ? <Square size={17} /> : <Volume2 size={18} />}
@@ -200,7 +200,7 @@ export default function GuideTour({
           </p>
         )}
         {isAnonymous && isFirst && (
-          <p className="text-[12px] mt-2" style={{ color: COLORS.muted }}>
+          <p className="text-[12px] mt-2 !text-baaro-muted" >
             {t.guestHint}
           </p>
         )}
@@ -211,7 +211,7 @@ export default function GuideTour({
             onClick={() => go(-1)}
             disabled={isFirst}
             className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border disabled:opacity-30 transition"
-            style={{ borderColor: COLORS.border, color: COLORS.ivory }}
+            className="!border-baaro-border !text-baaro-ivory"
           >
             <ChevronLeft size={14} />
             {t.prev}
@@ -235,7 +235,7 @@ export default function GuideTour({
             type="button"
             onClick={() => onAskAi?.(text.title)}
             className="flex items-center gap-1 font-semibold hover:opacity-80"
-            style={{ color: COLORS.gold }}
+            className="!text-baaro-gold"
           >
             <Sparkles size={12} />
             {t.askAi}
@@ -244,7 +244,7 @@ export default function GuideTour({
             type="button"
             onClick={onChangeMode}
             className="hover:opacity-80 underline underline-offset-2"
-            style={{ color: COLORS.muted }}
+            className="!text-baaro-muted"
           >
             {t.changeMode}
           </button>

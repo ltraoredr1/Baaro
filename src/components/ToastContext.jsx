@@ -60,25 +60,25 @@ export function ToastProvider({ children }) {
             }}
           >
             {toast.type === "points" && (
-              <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs" style={{ background: COLORS.goldGlow, color: COLORS.gold }}>
+              <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs !text-baaro-gold" style={{ background: COLORS.goldGlow }}>
                 <Coins size={18} />
               </div>
             )}
             {toast.type === "success" && (
-              <CheckCircle2 size={18} style={{ color: COLORS.teal }} />
+              <CheckCircle2 size={18} className="!text-baaro-teal" />
             )}
             {toast.type === "error" && (
               <AlertCircle size={18} className="text-red-400" />
             )}
             {toast.type === "info" && (
-              <Sparkles size={18} style={{ color: COLORS.gold }} />
+              <Sparkles size={18} className="!text-baaro-gold" />
             )}
 
-            <div className="flex-1 text-base font-semibold leading-snug" style={{ color: COLORS.ivory }}>
+            <div className="flex-1 text-base font-semibold leading-snug !text-baaro-ivory" >
               {toast.message}
             </div>
 
-            <button onClick={() => removeToast(toast.id)} aria-label="Fermer" className="w-10 h-10 flex items-center justify-center rounded-md hover:opacity-80" style={{ color: COLORS.muted }}>
+            <button onClick={() => removeToast(toast.id)} aria-label="Fermer" className="w-10 h-10 flex items-center justify-center rounded-md hover:opacity-80 !text-baaro-muted" >
               <X size={20} />
             </button>
           </div>

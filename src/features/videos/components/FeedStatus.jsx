@@ -21,7 +21,7 @@ export function FeedError({ message, onRetry }) {
         <button
           onClick={onRetry}
           className="px-5 py-3 rounded-2xl font-bold"
-          style={{ background: COLORS.gold, color: "#000" }}
+          className="!bg-baaro-gold" style={{ color: "#000" }}
         >
           Réessayer
         </button>
@@ -42,7 +42,7 @@ export function FeedEmpty({ onPublish }) {
         <button
           onClick={onPublish}
           className="px-6 py-3 rounded-2xl font-black"
-          style={{ background: COLORS.gold, color: "#000" }}
+          className="!bg-baaro-gold" style={{ color: "#000" }}
         >
           Publier une vidéo
         </button>

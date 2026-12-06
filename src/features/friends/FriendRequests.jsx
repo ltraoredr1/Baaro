@@ -122,7 +122,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
 
   return (
     <div className="mb-5">
-      <h3 className="text-sm font-black mb-2" style={{ color: COLORS.gold }}>
+      <h3 className="text-sm font-black mb-2 !text-baaro-gold" >
         Demandes d'amis ({requests.length})
       </h3>
       <ul className="space-y-2">
@@ -133,7 +133,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
             <li
               key={r.id}
               className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-              style={{ background: COLORS.surface2, borderColor: COLORS.border }}
+              className="!bg-baaro-surface2 !border-baaro-border"
             >
               <button
                 type="button"
@@ -148,13 +148,13 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
                   alt=""
                   loading="lazy"
                   className="w-11 h-11 rounded-full object-cover border-2"
-                  style={{ borderColor: COLORS.gold }}
+                  className="!border-baaro-gold"
                 />
                 <span className="flex-1 min-w-0">
-                  <span className="block font-black text-[14px] truncate" style={{ color: COLORS.ivory }}>
+                  <span className="block font-black text-[14px] truncate !text-baaro-ivory" >
                     {p.display_name || "Membre BAARO"} {p.flag || ""}
                   </span>
-                  <span className="block text-xs truncate" style={{ color: COLORS.muted }}>
+                  <span className="block text-xs truncate !text-baaro-muted" >
                     @{(p.handle || "membre").replace(/^@/, "")}
                     {mutuals[r.follower_id] > 0 && ` · ${mutuals[r.follower_id]} en commun`}
                   </span>

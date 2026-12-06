@@ -74,7 +74,7 @@ export function PollComposer({ value, onChange, onClose }) {
       <div className="flex items-center justify-between">
         <span
           className="text-xs font-bold"
-          style={{ color: COLORS.teal }}
+          className="!text-baaro-teal"
         >
           Sondage
         </span>
@@ -83,7 +83,7 @@ export function PollComposer({ value, onChange, onClose }) {
           type="button"
           onClick={onClose}
           className="p-1 rounded-lg hover:bg-white/10"
-          style={{ color: COLORS.muted }}
+          className="!text-baaro-muted"
           aria-label="Fermer le sondage"
         >
           <X size={14} />
@@ -110,7 +110,7 @@ export function PollComposer({ value, onChange, onClose }) {
           <div key={index} className="flex items-center gap-2">
             <span
               className="text-xs w-5 shrink-0"
-              style={{ color: COLORS.muted }}
+              className="!text-baaro-muted"
               aria-hidden="true"
             >
               {index + 1}.
@@ -152,14 +152,14 @@ export function PollComposer({ value, onChange, onClose }) {
           type="button"
           onClick={addOption}
           className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg hover:bg-white/5"
-          style={{ color: COLORS.teal }}
+          className="!text-baaro-teal"
         >
           <Plus size={14} />
           Ajouter une option
         </button>
       )}
 
-      <p className="text-[11px]" style={{ color: COLORS.muted }}>
+      <p className="text-[11px] !text-baaro-muted" >
         2 à 4 options • Un vote par personne
       </p>
     </div>
