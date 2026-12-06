@@ -948,6 +948,7 @@ export const SocialSuggestions = memo(
 
     const [items, setItems] = useState([]);
     const [busyId, setBusyId] = useState(null);
+    const [followedIds, setFollowedIds] = useState(() => new Set());
 
     const loadSuggestions = useCallback(async () => {
       if (!isValidAuthUserId(user_id)) {
@@ -995,14 +996,13 @@ export const SocialSuggestions = memo(
 
         onFollowChange?.(target, result.following);
 
-        const remaining = items.filter((entry) => entry.id !== target);
-        setItems(remaining);
+        // La carte reste affichée avec « Suivi » : le bouton ne revient plus à « Suivre ».
+        setFollowedIds((current) => new Set(current).add(target));
         showToast(
           result.changed ? "Vous suivez maintenant ce compte" : "Vous suivez déjà ce compte",
           result.changed ? "success" : "info"
         );
 
-        if (remaining.length < 3) loadSuggestions();
       } catch (error) {
         console.error("[BAARO] Erreur suggestion follow :", error);
 
@@ -1022,9 +1022,9 @@ export const SocialSuggestions = memo(
     const visibleItems = useMemo(
       () =>
         followingIds
-          ? items.filter((entry) => !followingIds.has(entry.id))
+          ? items.filter((entry) => followedIds.has(entry.id) || !followingIds.has(entry.id))
           : items,
-      [items, followingIds]
+      [items, followingIds, followedIds]
     );
 
     if (!visibleItems.length) return null;
@@ -1095,14 +1095,15 @@ export const SocialSuggestions = memo(
               <button
                 type="button"
                 onClick={() => follow(item)}
-                disabled={busyId !== null}
+                disabled={busyId !== null || followedIds.has(item.id)}
                 className="mt-2 w-full rounded-lg py-1.5 text-[12px] font-bold transition-all active:scale-95 disabled:opacity-50"
-                style={{
-                  background: COLORS.gold,
-                  color: COLORS.bg,
-                }}
+                style={
+                  followedIds.has(item.id)
+                    ? { background: COLORS.surface2, color: COLORS.muted, border: `1px solid ${COLORS.border}` }
+                    : { background: COLORS.gold, color: COLORS.bg }
+                }
               >
-                {busyId === item.id ? "…" : "Suivre"}
+                {busyId === item.id ? "…" : followedIds.has(item.id) ? "Suivi" : "Suivre"}
               </button>
             </div>
           ))}
