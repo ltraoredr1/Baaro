@@ -155,9 +155,9 @@ export function ProfileModal({
             className="absolute left-3 right-16 top-3 z-20 rounded-xl px-3 py-2 text-xs font-semibold"
             role="status"
             style={{
-              background: notice.type === "ok" ? "rgba(16,185,129,.2)" : "rgba(239,68,68,.2)",
-              color: notice.type === "ok" ? "#6ee7b7" : "var(--baaro-danger-softer)",
-              border: "1px solid rgba(255,255,255,.1)",
+              background: notice.type === "ok" ? "var(--baaro-success-glow, rgba(45,191,134,.16))" : "var(--baaro-danger-glow)",
+              color: notice.type === "ok" ? COLORS.success : COLORS.danger,
+              border: `1px solid ${COLORS.border}`,
             }}
           >
             {notice.text}
@@ -175,7 +175,7 @@ export function ProfileModal({
           <div className="max-h-[92dvh] sm:max-h-[94dvh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
             <div
               className="relative h-32 sm:h-44 overflow-hidden"
-              style={{ background: "linear-gradient(135deg, #151D2E 0%, #202B43 50%, #0B1220 100%)" }}
+              style={{ background: `linear-gradient(135deg, ${COLORS.surface2}, ${COLORS.surface}, ${COLORS.background})` }}
             >
               {profile?.cover_url && (
                 <img
@@ -188,7 +188,7 @@ export function ProfileModal({
               )}
               <div
                 className="absolute inset-0"
-                style={{ background: "linear-gradient(to top, rgba(11,18,32,.85), transparent 70%)" }}
+                style={{ background: `linear-gradient(to top, ${COLORS.background}, transparent 70%)` }}
               />
             </div>
 

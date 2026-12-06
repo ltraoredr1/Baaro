@@ -53,9 +53,9 @@ export function ToastProvider({ children }) {
             className="pointer-events-auto flex items-center gap-3 p-4 rounded-xl shadow-2xl transition-all transform animate-float border"
             style={{
               background: toast.type === "points"
-                ? "linear-gradient(135deg, rgba(26, 39, 64, 0.95), rgba(217, 174, 82, 0.2))"
-                : "rgba(26, 39, 64, 0.95)",
-              borderColor: toast.type === "points" ? COLORS.gold : "rgba(255,255,255,0.12)",
+                ? `linear-gradient(135deg, ${COLORS.surface2}, ${COLORS.goldGlow})`
+                : "var(--baaro-panel, var(--baaro-surface, #111A2C))",
+              borderColor: toast.type === "points" ? COLORS.borderGold : COLORS.border,
               backdropFilter: "blur(12px)",
             }}
           >
@@ -65,10 +65,10 @@ export function ToastProvider({ children }) {
               </div>
             )}
             {toast.type === "success" && (
-              <CheckCircle2 size={18} className="!text-baaro-teal" />
+              <CheckCircle2 size={18} style={{ color: COLORS.success }} />
             )}
             {toast.type === "error" && (
-              <AlertCircle size={18} className="text-red-400" />
+              <AlertCircle size={18} style={{ color: COLORS.danger }} />
             )}
             {toast.type === "info" && (
               <Sparkles size={18} className="!text-baaro-gold" />

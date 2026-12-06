@@ -474,7 +474,7 @@ export default function VideoCard({
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40 animate-ping">
           <Heart
             size={96}
-            className="text-pink-500 fill-pink-500 drop-shadow-lg"
+            style={{ color: COLORS.rose, fill: COLORS.rose }} className="drop-shadow-lg"
           />
         </div>
       )}
@@ -504,8 +504,8 @@ export default function VideoCard({
                   if (isActive) el.play().catch(() => {});
                 }
               }}
-              className="px-5 py-2.5 rounded-xl font-bold"
-              className="!bg-baaro-gold" style={{ color: "#000" }}
+              className="px-5 py-2.5 rounded-xl font-bold !bg-baaro-gold"
+              style={{ color: "var(--baaro-bg, #0B1220)" }}
             >
               Réessayer
             </button>
@@ -522,7 +522,8 @@ export default function VideoCard({
       )}
 
       {video.is_repost && (
-        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 border border-yellow-400/30 text-yellow-300 text-[11px] font-black flex items-center gap-1.5">
+        <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 text-[11px] font-black flex items-center gap-1.5"
+          style={{ border: `1px solid ${COLORS.warning}55`, color: COLORS.warning }}>
           <Repeat2 size={12} />
           REPOST
         </div>
@@ -665,12 +666,13 @@ export default function VideoCard({
         >
           <span
             className={`h-11 w-11 rounded-full flex items-center justify-center ${
-              liked ? "bg-pink-500/15" : "bg-transparent"
+              liked ? "bg-[var(--baaro-rose-glow,rgba(236,72,153,.15))]" : "bg-transparent"
             }`}
           >
             <Heart
               size={22}
-              className={liked ? "text-pink-500" : "text-white"}
+              style={liked ? { color: COLORS.rose } : undefined}
+              className={liked ? "" : "text-white"}
               fill={liked ? "currentColor" : "none"}
             />
           </span>
@@ -709,7 +711,7 @@ export default function VideoCard({
           aria-label="Partager"
         >
           {shareId === video.id ? (
-            <Check size={21} className="text-green-400" />
+            <Check size={21} style={{ color: COLORS.success }} />
           ) : (
             <Share2 size={21} />
           )}

@@ -24,14 +24,14 @@ import { useSimpleMode } from "../lib/simpleMode.js";
 import { LanguagePicker } from "./SimpleModeKit.jsx";
 
 const FALLBACK = {
-  bg: "#0B1220",
-  surface: "#111A2C",
-  surface2: "rgba(255,255,255,0.06)",
-  border: "rgba(255,255,255,0.08)",
-  borderGold: "rgba(217,174,82,0.25)",
-  ivory: "#F5F3EF",
-  muted: "rgba(245,243,239,0.5)",
-  gold: "#D9AE52",
+  bg: "var(--baaro-bg, #0B1220)",
+  surface: "var(--baaro-surface, #111A2C)",
+  surface2: "var(--baaro-surface-2, rgba(255,255,255,0.06))",
+  border: "var(--baaro-border, rgba(255,255,255,0.08))",
+  borderGold: "var(--baaro-border-accent, rgba(217,174,82,0.25))",
+  ivory: "var(--baaro-text-primary, #F5F3EF)",
+  muted: "var(--baaro-text-muted, rgba(245,243,239,0.5))",
+  gold: "var(--baaro-accent, #D9AE52)",
 };
 
 const MAIN_ITEMS = [
@@ -285,7 +285,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               style={{
                 background: simple ? C.tealGlow : C.surface2,
                 borderColor: simple ? C.borderTeal : C.border,
-                color: simple ? "#2DBFA6" : C.ivory,
+                color: simple ? THEME_COLORS.teal : C.ivory,
               }}
             >
               <span>{t("simple.title", "Mode simple")}</span>
