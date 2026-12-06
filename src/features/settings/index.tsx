@@ -689,7 +689,7 @@ export default function SettingsTab({
     }
   };
 
-  const handleOAuth = async (provider: "google" | "facebook") => {
+  const handleOAuth = async (provider: "google") => {
     if (secureOauthLoading) return;
     setSecureOauthLoading(provider);
     setSecureMessage("");
@@ -1495,15 +1495,6 @@ export default function SettingsTab({
               style={{ borderColor: COLORS.border, color: COLORS.ivory }}
             >
               {secureOauthLoading === "google" ? "…" : t("link_google")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOAuth("facebook")}
-              disabled={!!secureOauthLoading}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
-              style={{ background: "#1877F2", color: "#fff" }}
-            >
-              {secureOauthLoading === "facebook" ? "…" : t("link_facebook")}
             </button>
           </div>
           <form onSubmit={handleSecureWithEmail} className="flex flex-col gap-2">
