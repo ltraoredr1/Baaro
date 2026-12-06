@@ -1215,6 +1215,25 @@ html[data-baaro-theme] .baaro-status-info-bg {
   border: 1px solid var(--baaro-info);
 }
 
+/* Alertes cohérentes avec la palette et lisibles dans chaque thème */
+html[data-baaro-theme] .baaro-alert-danger {
+  color: var(--baaro-danger);
+  background: var(--baaro-danger-glow, rgba(224, 82, 96, .16));
+  border: 1px solid color-mix(in srgb, var(--baaro-danger) 42%, transparent);
+}
+html[data-baaro-theme="light"] .baaro-alert-danger {
+  color: var(--baaro-danger-strong);
+  background: var(--baaro-danger-soft);
+  border-color: var(--baaro-danger);
+}
+html[data-baaro-theme] .baaro-alert-danger :is(button, a) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+html[data-baaro-theme] .baaro-alert-danger :is(button, a):focus-visible {
+  outline-color: var(--baaro-focus, var(--baaro-accent));
+}
+
 /* Remplace les mélanges de couleurs récents sur les anciens WebView */
 html[data-baaro-theme] .onboarding-screen {
   background:

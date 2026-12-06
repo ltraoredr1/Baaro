@@ -608,9 +608,9 @@ export default function CommunityTab({ onOpenProfile }) {
 
       {/* Erreur globale */}
       {error && (
-        <div className="mx-3 mt-2 p-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger-soft)" }}>
-          {error}
-          <button type="button" className="ml-2 underline" onClick={() => loadAll?.()}>Réessayer</button>
+        <div className="baaro-alert-danger mx-3 mt-2 p-3 rounded-xl text-sm" role="alert" aria-live="assertive">
+          <span>{error}</span>
+          <button type="button" className="ms-2 underline font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => loadAll?.()}>Réessayer</button>
         </div>
       )}
 
@@ -935,7 +935,7 @@ export default function CommunityTab({ onOpenProfile }) {
                         </div>
                       )}
                       {msgError && (
-                        <div className="p-3 rounded-xl text-xs text-center" style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger-soft)" }}>
+                        <div className="baaro-alert-danger p-3 rounded-xl text-xs text-center" role="alert" aria-live="assertive">
                           {msgError}
                         </div>
                       )}
@@ -948,7 +948,7 @@ export default function CommunityTab({ onOpenProfile }) {
                         return (
                           <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                             <div className="max-w-[80%] px-3 py-2 rounded-2xl text-sm"
-                              style={{ background: mine ? C.gold : C.surface2, color: mine ? "#000" : C.ivory }}>
+                              style={{ background: mine ? C.gold : C.surface2, color: mine ? "var(--baaro-text-on-accent, #171717)" : C.ivory }}>
                               {!mine && <p className="text-[11px] font-bold mb-0.5 opacity-70">{name}</p>}
                               {(() => {
                                 const voice = parseEphemeralVoice(m.text);
