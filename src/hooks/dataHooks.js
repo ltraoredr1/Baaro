@@ -9,19 +9,15 @@ import { supabase } from "../supabaseClient.js";
 // [STRIPPED 69 bytes]
 
 async function uploadPostMedia(user_id, file) {
-  try {
-    if (!file || !user_id) return { url: null, type: null };
-    const { uploadExternalMedia } = await import("../lib/externalMedia.js");
-    const result = await uploadExternalMedia(file, {
-      folder: "posts",
-      user_id,
-      maxBytes: 500 * 1024 * 1024,
-    });
-    return { url: result.url, type: file.type.startsWith("video") ? "video" : "image" };
-  } catch (e) {
-    console.warn("Upload média impossible :", e.message);
-    return { url: null, type: null };
-  }
+  if (!file || !user_id) throw new Error("Fichier ou compte manquant pour la publication.");
+  const result = await uploadExternalMedia(file, {
+    folder: "posts",
+    maxBytes: 50 * 1024 * 1024,
+  });
+  if (!result?.url) throw new Error("Le serveur n’a pas confirmé l’envoi du média.");
+  const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
+  if (!type) throw new Error("Format de média non pris en charge.");
+  return { url: result.url, type, path: result.path };
 }
 
 // Renvoie les author_id pour un scope. null = pas de restriction (all)
@@ -178,7 +174,10 @@ export function usePosts(user_id, scope = "all") {
       media_url: media.url,
       media_type: media.type,
     });
-    if (error) throw error;
+    if (error) {
+      if (media.path) await import("../lib/externalMedia.js").then(({ discardUploadedMedia }) => discardUploadedMedia(media.path));
+      throw error;
+    }
     await load();
   }, [user_id, load]);
 

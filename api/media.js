@@ -44,13 +44,20 @@ function safeExt(value) {
   return ext.slice(0, 10) || "bin";
 }
 
-// Seuls html et svg sont bloqués (contenu actif servi depuis le domaine du bucket)
-const BLOCKED_MIME = new Set(["text/html", "application/xhtml+xml", "image/svg+xml"]);
-const BLOCKED_EXT = new Set(["html", "htm", "xhtml", "svg", "svgz"]);
+const MIME_BY_FOLDER = {
+  profiles: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),
+  posts: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
+  videos: new Set(["video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
+  stories: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "application/octet-stream"]),
+  comments: new Set(["audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
+  chat: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
+  shop: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),
+  misc: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
+};
 
-function isBlocked(contentType, ext) {
+function isAllowedMedia(folder, contentType, ext) {
   const mime = String(contentType || "").split(";")[0].trim().toLowerCase();
-  return BLOCKED_MIME.has(mime) || BLOCKED_EXT.has(safeExt(ext));
+  return Boolean(MIME_BY_FOLDER[folder]?.has(mime)) && !["html", "htm", "xhtml", "svg", "svgz"].includes(safeExt(ext));
 }
 
 export default async function handler(req, res) {
@@ -200,8 +207,8 @@ export default async function handler(req, res) {
     if (!FOLDERS.has(folder) || !objectKey.startsWith(`${folder}/${user.id}/`) || !Number.isSafeInteger(size) || size <= 0 || size > maxBytesForFolder(folder)) {
       return res.status(400).json({ ok: false, error: "Métadonnées média invalides" });
     }
-    if (isBlocked(mime, objectKey.split(".").pop())) {
-      return res.status(415).json({ ok: false, error: "Les fichiers HTML et SVG ne sont pas autorisés." });
+    if (!isAllowedMedia(folder, mime, objectKey.split(".").pop())) {
+      return res.status(415).json({ ok: false, error: "Format de média non autorisé pour ce dossier." });
     }
     let r2;
     try {
@@ -291,8 +298,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: "Paramètres média invalides" });
   }
 
-  if (isBlocked(body.contentType, body.extension)) {
-    return res.status(415).json({ ok: false, error: "Les fichiers HTML et SVG ne sont pas autorisés." });
+  if (!isAllowedMedia(folder, body.contentType, body.extension)) {
+    return res.status(415).json({ ok: false, error: "Format de média non autorisé pour ce dossier." });
   }
 
   try {

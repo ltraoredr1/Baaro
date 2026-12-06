@@ -881,6 +881,7 @@ export function FeedTab({
   const [pollData, setPollData] = useState(null);
   const [mood, setMood] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const publishLockRef = useRef(false);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [uploadFailed, setUploadFailed] = useState(false);
   const [mediaItems, setMediaItems] = useState([]);
@@ -2198,30 +2199,37 @@ export function FeedTab({
     };
 
     let legacyMode = false;
-    let { data: created, error: postErr } = await supabase
-      .from("posts")
-      .insert([payload])
-      .select("id")
-      .single();
-
-    if (postErr && /media_urls/i.test(postErr.message || "")) {
-      legacyMode = true;
-      const { media_urls: _ignored, ...legacy } = payload;
+    let attemptPayload = { ...payload };
+    let created = null;
+    let postErr = null;
+    // Compatibilité stricte avec les schémas en migration : ne retirer qu’une
+    // colonne optionnelle explicitement signalée comme absente par PostgREST.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       ({ data: created, error: postErr } = await supabase
-        .from("posts")
-        .insert([legacy])
-        .select("id")
-        .single());
-      if (!postErr && uploaded.length > 1) {
-        showToast("Seul le premier média a été publié (migration SQL manquante)", "info");
+        .from("posts").insert([attemptPayload]).select("id").single());
+      if (!postErr) break;
+      const message = String(postErr.message || "");
+      const missingMediaUrls = "media_urls" in attemptPayload && /media_urls/i.test(message) && /column|schema cache|does not exist|could not find/i.test(message);
+      const missingAudience = "audience" in attemptPayload && /audience/i.test(message) && /column|schema cache|does not exist|could not find/i.test(message);
+      if (!missingMediaUrls && !missingAudience) break;
+      legacyMode = true;
+      if (missingMediaUrls) {
+        const { media_urls: _ignored, ...rest } = attemptPayload;
+        attemptPayload = rest;
+      } else {
+        const { audience: _ignored, ...rest } = attemptPayload;
+        attemptPayload = rest;
       }
+    }
+    if (!postErr && legacyMode && uploaded.length > 1 && !("media_urls" in attemptPayload)) {
+      showToast("Seul le premier média a été publié (migration SQL manquante)", "info");
     }
 
     if (postErr) {
       await Promise.all(uploaded.map((asset) => discardUploadedMedia(asset.path)));
       throw postErr;
     }
-    if (legacyMode && uploaded.length > 1) {
+    if (legacyMode && uploaded.length > 1 && !("media_urls" in attemptPayload)) {
       await Promise.all(uploaded.slice(1).map((asset) => discardUploadedMedia(asset.path)));
     }
 
@@ -2280,7 +2288,7 @@ export function FeedTab({
       .filter(Boolean);
     const hasPoll = Boolean(pollQuestion) && pollOptions.length >= 2;
 
-    if (submitting) return;
+    if (publishLockRef.current || submitting) return;
 
     if (pollQuestion && pollOptions.length < 2) {
       showToast("Un sondage demande au moins 2 options", "error");
@@ -2294,6 +2302,7 @@ export function FeedTab({
       return;
     }
 
+    publishLockRef.current = true;
     setSubmitting(true);
     try {
       await publishPost();
@@ -2301,6 +2310,7 @@ export function FeedTab({
       setUploadFailed(true);
       handleDbError(err, showToast, "Échec de la publication");
     } finally {
+      publishLockRef.current = false;
       setSubmitting(false);
     }
   };

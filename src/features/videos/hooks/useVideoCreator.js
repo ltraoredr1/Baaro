@@ -40,18 +40,7 @@ async function generateGeminiVisual(promptText) {
       `Création visuelle verticale 9:16 attrayante pour réseau social: ${promptText}`,
     );
     if (!file) return null;
-    const cancelUpload = () => {
-    if (uploadAbortRef.current) {
-      uploadAbortRef.current.abort();
-      uploadAbortRef.current = null;
-      setUploading(false);
-      setUploadProgress(0);
-      setPublishStage(null);
-      showToast("Envoi annulé", "info");
-    }
-  };
-
-  return { file, url: URL.createObjectURL(file) };
+    return { file, url: URL.createObjectURL(file) };
   } catch (error) {
     console.warn("Génération visuelle Gemini indisponible / repli local :", error);
     return null;
@@ -103,6 +92,8 @@ export function useVideoCreator({
   // → "metadata" (hashtags, réponse) → "done" (entièrement finalisée). null = au repos.
   const [publishStage, setPublishStage] = useState(null);
   const uploadAbortRef = useRef(null);
+  const uploadLockRef = useRef(false);
+  const cancelRequestedRef = useRef(false);
 
   // Série (parties) : "none" | "new" | "existing".
   const [seriesMode, setSeriesMode] = useState("none");
@@ -328,6 +319,7 @@ export function useVideoCreator({
   };
 
   const handleUpload = async () => {
+    if (uploadLockRef.current) return;
     if (!selectedFiles.length) {
       showToast("Sélectionne au moins une vidéo.", "error");
       return;
@@ -352,6 +344,8 @@ export function useVideoCreator({
       return;
     }
 
+    uploadLockRef.current = true;
+    cancelRequestedRef.current = false;
     setUploading(true);
     setUploadProgress(0);
     setPublishStage("uploading");
@@ -423,10 +417,7 @@ export function useVideoCreator({
             });
           } catch (error) {
             console.error("BAARO filtre:", error);
-            showToast(
-              "Le filtre n'a pas pu être appliqué : vidéo publiée sans filtre.",
-              "info",
-            );
+            throw new Error("Le filtre n’a pas pu être appliqué. Vérifie la vidéo puis réessaie.", { cause: error });
           } finally {
             setFilterRendering(false);
           }
@@ -446,6 +437,7 @@ export function useVideoCreator({
         const publicUrl = uploaded.publicUrl || uploaded.url;
 
         const duration = await durationPromise;
+        if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
 
         let soundUrl = null;
         if (selectedSound?.audio_url && !bakedAudio) {
@@ -461,6 +453,7 @@ export function useVideoCreator({
           }
         }
 
+        if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
         // Étape 2 : création de la publication.
         setPublishStage("creating");
         const collabFields = buildCollabPayload(collab);
@@ -727,14 +720,14 @@ export function useVideoCreator({
         );
         setSelectedFiles((prev) => prev.slice(successCount));
       } else {
-        showToast(
-          `Erreur : ${failure.message || "publication impossible"}`,
-          "error",
-        );
+        showToast(cancelRequestedRef.current ? "Envoi annulé." : `Erreur : ${failure.message || "publication impossible"}`, cancelRequestedRef.current ? "info" : "error");
       }
 
       // Le fil est actualisé localement via onVideoPublished.
     } finally {
+      uploadLockRef.current = false;
+      cancelRequestedRef.current = false;
+      uploadAbortRef.current = null;
       setUploading(false);
       setUploadProgress(0);
       setPublishStage(null);
@@ -742,14 +735,9 @@ export function useVideoCreator({
   };
 
   const cancelUpload = () => {
-    if (uploadAbortRef.current) {
-      uploadAbortRef.current.abort();
-      uploadAbortRef.current = null;
-      setUploading(false);
-      setUploadProgress(0);
-      setPublishStage(null);
-      showToast("Envoi annulé", "info");
-    }
+    if (!uploadLockRef.current || !uploadAbortRef.current) return;
+    cancelRequestedRef.current = true;
+    uploadAbortRef.current.abort();
   };
 
   return {
