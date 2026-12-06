@@ -94,8 +94,8 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           DESKTOP (Écrans larges uniquement: lg et plus)
          ========================================================= */}
       <nav
-        className="hidden lg:flex flex-col gap-2 p-3.5 rounded-3xl border backdrop-blur-xl shadow-xl sticky top-20"
-        style={{ background: "rgba(17, 26, 44, 0.8)", borderColor: C.border }}
+        className="hidden md:flex flex-col gap-2 p-3.5 rounded-3xl border backdrop-blur-xl shadow-xl sticky top-20"
+        style={{ background: C.surface, borderColor: C.border }}
       >
         {mainItems.map((item) => {
           const Icon = item.icon;
@@ -168,7 +168,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
       <nav
         className="lg:hidden fixed bottom-0 left-0 end-0 border-t z-50 backdrop-blur-2xl shadow-2xl"
         style={{
-          background: "rgba(11, 18, 32, 0.95)",
+          background: C.bg,
           borderColor: "rgba(255,255,255,0.08)",
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
@@ -218,10 +218,10 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               setMoreOpen(true);
             }}
             className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
-              moreItems.some((m) => m.id === activeTab) || moreOpen ? "text-amber-400 scale-105" : "text-white/50 hover:text-white"
+              moreItems.some((m) => m.id === activeTab) || moreOpen ? "scale-105" : "opacity-70 hover:opacity-100"
             }`}
           >
-            <div className="p-1 rounded-xl bg-white/5">
+            <div className="p-1 rounded-xl" style={{ background: C.surface2 }}>
               <Menu size={iconSize} />
             </div>
             <span className={`${simple ? "text-sm font-extrabold" : "text-[12px] font-semibold"} tracking-tight`}>
@@ -245,7 +245,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           <div
             className="rounded-t-3xl border-t p-5 shadow-2xl backdrop-blur-2xl animate-in slide-in-from-bottom duration-300 max-w-2xl mx-auto w-full"
             style={{
-              background: "rgba(17, 26, 44, 0.98)",
+              background: C.surface,
               borderColor: C.borderGold,
               paddingBottom: "calc(2rem + env(safe-area-inset-bottom))",
             }}
@@ -311,7 +311,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                       color: isActive ? C.gold : C.ivory,
                     }}
                   >
-                    <div className="p-2 rounded-xl bg-white/5 group-hover:scale-110 transition-transform">
+                    <div className="p-2 rounded-xl group-hover:scale-110 transition-transform" style={{ background: C.surface2 }}>
                       <Icon size={22} />
                     </div>
 
