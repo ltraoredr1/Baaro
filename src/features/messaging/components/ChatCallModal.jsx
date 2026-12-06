@@ -86,6 +86,13 @@ function setStream(el, tracks) {
   if (p && p.catch) p.catch(() => {});
 }
 
+/** Message lisible + détail technique court, pour pouvoir diagnostiquer un échec d'appel. */
+function callErrorText(e) {
+  const friendly = userError(e?.errorMsg || e, "Réessayez.");
+  const detail = String(e?.errorMsg || e?.error?.msg || e?.message || e || "").replace(/\s+/g, " ").slice(0, 140);
+  return detail && detail !== friendly ? `${friendly}\n(${detail})` : friendly;
+}
+
 export function ChatCallModal({
   mode = "outgoing",
   callType = "voice",
@@ -389,8 +396,7 @@ export function ChatCallModal({
         stopAllSounds();
         if (!cancelled && mountedRef.current) {
           alert(
-            "Connexion à l'appel impossible : " +
-              userError(e?.errorMsg || e, "Réessayez.")
+            "Connexion à l'appel impossible : " + callErrorText(e)
           );
           onCloseRef.current?.();
         }
@@ -442,8 +448,7 @@ export function ChatCallModal({
     } catch (e) {
       console.error(e);
       alert(
-        "Connexion à l'appel impossible : " +
-          userError(e?.errorMsg || e, "Réessayez.")
+        "Connexion à l'appel impossible : " + callErrorText(e)
       );
       onCloseRef.current?.();
       return;
