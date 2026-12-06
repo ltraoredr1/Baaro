@@ -46,6 +46,34 @@ public class BaaroCallAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void prepareCallAudio(PluginCall call) {
+        AudioManager manager = audio();
+        if (manager == null) {
+            call.reject("Gestion audio Android indisponible.");
+            return;
+        }
+        try {
+            manager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            int result = manager.requestAudioFocus(
+                focusListener,
+                AudioManager.STREAM_VOICE_CALL,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+            );
+            if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                manager.setMode(AudioManager.MODE_NORMAL);
+                call.reject("Impossible de réserver le canal audio pour l'appel.");
+                return;
+            }
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Préparation audio impossible.", error);
+        }
+    }
+
+    private final AudioManager.OnAudioFocusChangeListener focusListener =
+        focusChange -> { };
+
+    @PluginMethod
     public void setSpeakerphone(PluginCall call) {
         boolean enabled = call.getBoolean("enabled", false); AudioManager manager = audio();
         if (manager == null) { call.reject("Gestion audio Android indisponible."); return; }
@@ -76,8 +104,12 @@ public class BaaroCallAudioPlugin extends Plugin {
         try {
             AudioManager manager = audio();
             if (manager != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) manager.clearCommunicationDevice();
-                else manager.setSpeakerphoneOn(false);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    manager.clearCommunicationDevice();
+                } else {
+                    manager.setSpeakerphoneOn(false);
+                }
+                manager.abandonAudioFocus(focusListener);
                 manager.setMode(AudioManager.MODE_NORMAL);
             }
             call.resolve();

@@ -137,17 +137,15 @@ export function ChatCallModal({
     timerRef.current = null;
     const el = document.getElementById("baaro-call-remote-audio");
     if (el) {
-      try {
-        el.srcObject?.getTracks()?.forEach((t) => t.stop());
-      } catch {}
+      try { el.pause(); } catch {}
       el.srcObject = null;
       el.remove();
     }
+    // Ne jamais arrêter directement les pistes détenues par Daily.
+    // On détache seulement les lecteurs ; leaveCall() libère la session.
     [localVideoRef, remoteVideoRef].forEach((r) => {
       if (r.current) {
-        try {
-          r.current.srcObject?.getTracks()?.forEach((t) => t.stop());
-        } catch {}
+        try { r.current.pause(); } catch {}
         r.current.srcObject = null;
         delete r.current.dataset.trackIds;
       }

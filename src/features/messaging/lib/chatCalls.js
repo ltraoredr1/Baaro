@@ -48,11 +48,24 @@ async function authHeaders() {
 
 async function callApi(body) {
   const endpoint = `${String(API_BASE || "").replace(/\/$/, "")}/api/live`;
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Le serveur d'appel ne répond pas. Vérifie ta connexion.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   // On lit le corps UNE seule fois (texte), puis on tente de l'interpréter comme JSON
   const raw = await res.text();
   let data;
@@ -67,10 +80,45 @@ async function callApi(body) {
 
 async function destroyExistingCall() {
   const instances = [];
-  try { const ex = DailyIframe.getCallInstance(); if (ex) instances.push(ex); } catch {}
-  if (callObject && !instances.includes(callObject)) instances.push(callObject);
-  for (const inst of instances) { try { await inst.leave(); } catch {} try { inst.destroy(); } catch {} }
+  const current = callObject;
   callObject = null;
+
+  try {
+    const existing = DailyIframe.getCallInstance();
+    if (existing) instances.push(existing);
+  } catch {}
+
+  if (current && !instances.includes(current)) instances.push(current);
+
+  for (const inst of instances) {
+    let timer;
+    try {
+      await Promise.race([
+        Promise.resolve(inst.leave()),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, 3500);
+        }),
+      ]);
+    } catch {
+      // La destruction doit continuer même si leave() échoue.
+    } finally {
+      clearTimeout(timer);
+      try { inst.destroy(); } catch {}
+    }
+  }
+}
+
+export async function prepareNativeCallAudio() {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") {
+    return false;
+  }
+  try {
+    await BaaroCallAudio.prepareCallAudio();
+    return true;
+  } catch (error) {
+    console.warn("[calls] Préparation audio Android :", error?.message || error);
+    return false;
+  }
 }
 
 export async function createCallRoom({ userName, mode = "video", callee_id, conversation_id }) {
@@ -105,8 +153,8 @@ export async function getCallToken({ roomName, userName, isOwner = true }) {
 
 async function startCallInternal({ roomUrl, token, video = false }) {
   await requestCallPermissions(video);
-  // Daily gère la capture média ; le plugin natif prépare les autorisations Android.
-  // Aucun appel de la messagerie ne dépend du plugin Nearby.
+  await prepareNativeCallAudio();
+  // Daily reste responsable de la capture et du transport média.
   await destroyExistingCall();
   const instance = DailyIframe.createCallObject({
     audioSource: true, videoSource: !!video, subscribeToTracksAutomatically: true, dailyConfig: { avoidEval: true },
