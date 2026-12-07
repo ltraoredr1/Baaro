@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/ToastContext.jsx";
 
 // Choix du son d'une publication : écoute, import d'un audio, son d'origine coupé.
-export function useSoundPicker(sounds) {
+export function useSoundPicker(sounds, { onSelectSound, maxFileBytes = 20 * 1024 * 1024 } = {}) {
   const { showToast } = useToast();
 
   const [selectedSound, setSelectedSound] = useState(null);
@@ -47,21 +47,22 @@ export function useSoundPicker(sounds) {
     audio.play().catch(() => stopSoundPreview());
   };
 
-  const chooseSound = (sound) => {
+  const chooseSound = useCallback((sound) => {
     stopSoundPreview();
     setSelectedSound(sound);
+    onSelectSound?.(sound);
     if (!sound) setMuteOriginal(false);
     setShowSoundPicker(false);
-  };
+  }, [stopSoundPreview, onSelectSound]);
 
-  const handleSoundFile = (file) => {
+  const handleSoundFile = useCallback((file) => {
     if (!file) return;
-    if (!file.type.startsWith("audio/")) {
+    if (!String(file.type || "").toLowerCase().startsWith("audio/")) {
       showToast("Sélectionne un fichier audio.", "error");
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      showToast("Audio trop lourd (20 Mo max).", "error");
+    if (file.size > maxFileBytes) {
+      showToast(`Audio trop lourd (${Math.round(maxFileBytes / 1024 / 1024)} Mo max).`, "error");
       return;
     }
     chooseSound({
@@ -71,7 +72,7 @@ export function useSoundPicker(sounds) {
       audio_url: URL.createObjectURL(file),
       file,
     });
-  };
+  }, [chooseSound, maxFileBytes, showToast]);
 
   const resetSound = () => {
     stopSoundPreview();
@@ -85,6 +86,7 @@ export function useSoundPicker(sounds) {
   return {
     sounds,
     selectedSound,
+    setSelectedSound,
     showSoundPicker,
     setShowSoundPicker,
     muteOriginal,

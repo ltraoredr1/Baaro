@@ -102,8 +102,7 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
         <div className="rounded-2xl bg-white/5 border border-white/10 overflow-hidden">
           <button
             onClick={() => soundFileInputRef.current?.click()}
-            className="w-full px-4 py-3 text-left text-sm font-bold border-b border-white/10"
-            className="!text-baaro-gold"
+            className="w-full px-4 py-3 text-left text-sm font-bold border-b border-white/10 !text-baaro-gold"
           >
             🎵 Importer mon audio
           </button>

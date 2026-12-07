@@ -200,6 +200,9 @@ export function useStoryComposer({ userId, setError, onCreated }) {
         product, audio: audio ? {
           audio_url: audio.audio_url || null,
           title: audio.title || '',
+          artist: audio.artist || '',
+          license: audio.license || audio.license_name || '',
+          source_url: audio.source_url || '',
           file: audio.file ? [audio.file.name, audio.file.type, audio.file.size, audio.file.lastModified] : null,
         } : null,
         publishAt: publishAt || 'immediate',

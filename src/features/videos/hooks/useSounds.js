@@ -37,6 +37,10 @@ export function useSounds() {
                 title: track.title,
                 artist: track.artist,
                 audio_url: track.audio_url,
+                license: track.license || track.license_name || null,
+                license_name: track.license_name || null,
+                attribution_required: Boolean(track.attribution_required),
+                source_url: track.source_url || null,
               });
             }
           });

@@ -158,8 +158,7 @@ export default function FreeAudioPanel({ previewingSoundId, toggleSoundPreview, 
               {[15, 30, 60, 90].map((s) => <option key={s} value={s} className="text-black">{s}s</option>)}
             </select>
             <button type="button" onClick={() => makeMelodies(3)} disabled={busy}
-              className="flex-1 rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-2"
-              className="!bg-baaro-gold" style={{ color: "#000" }}>
+              className="flex-1 rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 !bg-baaro-gold" style={{ color: "#000" }}>
               {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
               {melodies.length ? "Encore des mélodies" : "Créer des mélodies"}
             </button>

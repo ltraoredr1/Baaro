@@ -4,7 +4,7 @@ import { uploadExternalMedia } from '../../../lib/externalMedia.js';
 import { MAX_UPLOAD_BYTES, MAX_AUDIO_BYTES, FOLLOWS, REACTIONS } from '../constants.js';
 
 const COLUMNS =
-  'id, author_id, media_url, media_type, caption, audio_url, audio_title, poll, product, background, stickers, visibility, publish_at, expires_at, created_at';
+  'id, author_id, media_url, media_type, caption, audio_url, audio_title, audio_artist, audio_license, audio_source_url, poll, product, background, stickers, visibility, publish_at, expires_at, created_at';
 /** Cache des vues déjà enregistrées, isolé par utilisateur pour éviter les fuites entre sessions. */
 const recordedStoryViews = new Map(); // userKey -> Set(storyId)
 const pendingStoryViews = new Map(); // userKey -> Set(storyId)

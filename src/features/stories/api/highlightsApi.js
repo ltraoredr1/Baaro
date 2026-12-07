@@ -10,6 +10,9 @@ const toItem = (story, highlightId, position) => ({
   background: story.background || null,
   audio_url: story.audio_url || null,
   audio_title: story.audio_title || null,
+  audio_artist: story.audio_artist || null,
+  audio_license: story.audio_license || null,
+  audio_source_url: story.audio_source_url || null,
   product: story.product || null,
   stickers: story.stickers || [],
 });
@@ -17,7 +20,7 @@ const toItem = (story, highlightId, position) => ({
 export async function fetchHighlights(ownerId) {
   const { data, error } = await supabase
     .from('story_highlights')
-    .select('id, owner_id, title, cover_url, created_at, items:story_highlight_items(id, position, media_url, media_type, caption, background, audio_url, audio_title, product, stickers)')
+    .select('id, owner_id, title, cover_url, created_at, items:story_highlight_items(id, position, media_url, media_type, caption, background, audio_url, audio_title, audio_artist, audio_license, audio_source_url, product, stickers)')
     .eq('owner_id', ownerId)
     .order('created_at', { ascending: false });
   if (error) throw error;

@@ -4,7 +4,6 @@ import {
   Sticker, Music, CalendarClock,
 } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
-import { AudioPicker } from '../../../components/AudioPicker.jsx';
 import { MediaCarousel } from '../../../components/MediaCarousel.jsx';
 import { PollComposer } from '../../../components/PollComposer.jsx';
 import ProductCard from '../../../components/ProductCard.jsx';
@@ -14,6 +13,7 @@ import { BackgroundPicker } from './BackgroundPicker.jsx';
 import { ScheduleField } from './ScheduleField.jsx';
 import { DraftBanner } from './DraftBanner.jsx';
 import { StickerComposer } from './StickerComposer.jsx';
+import StoryAudioPicker from './StoryAudioPicker.jsx';
 
 const GOLD = C.gold || '#f59e0b';
 const ACTIVE_BG = 'rgba(245, 158, 11, 0.12)';
@@ -194,7 +194,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
         </div>
 
         {showMusic && (
-          <AudioPicker selectedAudio={c.audio} onSelectAudio={c.setAudio} onRemoveAudio={() => c.setAudio(null)} />
+          <StoryAudioPicker selectedAudio={c.audio} onSelectAudio={c.setAudio} />
         )}
         {showSchedule && <ScheduleField value={c.publishAt} onChange={c.setPublishAt} />}
       </div>

@@ -27,6 +27,23 @@ export function ViewerHeader({ stories, index, progress, story, videoRef, onClos
           <div>
             <h4 className="text-white text-sm font-semibold tracking-wide">{story.profiles?.display_name || 'Membre'}</h4>
             {story.audio_title && <p className="text-[11px] text-amber-300 font-medium truncate max-w-[180px]">🎵 {story.audio_title}</p>}
+            {story.audio_artist && <p className="text-[11px] text-white/70 truncate max-w-[180px]">Artiste : {story.audio_artist}</p>}
+            {(story.audio_license || /^https?:\/\//i.test(String(story.audio_source_url || ''))) && (
+              <p className="text-[10px] text-white/55 truncate max-w-[180px]">
+                {story.audio_license || 'Crédits'}
+                {/^https?:\/\//i.test(String(story.audio_source_url || '')) && (
+                  <a
+                    href={story.audio_source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    className="ml-1 underline"
+                  >
+                    Source
+                  </a>
+                )}
+              </p>
+            )}
           </div>
         </div>
 
