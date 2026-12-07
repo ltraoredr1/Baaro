@@ -2059,11 +2059,19 @@ export function FeedTab({
       showToast(`Maximum ${MAX_MEDIA_COUNT} médias`, "info");
     }
 
+    const detectKind = (file) => {
+      const t = String(file.type || "").toLowerCase();
+      const n = String(file.name || "").toLowerCase();
+      if (t.startsWith("video/") || /\.(mp4|m4v|mov|webm|3gp|3g2)$/i.test(n)) return "video";
+      if (t.startsWith("audio/") || /\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(n)) return "audio";
+      return "image";
+    };
+
     const added = accepted.map((file) => ({
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       file,
       preview: URL.createObjectURL(file),
-      kind: file.type.startsWith("video") ? "video" : "image",
+      kind: detectKind(file),
     }));
     setMediaItems((prev) => [...prev, ...added]);
   };
@@ -2145,10 +2153,14 @@ export function FeedTab({
       throw new Error("Indique ton village ou ta ville pour publier en Ombre.");
     }
 
-    const uploadItems = mediaItems.map((item) => ({ id: item.id, file: item.file, type: item.kind }));
+    if (audioBlob && audioBlob.size > MAX_MEDIA_BYTES) {
+      throw new Error(`Note vocale trop lourde (max ${Math.round(MAX_MEDIA_BYTES / 1024 / 1024)} Mo)`);
+    }
+
+    const uploadItems = mediaItems.map((item) => ({ id: item.id, file: item.file, type: item.kind || "image" }));
     let audioWaveform = null;
     if (audioBlob) {
-      audioWaveform = await buildAudioWaveform(audioBlob);
+      audioWaveform = await buildAudioWaveform(audioBlob).catch(() => null);
       const audioExt = (audioBlob.type || "").includes("mp4") ? "m4a" : "webm";
       const audioFile = new File([audioBlob], `voice-note.${audioExt}`, {
         type: audioBlob.type || "audio/webm",
@@ -2193,13 +2205,14 @@ export function FeedTab({
       throw failedUpload.reason;
     }
     const first = uploaded[0] || null;
+    const cleanText = String(newText || "").trim() + (mood ? ` (Humeur: ${mood})` : "");
 
     const payload = {
       author_id: activeUserId,
-      text: newText + (mood ? ` (Humeur: ${mood})` : ""),
+      text: cleanText || null,
       media_url: first?.url || null,
       media_type: first?.type || null,
-      media_urls: uploaded,
+      ...(uploaded.length ? { media_urls: uploaded } : {}),
       // envoyé seulement si demandé ; jamais en mode Ombre
       ...(subscribersOnly && !isShadow ? { audience: "subscribers" } : {}),
     };
@@ -2301,6 +2314,16 @@ export function FeedTab({
 
     if (!activeUserId) {
       showToast("Veuillez vous connecter pour publier", "error");
+      return;
+    }
+
+    const oversized = mediaItems.find((m) => m.file && m.file.size > MAX_MEDIA_BYTES && !(m.kind === "image" && m.file.size <= MAX_IMAGE_SOURCE_BYTES));
+    if (oversized) {
+      showToast("Un média dépasse la limite de taille", "error");
+      return;
+    }
+    if (audioBlob && audioBlob.size > MAX_MEDIA_BYTES) {
+      showToast(`Note vocale trop lourde (max ${Math.round(MAX_MEDIA_BYTES / 1024 / 1024)} Mo)`, "error");
       return;
     }
 
