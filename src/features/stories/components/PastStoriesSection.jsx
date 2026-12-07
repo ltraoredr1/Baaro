@@ -74,8 +74,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-3 text-left"
-        className="!bg-baaro-surface2 !text-baaro-ivory"
+        className="w-full flex items-center justify-between gap-2 px-3 py-3 text-left !bg-baaro-surface2 !text-baaro-ivory"
       >
         <div className="flex items-center gap-2 min-w-0">
           <History size={16} className="!text-baaro-gold" />
@@ -110,14 +109,12 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
               return (
                 <div
                   key={story.id}
-                  className="flex items-center gap-3 rounded-xl border p-2"
-                  className="!border-baaro-border !bg-baaro-surface2"
+                  className="flex items-center gap-3 rounded-xl border p-2 !border-baaro-border !bg-baaro-surface2"
                 >
                   <button
                     type="button"
                     onClick={() => onOpenStory?.(story)}
-                    className="h-12 w-12 rounded-lg overflow-hidden border shrink-0 flex items-center justify-center text-xs font-bold"
-                    className="!border-baaro-border-gold !bg-baaro-surface"
+                    className="h-12 w-12 rounded-lg overflow-hidden border shrink-0 flex items-center justify-center text-xs font-bold !border-baaro-border-gold !bg-baaro-surface"
                     aria-label="Voir la story"
                   >
                     {thumb ? (
@@ -149,8 +146,7 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
                   <button
                     type="button"
                     onClick={() => onOpenInsights?.(story, c)}
-                    className="text-[12px] font-semibold px-2 py-1.5 rounded-lg shrink-0"
-                    className="!text-baaro-gold" style={{ background: 'rgba(217,174,82,0.15)' }}
+                    className="text-[12px] font-semibold px-2 py-1.5 rounded-lg shrink-0 !text-baaro-gold" style={{ background: 'rgba(217,174,82,0.15)' }}
                   >
                     Insights
                   </button>
@@ -158,15 +154,14 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
               );
             })}
 
-          {loadedOnce && (
+          {(loadedOnce || error) && (
             <button
               type="button"
               onClick={load}
-              className="text-[12px] font-medium w-full py-1.5"
-              className="!text-baaro-muted"
+              className="text-[12px] font-medium w-full py-1.5 !text-baaro-muted"
               disabled={loading}
             >
-              Actualiser
+              {error ? 'Réessayer' : 'Actualiser'}
             </button>
           )}
         </div>

@@ -202,14 +202,12 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
       <div className="flex items-start justify-between">
         <div>
           <h2
-            className="text-xl font-bold"
-            className="!text-baaro-ivory"
+            className="text-xl font-bold !text-baaro-ivory"
           >
             Stories
           </h2>
           <p
-            className="text-xs"
-            className="!text-baaro-muted"
+            className="text-xs !text-baaro-muted"
           >
             24 h · texte, média, produit, sondage, stickers et musique
           </p>
@@ -236,8 +234,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
           <button
             type="button"
             onClick={() => setShowMutedAuthors((value) => !value)}
-            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
-            className="!border-baaro-border !text-baaro-ivory !bg-baaro-surface2"
+            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs !border-baaro-border !text-baaro-ivory !bg-baaro-surface2"
             aria-expanded={showMutedAuthors}
           >
             {showMutedAuthors ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -256,8 +253,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
                       mutedAuthors.unhide(authorId);
                       setNotice(`Les stories de ${label} sont de nouveau visibles.`);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs"
-                    className="!border-baaro-border !text-baaro-gold"
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs !border-baaro-border !text-baaro-gold"
                   >
                     <Eye size={13} /> Réafficher {label}
                   </button>
@@ -279,6 +275,16 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         message={error}
         onClose={() => setError('')}
       />
+      {error && (
+        <button
+          type="button"
+          onClick={() => data.reload(true)}
+          disabled={data.loading}
+          className="self-start rounded-lg border px-3 py-2 text-sm disabled:opacity-50 !border-baaro-border !text-baaro-gold"
+        >
+          {data.loading ? 'Chargement…' : 'Réessayer'}
+        </button>
+      )}
 
       <ErrorBanner
         tone="ok"

@@ -63,14 +63,12 @@ export function StoryInsights({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[85dvh] rounded-t-3xl sm:rounded-3xl border overflow-hidden flex flex-col"
-        className="!bg-baaro-surface !border-baaro-border-gold !text-baaro-ivory"
+        className="w-full max-w-md max-h-[85dvh] rounded-t-3xl sm:rounded-3xl border overflow-hidden flex flex-col !bg-baaro-surface !border-baaro-border-gold !text-baaro-ivory"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between px-4 py-4 border-b shrink-0"
-          className="!border-baaro-border"
+          className="flex items-center justify-between px-4 py-4 border-b shrink-0 !border-baaro-border"
         >
           <div className="font-black text-base">Insights de la story</div>
           <button
@@ -86,13 +84,11 @@ export function StoryInsights({
         <div className="overflow-y-auto p-4 space-y-4">
           {/* Publication & expiration */}
           <div
-            className="rounded-2xl border p-3 space-y-2"
-            className="!border-baaro-border !bg-baaro-surface2"
+            className="rounded-2xl border p-3 space-y-2 !border-baaro-border !bg-baaro-surface2"
           >
             <div className="flex items-start gap-3">
               <span
-                className="h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                className="!bg-baaro-surface"
+                className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 !bg-baaro-surface"
               >
                 <Calendar size={16} className="!text-baaro-gold" />
               </span>
@@ -111,8 +107,7 @@ export function StoryInsights({
 
             <div className="flex items-start gap-3">
               <span
-                className="h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                className="!bg-baaro-surface"
+                className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 !bg-baaro-surface"
               >
                 <Clock size={16} style={{ color: expired ? 'var(--baaro-danger-soft)' : C.teal }} />
               </span>
@@ -144,8 +139,7 @@ export function StoryInsights({
             <button
               type="button"
               onClick={() => setListType('storyViews')}
-              className="rounded-2xl border p-3 text-left active:scale-[0.98] transition-transform"
-              className="!border-baaro-border !bg-baaro-surface2"
+              className="rounded-2xl border p-3 text-left active:scale-[0.98] transition-transform !border-baaro-border !bg-baaro-surface2"
             >
               <div className="flex items-center gap-2 mb-1">
                 <Eye size={16} className="!text-baaro-gold" />
@@ -164,8 +158,7 @@ export function StoryInsights({
             <button
               type="button"
               onClick={() => setListType('storyLikes')}
-              className="rounded-2xl border p-3 text-left active:scale-[0.98] transition-transform"
-              className="!border-baaro-border !bg-baaro-surface2"
+              className="rounded-2xl border p-3 text-left active:scale-[0.98] transition-transform !border-baaro-border !bg-baaro-surface2"
             >
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={16} style={{ color: '#f472b6' }} />
@@ -184,8 +177,7 @@ export function StoryInsights({
 
           {story.caption && (
             <div
-              className="rounded-2xl border p-3"
-              className="!border-baaro-border !bg-baaro-surface2"
+              className="rounded-2xl border p-3 !border-baaro-border !bg-baaro-surface2"
             >
               <div className="text-xs font-semibold mb-1 !text-baaro-muted" >
                 Légende

@@ -56,8 +56,7 @@ export function StoryGrid({
             }}
           >
             <div
-              className="w-[52px] h-[52px] rounded-full flex items-center justify-center"
-              className="!bg-baaro-surface"
+              className="w-[52px] h-[52px] rounded-full flex items-center justify-center !bg-baaro-surface"
             >
               {composerOpen ? (
                 <Sparkles size={22} className="!text-baaro-gold" />

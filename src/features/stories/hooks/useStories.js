@@ -67,14 +67,30 @@ export function useStories(userId, setError) {
     // Debounce le realtime : un INSERT batch multi-médias ne doit pas
     // déclencher N rechargements complets en rafale.
     let debounceTimer = null;
+    let resumeTimer = null;
+    const scheduleReload = (delay) => {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => load(), delay);
+    };
+    const refreshWhenAvailable = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      scheduleReload(350);
+    };
     const unsubscribe = api.subscribeToStories(() => {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => load(), 1500);
     });
+    window.addEventListener('focus', refreshWhenAvailable);
+    window.addEventListener('online', refreshWhenAvailable);
+    document.addEventListener('visibilitychange', refreshWhenAvailable);
     load(true);
     return () => {
       requestVersion.current += 1;
       clearTimeout(debounceTimer);
+      clearTimeout(resumeTimer);
+      window.removeEventListener('focus', refreshWhenAvailable);
+      window.removeEventListener('online', refreshWhenAvailable);
+      document.removeEventListener('visibilitychange', refreshWhenAvailable);
       unsubscribe();
     };
   }, [load]);

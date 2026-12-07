@@ -51,8 +51,7 @@ export function HighlightPicker({ story, highlights, onClose }) {
           <button
             disabled={busy || !title.trim()}
             onClick={() => run(() => highlights.create(title, story), 'Highlight créé')}
-            className="px-3 rounded-lg text-xs font-bold text-black disabled:opacity-40"
-            className="!bg-baaro-gold"
+            className="px-3 rounded-lg text-xs font-bold text-black disabled:opacity-40 !bg-baaro-gold"
           >
             Créer
           </button>
