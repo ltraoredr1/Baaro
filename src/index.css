@@ -28,11 +28,11 @@ body,
   --baaro-text-muted: #8a93a6;
   --baaro-text-muted-light: #a0abc0;
   --baaro-text-on-dark-muted: #c2cad8;
-  --baaro-danger: #ef4444;
+  --baaro-danger: #E05260;
   --baaro-danger-strong: #dc2626;
   --baaro-danger-soft: #f87171;
   --baaro-danger-softer: #fca5a5;
-  --baaro-success: #22c55e;
+  --baaro-success: #2DBF86;
   --baaro-surface: #111a2c;
   --baaro-surface-2: #1a2740;
   --baaro-surface-3: #243558;
@@ -1320,4 +1320,159 @@ html[data-baaro-theme="light"] .baaro-feed-post {
   --baaro-info: #4c9fe8;
   --baaro-border-accent: rgba(217, 174, 82, .3);
   --baaro-border-teal: rgba(45, 191, 166, .3);
+}
+
+
+/* =========================================================
+   BAARO_PALETTE_HARMONY_V4
+   Palette centrale, statuts, thèmes et Stories
+   ========================================================= */
+
+:root {
+  /* Fonds et surfaces */
+  --baaro-bg: #0B1220;
+  --baaro-panel: #111A2C;
+  --baaro-surface: #111A2C;
+  --baaro-surface-2: #1A2740;
+  --baaro-surface-3: #243558;
+  --baaro-surface-hover: #203152;
+
+  /* Identité BAARO */
+  --baaro-accent: #D9AE52;
+  --baaro-accent-light: #F5C86B;
+  --baaro-accent-glow: rgba(217,174,82,.25);
+  --baaro-teal: #2DBFA6;
+  --baaro-teal-light: #4EE1C8;
+  --baaro-teal-glow: rgba(45,191,166,.25);
+  --baaro-purple: #8B5CF6;
+  --baaro-rose: #EC4899;
+
+  /* Couleurs sémantiques */
+  --baaro-success: #2DBF86;
+  --baaro-success-strong: #16845A;
+  --baaro-success-glow: rgba(45,191,134,.16);
+  --baaro-warning: #E6AD45;
+  --baaro-warning-strong: #A96C12;
+  --baaro-warning-glow: rgba(230,173,69,.16);
+  --baaro-danger: #E05260;
+  --baaro-danger-strong: #B83243;
+  --baaro-danger-soft: #F08089;
+  --baaro-danger-softer: #F6A5AB;
+  --baaro-danger-glow: rgba(224,82,96,.16);
+  --baaro-info: #4C9FE8;
+  --baaro-info-strong: #2674B8;
+  --baaro-info-glow: rgba(76,159,232,.16);
+
+  /* Texte et bordures */
+  --baaro-text-primary: #F4EFE3;
+  --baaro-text-muted: #8A93A6;
+  --baaro-text-muted-light: #A0ABC0;
+  --baaro-text-on-dark-muted: #C2CAD8;
+  --baaro-text-on-accent: #0B1220;
+  --baaro-border: rgba(255,255,255,.08);
+  --baaro-border-accent: rgba(217,174,82,.30);
+  --baaro-border-teal: rgba(45,191,166,.30);
+}
+
+/* Les thèmes sombres partagent les mêmes statuts lisibles. */
+html[data-baaro-theme="midnight"],
+html[data-baaro-theme="oled"],
+html[data-baaro-theme="emerald"],
+html[data-baaro-theme="sunset"],
+html[data-baaro-theme="ocean"],
+html[data-baaro-theme="forest"],
+html[data-baaro-theme="desert"],
+html[data-baaro-theme="custom"] {
+  --baaro-success: #2DBF86;
+  --baaro-warning: #E6AD45;
+  --baaro-danger: #E05260;
+  --baaro-info: #4C9FE8;
+  --baaro-text-on-accent: #0B1220;
+}
+
+/* Palette claire avec contrastes renforcés. */
+html[data-baaro-theme="light"] {
+  --baaro-bg: #F7F8FB;
+  --baaro-panel: #FFFFFF;
+  --baaro-surface: #FFFFFF;
+  --baaro-surface-2: #EEF1F6;
+  --baaro-surface-3: #E2E7F0;
+  --baaro-surface-hover: #E8EDF5;
+
+  --baaro-accent: #9B6B13;
+  --baaro-accent-light: #B78325;
+  --baaro-accent-glow: rgba(155,107,19,.15);
+  --baaro-teal: #087E70;
+  --baaro-teal-light: #0B9583;
+  --baaro-teal-glow: rgba(8,126,112,.14);
+
+  --baaro-success: #16784B;
+  --baaro-success-strong: #105D3A;
+  --baaro-success-glow: rgba(22,120,75,.12);
+  --baaro-warning: #8A5B0B;
+  --baaro-warning-strong: #704807;
+  --baaro-warning-glow: rgba(138,91,11,.12);
+  --baaro-danger: #C43B49;
+  --baaro-danger-strong: #A52D3B;
+  --baaro-danger-soft: #D75B66;
+  --baaro-danger-softer: #E98A91;
+  --baaro-danger-glow: rgba(196,59,73,.12);
+  --baaro-info: #226DA8;
+  --baaro-info-strong: #185787;
+  --baaro-info-glow: rgba(34,109,168,.12);
+
+  --baaro-text-primary: #172033;
+  --baaro-text-muted: #536078;
+  --baaro-text-muted-light: #66748D;
+  --baaro-text-on-dark-muted: #C2CAD8;
+  --baaro-text-on-accent: #FFFFFF;
+  --baaro-border: rgba(23,32,51,.12);
+  --baaro-border-accent: rgba(155,107,19,.25);
+  --baaro-border-teal: rgba(8,126,112,.24);
+}
+
+/* Les couleurs globales suivent le thème actif. */
+html,
+body,
+#root {
+  background-color: var(--baaro-bg, #0B1220);
+  color: var(--baaro-text-primary, #F4EFE3);
+}
+
+html[data-baaro-theme="light"] body,
+html[data-baaro-theme="light"] #root {
+  background-color: transparent;
+  color: var(--baaro-text-primary);
+}
+
+/* Stories : suppression des anciennes surfaces gris-noir. */
+.stories-rail-avatar {
+  background: linear-gradient(
+    var(--baaro-panel, #111A2C),
+    var(--baaro-panel, #111A2C)
+  ) padding-box,
+  linear-gradient(
+    135deg,
+    var(--baaro-accent, #D9AE52),
+    var(--baaro-teal, #2DBFA6),
+    var(--baaro-purple, #8B5CF6)
+  ) border-box;
+}
+
+.stories-rail-create {
+  color: var(--baaro-accent, #D9AE52);
+  background: var(--baaro-panel, #111A2C);
+  border-color: var(--baaro-accent, #D9AE52);
+}
+
+.stories-rail-text {
+  color: var(--baaro-accent, #D9AE52);
+}
+
+html[data-baaro-theme="light"] .stories-rail-avatar {
+  box-shadow: 0 0 0 2px rgba(23,32,51,.08);
+}
+
+html[data-baaro-theme="light"] .stories-rail-create {
+  background: var(--baaro-panel);
 }
