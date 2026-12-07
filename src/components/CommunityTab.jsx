@@ -45,20 +45,6 @@ import { parseEphemeralVoice } from "../lib/ephemeralVoice.js";
 import TranslateButton from "./TranslateButton.jsx";
 import InlineTranslate from "./InlineTranslate.jsx";
 
-/* ──────────────────────────────────────────────
-   Thème de secours (fusionné avec theme.js)
-   ────────────────────────────────────────────── */
-const FALLBACK = {
-  bg: "#0B1220",
-  surface: "#111A2C",
-  surface2: "rgba(255,255,255,0.06)",
-  border: "rgba(255,255,255,0.08)",
-  ivory: "#F5F3EF",
-  muted: "rgba(245,243,239,0.5)",
-  gold: "#D9AE52",
-  teal: "#2DBFA6",
-};
-
 const CATEGORIES = [
   { id: "all", label: "Tous" },
   { id: "community", label: "Communauté", emoji: "🌍" },
@@ -172,7 +158,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
    Composant principal : CommunityTab
    ────────────────────────────────────────────── */
 export default function CommunityTab({ onOpenProfile }) {
-  const C = { ...FALLBACK, ...(THEME_COLORS || {}) };
+  const C = THEME_COLORS;
   const { id, loadingUser } = useCurrentUser() || {};
   const pendingRequests = usePendingRequestCount(id);
   const {
@@ -670,7 +656,7 @@ export default function CommunityTab({ onOpenProfile }) {
               </button>
               <button type="button" onClick={handleJoinByCode} disabled={!inviteCode.trim()}
                 className="px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40"
-                style={{ background: C.teal, color: "#000" }}>Rejoindre l’espace</button>
+                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>Rejoindre l’espace</button>
             </div>
             {peek?.ok && (
               <div className="text-sm pt-1">
@@ -695,7 +681,7 @@ export default function CommunityTab({ onOpenProfile }) {
               </p>
               <button type="button" onClick={() => handleJoin(g)}
                 className="self-start px-4 py-1.5 rounded-xl text-xs font-bold"
-                style={{ background: C.teal, color: "#000" }}>Rejoindre</button>
+                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>Rejoindre</button>
             </div>
           ))}
         </div>
@@ -810,8 +796,8 @@ export default function CommunityTab({ onOpenProfile }) {
                     onClick={handleOpenRadio}
                     className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-transform active:scale-[0.98]"
                     style={{
-                      background: "linear-gradient(135deg, #D9AE52, #ff8c42)",
-                      color: "#08111f",
+                      background: `linear-gradient(135deg, ${C.gold}, ${C.teal})`,
+                      color: "var(--baaro-text-on-accent, #0B1220)",
                     }}
                     title="Ouvrir BAARO Radio"
                   >
@@ -821,7 +807,7 @@ export default function CommunityTab({ onOpenProfile }) {
                   <VipGroupPanel group={selectedGroup} userId={id} role={role} onPrice={setVipPrice} C={C} />
                   {!member && !vipPrice && (
                     <button type="button" onClick={() => handleJoin(selectedGroup)}
-                      className="mt-2 w-full py-1.5 rounded-lg text-xs font-bold" style={{ background: C.teal, color: "#000" }}>
+                      className="mt-2 w-full py-1.5 rounded-lg text-xs font-bold" style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>
                       Rejoindre
                     </button>
                   )}
@@ -1023,7 +1009,7 @@ export default function CommunityTab({ onOpenProfile }) {
                               {voiceRecording ? (
                                 <>
                                   <span
-                                    className="w-2 h-2 rounded-full bg-red-500 animate-pulse"
+                                    className="w-2 h-2 rounded-full bg-[var(--baaro-danger)] animate-pulse"
                                     aria-hidden
                                   />
                                   <span className="text-xs font-bold">
@@ -1070,7 +1056,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                     className="px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-40"
                                     style={{
                                       background: C.teal,
-                                      color: "#000",
+                                      color: "var(--baaro-text-on-accent, #0B1220)",
                                     }}
                                   >
                                     {voiceSending ? "Envoi…" : "Envoyer"}
@@ -1176,7 +1162,7 @@ export default function CommunityTab({ onOpenProfile }) {
 
       {/* ── Modal : Créer un espace ── */}
       {showCreateGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
           <form onSubmit={handleCreateGroup} className="w-full max-w-md rounded-2xl border p-5 space-y-3"
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
@@ -1210,7 +1196,7 @@ export default function CommunityTab({ onOpenProfile }) {
 
       {/* ── Modal : Créer un canal ── */}
       {showCreateChannel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
           <form onSubmit={handleCreateChannel} className="w-full max-w-md rounded-2xl border p-5 space-y-3"
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">

@@ -298,7 +298,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
           <button
             type="button"
             onClick={onRemoveAudio}
-            className="p-2 rounded-lg hover:bg-white/10 shrink-0"
+            className="p-2 rounded-lg hover:bg-[var(--baaro-surface-2)] shrink-0"
             aria-label="Retirer l'audio"
           >
             <X size={18} className="!text-baaro-muted" />
@@ -349,7 +349,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                     stopPreview();
                     setShowLibrary(false);
                   }}
-                  className="p-1.5 rounded-lg hover:bg-white/10"
+                  className="p-1.5 rounded-lg hover:bg-[var(--baaro-surface-2)]"
                   aria-label="Fermer"
                 >
                   <X size={20} className="!text-baaro-muted" />
@@ -412,7 +412,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           style={{
                             background:
                               selectedGenre === genre ? COLORS.gold : COLORS.surface2,
-                            color: selectedGenre === genre ? "#000" : COLORS.muted,
+                            color: selectedGenre === genre ? "var(--baaro-text-on-accent, #0B1220)" : COLORS.muted,
                           }}
                         >
                           {genre === "tous" ? "Tous" : genre}
@@ -443,7 +443,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
               {error && (
                 <div
                   className="mx-4 mt-3 p-3 rounded-xl flex gap-2 text-sm"
-                  style={{ background: "rgba(239,68,68,0.1)", color: "var(--baaro-danger-soft)" }}
+                  style={{ background: "var(--baaro-danger-glow)", color: "var(--baaro-danger)" }}
                 >
                   <AlertCircle size={16} className="shrink-0 mt-0.5" />
                   {error}
@@ -474,14 +474,14 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                     {currentList.map((track) => (
                       <div
                         key={track.id}
-                        className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-white/5 transition-colors"
+                        className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-[var(--baaro-surface-2)] transition-colors"
                       >
                         <button
                           type="button"
                           onClick={() => handlePlayPreview(track)}
                           className="p-2 rounded-full shrink-0"
                           style={{
-                            background: "rgba(20,184,166,0.15)",
+                            background: "var(--baaro-teal-glow, var(--baaro-surface-2))",
                             color: COLORS.teal,
                           }}
                           aria-label={
@@ -532,7 +532,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           type="button"
                           onClick={() => handleSelectTrack(track)}
                           disabled={selectingId === track.id}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 !bg-baaro-gold" style={{ color: "var(--baaro-text-on-accent, #0B1220)" }}
                         >
                           {selectingId === track.id ? "..." : "Utiliser"}
                         </button>

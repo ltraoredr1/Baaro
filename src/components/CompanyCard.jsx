@@ -12,8 +12,7 @@ export default function CompanyCard({ company, onClick }) {
     <button
       type="button"
       onClick={() => onClick?.(company)}
-      className="w-full text-left rounded-2xl border p-3 flex gap-3 transition active:scale-[0.98]"
-      className="!bg-baaro-surface2 !border-baaro-border"
+      className="w-full text-left rounded-2xl border p-3 flex gap-3 transition active:scale-[0.98] !bg-baaro-surface2 !border-baaro-border"
     >
       <div
         className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 overflow-hidden text-2xl"

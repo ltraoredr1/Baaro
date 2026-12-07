@@ -226,9 +226,9 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         <div
           className="rounded-xl p-3 text-sm border"
           style={{
-            background: "rgba(16,185,129,0.1)",
-            borderColor: "rgba(16,185,129,0.3)",
-            color: "#6ee7b7",
+            background: "var(--baaro-success-glow, var(--baaro-surface-2))",
+            borderColor: "var(--baaro-success)",
+            color: "var(--baaro-success)",
           }}
         >
           <strong>Offre de bienvenue</strong>
@@ -237,8 +237,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         </div>
       ) : pricing ? (
         <div
-          className="rounded-xl p-3 text-sm"
-          className="!bg-baaro-surface2 !text-baaro-muted"
+          className="rounded-xl p-3 text-sm !bg-baaro-surface2 !text-baaro-muted"
         >
           Tarif : {pricing.amount_normal} {currency} / an
         </div>
