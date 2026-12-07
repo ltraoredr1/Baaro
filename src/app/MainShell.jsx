@@ -815,11 +815,11 @@ export function MainShell() {
           BOUTON FLOTTANT TRANSPARENT (MODE VIDÉO)
           ===================================================== */}
       {isImmersive && (
-        <div className="fixed z-[70] flex items-center" style={{ left: "0.875rem", top: "max(0.75rem, env(safe-area-inset-top, 0px))" }}>
+        <div className="fixed z-[90] flex items-center" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
           <button
             onClick={() => setShowUi((prev) => !prev)}
             aria-label={showUi ? "Masquer les menus" : "Afficher les menus"}
-            className="h-9 w-9 justify-center rounded-2xl bg-transparent text-white font-semibold [text-shadow:0_1px_3px_rgb(0_0_0/90%)] active:bg-white/15 transition-all flex items-center"
+            className="h-11 w-11 justify-center rounded-full bg-black/55 text-white font-semibold border border-white/25 shadow-lg backdrop-blur-sm active:bg-white/25 transition-all flex items-center"
             title={showUi ? "Masquer les menus" : "Afficher les menus"}
           >
             <span className="text-base leading-none">{showUi ? "✕" : "☰"}</span>
