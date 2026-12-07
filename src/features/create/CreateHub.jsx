@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Sparkles, PenLine, Camera, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { COLORS } from "@/theme.js";
@@ -10,6 +10,9 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
   const { t } = useTranslation();
   const keys = Object.keys(panels).filter((k) => panels[k]);
   const [tab, setTab] = useState(initialTab);
+  useEffect(() => {
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
   if (!open || keys.length === 0) return null;
   const active = keys.includes(tab) ? tab : keys[0];
 

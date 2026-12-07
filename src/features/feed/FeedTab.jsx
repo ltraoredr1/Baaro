@@ -898,6 +898,7 @@ export function FeedTab({
   const [pollData, setPollData] = useState(null);
   const [mood, setMood] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [createInitialTab, setCreateInitialTab] = useState("post");
   const publishLockRef = useRef(false);
   const postRequestRef = useRef(null);
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -2160,7 +2161,19 @@ export function FeedTab({
     setSubscribersOnly(false);
   };
 
-  const openCreate = () => setIsCreateOpen?.(true);
+  useEffect(() => {
+    const openStoryComposer = () => {
+      setCreateInitialTab("story");
+      setIsCreateOpen?.(true);
+    };
+    window.addEventListener("baaro:open-create-story", openStoryComposer);
+    return () => window.removeEventListener("baaro:open-create-story", openStoryComposer);
+  }, [setIsCreateOpen]);
+
+  const openCreate = () => {
+    setCreateInitialTab("post");
+    setIsCreateOpen?.(true);
+  };
 
   const publishPost = async () => {
     const village = shadowVillage.trim().slice(0, 80);
@@ -2461,6 +2474,7 @@ export function FeedTab({
       {activeUserId && !profilePostsAuthorId && (
         <CreateHub
           open={Boolean(isCreateOpen)}
+          initialTab={createInitialTab}
           onClose={() => setIsCreateOpen?.(false)}
           panels={{
             post: (
