@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Search, Send, X } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
+import { COLORS } from "../../../theme.js";
 
 export default function ShareVideoDialog({ video, user, onClose, onSelect }) {
   const [query, setQuery] = useState("");
@@ -78,13 +79,13 @@ export default function ShareVideoDialog({ video, user, onClose, onSelect }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-video-title"
-        className="w-full max-w-lg rounded-t-3xl border border-white/10 bg-[#101827] p-5 text-white shadow-2xl sm:rounded-3xl"
+        className="w-full max-w-lg rounded-t-3xl border p-5 shadow-2xl sm:rounded-3xl" style={{ background: COLORS.surface, color: COLORS.ivory, borderColor: COLORS.border }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <h2 id="share-video-title" className="text-lg font-black">Envoyer à un membre</h2>
-            <p className="mt-1 text-xs text-white/60">
+            <p className="mt-1 text-xs text-[var(--baaro-muted)]">
               Le lien part dans un chat chiffré; les réglages d’accès de la vidéo restent actifs.
             </p>
           </div>
@@ -99,31 +100,31 @@ export default function ShareVideoDialog({ video, user, onClose, onSelect }) {
         </div>
 
         <div className="relative mb-3">
-          <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45" />
+          <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--baaro-muted)]" />
           <input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Nom ou pseudo du membre…"
             aria-label="Rechercher un membre Baarö"
-            className="w-full rounded-2xl border border-white/15 bg-white/5 py-3 pl-10 pr-4 text-sm outline-none focus:border-amber-300/60"
+            className="w-full rounded-2xl border border-[var(--baaro-border)] bg-[var(--baaro-surface2)] py-3 pl-10 pr-4 text-sm outline-none focus:border-amber-300/60"
           />
         </div>
 
         <div className="max-h-[45dvh] min-h-20 space-y-1 overflow-y-auto">
           {loading && (
-            <div className="flex items-center justify-center gap-2 py-6 text-sm text-white/60">
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-[var(--baaro-muted)]">
               <Loader2 size={17} className="animate-spin" /> Recherche…
             </div>
           )}
           {!loading && query.trim().length < 2 && (
-            <p className="py-6 text-center text-sm text-white/45">Saisis au moins 2 caractères.</p>
+            <p className="py-6 text-center text-sm text-[var(--baaro-muted)]">Saisis au moins 2 caractères.</p>
           )}
           {!loading && searchError && (
-            <p className="py-6 text-center text-sm text-white/45">Recherche impossible pour le moment.</p>
+            <p className="py-6 text-center text-sm text-[var(--baaro-muted)]">Recherche impossible pour le moment.</p>
           )}
           {!loading && !searchError && query.trim().length >= 2 && members.length === 0 && (
-            <p className="py-6 text-center text-sm text-white/45">Aucun membre trouvé.</p>
+            <p className="py-6 text-center text-sm text-[var(--baaro-muted)]">Aucun membre trouvé.</p>
           )}
           {members.map((member) => (
             <button
@@ -147,9 +148,9 @@ export default function ShareVideoDialog({ video, user, onClose, onSelect }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{member.display_name || "Membre Baarö"}</span>
-                {member.handle && <span className="block truncate text-xs text-white/55">@{member.handle.replace(/^@/, "")}</span>}
+                {member.handle && <span className="block truncate text-xs text-[var(--baaro-muted)]">@{member.handle.replace(/^@/, "")}</span>}
               </span>
-              {busyId === member.id ? <Loader2 size={18} className="animate-spin" /> : <Send size={17} className="text-amber-300" />}
+              {busyId === member.id ? <Loader2 size={18} className="animate-spin" /> : <Send size={17} className="text-[var(--baaro-gold)]" />}
             </button>
           ))}
         </div>

@@ -56,13 +56,13 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
     >
       <div
         className="w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto"
-        className="!border-baaro-border-gold !bg-baaro-surface"
+        style={{ background: COLORS.surface, borderColor: COLORS.borderGold }}
       >
         <div className="px-5 pt-6 pb-2 text-center">
           <h2
             id="onboarding-title"
             className="text-2xl font-extrabold"
-            className="!text-baaro-ivory"
+            style={{ color: COLORS.ivory }}
           >
             {step === 1 ? title1 : title2}
           </h2>
@@ -79,7 +79,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               onClick={() => setStep(2)}
               className="w-full min-h-14 rounded-2xl text-lg font-extrabold active:scale-95 transition"
               style={{
-                background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)",
+                background: COLORS.gold,
                 color: COLORS.bg,
               }}
             >
@@ -95,12 +95,12 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               onClick={() => finish(true)}
               className="w-full min-h-24 px-4 py-4 rounded-2xl border-2 flex items-center gap-4 text-start active:scale-95 transition"
               style={{
-                background: "rgba(45,191,166,0.16)",
-                borderColor: "rgba(45,191,166,0.7)",
+                background: COLORS.tealGlow,
+                borderColor: COLORS.teal,
                 color: COLORS.ivory,
               }}
             >
-              <Eye size={36} style={{ color: "#2DBFA6" }} />
+              <Eye size={36} style={{ color: COLORS.teal }} />
               <span>
                 <span className="block text-xl font-extrabold">
                   {t("onboarding2.simple", "Simple")}
@@ -116,8 +116,8 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               onClick={() => finish(false)}
               className="w-full min-h-24 px-4 py-4 rounded-2xl border-2 flex items-center gap-4 text-start active:scale-95 transition"
               style={{
-                background: "rgba(255,255,255,0.05)",
-                borderColor: "rgba(255,255,255,0.18)",
+                background: COLORS.surface2,
+                borderColor: COLORS.border,
                 color: COLORS.ivory,
               }}
             >
@@ -136,7 +136,7 @@ export function OnboardingModal({ forceOpen = false, onClose }) {
               type="button"
               onClick={() => setStep(1)}
               className="min-h-12 text-base font-semibold"
-              className="!text-baaro-muted"
+              style={{ color: COLORS.muted }}
             >
               {t("onboarding2.back", "Retour")}
             </button>
