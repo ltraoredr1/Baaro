@@ -1,7 +1,7 @@
 // Seul fichier (avec highlightsApi) qui parle à Supabase pour les stories.
 import { supabase } from '../../../supabaseClient.js';
 import { uploadExternalMedia } from '../../../lib/externalMedia.js';
-import { MAX_UPLOAD_BYTES, FOLLOWS, REACTIONS } from '../constants.js';
+import { MAX_UPLOAD_BYTES, MAX_AUDIO_BYTES, FOLLOWS, REACTIONS } from '../constants.js';
 
 const COLUMNS =
   'id, author_id, media_url, media_type, caption, audio_url, audio_title, poll, product, background, stickers, visibility, publish_at, expires_at, created_at';
@@ -343,7 +343,7 @@ export async function insertStory(payload) {
 
 /** Un UPSERT sans écrasement rend les reprises réseau idempotentes par lot. */
 export async function insertStories(payloads, requestId) {
-  if (!Array.isArray(payloads) || payloads.length === 0) return { storyIds: [], mediaUrls: [] };
+  if (!Array.isArray(payloads) || payloads.length === 0) return { storyIds: [], mediaUrls: [], audioUrls: [] };
   if (!requestId) throw new Error('Identifiant de publication manquant.');
   const rows = payloads.map((row, index) => ({
     ...row,
@@ -364,7 +364,7 @@ export async function insertStories(payloads, requestId) {
   // Lire aussi les lignes déjà créées si la première réponse réseau s'est perdue.
   const { data, error: readError } = await supabase
     .from('stories')
-    .select('id,media_url,client_request_index')
+    .select('id,media_url,audio_url,client_request_index')
     .eq('author_id', rows[0].author_id)
     .eq('client_request_id', requestId)
     .order('client_request_index', { ascending: true });
@@ -375,6 +375,7 @@ export async function insertStories(payloads, requestId) {
   return {
     storyIds: data.map((story) => story.id).filter(Boolean),
     mediaUrls: data.map((story) => story.media_url).filter(Boolean),
+    audioUrls: data.map((story) => story.audio_url).filter(Boolean),
   };
 }
 
@@ -399,6 +400,18 @@ export async function uploadStoryMedia(file, userId, verifiedMime) {
   return uploadExternalMedia(uploadFile, {
     folder: 'stories', user_id: userId, maxBytes: MAX_UPLOAD_BYTES,
     compress: true, maxImageSide: 1080, imageQuality: 0.82,
+  });
+}
+
+export async function uploadStoryAudio(file, userId) {
+  if (!file || !String(file.type || '').toLowerCase().startsWith('audio/')) {
+    throw new Error('Fichier audio invalide.');
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    throw new Error(`Le fichier audio doit faire au maximum ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} Mo.`);
+  }
+  return uploadExternalMedia(file, {
+    folder: 'stories', user_id: userId, maxBytes: MAX_AUDIO_BYTES, compress: false,
   });
 }
 

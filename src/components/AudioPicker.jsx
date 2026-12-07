@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
+import { MAX_AUDIO_BYTES } from "../features/stories/constants.js";
 
-const MAX_VOICEOVER_SIZE = 10 * 1024 * 1024; // 10 MB
 const GENRES = ["tous", "lo-fi", "pop", "electronic", "chill", "acoustic"];
 const PAGE_SIZE = 30;
 const TABS = [
@@ -181,7 +181,11 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
     setSelectingId(track.id);
     try {
       try {
-        await supabase.rpc("record_sound_usage", { p_sound_id: String(track.id) });
+        void supabase.rpc("record_sound_usage", { p_sound_id: String(track.id) })
+          .then(({ error: usageError }) => {
+            if (usageError) console.warn("[AudioPicker] statistiques indisponibles :", usageError.message);
+          })
+          .catch((usageError) => console.warn("[AudioPicker] statistiques indisponibles :", usageError));
       } catch {
         // statistiques : jamais bloquant
       }
@@ -227,9 +231,14 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
       setPreviewingId(null);
       previewAudioRef.current = null;
     };
-    audio.play().catch(console.error);
     previewAudioRef.current = audio;
     setPreviewingId(track.id);
+    audio.play().catch((playError) => {
+      if (previewAudioRef.current !== audio) return;
+      previewAudioRef.current = null;
+      setPreviewingId(null);
+      console.warn("[AudioPicker] aperçu impossible :", playError);
+    });
   };
 
   // --- Upload voiceover ---
@@ -242,7 +251,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
       setError("Fichier audio uniquement");
       return;
     }
-    if (file.size > MAX_VOICEOVER_SIZE) {
+    if (file.size > MAX_AUDIO_BYTES) {
       setError("Fichier trop lourd (max 10 Mo)");
       return;
     }
@@ -269,8 +278,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
       {/* Audio sélectionné */}
       {selectedAudio ? (
         <div
-          className="p-3 rounded-xl border flex items-center justify-between gap-3"
-          className="!bg-baaro-surface2 !border-baaro-border"
+          className="p-3 rounded-xl border flex items-center justify-between gap-3 !bg-baaro-surface2 !border-baaro-border"
         >
           <div className="flex-1 min-w-0">
             <p className="font-medium text-sm truncate !text-baaro-ivory" >
@@ -300,8 +308,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
         <button
           type="button"
           onClick={() => setShowLibrary(true)}
-          className="w-full px-4 py-3 border-2 border-dashed rounded-xl flex items-center justify-center gap-2 text-sm transition-colors"
-          className="!border-baaro-border !text-baaro-muted"
+          className="w-full px-4 py-3 border-2 border-dashed rounded-xl flex items-center justify-center gap-2 text-sm transition-colors !border-baaro-border !text-baaro-muted"
         >
           <Music size={18} />
           <span>Ajouter de la musique</span>
@@ -328,13 +335,11 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
             >
               {/* Header */}
               <div
-                className="flex items-center justify-between p-4 border-b shrink-0"
-                className="!border-baaro-border"
+                className="flex items-center justify-between p-4 border-b shrink-0 !border-baaro-border"
               >
                 <h3
                   id="audio-library-title"
-                  className="font-bold text-sm"
-                  className="!text-baaro-ivory"
+                  className="font-bold text-sm !text-baaro-ivory"
                 >
                   BAARO Sounds
                 </h3>
@@ -373,14 +378,12 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
 
               {/* Recherche (tous les onglets) + genres/upload (library) */}
               <div
-                className="p-4 space-y-3 border-b shrink-0"
-                className="!border-baaro-border"
+                className="p-4 space-y-3 border-b shrink-0 !border-baaro-border"
               >
                 <div className="relative">
                   <Search
                     size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2"
-                    className="!text-baaro-muted"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 !text-baaro-muted"
                   />
                   <input
                     type="text"
@@ -427,8 +430,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium border transition-colors"
-                      className="!border-baaro-border !text-baaro-teal"
+                      className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium border transition-colors !border-baaro-border !text-baaro-teal"
                     >
                       <Upload size={14} />
                       Uploader un voiceover
@@ -453,8 +455,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                 {isLoading ? (
                   <div className="flex justify-center py-12">
                     <div
-                      className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-                      className="!border-baaro-gold" style={{ borderTopColor: "transparent" }}
+                      className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin !border-baaro-gold" style={{ borderTopColor: "transparent" }}
                     />
                   </div>
                 ) : currentList.length === 0 ? (
@@ -496,8 +497,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
 
                         <div className="flex-1 min-w-0">
                           <p
-                            className="text-sm font-medium truncate"
-                            className="!text-baaro-ivory"
+                            className="text-sm font-medium truncate !text-baaro-ivory"
                           >
                             {track.title}
                           </p>
@@ -532,8 +532,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           type="button"
                           onClick={() => handleSelectTrack(track)}
                           disabled={selectingId === track.id}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50"
-                          className="!bg-baaro-gold" style={{ color: "#000" }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}
                         >
                           {selectingId === track.id ? "..." : "Utiliser"}
                         </button>
@@ -547,8 +546,7 @@ export function AudioPicker({ selectedAudio, onSelectAudio, onRemoveAudio }) {
                           type="button"
                           onClick={() => loadLibrary({ reset: false })}
                           disabled={loadingMore}
-                          className="px-4 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 mx-auto transition-colors"
-                          className="!border-baaro-border !text-baaro-ivory"
+                          className="px-4 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 mx-auto transition-colors !border-baaro-border !text-baaro-ivory"
                         >
                           {loadingMore ? (
                             "Chargement..."

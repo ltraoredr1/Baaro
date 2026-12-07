@@ -45,14 +45,17 @@ export function useStoryDraft(userId, snapshot, active) {
 
   const persist = useCallback((value = snapshotRef.current) => {
     if (!key || pendingRef.current) return;
+    // Les File locaux ne survivent pas à JSON.stringify : ne pas restaurer un
+    // voiceover fantôme qui paraît sélectionné mais ne peut plus être publié.
+    const savedValue = value.audio?.file ? { ...value, audio: null } : value;
     try {
-      if (isSnapshotEmpty(value)) {
+      if (isSnapshotEmpty(savedValue)) {
         localStorage.removeItem(key);
       } else {
         localStorage.setItem(key, JSON.stringify({
           version: DRAFT_VERSION,
           updatedAt: new Date().toISOString(),
-          data: value,
+          data: savedValue,
         }));
       }
     } catch { /* stockage plein / indisponible */ }

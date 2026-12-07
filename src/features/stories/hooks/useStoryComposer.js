@@ -1,8 +1,8 @@
 import { userError } from "../../../lib/userError.js";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MAX_MEDIA_ITEMS, MAX_SCHEDULE_DAYS, MAX_UPLOAD_BYTES, MAX_STICKERS } from '../constants.js';
+import { MAX_MEDIA_ITEMS, MAX_SCHEDULE_DAYS, MAX_UPLOAD_BYTES, MAX_AUDIO_BYTES, MAX_STICKERS } from '../constants.js';
 import { discardUploadedMedia } from '../../../lib/externalMedia.js';
-import { insertStories, uploadStoryMedia } from '../api/storiesApi.js';
+import { insertStories, uploadStoryAudio, uploadStoryMedia } from '../api/storiesApi.js';
 import { validateStoryFiles } from '../lib/nativeValidation.js';
 import { buildStoryPayloads } from '../lib/buildStoryPayloads.js';
 import { useStoryDraft } from './useStoryDraft.js';
@@ -197,7 +197,11 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       const publishIso = publishDate.toISOString();
       const signature = JSON.stringify({
         caption, background, stickers, pollData: hasPoll ? pollData : null,
-        product, audio: audio ? { audio_url: audio.audio_url, title: audio.title } : null,
+        product, audio: audio ? {
+          audio_url: audio.audio_url || null,
+          title: audio.title || '',
+          file: audio.file ? [audio.file.name, audio.file.type, audio.file.size, audio.file.lastModified] : null,
+        } : null,
         publishAt: publishAt || 'immediate',
         media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
       });
@@ -212,14 +216,24 @@ export function useStoryComposer({ userId, setError, onCreated }) {
         uploadedAssets.push(asset);
       }
 
+      let resolvedAudio = audio;
+      if (audio?.file) {
+        if (audio.file.size > MAX_AUDIO_BYTES) {
+          throw new Error(`Le fichier audio doit faire au maximum ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} Mo.`);
+        }
+        const audioAsset = await uploadStoryAudio(audio.file, userId);
+        uploaded.push(audioAsset);
+        resolvedAudio = { ...audio, audio_url: audioAsset.url };
+      }
+
       const rows = buildStoryPayloads({
-        userId, caption, background, audio, hasPoll, pollData, product, stickers,
+        userId, caption, background, audio: resolvedAudio, hasPoll, pollData, product, stickers,
         mediaAssets: uploadedAssets, mediaKinds, publishAt: publishIso,
       });
 
       insertStarted = true;
-      const { storyIds, mediaUrls } = await insertStories(rows, requestId);
-      const retainedUrls = new Set(mediaUrls);
+      const { storyIds, mediaUrls, audioUrls } = await insertStories(rows, requestId);
+      const retainedUrls = new Set([...(mediaUrls || []), ...(audioUrls || [])]);
       await Promise.allSettled(uploadedAssets
         .filter((asset) => asset?.url && !retainedUrls.has(asset.url))
         .map((asset) => discardUploadedMedia(asset.path || asset.object_key)));

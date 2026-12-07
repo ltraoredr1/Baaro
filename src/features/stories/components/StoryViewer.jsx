@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ViewerHeader } from './ViewerHeader.jsx';
 import { ViewerContent } from './ViewerContent.jsx';
 import { ViewerActions } from './ViewerActions.jsx';
@@ -15,15 +15,21 @@ export function StoryViewer({
 }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
+  const [audioNeedsTap, setAudioNeedsTap] = useState(false);
   const story = viewer.currentStory;
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio) {
+      setAudioNeedsTap(false);
+      return;
+    }
     if (viewer.isPaused) {
       audio.pause();
     } else {
-      audio.play().catch(() => {});
+      audio.play()
+        .then(() => setAudioNeedsTap(false))
+        .catch(() => setAudioNeedsTap(true));
     }
   }, [story?.id, story?.audio_url, viewer.isPaused]);
 
@@ -51,7 +57,32 @@ export function StoryViewer({
           viewer.setIsPaused(false);
         }}
       >
-        {story.audio_url && <audio ref={audioRef} src={story.audio_url} loop preload="auto" />}
+        {story.audio_url && (
+          <>
+            <audio
+              ref={audioRef}
+              src={story.audio_url}
+              loop
+              preload="auto"
+              onPlay={() => setAudioNeedsTap(false)}
+              onError={() => setAudioNeedsTap(true)}
+            />
+            {audioNeedsTap && (
+              <button
+                type="button"
+                className="absolute right-4 top-20 z-40 rounded-full border border-white/30 bg-black/75 px-3 py-2 text-xs font-semibold text-white"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  audioRef.current?.play()
+                    .then(() => setAudioNeedsTap(false))
+                    .catch(() => setAudioNeedsTap(true));
+                }}
+              >
+                Activer la musique
+              </button>
+            )}
+          </>
+        )}
 
         <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} onClose={viewer.close} />
         <ViewerContent
