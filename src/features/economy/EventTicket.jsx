@@ -37,11 +37,11 @@ export default function EventTicket({ event, userId, C }) {
       {access.ticket_code && <p style={{ color: C.teal }}>Votre billet : {access.ticket_code}</p>}
       {access.url && <a href={access.url} target="_blank" rel="noopener noreferrer" className="inline-block font-bold underline" style={{ color: C.gold }}>Accéder au direct</a>}
       {price > 0 && !access.allowed && (
-        <button type="button" onClick={buy} disabled={busy} className="rounded-lg px-3 py-2 font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}>
+        <button type="button" onClick={buy} disabled={busy} className="rounded-lg px-3 py-2 font-bold disabled:opacity-50" style={{ background: C.gold, color: "var(--baaro-text-on-accent, #0B1220)" }}>
           {busy ? "…" : `Acheter le billet · ${price} FCFA`}
         </button>
       )}
-      {error && <p className="text-red-400">{error}</p>}
+      {error && <p className="" style={{ color: "var(--baaro-danger)" }}>{error}</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { userError } from "../lib/userError.js";
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
+import { COLORS } from '../theme.js'
 
 export default function InvitePage() {
   const { code } = useParams()
@@ -56,32 +57,32 @@ export default function InvitePage() {
   }, [code, navigate])
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white flex items-center justify-center p-4">
-      <div className="bg-[#151515] border border-white/10 rounded-2xl p-8 w-full max-w-sm text-center">
+    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: COLORS.bg, color: COLORS.ivory }}>
+      <div className="border rounded-2xl p-8 w-full max-w-sm text-center" style={{ background: COLORS.panel, borderColor: COLORS.border }}>
         <div className="text-5xl mb-4">👥</div>
         <h1 className="text-xl font-bold mb-2">Invitation Baaro</h1>
-        <p className="text-sm text-white/50 mb-6">
-          Code: <span className="font-mono bg-white/10 px-2 py-1 rounded">{code?.toUpperCase()}</span>
+        <p className="text-sm mb-6" style={{ color: COLORS.muted }}>
+          Code: <span className="font-mono px-2 py-1 rounded" style={{ background: COLORS.surface2 }}>{code?.toUpperCase()}</span>
         </p>
 
         {status === 'loading' && (
           <div className="flex flex-col items-center gap-3">
-            <div className="w-6 h-6 border-2 border-[#FF6B00] border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-sm text-white/60">Vérification du lien...</p>
+            <div className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: COLORS.gold, borderTopColor: "transparent" }}></div>
+            <p className="text-sm" style={{ color: COLORS.muted }}>Vérification du lien...</p>
           </div>
         )}
         {status === 'success' && (
           <div className="flex flex-col items-center gap-3">
-            <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">✓</div>
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: COLORS.success, color: "var(--baaro-text-on-accent, #0B1220)" }}>✓</div>
             <p className="text-sm">Tu as rejoint <b>{groupName}</b> !</p>
-            <p className="text-xs text-white/60">Redirection...</p>
+            <p className="text-xs" style={{ color: COLORS.muted }}>Redirection...</p>
           </div>
         )}
         {status === 'error' && (
           <div className="flex flex-col items-center gap-3">
-            <div className="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center">✕</div>
-            <p className="text-sm text-red-400">{error}</p>
-            <button onClick={() => navigate('/', { replace: true })} className="mt-2 text-xs bg-white/10 px-4 py-2 rounded-full">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: COLORS.danger, color: "#FFFFFF" }}>✕</div>
+            <p className="text-sm" style={{ color: COLORS.danger }}>{error}</p>
+            <button onClick={() => navigate('/', { replace: true })} className="mt-2 text-xs px-4 py-2 rounded-full" style={{ background: COLORS.surface2, color: COLORS.ivory }}>
               Accueil
             </button>
           </div>

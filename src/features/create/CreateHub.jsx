@@ -48,7 +48,7 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
                 type="button"
                 onClick={() => setTab(k)}
                 className="flex-1 min-h-16 flex flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold active:scale-95 transition"
-                style={active === k ? { background: COLORS.gold, color: "#000" } : { color: COLORS.ivory, background: "rgba(255,255,255,0.06)" }}
+                style={active === k ? { background: COLORS.gold, color: "var(--baaro-text-on-accent, #0B1220)" } : { color: COLORS.ivory, background: "var(--baaro-surface-2)" }}
               >
                 {Icon && <Icon size={24} />}
                 {lab ? t(lab[0], lab[1]) : k}

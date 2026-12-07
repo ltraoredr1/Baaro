@@ -67,12 +67,12 @@ export default function VipGroupPanel({ group, userId, role, onPrice, C }) {
       {isOwner ? (
         <div className="flex gap-1">
           <input type="number" inputMode="numeric" min={500} max={50000} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Prix FCFA / 30 j (vide = gratuit)" className="min-w-0 flex-1 rounded-lg border px-2 py-1.5" style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
-          <button type="button" onClick={save} disabled={busy} className="rounded-lg px-3 font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}>OK</button>
+          <button type="button" onClick={save} disabled={busy} className="rounded-lg px-3 font-bold disabled:opacity-50" style={{ background: C.gold, color: "var(--baaro-text-on-accent, #0B1220)" }}>OK</button>
         </div>
       ) : (
         <>
           {until && <p style={{ color: C.muted }}>Accès jusqu’au {new Date(until).toLocaleDateString()}</p>}
-          <button type="button" onClick={pay} disabled={busy} className="w-full rounded-lg py-1.5 font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}>
+          <button type="button" onClick={pay} disabled={busy} className="w-full rounded-lg py-1.5 font-bold disabled:opacity-50" style={{ background: C.gold, color: "var(--baaro-text-on-accent, #0B1220)" }}>
             {busy ? "…" : `${until ? "Prolonger" : "Rejoindre"} · ${price} FCFA / 30 jours`}
           </button>
         </>
