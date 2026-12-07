@@ -21,7 +21,9 @@ export function buildStoryPayloads({
   expiresAt,
 }) {
   const normalizedPublishAt = new Date(publishAt).toISOString();
-  const normalizedExpiresAt = computeStoryExpiry(normalizedPublishAt);
+  const normalizedExpiresAt = expiresAt
+    ? new Date(expiresAt).toISOString()
+    : computeStoryExpiry(normalizedPublishAt);
   const media = mediaAssets.length
     ? mediaAssets.map((asset, index) => ({ asset, mediaType: mediaKinds[index]?.mediaType || 'image' }))
     : [{ asset: null, mediaType: 'text' }];

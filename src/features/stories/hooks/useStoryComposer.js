@@ -1,6 +1,6 @@
 import { userError } from "../../../lib/userError.js";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MAX_MEDIA_ITEMS, MAX_SCHEDULE_DAYS, MAX_UPLOAD_BYTES } from '../constants.js';
+import { MAX_MEDIA_ITEMS, MAX_SCHEDULE_DAYS, MAX_UPLOAD_BYTES, MAX_STICKERS } from '../constants.js';
 import { discardUploadedMedia } from '../../../lib/externalMedia.js';
 import { insertStories, uploadStoryMedia } from '../api/storiesApi.js';
 import { validateStoryFiles } from '../lib/nativeValidation.js';
@@ -119,7 +119,13 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   };
 
   const closePoll = () => { setShowPoll(false); setPollData(null); };
-  const addSticker = (s) => setStickers((prev) => [...prev, s]);
+  const addSticker = (s) => setStickers((prev) => {
+    if (prev.length >= MAX_STICKERS) {
+      setError(`Maximum ${MAX_STICKERS} stickers`);
+      return prev;
+    }
+    return [...prev, s];
+  });
   const removeSticker = (id) => setStickers((prev) => prev.filter((s) => s.id !== id));
 
   const reset = () => {
@@ -185,6 +191,9 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     let insertStarted = false;
     try {
       const mediaKinds = await validateStoryFiles(mediaItems.map((m) => m.file), publishAt);
+      if (mediaItems.length && (!mediaKinds || mediaKinds.length !== mediaItems.length)) {
+        throw new Error('Validation des médias incomplète');
+      }
       const publishIso = publishDate.toISOString();
       const signature = JSON.stringify({
         caption, background, stickers, pollData: hasPoll ? pollData : null,
@@ -195,10 +204,10 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       const requestId = getRequestId(signature);
       const uploadedAssets = [];
 
-      // Le schéma actuel stocke un seul media_url par ligne : un lot multi-fichier
-      // devient donc une story par média, comme dans la cross-publication du Feed.
+      // Un lot multi-fichier → une story par média (schéma media_url unique).
       for (let i = 0; i < mediaItems.length; i += 1) {
-        const asset = await uploadStoryMedia(mediaItems[i].file, userId, mediaKinds[i].mime);
+        const kind = mediaKinds[i] || {};
+        const asset = await uploadStoryMedia(mediaItems[i].file, userId, kind.mime);
         uploaded.push(asset);
         uploadedAssets.push(asset);
       }

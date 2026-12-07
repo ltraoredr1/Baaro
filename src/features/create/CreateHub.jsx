@@ -19,13 +19,11 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border shadow-2xl flex flex-col max-h-[80vh] overflow-hidden"
-        className="!border-baaro-border-gold !bg-baaro-surface"
+        className="w-full max-w-lg rounded-2xl border shadow-2xl flex flex-col max-h-[80vh] overflow-hidden !border-baaro-border-gold !bg-baaro-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center justify-between border-b p-4 text-base font-bold shrink-0"
-          className="!border-baaro-border !text-baaro-gold"
+          className="flex items-center justify-between border-b p-4 text-base font-bold shrink-0 !border-baaro-border !text-baaro-gold"
         >
           <div className="flex items-center gap-2">
             <Sparkles size={14} />
