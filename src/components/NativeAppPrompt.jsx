@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Download, ExternalLink, Smartphone, X } from "lucide-react";
+import { COLORS as C } from "../theme.js";
 
 const DISMISS_KEY = "baaro:native-app-prompt-dismissed-at";
 const DISMISS_COOLDOWN = 7 * 24 * 60 * 60 * 1000;
@@ -42,25 +43,25 @@ export function NativeAppPrompt() {
       className="fixed inset-x-3 z-[100] mx-auto max-w-xl"
       style={{ top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
     >
-      <div className="flex items-start gap-3 rounded-2xl border border-[#d9ae52]/30 bg-[#0b1220]/95 p-3 shadow-xl backdrop-blur">
-        <span className="mt-0.5 shrink-0 text-[#d9ae52]" aria-hidden="true">
+      <div className="flex items-start gap-3 rounded-2xl border p-3 shadow-xl backdrop-blur" style={{ borderColor: C.borderGold, background: C.panel, color: C.ivory }}>
+        <span className="mt-0.5 shrink-0" style={{ color: C.gold }} aria-hidden="true">
           <Smartphone size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[#f5f3ef]">L’application BAARO</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-white/70">
+          <p className="text-sm font-semibold" style={{ color: C.ivory }}>L’application BAARO</p>
+          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: C.mutedLight }}>
             Nouveau ? Télécharge l’application Android. Déjà installée ? Ouvre-la.
           </p>
           <a
             href="/api/android-download"
-            className="mr-2 mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#d9ae52] px-3 py-2 text-xs font-bold text-[#0b1220]"
+            className="mr-2 mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold" style={{ background: C.gold, color: C.bg }}
           >
             Télécharger
             <Download size={14} aria-hidden="true" />
           </a>
           <a
             href={OPEN_APP_INTENT}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#d9ae52]/50 px-3 py-2 text-xs font-bold text-[#d9ae52]"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold" style={{ borderColor: C.borderGold, color: C.gold }}
           >
             Ouvrir BAARO
             <ExternalLink size={14} aria-hidden="true" />
@@ -70,7 +71,7 @@ export function NativeAppPrompt() {
           type="button"
           onClick={dismiss}
           aria-label="Fermer ce message"
-          className="shrink-0 rounded-full p-1 text-white/60 transition hover:bg-white/10 hover:text-white"
+          className="shrink-0 rounded-full p-1 transition hover:bg-white/10" style={{ color: C.mutedLight }}
         >
           <X size={18} />
         </button>

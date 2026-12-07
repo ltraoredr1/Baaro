@@ -15,8 +15,8 @@ import { DraftBanner } from './DraftBanner.jsx';
 import { StickerComposer } from './StickerComposer.jsx';
 import StoryAudioPicker from './StoryAudioPicker.jsx';
 
-const GOLD = C.gold || '#f59e0b';
-const ACTIVE_BG = 'rgba(245, 158, 11, 0.12)';
+const GOLD = C.gold;
+const ACTIVE_BG = C.goldGlow;
 
 const tileBase =
   'relative flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-[12px] font-medium cursor-pointer select-none transition-all hover:bg-white/5 active:scale-95';
@@ -39,7 +39,7 @@ function Tile({ icon: Icon, label, active = false, badge = 0, onClick, as = 'but
       {badge > 0 && (
         <span
           className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center"
-          style={{ background: GOLD, color: '#000' }}
+          style={{ background: GOLD, color: C.bg }}
         >
           {badge}
         </span>
@@ -205,7 +205,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
           disabled={c.creating || c.isEmpty}
           onClick={c.submit}
           className="w-full py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] transition-all shadow-md"
-          style={{ background: GOLD, color: '#000' }}
+          style={{ background: GOLD, color: C.bg }}
         >
           {c.creating ? (
             'Publication...'

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Sparkles, ChevronRight, X } from 'lucide-react';
 import { FUTURE_MODULES } from '../lib/futureModules.js';
+import { COLORS as C } from '../theme.js';
 
 /**
  * Panneau "futur" compact : un petit bouton ; le contenu s'ouvre dans une feuille
@@ -65,9 +66,9 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
           aria-haspopup="dialog"
           className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold"
           style={{
-            background: 'rgba(255,255,255,.05)',
-            borderColor: 'rgba(45,191,166,.3)',
-            color: '#5eead4',
+            background: C.surface2,
+            borderColor: C.borderTeal,
+            color: C.tealLight,
           }}
         >
           <ShieldCheck size={14} />
@@ -82,9 +83,9 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
             ref={dialogRef}
             className="relative w-full max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t p-4"
             style={{
-              borderColor: 'rgba(45,191,166,.22)',
-              background: 'linear-gradient(135deg,#0d1f2a,#14122b)',
-              color: '#F5F3EF',
+              borderColor: C.borderTeal,
+              background: `linear-gradient(135deg, ${C.panel}, ${C.surface2})`,
+              color: C.ivory,
               paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
             }}
           >
@@ -101,11 +102,11 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
             <div className="flex items-start justify-between gap-3 pr-10 pt-1">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles size={15} style={{ color: '#22d3ee' }} />
+                  <Sparkles size={15} style={{ color: C.teal }} />
                   <h3 id="future-panel-title" className="text-sm font-bold">{item.title}</h3>
                   <span
                     className="text-[11px] rounded-full px-2 py-0.5"
-                    style={{ background: 'rgba(45,191,166,.12)', color: '#5eead4' }}
+                    style={{ background: C.tealGlow, color: C.tealLight }}
                   >
                     FUTUR
                   </span>
@@ -114,7 +115,7 @@ export function FutureModulePanel({ moduleId, onNavigate, defaultOpen = false })
                   Fonctionnalités conçues pour rester contrôlables, explicables et sécurisées.
                 </p>
               </div>
-              <ShieldCheck size={18} style={{ color: '#5eead4' }} className="flex-shrink-0" />
+              <ShieldCheck size={18} style={{ color: C.tealLight }} className="flex-shrink-0" />
             </div>
 
             <div className="flex flex-wrap gap-1.5 mt-3">

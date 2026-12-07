@@ -161,7 +161,7 @@ export function StoryInsights({
               className="rounded-2xl border p-3 text-left active:scale-[0.98] transition-transform !border-baaro-border !bg-baaro-surface2"
             >
               <div className="flex items-center gap-2 mb-1">
-                <Heart size={16} style={{ color: '#f472b6' }} />
+                <Heart size={16} style={{ color: C.rose }} />
                 <span className="text-xs font-semibold !text-baaro-muted" >
                   Réactions
                 </span>

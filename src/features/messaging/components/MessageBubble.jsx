@@ -4,6 +4,7 @@
  * réponse citée, réactions, favori / épingle, menu d'actions, envoi en cours / échec + réessayer.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { COLORS as C } from "../../../theme.js";
 import {
   Play, Pause, FileText, X, MoreHorizontal, Reply, Copy, Trash2, Star, Pin, Wrench,
 } from "lucide-react";
@@ -57,7 +58,7 @@ function renderMessageText(text) {
             href={url.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-amber-200 underline underline-offset-2"
+            className="break-all underline underline-offset-2" style={{ color: C.goldLight }}
           >
             {candidate}
           </a>
@@ -272,8 +273,8 @@ export function MessageBubble({
         <div
           className={`rounded-2xl px-3 py-2 text-sm ${
             isMe
-              ? "bg-blue-600 text-white rounded-br-sm"
-              : "bg-[#1A2438] text-[var(--baaro-text-primary)] rounded-bl-sm"
+              ? "bg-[var(--baaro-accent)] text-[var(--baaro-text-on-accent)] rounded-br-sm"
+              : "bg-[var(--baaro-surface-2)] text-[var(--baaro-text-primary)] rounded-bl-sm"
           } ${isExpired || isDeleted ? "opacity-50 italic" : ""}`}
         >
           {message.reply_to_id && !isDeleted && (
@@ -406,7 +407,7 @@ export function MessageBubble({
             {isMe && message.viaSms && <span title="Envoyé par SMS (non chiffré)">SMS</span>}
             {isMe && !message.failed && (pending ? <span>⏳</span> : <span>{read ? "✓✓" : "✓"}</span>)}
             {message.failed && (
-              <button type="button" onClick={() => onRetry?.(message)} className="underline text-red-200">
+              <button type="button" onClick={() => onRetry?.(message)} className="underline" style={{ color: "var(--baaro-danger-soft)" }}>
                 Échec — réessayer
               </button>
             )}
@@ -513,7 +514,7 @@ export function MessageBubble({
                     setMenuOpen(false);
                     onDelete(message);
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-500/20 text-red-300"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: "var(--baaro-danger-glow)", color: "var(--baaro-danger)" }}
                 >
                   <Trash2 size={12} /> Supprimer
                 </button>

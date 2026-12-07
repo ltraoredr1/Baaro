@@ -36,7 +36,7 @@ export function HighlightsRow({ highlights, userId, canManage = false, onOpenPro
         {list.map((h) => (
           <div key={h.id} className="relative shrink-0 w-16 text-center">
             <button onClick={() => setReq({ id: h.id, n: Date.now() })} className="block w-16" aria-label={`Ouvrir ${h.title}`}>
-              <div className="w-16 h-16 rounded-full overflow-hidden border-2 flex items-center justify-center text-xl !bg-baaro-surface" style={{ borderColor: C.gold || '#f59e0b' }}>
+              <div className="w-16 h-16 rounded-full overflow-hidden border-2 flex items-center justify-center text-xl !bg-baaro-surface" style={{ borderColor: C.gold }}>
                 {h.cover_url ? <img src={h.cover_url} alt="" className="w-full h-full object-cover" /> : <span>⭐</span>}
               </div>
               <div className="mt-1 text-[12px] truncate !text-baaro-ivory" >{h.title}</div>
