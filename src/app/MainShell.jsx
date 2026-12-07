@@ -12,6 +12,7 @@ import { useToast } from "../components/ToastContext.jsx";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import { FEED_REFRESH_EVENT, FEED_PULSE_EVENT, TabPulseStyles } from "../lib/feedTabRefresh.jsx";
 import { tabs } from "./tabs.jsx";
+import { useTabHistory } from "../lib/tabHistory.js";
 import { TabFallback } from "./TabFallback.jsx";
 import { OfflineBanner } from "../components/OfflineBanner.jsx";
 import { FutureModulePanel } from "../components/FutureModulePanel.jsx";
@@ -143,8 +144,11 @@ export function MainShell() {
     if (params.get("post")) return "feed";
     if (params.get("video")) return "videos";
     if (params.get("story")) return "stories";
-    return loadLastTab("feed");
+    const last = loadLastTab("feed");
+    // Un onglet enregistré qui n'existe plus, ou une page secondaire, ne doit pas laisser un écran vide.
+    return tabs[last] && last !== "privacy" ? last : "feed";
   });
+  useTabHistory(activeTab, setActiveTab, (tab) => Boolean(tabs[tab]));
 
   // Ouvre le module visé par les liens de partage générés par BAARO.
   useEffect(() => {

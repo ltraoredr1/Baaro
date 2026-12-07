@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Home,
@@ -83,6 +83,24 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
   // Animation de l'icône du Fil (double appui sur l'onglet Feed uniquement)
   const feedPulse = useFeedTabPulse();
 
+  // Menu « Plus » : Échap le ferme, le focus y entre et revient au bouton ensuite.
+  const moreButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const dragStartY = useRef(null);
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const opener = document.activeElement;
+    closeButtonRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [moreOpen]);
+
   const goTo = (id) => {
     setActiveTab(id);
     setMoreOpen(false);
@@ -94,6 +112,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           DESKTOP (Écrans larges uniquement: lg et plus)
          ========================================================= */}
       <nav
+        aria-label={t("nav.main", "Navigation principale")}
         className="hidden md:flex flex-col gap-2 p-3.5 rounded-3xl border backdrop-blur-xl shadow-xl sticky top-20"
         style={{ background: C.surface, borderColor: C.border }}
       >
@@ -168,6 +187,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           TABLETTES & MOBILE (Affiché en dessous de lg)
          ========================================================= */}
       <nav
+        aria-label={t("nav.main", "Navigation principale")}
         className="lg:hidden fixed bottom-0 left-0 end-0 border-t z-50 backdrop-blur-2xl shadow-2xl"
         style={{
           background: C.bg,
@@ -218,6 +238,9 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           <button
             type="button"
             data-guide-tab="more"
+            ref={moreButtonRef}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
             onClick={(e) => {
               e.stopPropagation();
               setMoreOpen(true);
@@ -242,6 +265,9 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
          ========================================================= */}
       {moreOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={simple ? t("nav.others", "Autres") : t("nav.more", "Plus d'options")}
           className="fixed inset-0 z-[100] flex flex-col justify-end backdrop-blur-md animate-in fade-in duration-200"
           style={{
             background: "rgba(0,0,0,0.65)",
@@ -256,7 +282,17 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
               paddingBottom: "calc(2rem + env(safe-area-inset-bottom))",
             }}
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => { dragStartY.current = e.touches[0].clientY; }}
+            onTouchEnd={(e) => {
+              // Glisser vers le bas depuis le haut de la feuille la ferme.
+              const start = dragStartY.current;
+              dragStartY.current = null;
+              if (start !== null && e.changedTouches[0].clientY - start > 90 && start < window.innerHeight * 0.6) {
+                setMoreOpen(false);
+              }
+            }}
           >
+            <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full" style={{ background: C.border }} aria-hidden="true" />
             <div className="flex items-center justify-between mb-5">
               <h3
                 className="font-extrabold text-base tracking-wide flex items-center gap-2"
@@ -268,6 +304,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
 
               <button
                 type="button"
+                ref={closeButtonRef}
                 onClick={() => setMoreOpen(false)}
                 aria-label={t("common.close", "Fermer")}
                 className="p-2 rounded-full border transition cursor-pointer"
@@ -305,6 +342,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => goTo(item.id)}
                     {...warm(item.id)}
                     className="relative flex flex-col items-center gap-2.5 p-3.5 rounded-2xl border transition-all duration-300 active:scale-95 group shadow-lg cursor-pointer"
