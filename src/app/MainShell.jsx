@@ -95,19 +95,18 @@ const KeepAliveSlot = memo(
 );
 
 function LockedMessages({ onCreateAccount }) {
+  const C = THEME_COLORS;
   return (
-    <div className="max-w-md mx-auto text-center p-8 mt-10 rounded-3xl border"
-         style={{ borderColor: "rgba(217,174,82,0.2)", background: "rgba(255,255,255,0.04)" }}>
-      <div className="text-4xl mb-3">🔒</div>
-      <h2 className="font-extrabold text-2xl mb-2" style={{ color: "#F5F3EF" }}>Messagerie réservée aux comptes</h2>
-      <p className="text-lg mb-4" style={{ color: "rgba(245,243,239,0.8)" }}>
+    <div className="max-w-md mx-auto text-center p-6 sm:p-8 mt-10 rounded-3xl border shadow-xl" style={{ borderColor: C.borderGold, background: C.surface, color: C.ivory }}>
+      <div className="text-4xl mb-3" aria-hidden="true">🔒</div>
+      <h2 className="font-extrabold text-2xl mb-2" style={{ color: C.ivory }}>Messagerie réservée aux comptes</h2>
+      <p className="text-base sm:text-lg mb-4" style={{ color: C.mutedLight }}>
         Crée un compte pour discuter en privé et passer des appels.
       </p>
       <div className="flex justify-center mb-4">
         <SpeakButton text="Messagerie réservée aux comptes. Crée un compte pour discuter en privé et passer des appels." />
       </div>
-      <button onClick={onCreateAccount} className="w-full min-h-14 px-5 py-3 rounded-2xl font-extrabold text-lg"
-              style={{ background: "#D9AE52", color: "#000" }}>
+      <button onClick={onCreateAccount} className="w-full min-h-14 px-5 py-3 rounded-2xl font-extrabold text-lg transition-transform active:scale-[0.98]" style={{ background: C.gold, color: C.bg }}>
         Créer un compte
       </button>
     </div>
