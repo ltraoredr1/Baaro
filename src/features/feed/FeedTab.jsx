@@ -69,6 +69,26 @@ const MAX_IMAGE_SOURCE_BYTES = 150 * 1024 * 1024;
 const MAX_MEDIA_COUNT = 10;
 const STORY_DURATION_MS = 24 * 60 * 60 * 1000;
 
+function postRequestFingerprint(value) {
+  const input = JSON.stringify(value);
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x85ebca6b);
+  }
+  return `${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}`;
+}
+
+function newPostRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
 const VOICE_PREFIX = "[vocal]";
 const EMPTY_REC = { postId: null, recording: false, blob: null, url: null };
 const COUNTRY_BY_FLAG = new Map(COUNTRIES.map((country) => [country.flag, country]));
@@ -879,6 +899,7 @@ export function FeedTab({
   const [mood, setMood] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const publishLockRef = useRef(false);
+  const postRequestRef = useRef(null);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [uploadFailed, setUploadFailed] = useState(false);
   const [mediaItems, setMediaItems] = useState([]);
@@ -2152,6 +2173,25 @@ export function FeedTab({
       throw new Error(`Note vocale trop lourde (max ${Math.round(MAX_MEDIA_BYTES / 1024 / 1024)} Mo)`);
     }
 
+    const requestSignature = postRequestFingerprint({
+      userId: activeUserId, text: newText, mood, isShadow, shadowVillage: isShadow ? shadowVillage.trim() : "",
+      subscribersOnly: subscribersOnly && !isShadow, alsoStory, pollData,
+      media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
+      audio: audioBlob ? [audioBlob.type, audioBlob.size] : null,
+    });
+    const requestStorageKey = `baaro:post-publish:v1:${activeUserId}`;
+    let requestId = postRequestRef.current?.signature === requestSignature
+      ? postRequestRef.current.id : null;
+    if (!requestId) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(requestStorageKey) || "null");
+        if (saved?.signature === requestSignature && saved?.id) requestId = saved.id;
+      } catch { /* stockage indisponible : reprise en mémoire */ }
+    }
+    if (!requestId) requestId = newPostRequestId();
+    postRequestRef.current = { signature: requestSignature, id: requestId };
+    try { localStorage.setItem(requestStorageKey, JSON.stringify({ signature: requestSignature, id: requestId })); } catch { /* stockage optionnel */ }
+
     const uploadItems = mediaItems.map((item) => ({ id: item.id, file: item.file, type: item.kind || "image" }));
     let audioWaveform = null;
     if (audioBlob) {
@@ -2204,6 +2244,7 @@ export function FeedTab({
 
     const payload = {
       author_id: activeUserId,
+      client_request_id: requestId,
       text: cleanText,
       media_url: first?.url || null,
       media_type: first?.type || null,
@@ -2216,6 +2257,7 @@ export function FeedTab({
     let attemptPayload = { ...payload };
     let created = null;
     let postErr = null;
+    let alreadyPublished = false;
     // Compatibilité stricte avec les schémas en migration : ne retirer qu’une
     // colonne optionnelle explicitement signalée comme absente par PostgREST.
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -2223,7 +2265,25 @@ export function FeedTab({
         .from("posts").insert([attemptPayload]).select("id").single());
       if (!postErr) break;
       const message = String(postErr.message || "");
-      const missingMediaUrls = "media_urls" in attemptPayload && /media_urls/i.test(message) && /column|schema cache|does not exist|could not find/i.test(message);
+      const missingColumn = /column|schema cache|does not exist|could not find/i.test(message);
+      if (postErr.code === "23505" && attemptPayload.client_request_id) {
+        const { data: existing, error: lookupError } = await supabase
+          .from("posts").select("id").eq("author_id", activeUserId)
+          .eq("client_request_id", requestId).maybeSingle();
+        if (!lookupError && existing?.id) {
+          created = existing;
+          postErr = null;
+          alreadyPublished = true;
+          break;
+        }
+        if (lookupError) { postErr = lookupError; break; }
+      }
+      if ("client_request_id" in attemptPayload && /client_request_id/i.test(message) && missingColumn) {
+        const { client_request_id: _requestId, ...rest } = attemptPayload;
+        attemptPayload = rest;
+        continue;
+      }
+      const missingMediaUrls = "media_urls" in attemptPayload && /media_urls/i.test(message) && missingColumn;
       // Ne jamais supprimer le champ audience lors d’un retry : une publication
       // réservée pourrait sinon être rendue publique sur un schéma ancien.
       if (!missingMediaUrls) break;
@@ -2243,16 +2303,24 @@ export function FeedTab({
       }
       throw postErr;
     }
-    if (legacyMode && uploaded.length > 1 && !("media_urls" in attemptPayload)) {
+    if (alreadyPublished) {
+      await Promise.all(uploaded.map((asset) => discardUploadedMedia(asset.path)));
+    } else if (legacyMode && uploaded.length > 1 && !("media_urls" in attemptPayload)) {
       await Promise.all(uploaded.slice(1).map((asset) => discardUploadedMedia(asset.path)));
     }
+
+    if (postRequestRef.current?.id === requestId) postRequestRef.current = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(requestStorageKey) || "null");
+      if (saved?.id === requestId) localStorage.removeItem(requestStorageKey);
+    } catch { /* stockage optionnel */ }
 
     const pollQuestion = pollData?.question?.trim() || "";
     const pollOptions = (pollData?.options || [])
       .map((o) => (typeof o === "string" ? o.trim() : ""))
       .filter(Boolean);
 
-    if (created?.id && pollQuestion && pollOptions.length >= 2) {
+    if (!alreadyPublished && created?.id && pollQuestion && pollOptions.length >= 2) {
       try {
         await createPollForPost(created.id, pollQuestion, pollOptions);
       } catch (pollErr) {
@@ -2261,7 +2329,7 @@ export function FeedTab({
     }
 
     // une story est publique : pas de copie d'un contenu réservé
-    if (alsoStory && !subscribersOnly) {
+    if (!alreadyPublished && alsoStory && !subscribersOnly) {
       const storyMedia = uploaded.filter(
         (m) => m.type === "image" || m.type === "video"
       );
