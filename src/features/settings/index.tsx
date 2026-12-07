@@ -1622,7 +1622,7 @@ export default function SettingsTab({
                     <Check
                       size={12}
                       className="inline ms-1"
-                      style={{ color: COLORS.gold }}
+                      style={{ color: previewAccent }}
                     />
                   )}
                 </button>
@@ -1767,7 +1767,7 @@ export default function SettingsTab({
             })}
           </div>
           {BETA_LANGS.has(settings.lang) && (
-            <p className="text-[11px] leading-relaxed" style={{ color: COLORS.gold }}>
+            <p className="text-[11px] leading-relaxed" style={{ color: previewAccent }}>
               {t("lang_beta_hint")}
             </p>
           )}

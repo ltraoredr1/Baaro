@@ -142,8 +142,8 @@ export function ProfileModal({
           aria-label="Fermer le profil"
           className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition hover:scale-105"
           style={{
-            background: "rgba(0,0,0,.45)",
-            borderColor: "rgba(255,255,255,.15)",
+            background: COLORS.surface2,
+            borderColor: COLORS.border,
             color: COLORS.ivory,
           }}
         >
