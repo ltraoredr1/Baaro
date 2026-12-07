@@ -154,7 +154,7 @@ export function NotificationPrefsPanel() {
             checked={!!prefs[key]}
             disabled={key !== "push_enabled" && !prefs.push_enabled}
             onChange={() => toggle(key)}
-            className="h-4 w-4 accent-amber-500"
+            className="h-4 w-4" style={{ accentColor: COLORS.gold }}
           />
         </label>
       ))}

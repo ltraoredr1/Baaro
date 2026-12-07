@@ -61,7 +61,7 @@ export function PushSettings() {
   }
 
   const btn = "flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-50";
-  const gold = { background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)", color: COLORS.bg };
+  const gold = { background: COLORS.gold, color: COLORS.bg, border: `1px solid ${COLORS.borderGold}` };
 
   return (
     <div className="rounded-2xl p-5 border flex flex-col gap-3" style={box}>

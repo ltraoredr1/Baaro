@@ -102,7 +102,7 @@ export function ActionRow({
   disabled?: boolean;
 }) {
   const color =
-    tone === "danger" ? "#F87171" : tone === "gold" ? COLORS.gold : COLORS.ivory;
+    tone === "danger" ? COLORS.danger : tone === "gold" ? COLORS.gold : COLORS.ivory;
   const badgeColor = tone === "default" ? COLORS.teal : color;
   return (
     <button
@@ -113,7 +113,7 @@ export function ActionRow({
     >
       <div
         className="grid h-8 w-8 place-items-center rounded-lg shrink-0"
-        style={{ background: `${badgeColor}1A`, color: badgeColor }}
+        style={{ background: COLORS.surface2, border: `1px solid ${badgeColor}`, color: badgeColor }}
       >
         <Icon size={15} />
       </div>
@@ -165,7 +165,7 @@ export function CollapsibleSection({
       >
         <div
           className="grid h-9 w-9 place-items-center rounded-xl shrink-0"
-          style={{ background: `${accent}1A`, color: accent }}
+          style={{ background: COLORS.surface2, border: `1px solid ${accent}`, color: accent }}
         >
           <Icon size={16} />
         </div>

@@ -145,7 +145,7 @@ export default function NotificationSoundSettings({ C, labels }) {
           onPointerUp={flushVolume}
           onKeyUp={flushVolume}
           disabled={soundsOff}
-          className="w-full accent-amber-500 disabled:opacity-40"
+          className="w-full disabled:opacity-40" style={{ accentColor: C.gold }}
         />
       </div>
 
@@ -181,7 +181,7 @@ export default function NotificationSoundSettings({ C, labels }) {
         }}
         disabled={soundsOff}
         className="w-full py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40"
-        style={{ background: C.gold, color: "#000" }}
+        style={{ background: C.gold, color: C.bg }}
       >
         <Play size={14} /> {tx.test}
       </button>
