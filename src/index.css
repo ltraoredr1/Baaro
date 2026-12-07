@@ -29,7 +29,7 @@ body,
   --baaro-text-muted-light: #a0abc0;
   --baaro-text-on-dark-muted: #c2cad8;
   --baaro-danger: #E05260;
-  --baaro-danger-strong: #dc2626;
+  --baaro-danger-strong: #B83243;
   --baaro-danger-soft: #f87171;
   --baaro-danger-softer: #fca5a5;
   --baaro-success: #2DBF86;
@@ -546,11 +546,11 @@ html[data-baaro-simple="1"] header button > svg {
   place-items: center;
   border: 3px solid transparent;
   border-radius: 9999px;
-  background: linear-gradient(var(--color-surface, #171717), var(--color-surface, #171717)) padding-box, linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7) border-box;
+  background: linear-gradient(var(--color-surface, #111A2C), var(--color-surface, #111A2C)) padding-box, linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7) border-box;
   box-shadow: 0 0 0 2px rgba(255,255,255,.08);
 }
-.stories-rail-create { color: var(--color-gold, #d8ad52); background: var(--color-surface, #171717); border-color: var(--color-gold, #d8ad52); }
-.stories-rail-text { color: var(--color-gold, #d8ad52); font-size: 1.25rem; }
+.stories-rail-create { color: var(--color-gold, #D9AE52); background: var(--color-surface, #111A2C); border-color: var(--color-gold, #D9AE52); }
+.stories-rail-text { color: var(--color-gold, #D9AE52); font-size: 1.25rem; }
 .doubletap-heart {
   pointer-events: none;
   position: absolute;
@@ -644,7 +644,7 @@ html[data-baaro-theme="light"] .baaro-feed-post {
   --baaro-teal-light: #4EE1C8;
   --baaro-teal-glow: rgba(45,191,166,.25);
   --baaro-text-primary: #F4EFE3;
-  --baaro-text-muted: #A0ABC0;
+  --baaro-text-muted: #8A93A6;
   --baaro-text-muted-light: #B9C2D2;
   --baaro-border: rgba(255,255,255,.08);
   --baaro-border-accent: rgba(217,174,82,.3);
