@@ -820,8 +820,8 @@ export function MainShell() {
       {/* =====================================================
           BOUTON FLOTTANT TRANSPARENT (MODE VIDÉO)
           ===================================================== */}
-      {isImmersive && (
-        <div className="fixed z-[90] flex items-center gap-2" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
+      {isImmersive && (showUi || activeTab === "videos") && (
+        <div className="fixed z-[45] flex items-center gap-2" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
           <button
             type="button"
             onClick={() => setShowUi((prev) => !prev)}
@@ -873,13 +873,22 @@ export function MainShell() {
             Elle porte aussi la recherche et les notifications. (Vidéos réserve déjà sa place.) */}
         {isImmersive && !showUi && activeTab !== "videos" && (
           <div
-            className="sticky top-0 z-30 flex w-full shrink-0 items-center justify-end gap-2 px-3"
+            className="flex w-full shrink-0 items-center justify-end gap-2 px-2"
             style={{
               background: "var(--baaro-bg, #0B1220)",
               height: "calc(env(safe-area-inset-top, 0px) + 3.25rem)",
               paddingTop: "env(safe-area-inset-top, 0px)",
             }}
           >
+            <button
+              type="button"
+              onClick={() => setShowUi(true)}
+              aria-label="Afficher le menu"
+              className="me-auto flex h-10 w-10 items-center justify-center rounded-full border"
+              style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.ivory }}
+            >
+              <span className="text-base leading-none">☰</span>
+            </button>
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}

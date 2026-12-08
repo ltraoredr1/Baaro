@@ -30,14 +30,14 @@ export default function FeedHeader({
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 pointer-events-none">
-      <div className="flex items-center gap-2 pointer-events-auto">
+      <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <div className="w-11 shrink-0" aria-hidden="true" />
 
           {showModeSwitcher && (
             <nav
               aria-label="Fil vidéo"
-              className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-full p-1 [text-shadow:0_1px_3px_rgb(0_0_0/90%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="pointer-events-auto flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-full p-1 [text-shadow:0_1px_3px_rgb(0_0_0/90%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {tabs.map((tab) => (
                 <button
