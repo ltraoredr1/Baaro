@@ -23,6 +23,17 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient;
 public class BaaroCastPlugin extends Plugin {
     private static final String PICKER_TAG = "baaro-cast-device-picker";
 
+    // Le SDK Cast exige le thread principal ; Capacitor appelle les plugins en arrière-plan.
+    private void onMain(PluginCall call, Runnable action) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                action.run();
+            } catch (Exception error) {
+                call.reject("Chromecast indisponible.", error);
+            }
+        });
+    }
+
     private CastContext getCastContext() {
         return CastContext.getSharedInstance(getContext());
     }
@@ -44,6 +55,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void isAvailable(PluginCall call) {
+        onMain(call, () -> isAvailableOnMain(call));
+    }
+
+    private void isAvailableOnMain(PluginCall call) {
         try {
             getCastContext();
             JSObject result = new JSObject();
@@ -58,6 +73,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void isConnected(PluginCall call) {
+        onMain(call, () -> isConnectedOnMain(call));
+    }
+
+    private void isConnectedOnMain(PluginCall call) {
         CastSession session = getCurrentSession();
         JSObject result = new JSObject();
         result.put("connected", session != null && session.isConnected());
@@ -66,6 +85,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void getStatus(PluginCall call) {
+        onMain(call, () -> getStatusOnMain(call));
+    }
+
+    private void getStatusOnMain(PluginCall call) {
         RemoteMediaClient client = getRemoteClient(call);
         if (client == null) return;
 
@@ -124,6 +147,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void loadMedia(PluginCall call) {
+        onMain(call, () -> loadMediaOnMain(call));
+    }
+
+    private void loadMediaOnMain(PluginCall call) {
         String url = call.getString("url");
         String title = call.getString("title", "Vidéo BAARO");
         String mimeType = call.getString("mimeType", "video/mp4");
@@ -170,6 +197,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void play(PluginCall call) {
+        onMain(call, () -> playOnMain(call));
+    }
+
+    private void playOnMain(PluginCall call) {
         RemoteMediaClient client = getRemoteClient(call);
         if (client == null) return;
         client.play();
@@ -178,6 +209,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void pause(PluginCall call) {
+        onMain(call, () -> pauseOnMain(call));
+    }
+
+    private void pauseOnMain(PluginCall call) {
         RemoteMediaClient client = getRemoteClient(call);
         if (client == null) return;
         client.pause();
@@ -186,6 +221,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void seek(PluginCall call) {
+        onMain(call, () -> seekOnMain(call));
+    }
+
+    private void seekOnMain(PluginCall call) {
         double seconds = call.getDouble("currentTime", 0.0);
         RemoteMediaClient client = getRemoteClient(call);
         if (client == null) return;
@@ -196,6 +235,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        onMain(call, () -> stopOnMain(call));
+    }
+
+    private void stopOnMain(PluginCall call) {
         RemoteMediaClient client = getRemoteClient(call);
         if (client == null) return;
 
@@ -205,6 +248,10 @@ public class BaaroCastPlugin extends Plugin {
 
     @PluginMethod
     public void disconnect(PluginCall call) {
+        onMain(call, () -> disconnectOnMain(call));
+    }
+
+    private void disconnectOnMain(PluginCall call) {
         try {
             getCastContext().getSessionManager().endCurrentSession(true);
             call.resolve();

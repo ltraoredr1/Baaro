@@ -9,7 +9,6 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.webkit.WebStorage;
 import android.webkit.WebView;
 
 import com.baaro.nearby.NearbyChatPlugin;
@@ -83,9 +82,6 @@ public class MainActivity extends BridgeActivity {
             if (webView != null) {
                 webView.clearCache(true);
                 webView.clearHistory();
-            } else {
-                // Bridge pas encore prêt : purge globale WebView
-                WebStorage.getInstance().deleteAllData();
             }
 
             // Cookies de la WebView (pas les tokens app stockés ailleurs)
@@ -188,7 +184,7 @@ public class MainActivity extends BridgeActivity {
         Uri soundUri = rawId == 0
             ? null
             : Uri.parse(
-                "android.resource://" + getPackageName() + "/" + rawId
+                "android.resource://" + getPackageName() + "/raw/baaro_pulse"
             );
 
         AudioAttributes callAudio = new AudioAttributes.Builder()
@@ -241,7 +237,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         Uri soundUri = Uri.parse(
-            "android.resource://" + getPackageName() + "/" + rawId
+            "android.resource://" + getPackageName() + "/raw/" + rawResourceName
         );
 
         NotificationChannel channel = new NotificationChannel(

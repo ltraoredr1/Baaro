@@ -590,7 +590,12 @@ class NearbyChatPlugin : Plugin() {
                         try { input?.close() } catch (_: Exception) {}
                         return
                     }
-                    callAudio.play(input)
+                    try {
+                        callAudio.play(input)
+                    } catch (error: Exception) {
+                        emit("ERROR", endpointId) { put("message", "Audio de l'appel impossible : ${error.message}") }
+                        finishCall("error", notifyPeer = true)
+                    }
                 }
                 else -> Unit
             }

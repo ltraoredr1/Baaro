@@ -94,7 +94,7 @@ public class BaaroSmsPlugin extends Plugin {
     @PluginMethod
     public void isAvailable(PluginCall call) {
         boolean hasTelephony = getContext().getPackageManager()
-            .hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY_MESSAGING);
+            .hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY);
         JSObject res = new JSObject();
         res.put("available", hasTelephony);
         res.put("granted", getPermissionState("sms") == PermissionState.GRANTED);

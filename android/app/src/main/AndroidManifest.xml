@@ -22,6 +22,7 @@
 
     <!-- Contacts et SMS : uniquement si ces fonctions sont utilisées -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature
         android:name="android.hardware.telephony"
@@ -57,7 +58,7 @@
 
     <uses-permission
         android:name="android.permission.ACCESS_COARSE_LOCATION"
-        android:maxSdkVersion="30"
+        android:maxSdkVersion="32"
         tools:replace="android:maxSdkVersion" />
 
     <!-- Wi-Fi Nearby -->
@@ -103,6 +104,9 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -118,6 +122,10 @@
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.baaro.app.BaaroCastOptionsProvider" />
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="baaro_notifications_v2" />
 
         <activity
             android:name=".MainActivity"
