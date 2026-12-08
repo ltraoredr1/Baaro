@@ -14,13 +14,12 @@ import FriendRequestButton from "../friends/FriendRequestButton.jsx";
 
 const UserRow = ({ u, onOpenProfile }) => (
   <div
-    className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-    className="!bg-baaro-surface2 !border-baaro-border"
+    className="flex items-center gap-3 p-3 rounded-[14px] border-2 !bg-baaro-surface2 !border-baaro-border"
   >
     <img
       src={
         u.avatar_url ||
-        `https://api.dicebear.com/7.x/initials/svg?seed=${u.display_name || "A"}`
+        `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.display_name || "A")}`
       }
       alt=""
       className="w-11 h-11 rounded-full object-cover cursor-pointer"
@@ -31,16 +30,14 @@ const UserRow = ({ u, onOpenProfile }) => (
       onClick={() => onOpenProfile?.(u.id)}
     >
       <div
-        className="font-black text-[14px] truncate flex items-center gap-1"
-        className="!text-baaro-ivory"
+        className="font-black text-[14px] truncate flex items-center gap-1 !text-baaro-ivory"
       >
         {u.display_name || "Membre"} {u.flag && <span>{u.flag}</span>}
       </div>
       <div
-        className="text-[12px] truncate flex items-center gap-1"
-        className="!text-baaro-muted"
+        className="text-[12px] truncate flex items-center gap-1 !text-baaro-muted"
       >
-        @{u.handle || "membre"}
+        @{String(u.handle || "membre").replace(/^@/, "")}
         {u.matched_via && (
           <span>
             • trouvé via {u.matched_via === "phone" ? "téléphone" : "e-mail"}
@@ -58,19 +55,16 @@ const UnmatchedRow = ({ c, inviteContact }) => {
   const label = c.name?.[0] || c.tel?.[0] || c.email?.[0] || "Contact";
   return (
     <div
-      className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-      className="!bg-baaro-surface2 !border-baaro-border"
+      className="flex items-center gap-3 p-3 rounded-[14px] border-2 !bg-baaro-surface2 !border-baaro-border"
     >
       <div
-        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px]"
-        className="!bg-baaro-surface !text-baaro-muted"
+        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-[14px] !bg-baaro-surface !text-baaro-muted"
       >
         {(label[0] || "?").toUpperCase()}
       </div>
       <div className="flex-1 min-w-0">
         <div
-          className="font-black text-[14px] truncate"
-          className="!text-baaro-ivory"
+          className="font-black text-[14px] truncate !text-baaro-ivory"
         >
           {label}
         </div>
@@ -144,8 +138,7 @@ export default function ContactsTab({ onOpenProfile }) {
     <div className="p-3 space-y-6">
       <div className="space-y-2">
         <p
-          className="text-[12px] font-black uppercase tracking-widest"
-          className="!text-baaro-muted"
+          className="text-[12px] font-black uppercase tracking-widest !text-baaro-muted"
         >
           Ajouter via numéro ou e-mail
         </p>
@@ -153,8 +146,7 @@ export default function ContactsTab({ onOpenProfile }) {
           <div className="relative flex-1">
             <Search
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2"
-              className="!text-baaro-muted"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 !text-baaro-muted"
             />
             <input
               value={query}
@@ -178,8 +170,7 @@ export default function ContactsTab({ onOpenProfile }) {
             type="button"
             onClick={handleSearch}
             disabled={searching || !query.trim()}
-            className="px-4 rounded-[14px] font-black text-[13px] disabled:opacity-50"
-            className="!bg-baaro-gold !text-baaro-bg"
+            className="px-4 rounded-[14px] font-black text-[13px] disabled:opacity-50 !bg-baaro-gold !text-baaro-bg"
           >
             {searching ? (
               <Loader2 size={16} className="animate-spin" />
@@ -198,8 +189,7 @@ export default function ContactsTab({ onOpenProfile }) {
 
       <div className="space-y-2">
         <p
-          className="text-[12px] font-black uppercase tracking-widest"
-          className="!text-baaro-muted"
+          className="text-[12px] font-black uppercase tracking-widest !text-baaro-muted"
         >
           Synchroniser mes contacts
         </p>
@@ -241,8 +231,7 @@ export default function ContactsTab({ onOpenProfile }) {
         {matches.length > 0 && (
           <div className="space-y-2 pt-2">
             <p
-              className="text-[12px] font-black"
-              className="!text-baaro-ivory"
+              className="text-[12px] font-black !text-baaro-ivory"
             >
               {matches.length} contact{matches.length > 1 ? "s" : ""} déjà sur
               BAARO
@@ -256,8 +245,7 @@ export default function ContactsTab({ onOpenProfile }) {
         {unmatched.length > 0 && (
           <div className="space-y-2 pt-2">
             <p
-              className="text-[12px] font-black flex items-center gap-1"
-              className="!text-baaro-ivory"
+              className="text-[12px] font-black flex items-center gap-1 !text-baaro-ivory"
             >
               <UserPlus size={14} /> {unmatched.length} contact
               {unmatched.length > 1 ? "s" : ""} pas encore sur BAARO
@@ -276,8 +264,7 @@ export default function ContactsTab({ onOpenProfile }) {
 
       <div className="space-y-2">
         <p
-          className="text-[12px] font-black uppercase tracking-widest"
-          className="!text-baaro-muted"
+          className="text-[12px] font-black uppercase tracking-widest !text-baaro-muted"
         >
           Être trouvable par mes contacts
         </p>

@@ -15,6 +15,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
   const { showToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [mutuals, setMutuals] = useState({});
   const loadRef = useRef(0);
@@ -32,6 +33,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
     }
 
     if (loadedRef.current !== id) setLoading(true);
+    setLoadError("");
 
     try {
       const { data: rows, error } = await supabase
@@ -73,6 +75,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
     } catch (err) {
       if (requestId !== loadRef.current) return;
       console.error("[FriendRequests] load", err);
+      setLoadError(friendError(err));
       if (loadedRef.current !== id) setRequests([]);
       showToast(friendError(err), "error");
     } finally {
@@ -117,10 +120,19 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
     }
   };
 
-  if (!id || loading || loadedRef.current !== id || requests.length === 0) return null;
+  if (!id || loading || loadedRef.current !== id) return null;
+  if (!requests.length && !loadError) return null;
 
   return (
     <div className="mb-5">
+      {loadError && (
+        <p role="alert" className="mb-2 text-sm" style={{ color: "var(--baaro-danger)" }}>
+          Impossible de charger les demandes. {loadError} {" "}
+          <button type="button" onClick={load} className="underline">Réessayer</button>
+        </p>
+      )}
+      {requests.length > 0 && (
+        <>
       <h3 className="text-sm font-black mb-2 !text-baaro-gold" >
         Demandes d'amis ({requests.length})
       </h3>
@@ -189,6 +201,8 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
           );
         })}
       </ul>
+        </>
+      )}
     </div>
   );
 };
