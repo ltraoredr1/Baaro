@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, X, Volume2, Square } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, X, Volume2, VolumeX } from "lucide-react";
 import { COLORS } from "../../theme.js";
+import { speak, stopSpeaking, isSpeaking, onSpeakingChange } from "../../lib/simpleMode.js";
 import { STEPS, stepText, ui } from "./guideContent.js";
 
 /**
@@ -36,35 +37,21 @@ export default function GuideTour({
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === STEPS.length - 1;
   const [rect, setRect] = useState(null);
-  const [speaking, setSpeaking] = useState(false);
+  const [speaking, setSpeaking] = useState(isSpeaking);
 
-  const stopSpeech = () => {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeaking(false);
-  };
+  useEffect(() => onSpeakingChange(setSpeaking), []);
 
   const speakStep = () => {
-    if (!("speechSynthesis" in window)) return;
     if (speaking) {
-      stopSpeech();
+      stopSpeaking();
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(
-      [text.title, text.body, text.tip].filter(Boolean).join(". ")
-    );
-    utterance.lang = String(lang).toLowerCase().startsWith("en") ? "en-US" : "fr-FR";
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    speak([text.title, text.body, text.tip].filter(Boolean).join(". "), lang);
   };
 
   useEffect(() => {
-    stopSpeech();
-    return () => {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    };
+    stopSpeaking();
+    return () => stopSpeaking();
   }, [stepIndex]);
 
   const navigateRef = useRef(onNavigate);
@@ -151,8 +138,7 @@ export default function GuideTour({
           <button
             type="button"
             onClick={onQuit}
-            className="p-1.5 rounded-full hover:bg-white/10 transition"
-            className="!text-baaro-muted"
+            className="p-1.5 rounded-full hover:bg-white/10 transition !text-baaro-muted"
             aria-label={t.quit}
           >
             <X size={16} />
@@ -180,11 +166,10 @@ export default function GuideTour({
         <button
           type="button"
           onClick={speakStep}
-          className="mt-3 min-h-11 px-4 rounded-xl border inline-flex items-center justify-center gap-2 text-sm font-semibold"
-          className="!border-baaro-border-gold !text-baaro-gold"
+          className="mt-3 min-h-11 px-4 rounded-xl border inline-flex items-center justify-center gap-2 text-sm font-semibold !border-baaro-border-gold !text-baaro-gold"
           aria-label={speaking ? "Arrêter la lecture" : "Écouter les explications"}
         >
-          {speaking ? <Square size={17} /> : <Volume2 size={18} />}
+          {speaking ? <VolumeX size={17} /> : <Volume2 size={18} />}
           {speaking ? "Arrêter" : "Écouter"}
         </button>
         {text.tip && (
@@ -210,8 +195,7 @@ export default function GuideTour({
             type="button"
             onClick={() => go(-1)}
             disabled={isFirst}
-            className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border disabled:opacity-30 transition"
-            className="!border-baaro-border !text-baaro-ivory"
+            className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border disabled:opacity-30 transition !border-baaro-border !text-baaro-ivory"
           >
             <ChevronLeft size={14} />
             {t.prev}
@@ -234,8 +218,7 @@ export default function GuideTour({
           <button
             type="button"
             onClick={() => onAskAi?.(text.title)}
-            className="flex items-center gap-1 font-semibold hover:opacity-80"
-            className="!text-baaro-gold"
+            className="flex items-center gap-1 font-semibold hover:opacity-80 !text-baaro-gold"
           >
             <Sparkles size={12} />
             {t.askAi}
@@ -243,8 +226,7 @@ export default function GuideTour({
           <button
             type="button"
             onClick={onChangeMode}
-            className="hover:opacity-80 underline underline-offset-2"
-            className="!text-baaro-muted"
+            className="hover:opacity-80 underline underline-offset-2 !text-baaro-muted"
           >
             {t.changeMode}
           </button>

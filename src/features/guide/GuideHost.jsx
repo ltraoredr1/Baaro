@@ -167,15 +167,13 @@ export default function GuideHost({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border shadow-2xl p-5"
-            className="!bg-baaro-surface !border-baaro-border-gold"
+            className="w-full max-w-md rounded-3xl border shadow-2xl p-5 !bg-baaro-surface !border-baaro-border-gold"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
                   id="guide-choose-title"
-                  className="text-lg font-bold"
-                  className="!text-baaro-ivory"
+                  className="text-lg font-bold !text-baaro-ivory"
                 >
                   {t.chooseTitle}
                 </h2>
@@ -186,8 +184,7 @@ export default function GuideHost({
               <button
                 type="button"
                 onClick={() => choose("later")}
-                className="p-1.5 rounded-full hover:bg-white/10 transition"
-                className="!text-baaro-muted"
+                className="p-1.5 rounded-full hover:bg-white/10 transition !text-baaro-muted"
                 aria-label={t.close}
               >
                 <X size={18} />

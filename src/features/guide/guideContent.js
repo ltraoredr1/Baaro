@@ -5,7 +5,8 @@
  * - answerLocally() : réponse de secours par mots-clés, utilisée quand l'IA est
  *   indisponible ou quand l'utilisateur a choisi de ne pas utiliser l'IA.
  *
- * Langues : fr (défaut) et en. Les autres langues retombent sur le français.
+ * Langues du contenu intégré : français et anglais. Les autres langues
+ * utilisent actuellement le français en secours ; elles ne sont pas traduites ici.
  */
 
 export const GUIDE_TAB_IDS = [
