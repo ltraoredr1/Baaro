@@ -101,8 +101,8 @@ function Highlight({ text, query }) {
 function Thumb({ src, fallback, round = true, size = 36 }) {
   return (
     <span
-      className={`flex flex-shrink-0 items-center justify-center overflow-hidden text-lg ${round ? 'rounded-full' : 'rounded-lg'}`}
-      className="!bg-baaro-surface2" style={{ width: size, height: size }}
+      className={`flex flex-shrink-0 items-center justify-center overflow-hidden text-lg !bg-baaro-surface2 ${round ? 'rounded-full' : 'rounded-lg'}`}
+      style={{ width: size, height: size }}
     >
       {src ? (
         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -141,7 +141,7 @@ function ResultRow({ type, data, query }) {
             </b>
             {data.description && (
               <span className="block truncate text-xs !text-baaro-muted" >
-                {data.description}
+                <Highlight text={data.description} query={query} />
               </span>
             )}
           </span>
@@ -168,6 +168,11 @@ function ResultRow({ type, data, query }) {
             <span className="truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.title} query={query} />
             </span>
+            {data.match_excerpt && (
+              <span className="line-clamp-2 text-xs !text-baaro-muted">
+                <Highlight text={data.match_excerpt} query={query} />
+              </span>
+            )}
             <span className="truncate text-xs !text-baaro-muted" >
               {[data.author_name, `${formatCount(data.views)} vues`].filter(Boolean).join(' · ')}
             </span>
@@ -182,6 +187,11 @@ function ResultRow({ type, data, query }) {
             <span className="truncate text-sm font-semibold !text-baaro-ivory" >
               <Highlight text={data.name} query={query} />
             </span>
+            {data.match_excerpt && (
+              <span className="line-clamp-2 text-xs !text-baaro-muted">
+                <Highlight text={data.match_excerpt} query={query} />
+              </span>
+            )}
             <span className="truncate text-xs !text-baaro-muted" >
               {[data.category, data.city, data.country].filter(Boolean).join(' · ')}
             </span>
@@ -198,7 +208,7 @@ function ResultRow({ type, data, query }) {
             </span>
             {data.topic && (
               <span className="truncate text-xs !text-baaro-muted" >
-                {data.topic}
+                <Highlight text={data.topic} query={query} />
               </span>
             )}
           </span>
@@ -331,8 +341,8 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
       onClose?.();
       if (item.type === 'shops') {
         onSelectShop?.(item.data);
-      } else if (item.type === 'videos') {
-        onSelectTab?.('videos');
+      } else if (item.type === 'videos' && onSelectResult) {
+        onSelectResult({ type: RESULT_TYPE[item.type], data: item.data });
       } else if (onSelectResult) {
         // Contrat de MainShell : type au singulier (post, group, debate, hashtag).
         onSelectResult({ type: RESULT_TYPE[item.type], data: item.data });
@@ -344,11 +354,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
   );
 
   function handleKeyDown(event) {
-    if (event.key === 'Escape') {
-      onClose?.();
-      return;
-    }
-    if (!showResults || flatItems.length === 0) return;
+    if (!showResults || loading || flatItems.length === 0) return;
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -370,6 +376,12 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
 
   // Piège le focus dans le dialogue (aria-modal ne le fait pas à lui seul).
   function handleDialogKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose?.();
+      return;
+    }
     if (event.key !== 'Tab') return;
     const focusable = Array.from(
       dialogRef.current?.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled])') || []
@@ -437,18 +449,18 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             ref={inputRef}
             type="text"
             role="combobox"
-            aria-expanded={showResults && flatItems.length > 0}
+            aria-expanded={showResults && !loading && flatItems.length > 0}
+            aria-busy={loading}
             aria-haspopup="listbox"
-            aria-controls={LISTBOX_ID}
-            aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+            aria-controls={showResults && !loading && flatItems.length > 0 ? LISTBOX_ID : undefined}
+            aria-activedescendant={activeIndex >= 0 && !loading ? optionId(activeIndex) : undefined}
             aria-label="Rechercher"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="search"
             maxLength={80}
-            className="flex-1 bg-transparent text-[0.95rem] outline-none"
-            className="!text-baaro-ivory"
+            className="flex-1 bg-transparent text-[0.95rem] outline-none !text-baaro-ivory"
             placeholder="Personnes, publications, vidéos, boutiques, communautés, débats, mots-clés…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -456,8 +468,8 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
           />
           {loading && (
             <span
-              className="h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none motion-reduce:opacity-70"
-              className="!border-baaro-border" style={{ borderTopColor: COLORS.gold }}
+              className="h-4 w-4 animate-spin rounded-full border-2 !border-baaro-border motion-reduce:animate-none motion-reduce:opacity-70"
+              style={{ borderTopColor: COLORS.gold }}
               aria-hidden="true"
             />
           )}
@@ -469,8 +481,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                 inputRef.current?.focus();
               }}
               aria-label="Effacer la recherche"
-              className="rounded-full p-1"
-              className="!text-baaro-muted"
+              className="rounded-full p-1 !text-baaro-muted"
             >
               <XIcon size={14} />
             </button>
@@ -479,15 +490,14 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
             type="button"
             onClick={onClose}
             aria-label="Fermer la recherche"
-            className="ml-1 rounded-full p-1"
-            className="!text-baaro-muted"
+            className="ml-1 rounded-full p-1 !text-baaro-muted"
           >
             <XIcon size={16} />
           </button>
         </div>
 
         {/* Filtres par type */}
-        {showResults && !error && chips.length > 2 && (
+        {showResults && !loading && !error && chips.length > 2 && (
           <div
             className="flex gap-2 overflow-x-auto px-4 py-2"
             style={{ borderBottom: `1px solid ${COLORS.border}` }}
@@ -564,8 +574,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                 <button
                   type="button"
                   onClick={retry}
-                  className="mt-2 rounded-xl border px-3 py-1 text-xs font-semibold"
-                  className="!border-baaro-border-gold !text-baaro-gold"
+                  className="mt-2 rounded-xl border px-3 py-1 text-xs font-semibold !border-baaro-border-gold !text-baaro-gold"
                 >
                   Réessayer
                 </button>
@@ -578,7 +587,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
               </p>
             )}
 
-            {showResults && !error && flatItems.length > 0 && (
+            {showResults && !loading && !error && flatItems.length > 0 && (
               <div role="listbox" id={LISTBOX_ID} aria-label="Résultats de recherche">
                 {SECTION_ORDER.filter((key) => sectionOffsets[key] !== undefined && results[key]?.length).map((key) => (
                   <div key={key} role="group" aria-labelledby={`${LISTBOX_ID}-${key}`} className="pt-1">
@@ -614,8 +623,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
 
           {/* Panneau profil */}
           <aside
-            className="flex max-h-[45vh] flex-col overflow-y-auto border-t p-4 md:max-h-none md:border-l md:border-t-0"
-            className="!border-baaro-border !bg-baaro-surface2"
+            className="flex max-h-[45vh] flex-col overflow-y-auto border-t p-4 md:max-h-none md:border-l md:border-t-0 !border-baaro-border !bg-baaro-surface2"
           >
             {!selectedUser ? (
               <div className="m-auto text-center text-sm !text-baaro-muted" >
@@ -625,8 +633,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <div
-                    className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full"
-                    className="!bg-baaro-surface"
+                    className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full !bg-baaro-surface"
                   >
                     {selectedUser.avatar_url ? (
                       <img src={selectedUser.avatar_url} alt="" className="h-full w-full object-cover" />
@@ -655,8 +662,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                   ].map(([key, label]) => (
                     <div
                       key={key}
-                      className="rounded-xl border p-2"
-                      className="!border-baaro-border !bg-baaro-surface"
+                      className="rounded-xl border p-2 !border-baaro-border !bg-baaro-surface"
                     >
                       <div className="font-bold !text-baaro-ivory" >
                         {statsLoading ? '…' : selectedStats ? Number(selectedStats[key] || 0).toLocaleString() : '–'}
@@ -674,8 +680,7 @@ function GlobalSearchModal({ isOpen, onClose, onSelectUser, onSelectTab, onSelec
                     onSelectUser?.(selectedUser.id);
                     onClose?.();
                   }}
-                  className="w-full rounded-xl border py-2 text-sm font-bold"
-                  className="!border-baaro-border-gold !text-baaro-gold !bg-baaro-surface"
+                  className="w-full rounded-xl border py-2 text-sm font-bold !border-baaro-border-gold !text-baaro-gold !bg-baaro-surface"
                 >
                   Ouvrir le profil
                 </button>

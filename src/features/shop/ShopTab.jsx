@@ -16,7 +16,7 @@ import ShopProfileEditor from "./components/ShopProfileEditor.jsx";
 import { countPendingOrders } from "../../services/shopApi.js";
 import { useToast } from "../../components/ToastContext.jsx";
 
-export default function ShopTab({ id }) {
+export default function ShopTab({ id, openShopId, onShopOpened }) {
   const [mode, setMode] = useState("directory");
   const [myShop, setMyShop] = useState(null);
   const [selectedShopId, setSelectedShopId] = useState(null);
@@ -28,6 +28,13 @@ export default function ShopTab({ id }) {
   const lastCount = useRef(null);
   const { showToast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!openShopId) return;
+    setSelectedShopId(openShopId);
+    setMode("detail");
+    onShopOpened?.();
+  }, [openShopId, onShopOpened]);
 
   // Vérifier si l'utilisateur est admin
   useEffect(() => {

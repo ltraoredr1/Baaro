@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, Suspense, lazy, memo } from "react";
 import { Capacitor } from "@capacitor/core";
+import { Search } from "lucide-react";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
@@ -189,6 +190,7 @@ export function MainShell() {
   const [profilePostsAuthorId, setProfilePostsAuthorId] = useState(null);
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [searchShopId, setSearchShopId] = useState(null);
   const [forceOnboarding, setForceOnboarding] = useState(false);
   const [guestAccountFocus, setGuestAccountFocus] = useState(0);
 
@@ -747,6 +749,8 @@ export function MainShell() {
     shop: {
       id,
       user_id: id,
+      openShopId: searchShopId,
+      onShopOpened: () => setSearchShopId(null),
     },
 
     economy: { id },
@@ -814,8 +818,9 @@ export function MainShell() {
           BOUTON FLOTTANT TRANSPARENT (MODE VIDÉO)
           ===================================================== */}
       {isImmersive && (
-        <div className="fixed z-[90] flex items-center" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
+        <div className="fixed z-[90] flex items-center gap-2" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
           <button
+            type="button"
             onClick={() => setShowUi((prev) => !prev)}
             aria-label={showUi ? "Masquer les menus" : "Afficher les menus"}
             className="h-11 w-11 justify-center rounded-full bg-black/55 text-white font-semibold border border-white/25 shadow-lg backdrop-blur-sm active:bg-white/25 transition-all flex items-center"
@@ -823,6 +828,17 @@ export function MainShell() {
           >
             <span className="text-base leading-none">{showUi ? "✕" : "☰"}</span>
           </button>
+          {!showUi && (
+            <button
+              type="button"
+              onClick={() => setSearchModalOpen(true)}
+              aria-label="Recherche globale"
+              title="Recherche globale"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur-sm transition-all active:bg-white/25"
+            >
+              <Search size={19} aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 
@@ -980,6 +996,14 @@ export function MainShell() {
                 setActiveTab("community");
                 return;
               }
+              if (item?.type === "video" && resultId) {
+                const url = new URL(window.location.href);
+                url.searchParams.set("video", String(resultId));
+                window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+                window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: url.search } }));
+                setActiveTab("videos");
+                return;
+              }
               if (item?.type === "debate" && resultId) {
                 try { sessionStorage.setItem("baaro:open_debate", String(resultId)); } catch {}
                 setActiveTab("debates");
@@ -987,7 +1011,10 @@ export function MainShell() {
               }
               if (item?.type === "hashtag") setActiveTab("videos");
             }}
-            onSelectShop={() => setActiveTab("shop")}
+            onSelectShop={(shop) => {
+              setSearchShopId(shop?.id || null);
+              setActiveTab("shop");
+            }}
           />
         </Suspense>
       )}

@@ -222,7 +222,7 @@ export function Header({
         >
           <Search size={13} style={{ color: C.gold }} />
           <span className="truncate">
-            Rechercher membres, hashtags...
+            Rechercher dans BAARO…
           </span>
         </button>
 

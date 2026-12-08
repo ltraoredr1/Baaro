@@ -42,6 +42,7 @@ export function useGlobalSearch(query, delay = 300, limit = 8) {
     // n'écrase jamais les résultats d'une requête plus récente.
     let cancelled = false;
     const wait = Number.isFinite(Number(delay)) ? Math.max(0, Math.min(Number(delay), 1500)) : 300;
+    setResults(EMPTY_RESULTS);
     setLoading(true);
     setError(null);
 
