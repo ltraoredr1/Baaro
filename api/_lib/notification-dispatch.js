@@ -3,6 +3,7 @@
  * Pagination stable, anti-doublon et reprise des erreurs.
  */
 import { sendPushToUsers, flushPushQueue } from "./push.js";
+import { notificationDispatchUrl } from "./notification-routing.js";
 
 const TYPES = {
   follow: ["social", "Nouvel abonné"],
@@ -21,19 +22,6 @@ const PAGE_SIZE = 50;
 // Au-delà, une notification n'est plus poussée : évite de renvoyer d'anciennes
 // alertes quand les jobs sont purgés ou qu'un nouvel appareil est ajouté.
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
-function urlFor(row) {
-  if (row.type === "missed_call") {
-    return `/?open_message=1&conversation=${encodeURIComponent(row.source_id || "")}`;
-  }
-  if (row.type.startsWith("shop_")) return "/?open_shop=orders";
-  if (row.type === "poll_vote" && row.source_id) {
-    return `/?post=${encodeURIComponent(row.source_id)}`;
-  }
-  return row.actor_id
-    ? `/?open_profile=${encodeURIComponent(row.actor_id)}`
-    : "/";
-}
 
 export async function dispatchDatabaseNotifications(admin) {
   if (!admin) throw new Error("Client Supabase requis.");
@@ -107,7 +95,7 @@ export async function dispatchDatabaseNotifications(admin) {
               : row.type === "missed_call"
                 ? `${name} vous a appelé`
                 : row.message || "Vous avez une nouvelle notification",
-          url: urlFor(row),
+          url: notificationDispatchUrl(row),
           category,
           tag: `${row.type}-${row.source_id || row.notification_id}`,
           idempotencyKey: `db:${row.notification_id}`,

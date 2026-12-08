@@ -37,6 +37,20 @@ export function openNotificationUrl(url) {
 export function notificationTargetUrl({ type, source_id: source, actor_id: actor }) {
   const kind = String(type || "");
   if (kind.startsWith("video_") && source) return `/?video=${source}`;
+  if (
+    [
+      "new_story",
+      "story_reaction",
+      "story_reply",
+      "story_mention",
+      "story_question_answer",
+      "story_poll_vote",
+      "story_share",
+    ].includes(kind) &&
+    source
+  ) {
+    return `/?story=${encodeURIComponent(source)}`;
+  }
   if (["like", "reaction", "comment", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
     return `/?post=${source}`;
   }

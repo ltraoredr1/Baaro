@@ -7,6 +7,10 @@ on:
     paths:
       - "api/_lib/push-queue.js"
       - "api/_lib/push-preferences.js"
+      - "api/_lib/notification-routing.js"
+      - "api/social.js"
+      - "src/lib/openNotificationTarget.js"
+      - "tests/api/notification-routing.test.mjs"
       - "tests/api/push-queue.test.mjs"
       - "tests/api/push-preferences.test.mjs"
       - ".github/workflows/push-notifications-tests.yml"
@@ -15,6 +19,10 @@ on:
     paths:
       - "api/_lib/push-queue.js"
       - "api/_lib/push-preferences.js"
+      - "api/_lib/notification-routing.js"
+      - "api/social.js"
+      - "src/lib/openNotificationTarget.js"
+      - "tests/api/notification-routing.test.mjs"
       - "tests/api/push-queue.test.mjs"
       - "tests/api/push-preferences.test.mjs"
       - ".github/workflows/push-notifications-tests.yml"
@@ -47,3 +55,6 @@ jobs:
 
       - name: Test push preferences and queue
         run: npm run test:push-preferences && npm run test:push-queue
+
+      - name: Test notification target routing
+        run: node --test tests/api/notification-routing.test.mjs

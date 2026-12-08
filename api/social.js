@@ -602,7 +602,7 @@ async function notifyStoryAudience(admin, authorId, storyId) {
       userIds: chunk,
       title: name,
       body: "a publié une nouvelle story",
-      url: `/?open_profile=${encodeURIComponent(authorId)}`,
+      url: `/?story=${encodeURIComponent(storyId)}`,
       category: "social",
       idempotencyKey: `notification:story:${storyId}:${authorId}`,
       tag: `story-${storyId}`,
