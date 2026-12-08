@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, Suspense, lazy, memo } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
@@ -837,6 +837,26 @@ export function MainShell() {
               className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur-sm transition-all active:bg-white/25"
             >
               <Search size={19} aria-hidden="true" />
+            </button>
+          )}
+          {!showUi && (
+            <button
+              type="button"
+              onClick={() => setNotifDrawerOpen(true)}
+              aria-label={
+                unreadNotifications > 0
+                  ? `Notifications, ${unreadNotifications} non lues`
+                  : "Ouvrir les notifications"
+              }
+              title="Notifications"
+              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur-sm transition-all active:bg-white/25"
+            >
+              <Bell size={18} aria-hidden="true" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D9AE52] px-1 text-[10px] font-bold text-black">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
             </button>
           )}
         </div>
