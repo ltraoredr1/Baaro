@@ -199,13 +199,15 @@ public class MainActivity extends BridgeActivity {
         NotificationChannel channel = new NotificationChannel(
             channelId,
             "Appels BAARO",
-            NotificationManager.IMPORTANCE_HIGH
+            NotificationManager.IMPORTANCE_MAX
         );
 
         channel.setDescription("Appels vocaux et vidéo entrants");
         channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
         channel.enableVibration(true);
         channel.setVibrationPattern(new long[] { 0, 500, 300, 500, 300, 900 });
+        channel.enableLights(true);
+        channel.setShowBadge(true);
 
         if (soundUri != null) {
             channel.setSound(soundUri, callAudio);
