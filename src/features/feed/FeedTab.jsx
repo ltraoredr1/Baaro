@@ -163,9 +163,10 @@ function formatDate(value) {
 }
 
 function detectKind(url, type) {
-  if (type === "video" || type === "audio" || type === "image") return type;
-  if (/\.(mp4|mov)$/i.test(url || "")) return "video";
-  if (/\.(mp3|wav|m4a)$/i.test(url || "")) return "audio";
+  const normalizedType = String(type || "").toLowerCase().split("/", 1)[0];
+  if (normalizedType === "video" || normalizedType === "audio" || normalizedType === "image") return normalizedType;
+  if (/\.(mp4|m4v|mov|webm|3gp|3g2|mkv|avi)(?:$|[?#])/i.test(url || "")) return "video";
+  if (/\.(mp3|wav|m4a|aac|ogg|flac)(?:$|[?#])/i.test(url || "")) return "audio";
   return "image";
 }
 
@@ -197,6 +198,8 @@ function formatPost(post) {
     media_url: post.media_url,
     media_type: post.media_type,
     media_urls: post.media_urls,
+    updated_at: post.updated_at,
+    is_pinned: post.is_pinned === true,
     created_at: post.created_at,
     likes_count: post.likes_count || 0,
     likes: post.likes_count || 0,
@@ -398,7 +401,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
           />
         )}
 
-        {current.type !== "video" && (
+        {current.type === "image" && (
           <ImageTranslateControls mediaUrl={current.url} />
         )}
 
@@ -627,14 +630,14 @@ function FeedAudioPlayer({ media }) {
       </button>
       <div className="min-w-0 flex-1">
         <p className="text-[12px] font-semibold text-white/80 mb-1">Note vocale</p>
-        <div role="slider" tabIndex={0} aria-label="Position audio" aria-valuemin={0} aria-valuemax={Math.round(duration || 0)} aria-valuenow={Math.round(current || 0)} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
+        <div tabIndex={0} aria-label="Position audio" aria-valuemin={0} aria-valuemax={Math.round(duration || 0)} aria-valuenow={Math.round(current || 0)} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
           if (!duration || !audioRef.current) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             const delta = event.key === "ArrowRight" ? 5 : -5;
             audioRef.current.currentTime = Math.max(0, Math.min(duration, current + delta));
           }
-        }} tabIndex={0} role="slider" aria-label="Position du vocal" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={current}>
+        }} role="slider" aria-label="Position du vocal" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={current}>
           {waveform.length ? waveform.map((peak, index) => (
             <span key={index} className="flex-1 rounded-full" style={{ height: `${Math.max(12, peak * 100)}%`, background: index / waveform.length <= progress ? COLORS.teal : "rgba(255,255,255,.28)" }} />
           )) : <span className="h-1 w-full rounded-full bg-white/20"><span className="block h-full rounded-full bg-teal-400" style={{ width: `${progress * 100}%` }} /></span>}
@@ -804,8 +807,7 @@ function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick }
       >
         {translated ? (
           <p
-            className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${textClass}`}
-            className="!text-baaro-ivory"
+            className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${textClass} !text-baaro-ivory`}
           >
             {translated}
           </p>

@@ -277,8 +277,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
       >
         <TranslatedText
           text={poll.question}
-          className="font-semibold text-sm mb-3"
-          className="!text-baaro-ivory"
+          className="font-semibold text-sm mb-3 !text-baaro-ivory"
         />
 
         <div className="space-y-2">
@@ -328,8 +327,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
 
         <div className="flex items-center justify-between gap-2 mt-2">
           <p
-            className="text-[11px]"
-            className="!text-baaro-muted"
+            className="text-[11px] !text-baaro-muted"
           >
             {total} vote{total > 1 ? "s" : ""} · Vous pouvez changer votre vote
           </p>
@@ -339,7 +337,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
               type="button"
               onClick={openVoters}
               className="text-[11px] font-bold hover:underline transition-colors"
-              className="!text-baaro-teal"
+              style={{ color: COLORS.teal }}
             >
               Voir les votants 👥
             </button>
@@ -364,12 +362,10 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
             }}
           >
             <div
-              className="flex items-center justify-between p-4 border-b"
-              className="!border-baaro-border"
+              className="flex items-center justify-between p-4 border-b !border-baaro-border"
             >
               <h3
-                className="font-bold text-sm"
-                className="!text-baaro-ivory"
+                className="font-bold text-sm !text-baaro-ivory"
               >
                 Qui a voté ?
               </h3>
@@ -378,8 +374,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
                 type="button"
                 aria-label="Fermer"
                 onClick={() => setShowVoters(false)}
-                className="p-1 rounded-lg hover:bg-white/5 transition-colors"
-                className="!text-baaro-muted"
+                className="p-1 rounded-lg hover:bg-white/5 transition-colors !text-baaro-muted"
               >
                 <X size={16} />
               </button>
@@ -388,15 +383,13 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {loadingVoters ? (
                 <div
-                  className="text-center py-8 text-xs"
-                  className="!text-baaro-muted"
+                  className="text-center py-8 text-xs !text-baaro-muted"
                 >
                   Chargement...
                 </div>
               ) : votersData.length === 0 ? (
                 <div
-                  className="text-center py-8 text-xs"
-                  className="!text-baaro-muted"
+                  className="text-center py-8 text-xs !text-baaro-muted"
                 >
                   Aucun votant
                 </div>
@@ -410,15 +403,13 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
                     <div key={option.option_id}>
                       <div className="flex items-center justify-between mb-2 gap-2">
                         <p
-                          className="font-bold text-xs"
-                          className="!text-baaro-ivory"
+                          className="font-bold text-xs !text-baaro-ivory"
                         >
                           {option.option_text}
                         </p>
 
                         <span
-                          className="text-[11px] whitespace-nowrap"
-                          className="!text-baaro-muted"
+                          className="text-[11px] whitespace-nowrap !text-baaro-muted"
                         >
                           {voters.length} vote{voters.length > 1 ? "s" : ""}
                         </span>
@@ -436,8 +427,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
                               }}
                             >
                               <div
-                                className="w-6 h-6 rounded-full overflow-hidden border flex items-center justify-center text-[11px] font-bold"
-                                className="!border-baaro-border-gold"
+                                className="w-6 h-6 rounded-full overflow-hidden border flex items-center justify-center text-[11px] font-bold !border-baaro-border-gold"
                               >
                                 {voter.avatar_url ? (
                                   <img
@@ -454,8 +444,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
                               </div>
 
                               <span
-                                className="text-[11px]"
-                                className="!text-baaro-ivory"
+                                className="text-[11px] !text-baaro-ivory"
                               >
                                 {voter.display_name || "Membre"}
                               </span>
@@ -464,8 +453,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
                         </div>
                       ) : (
                         <p
-                          className="text-[11px] italic"
-                          className="!text-baaro-muted"
+                          className="text-[11px] italic !text-baaro-muted"
                         >
                           Aucun vote pour cette option
                         </p>
@@ -1031,8 +1019,7 @@ export const SocialSuggestions = memo(
 
     return (
       <section
-        className="glass-card rounded-2xl p-4 border"
-        className="!border-baaro-border"
+        className="glass-card rounded-2xl p-4 border !border-baaro-border"
       >
         <div className="flex items-center gap-2 mb-3">
           <Zap size={16} className="!text-baaro-gold" />
@@ -1058,8 +1045,7 @@ export const SocialSuggestions = memo(
                 className="flex items-center gap-2 text-left w-full"
               >
                 <div
-                  className="w-9 h-9 rounded-full overflow-hidden border flex items-center justify-center shrink-0"
-                  className="!border-baaro-border-gold"
+                  className="w-9 h-9 rounded-full overflow-hidden border flex items-center justify-center shrink-0 !border-baaro-border-gold"
                 >
                   {item.avatar_url ? (
                     <img
@@ -1077,15 +1063,13 @@ export const SocialSuggestions = memo(
 
                 <div className="min-w-0">
                   <p
-                    className="font-semibold text-xs truncate"
-                    className="!text-baaro-ivory"
+                    className="font-semibold text-xs truncate !text-baaro-ivory"
                   >
                     {item.full_name || "Membre"}
                   </p>
 
                   <p
-                    className="text-[11px] truncate"
-                    className="!text-baaro-muted"
+                    className="text-[11px] truncate !text-baaro-muted"
                   >
                     {item.handle || ""}
                   </p>

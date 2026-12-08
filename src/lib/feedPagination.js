@@ -13,6 +13,8 @@ const BASE_COLUMNS = `
   text,
   media_url,
   media_type,
+  updated_at,
+  is_pinned,
   created_at,
   author_id,
   likes_count,
