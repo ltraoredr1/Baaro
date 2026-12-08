@@ -18,11 +18,11 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border shadow-2xl flex flex-col max-h-[80vh] overflow-hidden !border-baaro-border-gold !bg-baaro-surface"
+        className="w-full max-w-lg h-[100dvh] max-h-[100dvh] rounded-none sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden !border-baaro-border-gold !bg-baaro-surface sm:h-auto sm:max-h-[min(90dvh,720px)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -58,7 +58,9 @@ export default function CreateHub({ open, onClose, panels = {}, initialTab = "po
           </div>
         )}
 
-        {panels[active]}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {panels[active]}
+        </div>
       </div>
     </div>
   );

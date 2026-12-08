@@ -2481,7 +2481,7 @@ export function FeedTab({
           panels={{
             post: (
               <>
-            <div className="p-4 flex-1 overflow-y-auto flex flex-col gap-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-medium !text-baaro-muted">Rédiger une publication</div>
 
@@ -2602,7 +2602,7 @@ export function FeedTab({
             </div>
 
             <div
-              className="flex items-center justify-between border-t p-3 flex-wrap gap-2 shrink-0 bg-inherit !border-baaro-border"
+              className="sticky bottom-0 z-10 flex items-center justify-between border-t p-3 flex-wrap gap-2 shrink-0 bg-baaro-surface !border-baaro-border pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             >
               {uploadProgress && (
                 <div className="basis-full" role="status" aria-live="polite">

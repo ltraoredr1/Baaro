@@ -64,7 +64,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       className={
         embedded
           ? 'flex flex-col flex-1 min-h-0 overflow-hidden'
-          : 'rounded-2xl border shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-3 duration-200 flex flex-col max-h-[80vh] overflow-hidden'
+          : 'rounded-2xl border shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-3 duration-200 flex flex-col h-[100dvh] max-h-[100dvh] sm:h-auto sm:max-h-[min(90dvh,720px)] overflow-hidden'
       }
       style={embedded ? undefined : { background: C.surface, borderColor: C.border }}
     >
@@ -82,7 +82,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       )}
 
       {/* Contenu défilant */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-3">
         {c.hasDraft && <DraftBanner onRestore={c.restoreDraft} onDiscard={c.discardDraft} />}
 
         {/* Texte : outils repliés par défaut (bouton « Outils de texte ») */}
@@ -200,7 +200,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       </div>
 
       {/* Pied fixe : bouton de publication */}
-      <div className="px-3 py-2.5 border-t !border-baaro-border" >
+      <div className="sticky bottom-0 z-10 shrink-0 bg-inherit px-3 py-2.5 border-t !border-baaro-border pb-[max(0.625rem,env(safe-area-inset-bottom))]" >
         <button
           disabled={c.creating || c.isEmpty}
           onClick={c.submit}

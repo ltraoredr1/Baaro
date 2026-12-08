@@ -507,7 +507,7 @@ export default function RichTextComposer({
         placeholder={placeholder}
         maxLength={effectiveMaxLength}
         rows={rows}
-        className="w-full resize-y rounded-xl border border-white/10 bg-transparent p-3 text-sm leading-relaxed text-current outline-none transition focus:border-amber-400/60"
+        className="w-full max-h-[35dvh] resize-y overflow-y-auto rounded-xl border border-white/10 bg-transparent p-3 text-sm leading-relaxed text-current outline-none transition focus:border-amber-400/60"
         aria-label="Contenu de la publication"
       />
 
