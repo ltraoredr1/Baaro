@@ -632,15 +632,6 @@ export default function VideoCard({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onUseSound?.(video, sound)}
-            className="shrink-0 flex items-center gap-1 rounded-full border border-white/30 bg-black/20 px-3 py-1.5 text-[12px] font-black text-white active:scale-95"
-            aria-label="Utiliser ce son pour créer une vidéo"
-          >
-            <Music2 size={12} />
-            Utiliser ce son
-          </button>
         </div>
         <VideoPollWidget
           video={video}
@@ -703,26 +694,32 @@ export default function VideoCard({
         <button
           type="button"
           onClick={() => handleRepost(video)}
-          className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+          className="flex flex-col items-center"
           aria-label="Reposter"
         >
-          <Repeat2 size={21} />
+          <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+            <Repeat2 size={21} />
+          </span>
+          <span className="text-[11px] font-black mt-1">Reposter</span>
         </button>
 
         <div className="relative">
           <button
             type="button"
             onClick={() => (onShareToUser ? setShareMenuOpen((open) => !open) : handleShare(video))}
-            className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+            className="flex flex-col items-center"
             aria-label="Partager"
             aria-haspopup={onShareToUser ? "menu" : undefined}
             aria-expanded={onShareToUser ? shareMenuOpen : undefined}
           >
-            {shareId === video.id ? (
-              <Check size={21} style={{ color: COLORS.success }} />
-            ) : (
-              <Share2 size={21} />
-            )}
+            <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+              {shareId === video.id ? (
+                <Check size={21} style={{ color: COLORS.success }} />
+              ) : (
+                <Share2 size={21} />
+              )}
+            </span>
+            <span className="text-[11px] font-black mt-1">Partager</span>
           </button>
           {shareMenuOpen && (
             <div
@@ -756,17 +753,19 @@ export default function VideoCard({
         )}
 
         {/* Actions secondaires regroupées : la colonne reste courte et lisible. */}
-        {(!isImage || (isActive && airPlayAvailable) || (isOwner && handleStory)) && (
-          <div className="relative">
+        <div className="relative">
             <button
               type="button"
               onClick={() => setMoreOpen((open) => !open)}
-              className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+              className="flex flex-col items-center"
               aria-label="Plus d’actions"
               aria-haspopup="menu"
               aria-expanded={moreOpen}
             >
-              <MoreHorizontal size={22} />
+              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+                <MoreHorizontal size={22} />
+              </span>
+              <span className="text-[11px] font-black mt-1">Plus</span>
             </button>
             {moreOpen && (
               <div
@@ -774,6 +773,24 @@ export default function VideoCard({
                 className="absolute right-12 bottom-0 z-30 w-56 rounded-2xl border p-1 shadow-xl"
                 style={{ background: "rgba(11,18,32,.96)", borderColor: "rgba(255,255,255,.12)", color: "#F4EFE3" }}
               >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setMoreOpen(false); onUseSound?.(video, sound); }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                >
+                  <Music2 size={18} /> Utiliser ce son
+                </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMoreOpen(false); onShowViewers?.(video.id); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                  >
+                    <Eye size={18} /> Voir les spectateurs
+                  </button>
+                )}
                 {!isImage && (
                   <>
                     <button
@@ -825,8 +842,7 @@ export default function VideoCard({
                 )}
               </div>
             )}
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Barre de progression : tap ou glisser (vidéos uniquement) */}
@@ -870,18 +886,6 @@ export default function VideoCard({
             </>
           )}
         </span>
-
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => onShowViewers?.(video.id)}
-            className="flex items-center gap-1 underline text-white"
-            aria-label="Voir les spectateurs de cette vidéo"
-          >
-            <Eye size={13} />
-            Voir les spectateurs
-          </button>
-        )}
 
         <div className="flex items-center gap-2">
           <span>
