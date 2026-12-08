@@ -72,7 +72,7 @@ export default function CreateVideoFab({ onClick, onCreatePoll, onAddProduct, ca
 
     const place = () => {
       const b = getBounds();
-      const saved = readSaved() || { side: "left", yRatio: 0.45 };
+      const saved = readSaved() || { side: "right", yRatio: 0.14 };
 
       setPos({
         x: saved.side === "right" ? b.w - SIZE - MARGIN : MARGIN,

@@ -18,6 +18,7 @@ import {
   Radio,
   UsersRound,
   Scissors,
+  MoreHorizontal,
 } from "lucide-react";
 import { COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -100,6 +101,9 @@ export default function VideoCard({
 
   const [captionOpen, setCaptionOpen] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Le menu se ferme dès que la vidéo n'est plus à l'écran.
+  useEffect(() => { if (!isActive) setMoreOpen(false); }, [isActive]);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [castAvailable, setCastAvailable] = useState(false);
@@ -746,80 +750,82 @@ export default function VideoCard({
           )}
         </div>
 
-        {!isImage && (
-          <>
-            <button
-              type="button"
-              onClick={() => startDuo?.(video)}
-              className="flex flex-col items-center"
-              aria-label="Faire un Duo avec cette vidéo"
-              title="Duo"
-            >
-              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-                <UsersRound size={20} />
-              </span>
-              <span className="text-[11px] font-black mt-1">Duo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => startStitch?.(video)}
-              className="flex flex-col items-center"
-              aria-label="Faire un Stitch avec cette vidéo"
-              title="Stitch"
-            >
-              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-                <Scissors size={20} />
-              </span>
-              <span className="text-[11px] font-black mt-1">Stitch</span>
-            </button>
-          </>
-        )}
-
         {/* POURBOIRE : visible pour tout le monde sauf l'auteur */}
         {canTip && (
           <TipButton recipientId={authorId} videoId={video.id} iconOnly />
         )}
 
-        {!isImage && isActive && airPlayAvailable && (
+        {/* Actions secondaires regroupées : la colonne reste courte et lisible. */}
+        {(!isImage || (isActive && airPlayAvailable) || (isOwner && handleStory)) && (
           <div className="relative">
-            {airPlayAvailable && (
-              <button
-                type="button"
-                onClick={handleAirPlay}
-                className="mt-2 h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
-                aria-label="Diffuser avec AirPlay"
-                title="AirPlay"
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
+              aria-label="Plus d’actions"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+            >
+              <MoreHorizontal size={22} />
+            </button>
+            {moreOpen && (
+              <div
+                role="menu"
+                className="absolute right-12 bottom-0 z-30 w-56 rounded-2xl border p-1 shadow-xl"
+                style={{ background: "rgba(11,18,32,.96)", borderColor: "rgba(255,255,255,.12)", color: "#F4EFE3" }}
               >
-                <Radio size={20} />
-              </button>
+                {!isImage && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setMoreOpen(false); startDuo?.(video); }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                    >
+                      <UsersRound size={18} /> Faire un Duo
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setMoreOpen(false); startStitch?.(video); }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                    >
+                      <Scissors size={18} /> Faire un Stitch
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setMoreOpen(false); toggleFullscreen(video.id); }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                    >
+                      <Expand size={18} /> Plein écran
+                    </button>
+                  </>
+                )}
+                {!isImage && isActive && airPlayAvailable && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMoreOpen(false); handleAirPlay(); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                  >
+                    <Radio size={18} /> Diffuser (AirPlay)
+                  </button>
+                )}
+                {isOwner && handleStory && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={storyBusyId === video.id}
+                    onClick={() => { setMoreOpen(false); handleStory(video, { isImage }); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15 disabled:opacity-50"
+                  >
+                    <PlusCircle size={18} /> Publier en story
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-
-        {!isImage && (
-          <button
-            type="button"
-            onClick={() => toggleFullscreen(video.id)}
-            className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center"
-            aria-label="Plein écran"
-          >
-            <Expand size={20} />
-          </button>
-        )}
-
-        {isOwner && handleStory && (
-          <button
-            type="button"
-            onClick={() => handleStory(video, { isImage })}
-            disabled={storyBusyId === video.id}
-            className="flex flex-col items-center disabled:opacity-50"
-            aria-label="Publier en story"
-          >
-            <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-              <PlusCircle size={21} />
-            </span>
-            <span className="text-[11px] font-black mt-1">Story</span>
-          </button>
         )}
       </div>
 
