@@ -294,7 +294,8 @@ async function savePushToken({ token, platform }) {
 
   const userAgent =
     typeof navigator !== "undefined" && navigator.userAgent
-      ? navigator.userAgent.slice(0, 200)
+      ? // Le préfixe indique au serveur que cet APK affiche lui-même l'écran d'appel.
+        `${window.Capacitor?.isPluginAvailable?.("BaaroCall") ? "BaaroCallUI/1 " : ""}${navigator.userAgent}`.slice(0, 200)
       : null;
 
   await callSocialOrThrow("save_push_token", {

@@ -86,7 +86,7 @@ async function loadTokens(admin, userIds) {
   try {
     const { data, error } = await admin
       .from("push_tokens")
-      .select("id, user_id, token, platform")
+      .select("id, user_id, token, platform, user_agent")
       .in("user_id", userIds);
 
     if (error) return { tokensByUser: map, error };
@@ -368,7 +368,7 @@ function toStringMap(value) {
   return result;
 }
 
-async function sendFcm(token, payload, soundPreference) {
+async function sendFcm(token, payload, soundPreference, nativeCallUi = false) {
   if (typeof token !== "string" || !token.trim()) {
     return {
       ok: false,
@@ -411,6 +411,8 @@ async function sendFcm(token, payload, soundPreference) {
         : payload.sound || DEFAULT_PUSH_SOUND,
     });
 
+    const dataOnlyCall = isIncomingCall && nativeCallUi;
+
     const response = await fetch(
       `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(
         serviceAccount.project_id
@@ -422,7 +424,9 @@ async function sendFcm(token, payload, soundPreference) {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
+        body: JSON.stringify(dataOnlyCall ? {
+          message: { token, data, android: { priority: "HIGH", ttl: "60s" } },
+        } : {
           message: {
             token,
             notification: {
@@ -535,7 +539,12 @@ async function sendToken(tokenRow, payload, context = {}) {
     return sendWebPush(tokenRow.token, applyWebSound(payload, soundPreference));
   }
   if (tokenRow.platform === "android" || tokenRow.platform === "ios") {
-    return sendFcm(tokenRow.token, payload, soundPreference);
+    return sendFcm(
+      tokenRow.token,
+      payload,
+      soundPreference,
+      String(tokenRow.user_agent || "").startsWith("BaaroCallUI/")
+    );
   }
   return {
     ok: false,

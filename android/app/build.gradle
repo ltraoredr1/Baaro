@@ -86,6 +86,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation project(':capacitor-cordova-android-plugins')
     implementation project(':nearby-chat')
+    implementation "com.google.firebase:firebase-messaging:25.0.1"
     implementation "com.google.android.gms:play-services-cast-framework:22.1.0"
     implementation "androidx.mediarouter:mediarouter:1.8.1"
     testImplementation "junit:junit:4.13.2"

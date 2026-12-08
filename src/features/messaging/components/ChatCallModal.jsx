@@ -45,6 +45,7 @@ import {
   listAudioOutputs,
   canSelectAudioOutput,
   setNativeSpeakerphone,
+  consumeNativeCallAction,
 } from "../lib/chatCalls.js";
 import { supabase } from "../../../supabaseClient.js";
 import {
@@ -524,6 +525,22 @@ export function ChatCallModal({
     onRejectedRef.current?.();
     onCloseRef.current?.();
   };
+
+  // Applique le choix « Accepter / Refuser » fait sur l'écran d'appel Android.
+  const nativeActionRef = useRef(null);
+  nativeActionRef.current = async () => {
+    if (mode !== "incoming" || !callRecord?.id || !roomUrl || !token) return;
+    const action = await consumeNativeCallAction(callRecord.id);
+    if (!mountedRef.current || endedRef.current || statusRef.current !== "incoming") return;
+    if (action === "accept") acceptIncoming();
+    else if (action === "reject") rejectIncoming();
+  };
+  useEffect(() => {
+    const run = () => { if (!document.hidden) nativeActionRef.current?.(); };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => document.removeEventListener("visibilitychange", run);
+  }, [callRecord?.id, roomUrl, token]);
 
   const toggleMic = async () => {
     if (statusRef.current !== "active") return;

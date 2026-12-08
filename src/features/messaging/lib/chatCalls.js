@@ -12,6 +12,13 @@ import { API_BASE } from "../../../config.js";
 let callObject = null;
 let startingLock = null;
 const BaaroCallAudio = registerPlugin("BaaroCallAudio");
+const BaaroCall = registerPlugin("BaaroCall");
+const hasNativeCall = () => Capacitor.getPlatform() === "android" && Capacitor.isPluginAvailable("BaaroCall");
+
+export async function consumeNativeCallAction(callId) {
+  if (!hasNativeCall()) return null;
+  try { return (await BaaroCall.consumeAction({ callId: String(callId) }))?.action || null; } catch { return null; }
+}
 
 export async function requestCallPermissions(video = false) {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return true;
@@ -193,6 +200,9 @@ async function startCallInternal({ roomUrl, token, video = false }) {
     }
     throw e;
   }
+  if (hasNativeCall()) {
+    try { await BaaroCall.startOngoing({ video: !!video }); } catch (error) { console.warn("[calls] Service d'appel :", error?.message || error); }
+  }
   return instance;
 }
 
@@ -232,7 +242,11 @@ export function subscribeCallEvents(handlers = {}) {
     }
   };
 }
-export async function leaveCall() { await destroyExistingCall(); await resetNativeCallAudio(); }
+export async function leaveCall() {
+  if (hasNativeCall()) { try { await BaaroCall.stopOngoing(); } catch {} }
+  await destroyExistingCall();
+  await resetNativeCallAudio();
+}
 export function getCallObject() { return callObject; }
 export function getParticipants() { return callObject?.participants() || {}; }
 export function canSelectAudioOutput() { return typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype; }

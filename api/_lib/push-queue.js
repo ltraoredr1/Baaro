@@ -209,7 +209,7 @@ async function removeInvalidToken(admin, job) {
 async function loadJobToken(admin, job) {
   const { data, error } = await admin
     .from("push_tokens")
-    .select("id, user_id, token, platform")
+    .select("id, user_id, token, platform, user_agent")
     .eq("id", job.token_id)
     .eq("user_id", job.user_id)
     .maybeSingle();

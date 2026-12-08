@@ -46,12 +46,28 @@ public class MainActivity extends BridgeActivity {
     private static final String PREFS_NAME = "baaro_native_prefs";
     private static final String KEY_LAST_VERSION_CODE = "last_version_code";
 
+    /** Vrai quand l'app est à l'écran : l'appel est alors géré par l'interface web. */
+    static volatile boolean visible = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        visible = true;
+    }
+
+    @Override
+    public void onPause() {
+        visible = false;
+        super.onPause();
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BaaroSmsPlugin.class);
         registerPlugin(BaaroUpdaterPlugin.class);
         registerPlugin(BaaroCastPlugin.class);
         registerPlugin(BaaroCallAudioPlugin.class);
+        registerPlugin(BaaroCallPlugin.class);
         registerPlugin(NearbyChatPlugin.class);
         super.onCreate(savedInstanceState);
         createBaaroNotificationChannels();
