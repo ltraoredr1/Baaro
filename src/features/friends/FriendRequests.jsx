@@ -7,7 +7,6 @@ import {
 } from "../../supabaseClient.js";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
-import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
 import { friendError } from "./errors.js";
 
@@ -132,8 +131,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
           return (
             <li
               key={r.id}
-              className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-              className="!bg-baaro-surface2 !border-baaro-border"
+              className="flex items-center gap-3 p-3 rounded-[14px] border-2 !bg-baaro-surface2 !border-baaro-border"
             >
               <button
                 type="button"
@@ -147,8 +145,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
                   }
                   alt=""
                   loading="lazy"
-                  className="w-11 h-11 rounded-full object-cover border-2"
-                  className="!border-baaro-gold"
+                  className="w-11 h-11 rounded-full object-cover border-2 !border-baaro-gold"
                 />
                 <span className="flex-1 min-w-0">
                   <span className="block font-black text-[14px] truncate !text-baaro-ivory" >

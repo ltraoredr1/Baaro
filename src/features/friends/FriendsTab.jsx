@@ -5,7 +5,7 @@ import FriendSuggestions from "./FriendSuggestions.jsx";
 import FriendRequests from "./FriendRequests.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
-import { supabase, removeFriend, cancelFriendRequest } from "../../supabaseClient.js";
+import { removeFriend, cancelFriendRequest } from "../../supabaseClient.js";
 import { blockUser } from "../../lib/blocks.js";
 import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
@@ -20,16 +20,14 @@ const handleOf = (p) => `@${String(p.handle || "membre").replace(/^@/, "")}`;
 function Row({ person, onOpen, children }) {
   return (
     <li
-      className="flex items-center gap-3 p-3 rounded-[14px] border-2"
-      className="!bg-baaro-surface2 !border-baaro-border"
+      className="flex items-center gap-3 p-3 rounded-[14px] border-2 !bg-baaro-surface2 !border-baaro-border"
     >
       <button type="button" onClick={onOpen} className="flex flex-1 min-w-0 items-center gap-3 text-left">
         <img
           src={avatar(person)}
           alt=""
           loading="lazy"
-          className="w-12 h-12 rounded-full object-cover border-2"
-          className="!border-baaro-gold"
+          className="w-12 h-12 rounded-full object-cover border-2 !border-baaro-gold"
         />
         <span className="min-w-0">
           <span className="block font-black text-[14px] truncate !text-baaro-ivory" >
@@ -158,8 +156,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un ami"
-            className="w-full mb-3 px-3 py-2.5 rounded-[12px] text-[13px] outline-none border"
-            className="!bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
+            className="w-full mb-3 px-3 py-2.5 rounded-[12px] text-[13px] outline-none border !bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
           />
         )}
         {error && !friends.length ? (
