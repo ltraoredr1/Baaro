@@ -822,9 +822,9 @@ export function MainShell() {
           <button
             type="button"
             onClick={() => setShowUi((prev) => !prev)}
-            aria-label={showUi ? "Masquer les menus" : "Afficher les menus"}
+            aria-label={showUi ? "Masquer recherche et notifications" : "Afficher recherche et notifications"}
             className="h-11 w-11 justify-center rounded-full bg-black/55 text-white font-semibold border border-white/25 shadow-lg backdrop-blur-sm active:bg-white/25 transition-all flex items-center"
-            title={showUi ? "Masquer les menus" : "Afficher les menus"}
+            title={showUi ? "Masquer recherche et notifications" : "Afficher recherche et notifications"}
           >
             <span className="text-base leading-none">{showUi ? "✕" : "☰"}</span>
           </button>
@@ -869,6 +869,7 @@ export function MainShell() {
         {(!isImmersive || showUi) && (
           <div className="hidden md:block md:col-span-1">
             <Navigation
+              variant="side"
               activeTab={activeTab}
               setActiveTab={handleSetActiveTab}
               unreadMessages={unreadMessages}
@@ -879,6 +880,7 @@ export function MainShell() {
         <main
           id="main-content"
           className={isImmersive && !showUi ? "w-full flex-1 flex flex-col" : "col-span-1 md:col-span-3 mobile-nav-spacer"}
+          style={isImmersive && !showUi ? { paddingBottom: "var(--baaro-nav-h, 0px)" } : undefined}
           tabIndex={-1}
         >
           <ErrorBoundary>
@@ -934,16 +936,15 @@ export function MainShell() {
 
       {(!isImmersive || showUi) && <LegalFooter />}
 
-      {/* NAVIGATION MOBILE (AFFICHÉE SI NON IMMERSIF OU SI SHOWUI EST ACTIF) */}
-      {(!isImmersive || showUi) && (
-        <div className="md:hidden">
-          <Navigation
-            activeTab={activeTab}
-            setActiveTab={handleSetActiveTab}
-            unreadMessages={unreadMessages}
-          />
-        </div>
-      )}
+      {/* BARRE DU BAS : toujours visible, sur tous les onglets. Le contenu est décalé de sa hauteur. */}
+      <div className={showUi ? "md:hidden" : undefined}>
+        <Navigation
+          variant="bar"
+          activeTab={activeTab}
+          setActiveTab={handleSetActiveTab}
+          unreadMessages={unreadMessages}
+        />
+      </div>
 
       {/* MODALES ET ASSISTANT (chargés à la demande) */}
       {inspectingProfileId && (

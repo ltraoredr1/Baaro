@@ -238,12 +238,12 @@ export default function FloatingAiAssistant({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           className={`fixed z-[1000] w-14 h-14 rounded-full flex items-center justify-center shadow-xl touch-none select-none ${
-            pos ? "" : "right-4 bottom-20 sm:bottom-6"
+            pos ? "" : "right-4"
           } ${dragging ? "cursor-grabbing scale-105" : "cursor-grab active:scale-95"}`}
           style={{
             background: COLORS.gold,
             color: "#000",
-            ...(pos ? { left: pos.x, top: pos.y } : {}),
+            ...(pos ? { left: pos.x, top: pos.y } : { bottom: "calc(var(--baaro-nav-h, 0px) + 0.75rem)" }),
             transition: dragging ? "none" : "left 0.2s ease, top 0.2s ease, transform 0.15s ease",
           }}
           aria-label="Assistant IA (appui long : guide)"

@@ -65,10 +65,57 @@ const warm = (id) => ({
   onPointerDown: () => prefetchTab(id),
 });
 
-export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
+/**
+ * variant "bar"  : barre du bas, toujours visible (mobile et bureau).
+ * variant "side" : colonne latérale du bureau.
+ * Sans variant : ancien comportement (colonne dès md, barre en dessous de lg).
+ */
+export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, variant }) {
   const C = { ...FALLBACK, ...(THEME_COLORS || {}) };
   const { t } = useTranslation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const barRef = useRef(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const showSide = variant !== "bar";
+  const showBar = variant !== "side";
+
+  // Clavier ouvert : la barre s'efface, sinon elle recouvre le champ de saisie.
+  useEffect(() => {
+    if (!showBar) return undefined;
+    const vv = window.visualViewport;
+    const check = () => {
+      const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "") ||
+        document.activeElement?.isContentEditable;
+      setKeyboardOpen(Boolean(typing && vv && vv.height < window.innerHeight * 0.8));
+    };
+    vv?.addEventListener("resize", check);
+    window.addEventListener("focusin", check);
+    window.addEventListener("focusout", check);
+    return () => {
+      vv?.removeEventListener("resize", check);
+      window.removeEventListener("focusin", check);
+      window.removeEventListener("focusout", check);
+    };
+  }, [showBar]);
+
+  // Hauteur réelle de la barre, partagée avec les écrans pour qu'elle ne cache rien.
+  useEffect(() => {
+    if (!showBar || variant === undefined) return undefined;
+    const root = document.documentElement;
+    const node = barRef.current;
+    if (!node || keyboardOpen) {
+      root.style.setProperty("--baaro-nav-h", "0px");
+      return undefined;
+    }
+    const publish = () => root.style.setProperty("--baaro-nav-h", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publish) : null;
+    observer?.observe(node);
+    return () => {
+      observer?.disconnect();
+      root.style.setProperty("--baaro-nav-h", "0px");
+    };
+  }, [showBar, variant, keyboardOpen]);
   const [simple, setSimple] = useSimpleMode();
 
   const mainItems = simple
@@ -111,6 +158,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
       {/* =========================================================
           DESKTOP (Écrans larges uniquement: lg et plus)
          ========================================================= */}
+      {showSide && (
       <nav
         aria-label={t("nav.main", "Navigation principale")}
         className="hidden md:flex flex-col gap-2 p-3.5 rounded-3xl border backdrop-blur-xl shadow-xl sticky top-20"
@@ -182,13 +230,16 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           </span>
         </button>
       </nav>
+      )}
 
       {/* =========================================================
           TABLETTES & MOBILE (Affiché en dessous de lg)
          ========================================================= */}
+      {showBar && !keyboardOpen && (
       <nav
+        ref={barRef}
         aria-label={t("nav.main", "Navigation principale")}
-        className="lg:hidden fixed bottom-0 left-0 end-0 border-t z-50 backdrop-blur-2xl shadow-2xl"
+        className={`${variant === "bar" ? "" : "lg:hidden "}fixed bottom-0 left-0 end-0 border-t z-[45] backdrop-blur-2xl shadow-2xl`}
         style={{
           background: C.bg,
           borderColor: C.border,
@@ -259,6 +310,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0 }) {
           </button>
         </div>
       </nav>
+      )}
 
       {/* =========================================================
           MENU "PLUS" (MODALE UNIVERSELLE TABLETTES & MOBILE)

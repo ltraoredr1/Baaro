@@ -1517,7 +1517,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             onClose={closeCall}
           />
         )}
-        <div className="flex flex-col max-w-2xl mx-auto w-full" style={{ height: "calc(100dvh - 120px)" }}>
+        <div className="flex flex-col max-w-2xl mx-auto w-full" style={{ height: "calc(100dvh - 120px - var(--baaro-nav-h, 0px))" }}>
           <div
             className="flex items-center gap-3 px-3 py-3 border-b sticky top-0 z-20"
             style={{ borderColor: C.border, background: C.bg }}

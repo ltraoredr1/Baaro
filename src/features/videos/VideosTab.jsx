@@ -1174,7 +1174,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
     <div
       ref={rootRef}
       className="relative flex h-screen w-full flex-col overflow-hidden bg-[var(--baaro-bg,#000)]"
-      style={{ height: "100dvh", paddingTop: "3.5rem" }}
+      style={{ height: "calc(100dvh - var(--baaro-nav-h, 0px))", paddingTop: "3.5rem" }}
     >
       {/* Barre de progression de la publication active */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[75] h-[3px] bg-white/10">
