@@ -132,6 +132,11 @@ export function ChatCallModal({
     onRejectedRef.current = onRejected;
   });
 
+  useEffect(() => {
+    window.__baaroInCall = true;
+    return () => { window.__baaroInCall = false; };
+  }, []);
+
   const cleanupMedia = useCallback(() => {
     clearInterval(timerRef.current);
     timerRef.current = null;

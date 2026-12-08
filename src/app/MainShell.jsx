@@ -383,8 +383,7 @@ export function MainShell() {
     };
     const onPushOpen = (event) => {
       const url = event.detail?.url;
-      // Les appels sont déjà traités par useIncomingCallFromPush.
-      if (url?.includes("open=call") || (url && openNotificationUrl(url))) event.preventDefault();
+      if (url && openNotificationUrl(url)) event.preventDefault();
     };
     window.addEventListener("baaro:open-profile", onOpenProfile);
     window.addEventListener("baaro:open-tab", onOpenTab);
@@ -524,6 +523,9 @@ export function MainShell() {
         if (cancelled) return;
 
         const l = await CapApp.addListener("backButton", () => {
+          // Pendant un appel, Retour ne doit ni changer d'onglet ni quitter.
+          if (window.__baaroInCall) return;
+
           const s = navStateRef.current;
 
           if (

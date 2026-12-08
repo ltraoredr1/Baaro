@@ -445,7 +445,6 @@ async function sendFcm(token, payload, soundPreference) {
                   default_sound: true,
                   notification_count: 1,
                 } : {}),
-                ...(isIncomingCall ? { category: "call" } : {}),
                 // Android 8+ : le son appartient au canal (un canal par son
                 // + un canal muet). `sound` ne sert qu'à Android < 8.
                 channel_id: androidChannelId,

@@ -84,9 +84,15 @@ export function useIncomingCalls(userId) {
         const rows = res.data || [];
         const ids = new Set(rows.map((r) => r.id));
         // Un appel affiché qui ne sonne plus (annulé pendant une coupure) disparaît
-        if (incomingRef.current?.callRecord?.id && !ids.has(incomingRef.current.callRecord.id)) {
-          incomingRef.current = null;
-          setIncoming(null);
+        // Un appel décroché n'est plus « ringing » : ne fermer que s'il est vraiment terminé.
+        const shownId = incomingRef.current?.callRecord?.id;
+        if (shownId && !ids.has(shownId)) {
+          const { data: shown } = await supabase.from("calls").select("status").eq("id", shownId).maybeSingle();
+          if (!active) return;
+          if (FINAL_STATUSES.includes(shown?.status) && incomingRef.current?.callRecord?.id === shownId) {
+            incomingRef.current = null;
+            setIncoming(null);
+          }
         }
         for (const call of rows) {
           await present(call);
