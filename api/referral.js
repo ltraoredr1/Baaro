@@ -254,8 +254,67 @@ async function redirectToAndroidApk(res) {
   return res.end();
 }
 
-/** Page /p-<id> : l'application avec un aperçu (WhatsApp, Facebook...). */
+const SHARE_KINDS = {
+  p: { noun: "Publication", ogType: "article", query: (id) => `posts?id=eq.${id}&select=*,profiles:author_id(display_name,is_private)` },
+  v: { noun: "Vidéo", ogType: "video.other", query: (id) => `videos?id=eq.${id}&select=id,title,description,thumbnail_url,visibility,profiles:author_id(display_name,is_private)` },
+  s: { noun: "Story", ogType: "article", query: (id) => `stories?id=eq.${id}&select=id,author_id,caption,media_type,media_url,visibility,publish_at,expires_at` },
+};
+
+const isImageUrl = (url, type) =>
+  /^https:\/\//i.test(url || "") && (/image|photo/i.test(type || "") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url));
+
+/** Résumé public d'un contenu partagé (clé anonyme : seul ce que la RLS laisse voir). */
+async function loadSharePreview(kind, id, site, supabaseUrl, anonKey) {
+  const out = {
+    title: `${SHARE_KINDS[kind].noun} sur BAARO`,
+    description: "Découvre ce contenu sur BAARO.",
+    image: `${site}/icon-512.png`,
+  };
+  const get = async (path) => {
+    const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    return response.ok ? (await response.json())[0] || null : null;
+  };
+  const clean = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const row = await get(SHARE_KINDS[kind].query(id));
+  if (!row) return out;
+
+  let author = row.profiles;
+  if (kind === "s") {
+    const now = Date.now();
+    const live = (!row.expires_at || Date.parse(row.expires_at) > now) &&
+      (!row.publish_at || Date.parse(row.publish_at) <= now);
+    if (!live || (row.visibility && row.visibility !== "public")) return out;
+    author = await get(`profiles?id=eq.${row.author_id}&select=display_name,is_private`);
+  }
+  if (author?.is_private === true) return out;
+
+  if (kind === "p") {
+    if ((row.audience || "public") !== "public") return out;
+    const media = Array.isArray(row.media_urls) && row.media_urls.length
+      ? row.media_urls : [{ url: row.media_url, type: row.media_type }];
+    const picture = media.find((m) => isImageUrl(m?.url, m?.type));
+    out.title = `${row.is_shadow ? "Ombre" : author?.display_name || "Un membre"} sur BAARO`;
+    if (clean(row.text, 180)) out.description = clean(row.text, 180);
+    if (picture) out.image = picture.url;
+  } else if (kind === "v") {
+    if (row.visibility && !["public", "unlisted"].includes(row.visibility)) return out;
+    out.title = clean(row.title, 90) || `Vidéo de ${author?.display_name || "un membre"} sur BAARO`;
+    if (clean(row.description, 180)) out.description = clean(row.description, 180);
+    if (isImageUrl(row.thumbnail_url, "image")) out.image = row.thumbnail_url;
+  } else {
+    out.title = `Story de ${author?.display_name || "un membre"} sur BAARO`;
+    if (clean(row.caption, 180)) out.description = clean(row.caption, 180);
+    if (isImageUrl(row.media_url, row.media_type)) out.image = row.media_url;
+  }
+  return out;
+}
+
+/** Pages /p-<id>, /v-<id>, /s-<id> : l'application avec un aperçu (WhatsApp, Facebook...). */
 async function renderSharePreview(req, res) {
+  const kind = SHARE_KINDS[req.query?.kind] ? req.query.kind : "p";
   const id = String(req.query?.id || "");
   const site = (process.env.PUBLIC_APP_URL || "https://baaro-xi.vercel.app").replace(/\/$/, "");
   let html;
@@ -268,34 +327,16 @@ async function renderSharePreview(req, res) {
     return res.status(502).send("BAARO est momentanément indisponible. Réessayez.");
   }
 
-  let title = "Publication sur BAARO";
-  let description = "Découvre cette publication sur BAARO.";
-  let image = `${site}/icon-512.png`;
+  let preview = {
+    title: `${SHARE_KINDS[kind].noun} sur BAARO`,
+    description: "Découvre ce contenu sur BAARO.",
+    image: `${site}/icon-512.png`,
+  };
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-
   if (/^[0-9a-f-]{36}$/i.test(id) && supabaseUrl && anonKey) {
     try {
-      // Clé anonyme : seules les publications publiques sont lisibles.
-      const response = await fetch(
-        `${supabaseUrl}/rest/v1/posts?id=eq.${id}&select=*,profiles:author_id(display_name,is_private)`,
-        { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }, signal: AbortSignal.timeout(4000) }
-      );
-      const post = response.ok ? (await response.json())[0] : null;
-      if (post && post.profiles?.is_private !== true && (post.audience || "public") === "public") {
-        const author = post.is_shadow ? "Ombre" : post.profiles?.display_name || "Un membre";
-        title = `${author} sur BAARO`;
-        const text = String(post.text || "").replace(/\s+/g, " ").trim();
-        if (text) description = text.slice(0, 180);
-        const media = Array.isArray(post.media_urls) && post.media_urls.length
-          ? post.media_urls
-          : [{ url: post.media_url, type: post.media_type }];
-        const picture = media.find((m) =>
-          /^https:\/\//i.test(m?.url || "") &&
-          (/image|photo/i.test(m.type || "") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(m.url))
-        );
-        if (picture) image = picture.url;
-      }
+      preview = await loadSharePreview(kind, id, site, supabaseUrl, anonKey);
     } catch (e) {
       console.warn("[share] aperçu", e?.message || e);
     }
@@ -303,12 +344,12 @@ async function renderSharePreview(req, res) {
 
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const tags = [
-    ["property", "og:type", "article"],
+    ["property", "og:type", SHARE_KINDS[kind].ogType],
     ["property", "og:site_name", "BAARO"],
-    ["property", "og:title", title],
-    ["property", "og:description", description],
-    ["property", "og:image", image],
-    ["property", "og:url", `${site}/p-${id}`],
+    ["property", "og:title", preview.title],
+    ["property", "og:description", preview.description],
+    ["property", "og:image", preview.image],
+    ["property", "og:url", `${site}/${kind}-${id}`],
     ["name", "twitter:card", "summary_large_image"],
   ].map(([attr, key, value]) => `<meta ${attr}="${key}" content="${esc(value)}" />`).join("\n");
 

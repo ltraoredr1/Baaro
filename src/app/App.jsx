@@ -12,7 +12,9 @@ import { getPushState } from "../lib/pushState.js";
 import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
 import { openNotificationUrl } from "../lib/openNotificationTarget.js";
 import {
-  postIdFromPath,
+  shareTargetFromPath,
+  rememberSharedStory,
+  takeSharedStory,
   rememberSharedPost,
   rememberSharedVideo,
   takeSharedPost,
@@ -127,6 +129,24 @@ function AppShell() {
     }, 0);
   }, [user?.id, isGuest, loading, navigate]);
 
+  // Story partagée : le visiteur doit d'abord se connecter, on garde le lien.
+  const sharedStoryId = new URLSearchParams(search).get("story");
+  useEffect(() => {
+    if (loading) return;
+    if (sharedStoryId && !user?.id && !isGuest) {
+      rememberSharedStory(sharedStoryId);
+      return;
+    }
+    if (!(user?.id || isGuest)) return;
+    const saved = takeSharedStory();
+    if (!saved || new URLSearchParams(window.location.search).has("story")) return;
+    const next = `?story=${encodeURIComponent(saved)}`;
+    navigate({ pathname: "/", search: next }, { replace: true });
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: next } }));
+    }, 0);
+  }, [sharedStoryId, user?.id, isGuest, loading, navigate]);
+
   // Activation/synchronisation push pour tout le cycle de vie de l'application.
   // Les invités restent exclus afin de ne pas enregistrer de jeton anonyme.
   usePushNotifications(user?.id && !isGuest ? user.id : null);
@@ -167,8 +187,8 @@ function AppShell() {
               (url.protocol === "https:" && url.hostname === "baaro-xi.vercel.app") ||
               url.protocol === "com.baaro.app:";
             if (!isTrustedLink) return;
-            const shortPostId = postIdFromPath(url.pathname);
-            if (shortPostId) url.search = `?post=${shortPostId}`;
+            const shortTarget = shareTargetFromPath(url.pathname);
+            if (shortTarget) url.search = `?${shortTarget.param}=${shortTarget.id}`;
             let code = null;
             if (url.pathname.startsWith("/invite/")) {
               code = url.pathname.split("/").pop();

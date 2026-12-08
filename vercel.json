@@ -10,12 +10,32 @@
       "has": [{ "type": "query", "key": "post", "value": "(?<pid>[0-9a-fA-F-]{36})" }],
       "destination": "/p-:pid",
       "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "video", "value": "(?<vid>[0-9a-fA-F-]{36})" }],
+      "destination": "/v-:vid",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "story", "value": "(?<sid>[0-9a-fA-F-]{36})" }],
+      "destination": "/s-:sid",
+      "permanent": false
     }
   ],
   "rewrites": [
     {
       "source": "/p-:id([0-9a-fA-F-]{36})",
-      "destination": "/api/referral?route=share&id=:id"
+      "destination": "/api/referral?route=share&kind=p&id=:id"
+    },
+    {
+      "source": "/v-:id([0-9a-fA-F-]{36})",
+      "destination": "/api/referral?route=share&kind=v&id=:id"
+    },
+    {
+      "source": "/s-:id([0-9a-fA-F-]{36})",
+      "destination": "/api/referral?route=share&kind=s&id=:id"
     },
     {
       "source": "/api/process-push-queue",

@@ -1,5 +1,8 @@
 const UUID = "[0-9a-fA-F-]{36}";
 const SHORT_PATH = new RegExp(`^/p-(${UUID})/?$`);
+const SHORT_ANY = new RegExp(`^/([pvs])-(${UUID})/?$`);
+const PARAM = { p: "post", v: "video", s: "story" };
+const PENDING_STORY_KEY = "baaro:pending_story_share";
 const PENDING_KEY = "baaro:pending_share";
 const PENDING_VIDEO_KEY = "baaro:pending_video_share";
 const PENDING_TTL_MS = 60 * 60 * 1000;
@@ -71,12 +74,18 @@ export function postIdFromPath(pathname) {
   return SHORT_PATH.exec(pathname || "")?.[1] || null;
 }
 
-/** /p-<id> devient /?post=<id> avant le démarrage du routeur. */
+/** /p-<id>, /v-<id>, /s-<id> : renvoie "post|video|story" et l'identifiant. */
+export function shareTargetFromPath(pathname) {
+  const match = SHORT_ANY.exec(pathname || "");
+  return match ? { param: PARAM[match[1]], id: match[2] } : null;
+}
+
+/** /p-<id> devient /?post=<id> (idem vidéo, story) avant le démarrage du routeur. */
 export function normalizeShareLocation() {
-  const id = postIdFromPath(window.location.pathname);
-  if (!id) return;
+  const target = shareTargetFromPath(window.location.pathname);
+  if (!target) return;
   const params = new URLSearchParams(window.location.search);
-  params.set("post", id);
+  params.set(target.param, target.id);
   window.history.replaceState(window.history.state, "", `/?${params}`);
 }
 
@@ -105,6 +114,20 @@ export function takeSharedVideo() {
   try {
     const saved = JSON.parse(localStorage.getItem(PENDING_VIDEO_KEY) || "null");
     localStorage.removeItem(PENDING_VIDEO_KEY);
+    return pendingId(saved);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberSharedStory(id) {
+  try { localStorage.setItem(PENDING_STORY_KEY, JSON.stringify({ id, at: Date.now() })); } catch {}
+}
+
+export function takeSharedStory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PENDING_STORY_KEY) || "null");
+    localStorage.removeItem(PENDING_STORY_KEY);
     return pendingId(saved);
   } catch {
     return null;
