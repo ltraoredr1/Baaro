@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, Suspense, lazy, memo } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Bell, Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
@@ -866,6 +867,46 @@ export function MainShell() {
           CONTENU PRINCIPAL
           ===================================================== */}
       <div className={`mx-auto w-full flex-1 ${isImmersive && !showUi ? "max-w-none px-0 pt-0 flex flex-col" : "max-w-7xl px-3 sm:px-6 pt-4 sm:pt-6 grid grid-cols-1 md:grid-cols-4 gap-6"}`}>
+        {/* Bande du haut : réserve la place du bouton ☰ pour qu'il ne cache jamais le contenu.
+            Elle porte aussi la recherche et les notifications. (Vidéos réserve déjà sa place.) */}
+        {isImmersive && !showUi && activeTab !== "videos" && (
+          <div
+            className="sticky top-0 z-30 flex w-full shrink-0 items-center justify-end gap-2 px-3"
+            style={{
+              background: "var(--baaro-bg, #0B1220)",
+              height: "calc(env(safe-area-inset-top, 0px) + 3.25rem)",
+              paddingTop: "env(safe-area-inset-top, 0px)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setSearchModalOpen(true)}
+              aria-label="Rechercher"
+              className="flex h-10 w-10 items-center justify-center rounded-full border"
+              style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.gold }}
+            >
+              <Search size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setNotifDrawerOpen(true)}
+              aria-label="Notifications"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border"
+              style={{ background: COLORS.surface, borderColor: COLORS.border, color: COLORS.ivory }}
+            >
+              <Bell size={18} />
+              {unreadNotifications > 0 && (
+                <span
+                  className="absolute -top-1 -end-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                  style={{ background: COLORS.gold, color: "#000" }}
+                >
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
+
         {(!isImmersive || showUi) && (
           <div className="hidden md:block md:col-span-1">
             <Navigation

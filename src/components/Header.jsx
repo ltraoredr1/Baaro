@@ -176,7 +176,7 @@ export function Header({
       </div>
 
       {/* Barre principale affinée */}
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 sm:gap-3" style={{ paddingInlineStart: "3.25rem" }}>
         {/* Logo */}
         <div
           className="flex items-center gap-1.5 cursor-pointer shrink-0"
