@@ -237,8 +237,10 @@ export function useDebates(user_id) {
   const [rooms, setRooms] = useState([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const instanceId = useRef(uid());
+  const roomsRequest = useRef(0);
 
   const loadRooms = useCallback(async () => {
+    const requestId = ++roomsRequest.current;
     if (!user_id) {
       setRooms([]);
       setLoadingRooms(false);
@@ -246,28 +248,34 @@ export function useDebates(user_id) {
     }
     setLoadingRooms(true);
     try {
-      const { data: parts } = await supabase
+      const { data: parts, error: partsError } = await supabase
         .from("debate_participants")
         .select("room_id")
         .eq("user_id", user_id)
         .is("left_at", null);
+      if (partsError) throw partsError;
+      if (requestId !== roomsRequest.current) return;
       if (!parts?.length) {
         setRooms([]);
         return;
       }
       const ids = parts.map((p) => p.room_id);
-      const { data: roomsData } = await supabase
+      const { data: roomsData, error: roomsError } = await supabase
         .from("debate_rooms")
         .select("*")
         .in("id", ids)
         .eq("status", "active")
         .order("created_at", { ascending: false });
+      if (roomsError) throw roomsError;
+      if (requestId !== roomsRequest.current) return;
       setRooms(roomsData || []);
     } catch (err) {
-      console.error(err);
-      setRooms([]);
+      if (requestId === roomsRequest.current) {
+        console.error("Chargement des salles de débat:", err);
+        setRooms([]);
+      }
     } finally {
-      setLoadingRooms(false);
+      if (requestId === roomsRequest.current) setLoadingRooms(false);
     }
   }, [user_id]);
 
@@ -622,6 +630,10 @@ export function useDebateLive(room, user_id, isHost) {
 
         var sessionRes = await supabase.auth.getSession();
         var session = sessionRes.data?.session;
+        if (sessionRes.error) throw sessionRes.error;
+        if (!session?.access_token || session.user?.id !== user_id) {
+          throw new Error("Session expirée. Reconnecte-toi puis réessaie.");
+        }
         var meta = (session && session.user && session.user.user_metadata) || {};
         // Nom = celui du profil BAARO (le même que dans le chat du débat) ;
         // les métadonnées de connexion ne servent que de secours.
@@ -643,20 +655,30 @@ export function useDebateLive(room, user_id, isHost) {
               .slice(0, 40) || (isHost ? "Hôte" : "Participant");
         }
 
-        var res = await fetch(apiUrl("/api/live"), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: "Bearer " + (session?.access_token || ""),
-          },
-          body: JSON.stringify({
-            action: "token",
-            liveId: room.invite_code || room.id,
-            roomName: room.daily_room_name || room.invite_code,
-            userName: displayName,
-            isOwner: !!isHost,
-          }),
-        });
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var requestTimer = setTimeout(function () {
+          if (controller) controller.abort();
+        }, 15000);
+        var res;
+        try {
+          res = await fetch(apiUrl("/api/live"), {
+            method: "POST",
+            signal: controller ? controller.signal : undefined,
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + session.access_token,
+            },
+            body: JSON.stringify({
+              action: "token",
+              liveId: room.invite_code || room.id,
+              roomName: room.daily_room_name || room.invite_code,
+              userName: displayName,
+              isOwner: !!isHost,
+            }),
+          });
+        } finally {
+          clearTimeout(requestTimer);
+        }
 
         var data = await res.json().catch(function () {
           return {};

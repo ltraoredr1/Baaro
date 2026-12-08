@@ -155,6 +155,8 @@ export function DebateRoom({ inviteCode, onBack }) {
   const [liveState, setLiveState] = useState({ count: 0, mic: true, cam: true });
   const [profiles, setProfiles] = useState({}); // id utilisateur -> { display_name, ... }
   const [sendError, setSendError] = useState(null);
+  const [roomActionError, setRoomActionError] = useState(null);
+  const [sendingMessage, setSendingMessage] = useState(false);
   const requestedProfilesRef = useRef(new Set());
   const messagesEndRef = useRef(null);
   const isHost = room?.host_id === user_id;
@@ -388,33 +390,41 @@ export function DebateRoom({ inviteCode, onBack }) {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim() || !room || !user_id) return;
+    if (!newMessage.trim() || !room || !user_id || sendingMessage) return;
     if (room.status === "ended") {
       setSendError("Ce live est terminé.");
       return;
     }
-    const text = newMessage.trim();
+    const text = newMessage.trim().slice(0, 1000);
     setNewMessage("");
     setSendError(null);
+    setSendingMessage(true);
     // L'auteur vient de la session (user_id) ; la base doit aussi l'imposer (règle RLS sender_id = auth.uid())
-    const { data: saved, error: sendErr } = await supabase
-      .from("debate_messages")
-      .insert({
-        room_id: room.id,
-        sender_id: user_id,
-        sender_type: "user",
-        text,
-      })
-      .select("*")
-      .single();
-    if (sendErr) {
+    try {
+      const { data: saved, error: sendErr } = await supabase
+        .from("debate_messages")
+        .insert({
+          room_id: room.id,
+          sender_id: user_id,
+          sender_type: "user",
+          text,
+        })
+        .select("*")
+        .single();
+      if (sendErr) {
+        setNewMessage(text);
+        setSendError(userError(sendErr, "Message non envoyé"));
+        console.error(sendErr.message);
+        return;
+      }
+      // Affichage immédiat, sans attendre le temps réel (les doublons sont écartés par id)
+      if (saved) setMessages((prev) => mergeMsgs(prev, [saved]));
+    } catch (err) {
       setNewMessage(text);
-      setSendError(userError(sendErr, "Message non envoyé"));
-      console.error(sendErr.message);
-      return;
+      setSendError(userError(err, "Message non envoyé"));
+    } finally {
+      setSendingMessage(false);
     }
-    // Affichage immédiat, sans attendre le temps réel (les doublons sont écartés par id)
-    if (saved) setMessages((prev) => mergeMsgs(prev, [saved]));
   };
 
   // ---- Contrôles du live ----
@@ -448,18 +458,28 @@ export function DebateRoom({ inviteCode, onBack }) {
     if (!room || !isHost) return;
     const ok =
       typeof window !== "undefined"
-        ? window.confirm("Terminer le live pour tout le monde ?")
+        ? window.confirm(
+            room.mode === "text"
+              ? "Terminer le débat pour tout le monde ?"
+              : "Terminer le live pour tout le monde ?"
+          )
         : true;
     if (!ok) return;
+    setRoomActionError(null);
     try {
       await live.leaveLive();
     } catch (_) {}
-    const { error: endErr } = await supabase
-      .from("debate_rooms")
-      .update({ status: "ended" })
-      .eq("id", room.id)
-      .eq("host_id", user_id);
-    if (!endErr) setRoom((prev) => (prev ? { ...prev, status: "ended" } : prev));
+    try {
+      const { error: endErr } = await supabase
+        .from("debate_rooms")
+        .update({ status: "ended" })
+        .eq("id", room.id)
+        .eq("host_id", user_id);
+      if (endErr) throw endErr;
+      setRoom((prev) => (prev ? { ...prev, status: "ended" } : prev));
+    } catch (err) {
+      setRoomActionError(userError(err, "Impossible de terminer la salle."));
+    }
   };
 
   // Retour : la salle n'est terminée que si l'hôte avait réellement démarré le live.
@@ -623,7 +643,45 @@ export function DebateRoom({ inviteCode, onBack }) {
           <Users size={14} />
           <span>{participantCount}</span>
         </div>
+        {room?.mode === "text" && isHost && !isEnded && (
+          <button
+            type="button"
+            onClick={handleEndLive}
+            aria-label="Terminer le débat"
+            className="px-3 py-2 rounded-lg text-xs font-bold"
+            style={{ background: "var(--baaro-danger-strong)", color: "#fff" }}
+          >
+            Terminer
+          </button>
+        )}
       </div>
+
+      {roomActionError && (
+        <p className="text-red-400 text-xs px-4 pt-2" role="alert">
+          {roomActionError}
+        </p>
+      )}
+
+      {room?.mode === "text" && isEnded && (
+        <div
+          className="m-3 p-3 rounded-xl border text-sm"
+          style={{ borderColor: C.border, color: C.muted }}
+        >
+          <p className="mb-2">Ce débat est terminé.</p>
+          {isHost && (
+            <button
+              type="button"
+              onClick={handleReopen}
+              disabled={reopening}
+              className="w-full py-3 rounded-xl font-bold disabled:opacity-50"
+              style={{ background: C.gold, color: "#000" }}
+            >
+              {reopening ? "Relance..." : "Relancer le débat"}
+            </button>
+          )}
+          {reopenError && <p className="text-red-400 text-xs mt-2">{reopenError}</p>}
+        </div>
+      )}
 
       {room?.mode !== "text" && (
         <div className="shrink-0">
@@ -760,7 +818,9 @@ export function DebateRoom({ inviteCode, onBack }) {
         <input
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
-          placeholder="Ton message..."
+          placeholder={isEnded ? "Débat terminé" : "Ton message..."}
+          maxLength={1000}
+          disabled={isEnded || sendingMessage}
           className="flex-1 min-w-0 px-4 py-3 rounded-xl border text-sm outline-none"
           style={{
             background: C.surface2,
@@ -770,7 +830,7 @@ export function DebateRoom({ inviteCode, onBack }) {
         />
         <button
           type="submit"
-          disabled={!newMessage.trim()}
+          disabled={!newMessage.trim() || isEnded || sendingMessage}
           className="p-3 rounded-xl disabled:opacity-40 shrink-0"
           style={{ background: C.gold, color: "#000" }}
         >
