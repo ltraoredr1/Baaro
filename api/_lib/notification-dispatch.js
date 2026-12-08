@@ -91,7 +91,9 @@ function bodyFor(row, name) {
     case "message":
       return row.message || `${name} vous a envoyé un message`;
     case "missed_call":
-      return `${name} vous a appelé`;
+      return row.message
+        ? `${name} · ${row.message}`
+        : `${name} vous a appelé`;
     case "shop_order":
       return row.message || "Nouvelle commande";
     case "shop_order_cancelled":
