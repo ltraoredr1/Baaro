@@ -4,22 +4,134 @@ import { useStories } from "../stories/hooks/useStories.js";
 import { useStoryViewer } from "../stories/hooks/useStoryViewer.js";
 import { StoryViewer } from "../stories/components/StoryViewer.jsx";
 import { COLORS } from "../../theme.js";
+import { flattenStoryGroups, groupStoriesByAuthor } from "./storyRailUtils.js";
+
+const VISIBLE_AUTHOR_LIMIT = 8;
+
+function storyAuthorLabel(story, userId) {
+  if (userId && story.author_id === userId) return "Vous";
+  const profile = story.profiles || {};
+  return String(profile.display_name || profile.handle || "Membre").slice(0, 12);
+}
 
 export function StoriesRail({ id, onOpenProfile }) {
-  const setError = useCallback(() => {}, []);
-  const data = useStories(id, setError);
-  const stories = useMemo(() => data.stories || [], [data.stories]);
-  const viewer = useStoryViewer(stories);
+  const [error, setError] = useState("");
+  const setStoryError = useCallback((message) => setError(message || ""), []);
+  const data = useStories(id, setStoryError);
+  const stories = data.stories || [];
+  const groups = useMemo(() => groupStoriesByAuthor(stories), [stories]);
+  const viewerStories = useMemo(() => flattenStoryGroups(groups), [groups]);
+  const viewer = useStoryViewer(viewerStories);
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? stories : stories.slice(0, 8);
-  if (!id && !stories.length) return null;
-  return <section className="stories-rail glass-card rounded-2xl border p-3" aria-label="Stories">
-    <div className="mb-2 flex items-center justify-between"><strong className="text-sm" style={{ color: COLORS.ivory }}>Stories</strong>{stories.length > 8 && <button type="button" onClick={() => setExpanded((value) => !value)} className="text-xs font-bold" style={{ color: COLORS.gold }}>{expanded ? "Réduire" : "Tout voir"}</button>}</div>
-    <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
-      {id && <button type="button" className="stories-rail-item shrink-0" onClick={() => window.dispatchEvent(new CustomEvent("baaro:open-create-story"))}><span className="stories-rail-ring stories-rail-create"><Plus size={19} /></span><span>Votre story</span></button>}
-      {visible.map((story, index) => <button type="button" key={story.id} className="stories-rail-item shrink-0" onClick={() => viewer.open(index)}>{story.media_url ? (story.media_type === "video" ? <video src={story.media_url} className="stories-rail-ring object-cover" muted playsInline autoPlay loop preload="metadata" aria-label="Aperçu vidéo de la story" /> : <img src={story.media_url} alt="" className="stories-rail-ring object-cover" />) : <span className="stories-rail-ring stories-rail-text">{story.caption?.slice(0, 1) || "✦"}</span>}<span>{story.author_id === id ? "Vous" : (story.profiles?.display_name || "Membre").slice(0, 12)}</span></button>)}
-    </div>
-    <StoryViewer stories={stories} userId={id} viewer={viewer} counts={{}} readOnly onOpenProfile={onOpenProfile} />
-  </section>;
+  const visibleGroups = expanded ? groups : groups.slice(0, VISIBLE_AUTHOR_LIMIT);
+
+  if (!id && !stories.length && !data.loading) return null;
+
+  return (
+    <section
+      className="stories-rail glass-card rounded-2xl border p-3"
+      aria-label="Stories"
+    >
+      <div className="mb-2 flex items-center justify-between">
+        <strong className="text-sm" style={{ color: COLORS.ivory }}>Stories</strong>
+        {groups.length > VISIBLE_AUTHOR_LIMIT && (
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="text-xs font-bold"
+            style={{ color: COLORS.gold }}
+            aria-expanded={expanded}
+          >
+            {expanded ? "Réduire" : "Tout voir"}
+          </button>
+        )}
+      </div>
+
+      {data.loading && !stories.length && (
+        <p role="status" className="py-2 text-xs" style={{ color: COLORS.muted }}>
+          Chargement des stories…
+        </p>
+      )}
+
+      {error && (
+        <div className="flex items-center justify-between gap-2 py-2" role="alert">
+          <span className="text-xs" style={{ color: COLORS.muted }}>
+            Stories indisponibles pour le moment.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              data.reload(true);
+            }}
+            className="text-xs font-bold"
+            style={{ color: COLORS.gold }}
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+        {id && (
+          <button
+            type="button"
+            className="stories-rail-item shrink-0"
+            onClick={() => window.dispatchEvent(new CustomEvent("baaro:open-create-story"))}
+            aria-label="Créer votre story"
+          >
+            <span className="stories-rail-ring stories-rail-create"><Plus size={19} /></span>
+            <span>Votre story</span>
+          </button>
+        )}
+
+        {visibleGroups.map((group) => {
+          const story = group.preview;
+          const label = storyAuthorLabel(story, id);
+          const authorStories = group.stories.length;
+          return (
+            <button
+              type="button"
+              key={group.authorId || story.id}
+              className="stories-rail-item shrink-0"
+              onClick={() => viewer.open(group.startIndex)}
+              aria-label={`Ouvrir les stories de ${label}${authorStories > 1 ? `, ${authorStories} stories` : ""}`}
+            >
+              {story.media_url ? (
+                story.media_type === "video" ? (
+                  <video
+                    src={story.media_url}
+                    className="stories-rail-ring object-cover"
+                    muted
+                    playsInline
+                    preload="metadata"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <img src={story.media_url} alt="" className="stories-rail-ring object-cover" />
+                )
+              ) : (
+                <span className="stories-rail-ring stories-rail-text">
+                  {story.caption?.slice(0, 1) || "✦"}
+                </span>
+              )}
+              <span>{label}</span>
+              {authorStories > 1 && <span className="sr-only">{authorStories} stories</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <StoryViewer
+        stories={viewerStories}
+        userId={id}
+        viewer={viewer}
+        counts={{}}
+        readOnly
+        onOpenProfile={onOpenProfile}
+      />
+    </section>
+  );
 }
+
 export default StoriesRail;
