@@ -7,21 +7,99 @@ import { notificationDispatchUrl } from "./notification-routing.js";
 
 const TYPES = {
   follow: ["social", "Nouvel abonné"],
+  friend_request: ["social", "Demande d'ami"],
+  friend_accepted: ["social", "Ami accepté"],
+  like: ["social", "J'aime"],
+  reaction: ["social", "Réaction"],
+  comment: ["social", "Commentaire"],
+  share: ["social", "Partage"],
+  post_share: ["social", "Partage"],
+  repost: ["social", "Republication"],
+  post_repost: ["social", "Republication"],
+  mention: ["social", "Mention"],
+  video_like: ["social", "J'aime vidéo"],
+  video_comment: ["social", "Commentaire vidéo"],
+  video_share: ["social", "Partage vidéo"],
+  video_repost: ["social", "Republication vidéo"],
   story_reaction: ["social", "Story"],
   story_reply: ["social", "Story"],
   story_mention: ["social", "Story"],
   story_question_answer: ["social", "Story"],
   story_poll_vote: ["social", "Story"],
+  story_share: ["social", "Story"],
+  new_story: ["social", "Story"],
   poll_vote: ["social", "Sondage"],
+  new_live: ["live", "Live"],
+  new_debate: ["social", "Débat"],
+  message: ["message", "Message"],
   missed_call: ["message", "Appel manqué"],
   shop_order: ["earnings", "Boutique"],
   shop_order_cancelled: ["earnings", "Boutique"],
 };
 
 const PAGE_SIZE = 50;
-// Au-delà, une notification n'est plus poussée : évite de renvoyer d'anciennes
-// alertes quand les jobs sont purgés ou qu'un nouvel appareil est ajouté.
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function bodyFor(row, name) {
+  switch (row.type) {
+    case "follow":
+      return `${name} a commencé à vous suivre`;
+    case "friend_request":
+      return `${name} vous a envoyé une demande d'ami`;
+    case "friend_accepted":
+      return `${name} a accepté votre demande d'ami`;
+    case "like":
+    case "reaction":
+      return `${name} a aimé votre publication`;
+    case "comment":
+      return `${name} a commenté votre publication`;
+    case "share":
+    case "post_share":
+      return `${name} a partagé votre publication`;
+    case "repost":
+    case "post_repost":
+      return `${name} a républié votre publication`;
+    case "mention":
+      return `${name} vous a mentionné`;
+    case "video_like":
+      return `${name} a aimé votre vidéo`;
+    case "video_comment":
+      return `${name} a commenté votre vidéo`;
+    case "video_share":
+      return `${name} a partagé votre vidéo`;
+    case "video_repost":
+      return `${name} a reposté votre vidéo`;
+    case "story_reaction":
+      return `${name} a réagi à votre story`;
+    case "story_reply":
+      return `${name} a répondu à votre story`;
+    case "story_mention":
+      return `${name} vous a mentionné dans une story`;
+    case "story_question_answer":
+      return `${name} a répondu à votre question`;
+    case "story_poll_vote":
+    case "poll_vote":
+      return `${name} a voté dans votre sondage`;
+    case "story_share":
+      return `${name} a partagé votre story`;
+    case "new_story":
+      return `${name} a publié une story`;
+    case "new_live":
+      return `${name} a démarré un live`;
+    case "new_debate":
+      return `${name} a lancé un débat`;
+    case "message":
+      return row.message || `${name} vous a envoyé un message`;
+    case "missed_call":
+      return `${name} vous a appelé`;
+    case "shop_order":
+      return row.message || "Nouvelle commande";
+    case "shop_order_cancelled":
+      return row.message || "Commande annulée";
+    default:
+      return row.message || "Vous avez une nouvelle notification";
+  }
+}
 
 export async function dispatchDatabaseNotifications(admin) {
   if (!admin) throw new Error("Client Supabase requis.");
@@ -89,15 +167,10 @@ export async function dispatchDatabaseNotifications(admin) {
         const result = await sendPushToUsers(admin, {
           userIds: [row.user_id],
           title,
-          body:
-            row.type === "follow"
-              ? `${name} a commencé à vous suivre`
-              : row.type === "missed_call"
-                ? `${name} vous a appelé`
-                : row.message || "Vous avez une nouvelle notification",
+          body: bodyFor(row, name),
           url: notificationDispatchUrl(row),
           category,
-          tag: `${row.type}-${row.source_id || row.notification_id}`,
+          tag: `\( {row.type}- \){row.source_id || row.notification_id}`,
           idempotencyKey: `db:${row.notification_id}`,
           data: {
             type: row.type,

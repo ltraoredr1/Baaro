@@ -8,19 +8,60 @@ const STORY_TYPES = new Set([
   "story_share",
 ]);
 
+const VIDEO_TYPES = new Set([
+  "video_like",
+  "video_comment",
+  "video_share",
+  "video_repost",
+]);
+
+const POST_TYPES = new Set([
+  "like",
+  "reaction",
+  "comment",
+  "share",
+  "post_share",
+  "repost",
+  "post_repost",
+  "poll_vote",
+  "mention",
+]);
+
 export function notificationDispatchUrl(row = {}) {
   const type = String(row.type || "");
   const source = row.source_id;
 
-  if (type === "missed_call") {
+  if (type === "missed_call" || type === "message") {
     return `/?open_message=1&conversation=${encodeURIComponent(source || "")}`;
   }
   if (type.startsWith("shop_")) return "/?open_shop=orders";
-  if (type === "poll_vote" && source) {
-    return `/?post=${encodeURIComponent(source)}`;
+  if (type === "new_live") {
+    return source
+      ? `/?live=${encodeURIComponent(source)}`
+      : "/?open_live=1";
+  }
+  if (type === "new_debate") {
+    return source
+      ? `/?debate=${encodeURIComponent(source)}`
+      : "/?open_debates=1";
   }
   if (STORY_TYPES.has(type) && source) {
     return `/?story=${encodeURIComponent(source)}`;
+  }
+  if (VIDEO_TYPES.has(type) && source) {
+    return `/?video=${encodeURIComponent(source)}`;
+  }
+  if (POST_TYPES.has(type) && source) {
+    return `/?post=${encodeURIComponent(source)}`;
+  }
+  if (
+    type === "follow" ||
+    type === "friend_request" ||
+    type === "friend_accepted"
+  ) {
+    return row.actor_id
+      ? `/?open_profile=${encodeURIComponent(row.actor_id)}`
+      : "/";
   }
   return row.actor_id
     ? `/?open_profile=${encodeURIComponent(row.actor_id)}`
