@@ -28,11 +28,20 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
 
     if (!id) {
       setRequests([]);
+      setMutuals({});
+      setLoadError("");
+      loadedRef.current = null;
+      setBusyId(null);
       setLoading(false);
       return;
     }
 
-    if (loadedRef.current !== id) setLoading(true);
+    if (loadedRef.current !== id) {
+      setRequests([]);
+      setMutuals({});
+      setBusyId(null);
+      setLoading(true);
+    }
     setLoadError("");
 
     try {
@@ -63,10 +72,18 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
       }
 
       if (ids.length) {
-        // Facultatif : ignoré tant que la migration n'est pas appliquée
-        const { data: counts } = await supabase.rpc("get_mutual_friend_counts", { p_ids: ids.slice(0, 100) });
+        // Le compteur est facultatif : les demandes restent visibles si ce RPC échoue.
+        const { data: counts, error: countsError } = await supabase.rpc(
+          "get_mutual_friend_counts",
+          { p_ids: ids.slice(0, 100) }
+        );
         if (requestId !== loadRef.current) return;
-        setMutuals(Object.fromEntries((counts || []).map((c) => [c.id, Number(c.mutual_count)])));
+        setMutuals(countsError
+          ? {}
+          : Object.fromEntries((counts || []).map((c) => [c.id, Number(c.mutual_count)]))
+        );
+      } else {
+        setMutuals({});
       }
 
       setRequests(
@@ -77,7 +94,6 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
       console.error("[FriendRequests] load", err);
       setLoadError(friendError(err));
       if (loadedRef.current !== id) setRequests([]);
-      showToast(friendError(err), "error");
     } finally {
       if (requestId === loadRef.current) {
         loadedRef.current = id;

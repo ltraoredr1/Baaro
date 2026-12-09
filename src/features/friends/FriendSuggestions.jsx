@@ -7,28 +7,57 @@ import { useRelationChange } from "./relationEvents.js";
 const FriendSuggestions = ({ onOpenProfile }) => {
   const { id } = useCurrentUser();
   const [people, setPeople] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
     const requestId = ++requestRef.current;
-    if (!id) return setPeople([]);
-    const { data, error } = await supabase.rpc("get_friend_suggestions", { p_limit: 10 });
-    if (requestId !== requestRef.current) return;
-    // Section facultative : masquée si la migration n'est pas encore appliquée
-    if (error) console.warn("[FriendSuggestions]", error.message);
-    setPeople(error ? [] : data || []);
+    if (!id) {
+      setPeople([]);
+      setLoadError("");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError("");
+    try {
+      const { data, error } = await supabase.rpc("get_friend_suggestions", { p_limit: 10 });
+      if (error) throw error;
+      if (requestId !== requestRef.current) return;
+      setPeople(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (requestId !== requestRef.current) return;
+      console.warn("[FriendSuggestions]", error);
+      setLoadError("Suggestions indisponibles pour le moment.");
+    } finally {
+      if (requestId === requestRef.current) setLoading(false);
+    }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    return () => { requestRef.current += 1; };
+  }, [load]);
   useRelationChange(load);
 
-  if (!id || !people.length) return null;
+  if (!id) return null;
+  if (!people.length && !loading && !loadError) return null;
 
   return (
     <section>
       <h3 className="text-sm font-black mb-2 !text-baaro-gold" >
         Suggestions
       </h3>
+      {loadError && (
+        <p role="status" className="mb-2 text-sm !text-baaro-muted">
+          {loadError}{" "}
+          <button type="button" onClick={load} className="underline">Réessayer</button>
+        </p>
+      )}
+      {loading && !people.length && (
+        <p className="mb-2 text-sm !text-baaro-muted">Chargement des suggestions…</p>
+      )}
       <ul className="space-y-2">
         {people.map((p) => (
           <li
