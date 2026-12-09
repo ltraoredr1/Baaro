@@ -697,7 +697,16 @@ export function MainShell() {
 
     discover: {
       user_id: id,
-      onOpenPost: () => setActiveTab("feed"),
+      onOpenPost: (post) => {
+        const postId = post?.id;
+        if (postId) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("post", String(postId));
+          window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+          window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: url.search } }));
+        }
+        setActiveTab("feed");
+      },
       onOpenVideos: () => setActiveTab("videos"),
       onOpenStories: () => setActiveTab("stories"),
       onOpenDebates: () => setActiveTab("debates"),
