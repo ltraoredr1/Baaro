@@ -17,11 +17,19 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const busyRef = useRef(false);
+  const actionRef = useRef(0);
   const [mutuals, setMutuals] = useState({});
   const loadRef = useRef(0);
   const loadedRef = useRef(null);
   const userIdRef = useRef(id);
   userIdRef.current = id;
+
+  useEffect(() => {
+    actionRef.current += 1;
+    busyRef.current = false;
+    setBusyId(null);
+  }, [id]);
 
   const load = useCallback(async () => {
     const requestId = ++loadRef.current;
@@ -110,7 +118,9 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
   useRelationChange(load);
 
   const answer = async (followId, accept) => {
-    if (busyId) return;
+    if (busyRef.current || !id) return;
+    busyRef.current = true;
+    const actionId = ++actionRef.current;
     const actionUserId = id;
     setBusyId(followId);
 
@@ -119,7 +129,7 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
         ? await acceptFriendRequest(followId)
         : await rejectFriendRequest(followId);
 
-      if (userIdRef.current !== actionUserId) return;
+      if (actionId !== actionRef.current || userIdRef.current !== actionUserId) return;
       if (error) throw error;
 
       setRequests((prev) => prev.filter((r) => r.id !== followId));
@@ -127,12 +137,15 @@ const FriendRequests = ({ onChanged, onOpenProfile }) => {
       onChanged?.();
       emitRelationChange();
     } catch (err) {
-      if (userIdRef.current !== actionUserId) return;
+      if (actionId !== actionRef.current || userIdRef.current !== actionUserId) return;
       console.error("[FriendRequests] answer", err);
       showToast(friendError(err), "error");
       load();
     } finally {
-      if (userIdRef.current === actionUserId) setBusyId(null);
+      if (actionId === actionRef.current && userIdRef.current === actionUserId) {
+        busyRef.current = false;
+        setBusyId(null);
+      }
     }
   };
 

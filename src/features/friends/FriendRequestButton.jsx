@@ -20,6 +20,7 @@ const FriendRequestButton = ({ targetId }) => {
   const { showToast } = useToast();
   const [state, setState] = useState("loading");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [receivedFollowId, setReceivedFollowId] = useState(null);
   const [checkError, setCheckError] = useState(false);
   const checkRef = useRef(0);
@@ -40,7 +41,10 @@ const FriendRequestButton = ({ targetId }) => {
     }
 
     // Pas de clignotement quand on revérifie la même personne
-    if (loadedRef.current !== `${id}:${targetId}`) setState("loading");
+    if (loadedRef.current !== `${id}:${targetId}`) {
+      setState("loading");
+      setReceivedFollowId(null);
+    }
     loadedRef.current = `${id}:${targetId}`;
     setCheckError(false);
 
@@ -99,6 +103,7 @@ const FriendRequestButton = ({ targetId }) => {
   useRelationChange(check);
 
   useEffect(() => {
+    busyRef.current = false;
     setBusy(false);
     return () => {
       // Ignore les réponses d'une ancienne cible ou d'un ancien compte.
@@ -109,22 +114,23 @@ const FriendRequestButton = ({ targetId }) => {
 
   const run = async (event, action, confirmText) => {
     event?.stopPropagation?.();
-    if (!id || !validTarget || isSelf || busy) return;
+    if (!id || !validTarget || isSelf || busyRef.current) return;
     if (confirmText && !window.confirm(confirmText)) return;
 
+    busyRef.current = true;
     const actionId = ++actionRef.current;
     setBusy(true);
     try {
       const result = await action();
       if (actionId !== actionRef.current) return;
       if (result?.error) throw result.error;
-      emitRelationChange();
     } catch (err) {
       if (actionId !== actionRef.current) return;
       console.error("[FriendRequestButton]", err);
       showToast(friendError(err), "error");
     } finally {
       if (actionId === actionRef.current) {
+        busyRef.current = false;
         setBusy(false);
         emitRelationChange();
       }

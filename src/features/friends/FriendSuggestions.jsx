@@ -10,14 +10,20 @@ const FriendSuggestions = ({ onOpenProfile }) => {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const requestRef = useRef(0);
+  const loadedUserRef = useRef(null);
 
   const load = useCallback(async () => {
     const requestId = ++requestRef.current;
     if (!id) {
+      loadedUserRef.current = null;
       setPeople([]);
       setLoadError("");
       setLoading(false);
       return;
+    }
+    if (loadedUserRef.current !== id) {
+      loadedUserRef.current = id;
+      setPeople([]);
     }
     setLoading(true);
     setLoadError("");
