@@ -97,7 +97,14 @@ function AdminSchemaRoute() {
 }
 
 function AppShell() {
-  const { user, isGuest, loading } = useApp();
+  const {
+    user,
+    isGuest,
+    loading,
+    authRecoveryError,
+    retrySessionRecovery,
+    enableGuestMode,
+  } = useApp();
   const navigate = useNavigate();
   const { search } = useLocation();
   const sharedPostId = new URLSearchParams(search).get("post");
@@ -276,6 +283,34 @@ function AppShell() {
   }, []);
 
   if (loading) return <LoadingScreen />;
+
+  if (authRecoveryError) {
+    return (
+      <main className="min-h-screen min-h-[100dvh] flex items-center justify-center bg-slate-950 px-6 text-slate-100">
+        <section className="w-full max-w-md space-y-5 text-center" role="alert">
+          <h1 className="text-3xl font-black text-amber-400">BAARO</h1>
+          <p className="text-sm text-slate-300">
+            {authRecoveryError} Réessayez, ou ouvrez l’application en mode invité local.
+            Ce mode ne crée pas de compte et ne donne pas accès aux fonctions privées.
+          </p>
+          <button
+            type="button"
+            onClick={retrySessionRecovery}
+            className="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-slate-950"
+          >
+            Réessayer
+          </button>
+          <button
+            type="button"
+            onClick={enableGuestMode}
+            className="w-full rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-slate-100"
+          >
+            Continuer en mode invité local
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   const isRealUser = Boolean(user?.id && user.is_anonymous !== true);
   const isAllowedGuest = Boolean(isGuest || user?.is_anonymous);

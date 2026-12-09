@@ -5,8 +5,8 @@ const LAST_VERSION_KEY = "baaro.last.native.version.v1";
 const RELOAD_FLAG_KEY = "baaro.force.reload.after.update.v1";
 
 /**
- * Purge les caches web (Cache API + SW) sans toucher localStorage utile.
- * Retourne true si une purge a été faite.
+ * Désenregistre les service workers web hérités sans supprimer les données
+ * locales ou les caches qui peuvent contenir du contenu enregistré hors ligne.
  */
 export async function clearNativeWebCaches() {
   if (!Capacitor.isNativePlatform()) return false;
@@ -18,16 +18,6 @@ export async function clearNativeWebCaches() {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map((r) => r.unregister()));
       purged = regs.length > 0 || purged;
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof caches !== "undefined" && caches.keys) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-      purged = keys.length > 0 || purged;
     }
   } catch {
     // ignore

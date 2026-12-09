@@ -56,33 +56,13 @@ captureRefFromUrl();
 initSimpleMode();
 initPerf();
 
-// Mises à jour natives : exclusivement par BAARO Updater Maison.
+// Les tâches natives restent en arrière-plan et ne conditionnent jamais React.
 const setupNative = async () => {
   if (!Capacitor.isNativePlatform()) return;
 
-  // Après une MAJ APK : purge caches + reload unique si version changée.
-  try {
-    const refresh = await ensureFreshNativeAssets();
-    if (refresh?.reloaded) return; // la page va recharger
-  } catch (error) {
-    console.warn("[BAARO] refresh assets:", error);
-  }
-
-  try {
-    const result = await checkUpdateNative({ prompt: false, softPrompt: true });
-
-    if (result?.installerLaunched) {
-      console.info("[BAARO] Installateur Android lancé :", result.version);
-    } else if (result?.permissionRequired) {
-      console.info("[BAARO] Autorisation Android d'installation requise.");
-    } else if (result?.available) {
-      console.info("[BAARO] Mise à jour disponible :", result.version);
-    } else if (result?.error) {
-      console.warn("[BAARO] Updater Maison :", result.error);
-    }
-  } catch (error) {
-    console.warn("[BAARO] Updater Maison indisponible :", error);
-  }
+  void ensureFreshNativeAssets().catch((error) =>
+    console.warn("[BAARO] refresh assets:", error)
+  );
 
   try {
     const { StatusBar, Style } = await import("@capacitor/status-bar");
@@ -96,6 +76,23 @@ const setupNative = async () => {
 
 setupNative();
 bootstrapNative().catch((e) => console.log("bootstrapNative error", e));
+
+// Vérifier les mises à jour après l’ouverture, sans prompt ni installation
+// automatique. Le téléchargement reste disponible depuis les Réglages.
+if (Capacitor.isNativePlatform()) {
+  window.addEventListener("load", () => {
+    window.setTimeout(() => {
+      if (!navigator.onLine) return;
+      void checkUpdateNative({ prompt: false, checkOnly: true }).then((result) => {
+        if (result?.available) {
+          console.info("[BAARO] Mise à jour disponible :", result.version);
+        }
+      }).catch((error) => {
+        console.warn("[BAARO] Contrôle de mise à jour indisponible :", error);
+      });
+    }, 5000);
+  }, { once: true });
+}
 
 /**
  * Ordre des providers :
@@ -127,15 +124,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 // ===================================================================
 if ("serviceWorker" in navigator) {
   if (Capacitor.isNativePlatform()) {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((reg) => reg.unregister());
-    });
-    // Cache API éventuellement laissé par une ancienne session web/PWA.
-    if (typeof caches !== "undefined" && caches.keys) {
-      caches.keys().then((keys) => {
-        keys.forEach((k) => caches.delete(k));
-      }).catch(() => {});
-    }
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+      .catch((error) => console.warn("[BAARO] Nettoyage SW natif ignoré :", error));
   } else if (!import.meta.env.DEV) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })

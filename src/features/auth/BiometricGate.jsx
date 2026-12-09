@@ -23,9 +23,25 @@ const ss = {
   del: (k) => { try { sessionStorage.removeItem(k); } catch {} },
 };
 
+async function isBiometricAvailableQuickly() {
+  let timeoutId;
+  try {
+    return await Promise.race([
+      isBiometricAvailable(),
+      new Promise((resolve) => {
+        timeoutId = setTimeout(() => resolve(false), 5000);
+      }),
+    ]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export default function BiometricGate({ children }) {
   const { settings } = useSettings();
-  const { user: currentUser } = useApp();
+  const { user: currentUser, isGuest } = useApp();
   const biometricSetting = !!settings?.biometric;
 
   const [state, setState] = useState("checking"); // checking | locked | enroll | open
@@ -40,18 +56,19 @@ export default function BiometricGate({ children }) {
     setUserId(null);
     setError("");
     (async () => {
-      // Sur l'APK, le verrou natif (nativeSettings.js) fait déjà le travail
-      if (Capacitor.isNativePlatform()) {
+      // La session a déjà été lue et vérifiée par AppContext.
+      // Le mode invité local et l'APK n'ont pas de verrou biométrique Web.
+      if (
+        Capacitor.isNativePlatform() ||
+        isGuest ||
+        !currentUser?.id ||
+        currentUser.is_anonymous
+      ) {
         setState("open");
         return;
       }
-      const { data } = await supabase.auth.getSession();
-      const user = data?.session?.user;
+      const user = currentUser;
       if (cancelled) return;
-      if (!user || user.is_anonymous) {
-        setState("open");
-        return;
-      }
 
       // Connexion toute fraîche par mot de passe : pas de double demande
       if (ss.get(FRESH_KEY) === "1") {
@@ -80,7 +97,7 @@ export default function BiometricGate({ children }) {
       if (
         biometricSetting &&
         ss.get(SKIP_KEY) !== user.id &&
-        (await isBiometricAvailable())
+        (await isBiometricAvailableQuickly())
       ) {
         if (!cancelled) setState("enroll");
         return;
@@ -89,7 +106,7 @@ export default function BiometricGate({ children }) {
       setState("open");
     })();
     return () => { cancelled = true; };
-  }, [biometricSetting, currentUser?.id]);
+  }, [biometricSetting, currentUser?.id, isGuest]);
 
   const unlock = async () => {
     setError("");

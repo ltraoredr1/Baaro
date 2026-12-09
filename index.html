@@ -14,12 +14,6 @@
     <meta name="theme-color" content="#0B1220" />
     <meta name="color-scheme" content="dark" />
 
-    <!-- Perf : préconnexion API -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -46,7 +40,18 @@
   </head>
   <body>
     <a class="skip-link" href="#main-content">Aller au contenu</a>
-    <div id="root"></div>
+    <div id="root">
+      <main
+        role="status"
+        aria-live="polite"
+        style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b1220;color:#f5f3ef;font:15px system-ui,sans-serif;text-align:center"
+      >
+        <div style="max-width:420px">
+          <h1 style="color:#d9ae52;font-size:32px">BAARO</h1>
+          <p>Si l’application ne démarre pas, connectez-vous à Internet pour le premier chargement ou les ressources manquantes, puis réessayez.</p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

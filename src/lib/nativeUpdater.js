@@ -187,38 +187,43 @@ function safeCompareVersions(a, b) {
 }
 
 async function getLatestManifest() {
-  const response = await fetch(RELEASE_API, {
-    cache: "no-store",
-    headers: { Accept: "application/vnd.github+json" }
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(RELEASE_API, {
+      cache: "no-store",
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller.signal,
+    });
 
-  if (response.status === 404) return null;
-  if (response.status === 403) {
-    throw new Error("Limite GitHub API atteinte. Réessayez plus tard.");
-  }
-  if (!response.ok) throw new Error("Impossible de consulter la Release BAARO.");
+    if (response.status === 404) return null;
+    if (response.status === 403) {
+      throw new Error("Limite GitHub API atteinte. Réessayez plus tard.");
+    }
+    if (!response.ok) throw new Error("Impossible de consulter la Release BAARO.");
 
-  const release = await response.json();
+    const release = await response.json();
 
-  if (release.draft || release.prerelease) return null;
+    if (release.draft || release.prerelease) return null;
 
-  const asset = release.assets?.find(
-    (item) => item.name === "manifest.json"
-  );
+    const asset = release.assets?.find(
+      (item) => item.name === "manifest.json"
+    );
 
-  if (!asset?.browser_download_url) {
-    throw new Error("Manifeste officiel absent de la Release.");
-  }
+    if (!asset?.browser_download_url) {
+      throw new Error("Manifeste officiel absent de la Release.");
+    }
 
-  const manifestResponse = await fetch(asset.browser_download_url, {
-    cache: "no-store"
-  });
+    const manifestResponse = await fetch(asset.browser_download_url, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
 
-  if (!manifestResponse.ok) {
-    throw new Error("Téléchargement du manifeste impossible.");
-  }
+    if (!manifestResponse.ok) {
+      throw new Error("Téléchargement du manifeste impossible.");
+    }
 
-  const manifest = await manifestResponse.json();
+    const manifest = await manifestResponse.json();
 
   if (
     typeof manifest.version !== "string" ||
@@ -244,7 +249,10 @@ async function getLatestManifest() {
     throw new Error("Adresse APK non autorisée.");
   }
 
-  return manifest;
+    return manifest;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 const SKIPPED_VERSION_KEY = "baaro.update.skipped.version.v1";
@@ -307,6 +315,14 @@ export async function checkUpdateNative(options = {}) {
     }
 
     const mandatory = manifest.mandatory === true;
+    if (options.checkOnly === true) {
+      return {
+        updated: false,
+        available: true,
+        version: manifest.version,
+        mandatory,
+      };
+    }
     const force = forceOpt || mandatory;
     const skipped = readSkippedVersion() === manifest.version;
 

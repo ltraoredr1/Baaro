@@ -10,6 +10,31 @@ const __dirname = dirname(__filename);
 
 const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'));
 
+const explicitlyPublicImageCachePlugin = {
+  cacheWillUpdate: async ({ request, response }) => {
+    if (!response || response.status !== 200 || request.headers.has('authorization')) {
+      return null;
+    }
+
+    const url = new URL(request.url);
+    const sensitiveParam = /^(token|access_token|auth|key|sig|signature|expires|download_token|x-(amz|goog)-)/i;
+    if ([...url.searchParams.keys()].some((key) => sensitiveParam.test(key))) {
+      return null;
+    }
+
+    const cacheControl = response.headers.get('cache-control') || '';
+    if (
+      !/\bpublic\b/i.test(cacheControl) ||
+      /\b(private|no-store)\b/i.test(cacheControl) ||
+      response.headers.get('vary') === '*'
+    ) {
+      return null;
+    }
+
+    return response;
+  },
+};
+
 export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(version) },
 
@@ -44,17 +69,16 @@ export default defineConfig(({ mode }) => ({
       manifest: false,
 
       includeAssets: [
-        'favicon.ico',
-        'robots.txt',
         'apple-touch-icon.png',
         'icon-192.png',
         'icon-512.png',
+        'brand/baaro-logo.png',
       ],
 
       workbox: {
         // Cible uniquement les fichiers présents par défaut pour éviter les alertes de glob
         globPatterns: [
-          '**/*.{js,css,html,ico,png,svg,wasm}',
+          '**/*.{js,css,html,ico,png,svg,wasm,woff,woff2,ttf,otf}',
         ],
 
         globIgnores: [
@@ -100,6 +124,7 @@ export default defineConfig(({ mode }) => ({
               cacheableResponse: {
                 statuses: [200],
               },
+              plugins: [explicitlyPublicImageCachePlugin],
             },
           },
 
@@ -118,31 +143,12 @@ export default defineConfig(({ mode }) => ({
                 maxAgeSeconds: 60 * 60 * 24 * 14,
               },
               cacheableResponse: {
-                statuses: [0, 200],
+                statuses: [200],
               },
+              plugins: [explicitlyPublicImageCachePlugin],
             },
           },
 
-          // Polices Google (si utilisées) : feuilles de style rafraîchies en
-          // arrière-plan, fichiers de police gardés un an.
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'baaro-google-fonts-css',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'baaro-google-fonts-files',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
         ],
       },
 

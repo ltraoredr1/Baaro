@@ -21,6 +21,7 @@ const GUEST_OK_KEY = "baaro_guest_ok";
 const PROFILE_CACHE_KEY = "baaro_profile_cache_v1";
 const DEVICE_REG_PREFIX = "baaro_device_reg:";
 const DEVICE_REG_EVERY_MS = 12 * 60 * 60 * 1000; // 12 h
+const SESSION_RECOVERY_TIMEOUT_MS = 4000;
 
 // Champs que le client a le droit d'envoyer. Les champs sensibles
 // (is_premium, is_verified, restricted, id, created_at...) sont ignorés.
@@ -195,6 +196,8 @@ export function AppProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [authRecoveryError, setAuthRecoveryError] = useState(null);
+  const [authRetry, setAuthRetry] = useState(0);
   const authEventVersionRef = useRef(0);
 
   const id = user?.id || null;
@@ -205,6 +208,13 @@ export function AppProvider({ children }) {
     setProfile(null);
     setUserProfile(DEFAULT_PROFILE);
     setIsAnonymous(false);
+  }, []);
+
+  const retrySessionRecovery = useCallback(() => {
+    authEventVersionRef.current += 1;
+    setAuthRecoveryError(null);
+    setLoading(true);
+    setAuthRetry((attempt) => attempt + 1);
   }, []);
 
   const loadProfile = useCallback(async (user_id) => {
@@ -295,33 +305,37 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     let mounted = true;
+    let timeoutId;
     const initialize = async () => {
       const authVersionAtStart = authEventVersionRef.current;
       try {
         const {
           data: { session: currentSession },
           error,
-        } = await supabase.auth.getSession();
-        if (error && import.meta.env.DEV) {
-          console.error("[BAARO] Session error:", error);
-        }
+        } = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise((_, reject) => {
+            timeoutId = setTimeout(
+              () => reject(new Error("SESSION_RECOVERY_TIMEOUT")),
+              SESSION_RECOVERY_TIMEOUT_MS
+            );
+          }),
+        ]);
+        if (error) throw error;
         if (!mounted || authEventVersionRef.current !== authVersionAtStart) return;
+        setAuthRecoveryError(null);
         if (currentSession?.user?.is_anonymous) {
           if (!isGuestOkThisSession()) {
-            try {
-              await supabase.auth.signOut({ scope: "local" });
-            } catch {}
-            if (!mounted || authEventVersionRef.current !== authVersionAtStart) return;
             resetUserData();
             setIsGuest(false);
             setIsAnonymous(false);
+            void supabase.auth.signOut({ scope: "local" }).catch(() => {});
             return;
           }
           setSession(currentSession);
           setUser(currentSession.user);
           setIsAnonymous(true);
           setIsGuest(false);
-          setLoading(false);
           return;
         }
         if (currentSession?.user) {
@@ -335,30 +349,38 @@ export function AppProvider({ children }) {
           setIsAnonymous(false);
         }
       } catch (error) {
-        if (import.meta.env.DEV) {
+        if (mounted && authEventVersionRef.current === authVersionAtStart) {
+          setAuthRecoveryError("La session locale n’a pas pu être relue.");
+        }
+        if (import.meta.env.DEV && mounted) {
           console.error("[BAARO] Erreur initialisation auth:", error);
         }
       } finally {
-        if (mounted) setLoading(false);
+        clearTimeout(timeoutId);
+        if (mounted && authEventVersionRef.current === authVersionAtStart) {
+          setLoading(false);
+        }
       }
     };
     initialize();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
       const authEventVersion = ++authEventVersionRef.current;
+      setAuthRecoveryError(null);
       if (event === "SIGNED_OUT") void wipeLocalPrivateData();
       if (nextSession?.user?.is_anonymous) {
         if (!isGuestOkThisSession()) {
-          try {
-            await supabase.auth.signOut({ scope: "local" });
-          } catch {}
-          if (!mounted || authEventVersionRef.current !== authEventVersion) return;
           resetUserData();
           setIsGuest(false);
           setIsAnonymous(false);
           setLoading(false);
+          setTimeout(() => {
+            if (mounted && authEventVersionRef.current === authEventVersion) {
+              void supabase.auth.signOut({ scope: "local" }).catch(() => {});
+            }
+          }, 0);
           return;
         }
         setSession(nextSession);
@@ -383,9 +405,10 @@ export function AppProvider({ children }) {
     });
     return () => {
       mounted = false;
+      clearTimeout(timeoutId);
       subscription?.unsubscribe();
     };
-  }, [resetUserData]);
+  }, [authRetry, resetUserData]);
 
   useEffect(() => {
     if (!id) return;
@@ -420,6 +443,9 @@ export function AppProvider({ children }) {
   }, [id, loadProfile, registerDevice]);
 
   const enableGuestMode = useCallback(() => {
+    authEventVersionRef.current += 1;
+    setAuthRecoveryError(null);
+    setLoading(false);
     safeSet(GUEST_OK_KEY, "1");
     safeRemove(GUEST_KEY);
     setIsGuest(true);
@@ -428,6 +454,8 @@ export function AppProvider({ children }) {
   }, [resetUserData]);
 
   const logout = useCallback(async () => {
+    authEventVersionRef.current += 1;
+    setAuthRecoveryError(null);
     clearGuestFlags();
     safeRemove(PROFILE_CACHE_KEY);
     await wipeLocalPrivateData();
@@ -510,7 +538,9 @@ export function AppProvider({ children }) {
       isGuest,
       isAnonymous,
       loading,
+      authRecoveryError,
       enableGuestMode,
+      retrySessionRecovery,
       logout,
       updateProfile,
     }),
@@ -523,7 +553,9 @@ export function AppProvider({ children }) {
       isGuest,
       isAnonymous,
       loading,
+      authRecoveryError,
       enableGuestMode,
+      retrySessionRecovery,
       logout,
       updateProfile,
     ]
