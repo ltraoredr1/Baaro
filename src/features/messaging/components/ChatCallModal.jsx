@@ -112,6 +112,7 @@ export function ChatCallModal({
   const [camOn, setCamOn] = useState(callType === "video");
   const [duration, setDuration] = useState(0);
   const [speakerOn, setSpeakerOn] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const statusRef = useRef(status);
   statusRef.current = status;
   const localVideoRef = useRef(null);
@@ -491,8 +492,9 @@ export function ChatCallModal({
 
   // ── Appel entrant : décrocher ─────────────────────────────────────────────
   const acceptIncoming = async () => {
-    if (!roomUrl || !token || acceptingRef.current) return;
+    if (!roomUrl || !token || acceptingRef.current || statusRef.current !== "incoming") return;
     acceptingRef.current = true;
+    setAccepting(true);
     stopAllSounds();
 
     try {
@@ -503,11 +505,14 @@ export function ChatCallModal({
         "Connexion à l'appel impossible : " + callErrorText(e)
       );
       endCall("missed");
+      acceptingRef.current = false;
+      if (mountedRef.current) setAccepting(false);
       return;
     }
 
     if (!mountedRef.current || endedRef.current) {
       await leaveCall().catch(() => {});
+      acceptingRef.current = false;
       return;
     }
     statusRef.current = "active";
@@ -792,11 +797,15 @@ export function ChatCallModal({
               <button
                 type="button"
                 onClick={acceptIncoming}
-                className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition animate-pulse"
+                disabled={accepting}
+                className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition ${accepting ? "opacity-60" : "animate-pulse"}`}
                 style={{ background: "var(--baaro-success)", color: "#fff" }}
-                aria-label="Accepter"
+                aria-label={accepting ? "Connexion à l’appel" : "Décrocher"}
+                title={accepting ? "Connexion…" : "Décrocher"}
               >
-                {callType === "video" ? <Video size={28} /> : <Phone size={28} />}
+                {accepting ? (
+                  <span className="text-[11px] font-bold leading-tight text-center">Connexion…</span>
+                ) : callType === "video" ? <Video size={28} /> : <Phone size={28} />}
               </button>
             </>
           ) : (
