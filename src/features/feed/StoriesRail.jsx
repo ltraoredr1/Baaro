@@ -108,7 +108,7 @@ export function StoriesRail({ id, onOpenProfile }) {
                     aria-hidden="true"
                   />
                 ) : (
-                  <img src={story.media_url} alt="" className="stories-rail-ring object-cover" />
+                  <img src={story.media_url} alt="" loading="lazy" decoding="async" className="stories-rail-ring object-cover" />
                 )
               ) : (
                 <span className="stories-rail-ring stories-rail-text">

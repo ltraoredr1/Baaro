@@ -2634,6 +2634,8 @@ export function FeedTab({
                           <img
                             src={m.preview}
                             alt="Aperçu"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
                           />
                         )}
@@ -2889,6 +2891,7 @@ export function FeedTab({
             data-post-id={post.id}
             data-author-id={post.author_id}
             className="glass-card baaro-feed-post rounded-2xl p-3 sm:p-5 shadow-xl border flex flex-col gap-3 relative !border-baaro-border"
+            style={{ contentVisibility: "auto", containIntrinsicSize: "720px" }}
             onDoubleClick={() => {
               if (!activeUserId || post.is_shadow) return;
               window.dispatchEvent(new CustomEvent("baaro:double-like", { detail: { postId: post.id } }));
@@ -2910,7 +2913,9 @@ export function FeedTab({
                   {post.avatar ? (
                     <img
                       src={post.avatar}
-            alt="Média de la publication"
+                      alt="Avatar"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (

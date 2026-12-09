@@ -24,7 +24,7 @@ function Media({ item }) {
     return <video src={item.url} controls playsInline preload="metadata" className="w-full rounded-2xl" />;
   }
   if (/audio|\.(mp3|m4a|ogg|wav)/.test(hint)) return <audio src={item.url} controls className="w-full" />;
-  return <img src={item.url} alt="" className="w-full rounded-2xl" />;
+  return <img src={item.url} alt="" loading="lazy" decoding="async" className="w-full rounded-2xl" />;
 }
 
 /** Publication partagée, lisible sans compte. */
