@@ -937,10 +937,13 @@ export const SocialSuggestions = memo(
     const [items, setItems] = useState([]);
     const [busyId, setBusyId] = useState(null);
     const [followedIds, setFollowedIds] = useState(() => new Set());
+    const [suggestionsError, setSuggestionsError] = useState(false);
+    const [retrySuggestions, setRetrySuggestions] = useState(0);
 
     const loadSuggestions = useCallback(async () => {
       if (!isValidAuthUserId(user_id)) {
         setItems([]);
+        setSuggestionsError(false);
         return;
       }
 
@@ -952,15 +955,16 @@ export const SocialSuggestions = memo(
         if (error) throw error;
 
         setItems(Array.isArray(data) ? data : []);
+        setSuggestionsError(false);
       } catch (error) {
         console.error("[BAARO] Erreur chargement suggestions :", error);
-        setItems([]);
+        setSuggestionsError(true);
       }
     }, [user_id]);
 
     useEffect(() => {
       loadSuggestions();
-    }, [loadSuggestions]);
+    }, [loadSuggestions, retrySuggestions]);
 
     const follow = async (item) => {
       const target = item?.id;
@@ -1015,7 +1019,7 @@ export const SocialSuggestions = memo(
       [items, followingIds, followedIds]
     );
 
-    if (!visibleItems.length) return null;
+    if (!visibleItems.length && !suggestionsError) return null;
 
     return (
       <section
@@ -1028,6 +1032,21 @@ export const SocialSuggestions = memo(
             Comptes à découvrir
           </h3>
         </div>
+
+        {suggestionsError && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/5 p-3">
+            <p className="text-xs text-white/70">
+              Suggestions temporairement indisponibles.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetrySuggestions((value) => value + 1)}
+              className="shrink-0 rounded-lg bg-white/10 px-3 py-2 text-xs font-bold"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
 
         <div className="flex gap-3 overflow-x-auto pb-1">
           {visibleItems.map((item) => (
