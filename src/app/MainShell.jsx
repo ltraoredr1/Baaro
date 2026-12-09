@@ -698,6 +698,9 @@ export function MainShell() {
     discover: {
       user_id: id,
       onOpenPost: () => setActiveTab("feed"),
+      onOpenVideos: () => setActiveTab("videos"),
+      onOpenStories: () => setActiveTab("stories"),
+      onOpenDebates: () => setActiveTab("debates"),
       onOpenLive: () => setActiveTab("debates"),
       onOpenProfile: setInspectingProfileId,
       isActive: activeTab === "discover",
