@@ -277,7 +277,9 @@ async function startCallInternal({ roomUrl, token, video = false }) {
 export async function startCall(opts) {
   if (startingLock) return startingLock;
   startingLock = startCallInternal(opts);
-  try { return await startingLock; } finally { startingLock = null; }
+  try { return await startingLock; }
+  catch (error) { await resetNativeCallAudio(); throw error; }
+  finally { startingLock = null; }
 }
 
 export async function joinCall({ roomUrl, token, video = false }) { return startCall({ roomUrl, token, video }); }

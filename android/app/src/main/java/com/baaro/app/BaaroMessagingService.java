@@ -19,7 +19,7 @@ import java.util.Map;
 /** Affiche l'écran d'appel entrant quand BAARO est fermé ou en arrière-plan. */
 public class BaaroMessagingService extends MessagingService {
     static final int INCOMING_ID = 4101;
-    private static final String CHANNEL = "baaro_calls_v1";
+    private static final String CHANNEL = "baaro_calls_v2";
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -36,8 +36,19 @@ public class BaaroMessagingService extends MessagingService {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Appels BAARO", NotificationManager.IMPORTANCE_HIGH));
+            manager.deleteNotificationChannel("baaro_calls_v1");
+            NotificationChannel channel =
+                new NotificationChannel(CHANNEL, "Appels BAARO", NotificationManager.IMPORTANCE_HIGH);
+            channel.setSound(
+                android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
+                new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            channel.enableVibration(true);
+            channel.setVibrationPattern(new long[] { 0, 700, 400, 700 });
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            manager.createNotificationChannel(channel);
         }
         String caller = name == null || name.isEmpty() ? "BAARO" : name;
         PendingIntent screen = intent(1, callId, caller, video, null);
