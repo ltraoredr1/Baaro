@@ -158,37 +158,50 @@ export async function getCallToken({ roomName, userName, isOwner = true }) {
   return callApi({ action: "token", liveId: roomName, roomName, userName: userName || "BAARO", isOwner });
 }
 
-async function startCallInternal({ roomUrl, token, video = false }) {
-  await requestCallPermissions(video);
-  await prepareNativeCallAudio();
-  // Native : token/URL peuvent être périmés → on rafraîchit juste avant le join
+function roomNameFromUrl(url) {
+  try {
+    const u = String(url || "");
+    const path = u.includes("://") ? new URL(u).pathname : u;
+    return path.replace(/^\/+/, "").split("/")[0].split("?")[0] || "";
+  } catch {
+    return String(url || "").split("/").pop()?.split("?")[0] || "";
+  }
+}
+
+function isMissingMeetingError(e) {
+  const msg = String(e?.errorMsg || e?.error?.msg || e?.message || e || "");
+  return /does not exist|introuvable|not found|n'existe pas|meeting.*exist/i.test(msg);
+}
+
+async function resolveJoinCredentials(roomUrl, token) {
   let joinUrl = roomUrl;
   let joinToken = token;
-  if (Capacitor.isNativePlatform() && roomUrl) {
-    try {
-      const roomName = String(roomUrl).split("/").pop()?.split("?")[0] || "";
-      if (roomName) {
-        const refreshed = await getCallToken({ roomName, userName: "BAARO", isOwner: true });
-        if (refreshed?.token) {
-          joinToken = refreshed.token;
-          if (refreshed.url) joinUrl = refreshed.url;
-        }
-      }
-    } catch (e) {
-      console.warn("[calls] refresh token natif:", e?.message || e);
+  const roomName = roomNameFromUrl(roomUrl);
+  if (!roomName) return { joinUrl, joinToken, roomName: "" };
+  try {
+    const refreshed = await getCallToken({ roomName, userName: "BAARO", isOwner: true });
+    if (refreshed?.token) {
+      joinToken = refreshed.token;
+      if (refreshed.url) joinUrl = refreshed.url;
     }
+  } catch (e) {
+    console.warn("[calls] refresh token:", e?.message || e);
   }
-  if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
-  // Daily reste responsable de la capture et du transport média.
+  return { joinUrl, joinToken, roomName };
+}
+
+async function joinOnce(joinUrl, joinToken, video) {
   await destroyExistingCall();
   const instance = DailyIframe.createCallObject({
-    audioSource: true, videoSource: !!video, subscribeToTracksAutomatically: true, dailyConfig: { avoidEval: true },
+    audioSource: true,
+    videoSource: !!video,
+    subscribeToTracksAutomatically: true,
+    dailyConfig: { avoidEval: true },
   });
   callObject = instance;
   try { instance.setSubscribeToTracksAutomatically(true); } catch {}
+  let timer;
   try {
-    // Sans délai maximum, une connexion bloquée laissait l'appel sonner sans jamais s'établir.
-    let timer;
     const joining = instance.join({ url: joinUrl, token: joinToken });
     joining.then(() => {
       if (callObject !== instance) {
@@ -206,10 +219,10 @@ async function startCallInternal({ roomUrl, token, video = false }) {
     if (callObject !== instance) throw new Error("L’appel a été fermé pendant la connexion.");
     await instance.setLocalAudio(true);
     if (video) await instance.setLocalVideo(true);
-    // Réduction de bruit : jamais bloquante, et inutile sur l'app native (le traitement peut ne jamais répondre).
     if (!Capacitor.isNativePlatform()) {
       Promise.resolve(instance.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } })).catch(() => {});
     }
+    return instance;
   } catch (e) {
     if (callObject === instance) await destroyExistingCall();
     else {
@@ -218,10 +231,43 @@ async function startCallInternal({ roomUrl, token, video = false }) {
     }
     throw e;
   }
-  if (hasNativeCall()) {
-    try { await BaaroCall.startOngoing({ video: !!video }); } catch (error) { console.warn("[calls] Service d'appel :", error?.message || error); }
+}
+
+async function startCallInternal({ roomUrl, token, video = false }) {
+  await requestCallPermissions(video);
+  await prepareNativeCallAudio();
+
+  let { joinUrl, joinToken, roomName } = await resolveJoinCredentials(roomUrl, token);
+  if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
+
+  // Sur natif, la salle Daily n'est parfois pas encore visible → petit délai + retries
+  const maxAttempts = Capacitor.isNativePlatform() ? 3 : 1;
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      if (attempt > 1) {
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+        const again = await resolveJoinCredentials(joinUrl || roomUrl, joinToken || token);
+        joinUrl = again.joinUrl || joinUrl;
+        joinToken = again.joinToken || joinToken;
+        roomName = again.roomName || roomName;
+      } else if (Capacitor.isNativePlatform()) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      const instance = await joinOnce(joinUrl, joinToken, video);
+      if (hasNativeCall()) {
+        try { await BaaroCall.startOngoing({ video: !!video }); } catch (error) {
+          console.warn("[calls] Service d'appel :", error?.message || error);
+        }
+      }
+      return instance;
+    } catch (e) {
+      lastError = e;
+      if (!isMissingMeetingError(e) || attempt === maxAttempts) break;
+      console.warn("[calls] salle absente, retry", attempt, roomName);
+    }
   }
-  return instance;
+  throw lastError || new Error("Connexion à l'appel impossible");
 }
 
 export async function startCall(opts) {
