@@ -27,8 +27,11 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
   const [videos, setVideos] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [playingVideoId, setPlayingVideoId] = useState(null);
+  const hasLoadedRef = useRef(false);
+  const loadRequestRef = useRef(0);
   const challenge = DAILY_CHALLENGES[getLocalDayIndex(DAILY_CHALLENGES.length)];
 
   // Références pour contrôler la lecture/pause directe
@@ -50,7 +53,14 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
   };
 
   const load = useCallback(async (isCancelled = () => false) => {
-    setLoading(true);
+    const requestId = ++loadRequestRef.current;
+    const isStale = () => isCancelled() || requestId !== loadRequestRef.current;
+
+    if (hasLoadedRef.current) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
     try {
       // 1. Charger les vidéos
@@ -66,7 +76,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         .limit(12);
 
       if (videoError) throw videoError;
-      if (isCancelled()) return;
+      if (isStale()) return;
       setLoadError("");
 
       let videosWithProfiles = videoRows || [];
@@ -87,7 +97,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
           console.warn("DiscoverHub - profils vidéo :", profilesError.message);
         }
 
-        if (isCancelled()) return;
+        if (isStale()) return;
 
         const profileMap = Object.fromEntries(
           (profiles || []).map((profile) => [profile.id, profile])
@@ -99,7 +109,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         }));
       }
 
-      if (isCancelled()) return;
+      if (isStale()) return;
       setVideos(videosWithProfiles);
 
       // 3. Suggestions sociales
@@ -127,21 +137,23 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         }
       }
 
-      if (isCancelled()) return;
+      if (isStale()) return;
 
       // Pas de requête de secours sur tous les profils : elle pourrait proposer
       // des comptes privés, restreints ou bloqués si le RPC est indisponible.
-      if (isCancelled()) return;
+      if (isStale()) return;
       setSuggestions(suggestionsList);
     } catch (error) {
-      if (isCancelled()) return;
+      if (isStale()) return;
 
       console.warn("DiscoverHub :", error?.message || error);
       setLoadError("Impossible de charger Découvrir. Vérifie ta connexion puis réessaie.");
       // Conserver les données déjà affichées en cas d'échec ponctuel de l'actualisation.
     } finally {
-      if (!isCancelled()) {
+      if (!isStale()) {
+        hasLoadedRef.current = true;
         setLoading(false);
+        setRefreshing(false);
       }
     }
   }, [user_id]);
@@ -214,7 +226,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
     [onOpenPost]
   );
 
-  if (loading) {
+  if (loading && !hasLoadedRef.current) {
     return (
       <div
         className="h-40 rounded-2xl bg-white/5 animate-pulse"
@@ -235,12 +247,12 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         <button
           type="button"
           onClick={() => load()}
-          disabled={loading}
+          disabled={loading || refreshing}
           aria-label="Actualiser Découvrir"
           title="Actualiser"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10 disabled:opacity-40"
         >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          <RefreshCw size={16} className={loading || refreshing ? "animate-spin" : ""} />
         </button>
       </div>
 
