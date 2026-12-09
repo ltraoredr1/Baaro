@@ -20,6 +20,16 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const DB_NAME = "baaro_secure";
 const STORE = "keys";
 const KEY_ID = "local-v1";
+let secureEpoch = 0;
+let secureWipePromise = null;
+const secureWrites = new Set();
+
+function trackSecureWrite(promise) {
+  const tracked = Promise.resolve(promise);
+  secureWrites.add(tracked);
+  void tracked.finally(() => secureWrites.delete(tracked)).catch(() => {});
+  return tracked;
+}
 
 /* ───────── Chiffrement au repos (réutilisable, ex. brouillons ChatInput) ───────── */
 
@@ -118,13 +128,18 @@ export async function decryptString(blob, aad = "") {
 
 /** Stockage chiffré clé/valeur (localStorage). Ne retombe jamais en clair. */
 export async function setSecureItem(name, value) {
-  try {
-    if (value == null || value === "") return localStorage.removeItem(name);
-    const blob = await encryptString(String(value), name);
-    if (blob) localStorage.setItem(name, blob);
-  } catch {
-    /* quota plein : on ne casse jamais l'envoi pour ça */
-  }
+  if (secureWipePromise) return;
+  const epoch = secureEpoch;
+  return trackSecureWrite((async () => {
+    try {
+      if (epoch !== secureEpoch) return;
+      if (value == null || value === "") return localStorage.removeItem(name);
+      const blob = await encryptString(String(value), name);
+      if (epoch === secureEpoch && blob) localStorage.setItem(name, blob);
+    } catch {
+      /* quota plein : on ne casse jamais l'envoi pour ça */
+    }
+  })());
 }
 
 export async function getSecureItem(name) {
@@ -136,21 +151,31 @@ export async function getSecureItem(name) {
   }
 }
 
-/** À appeler à la déconnexion : supprime la clé → tout blob restant devient illisible. */
-export async function wipeSecureStorage() {
+/** À appeler à la déconnexion : invalide aussi toute écriture encore en vol. */
+export function wipeSecureStorage() {
+  if (secureWipePromise) return secureWipePromise;
+  secureEpoch += 1;
   keyPromise = null;
   cache.clear();
   loaded.clear();
-  try {
-    Object.keys(localStorage)
-      .filter(
-        (k) => k.startsWith(KEY_PREFIX) || k.startsWith(LEGACY_PREFIX) || k.startsWith("baaro:draft:")
-      )
-      .forEach((k) => localStorage.removeItem(k));
-    if (hasCrypto()) await idb("readwrite", (s) => s.delete(KEY_ID));
-  } catch {
-    /* ignore */
-  }
+  const pendingWrites = [...secureWrites];
+  const wipe = (async () => {
+    await Promise.allSettled(pendingWrites);
+    try {
+      Object.keys(localStorage)
+        .filter(
+          (k) => k.startsWith(KEY_PREFIX) || k.startsWith(LEGACY_PREFIX) || k.startsWith("baaro:draft:")
+        )
+        .forEach((k) => localStorage.removeItem(k));
+      if (hasCrypto()) await idb("readwrite", (s) => s.delete(KEY_ID));
+    } catch {
+      /* ignore */
+    }
+  })();
+  secureWipePromise = wipe.finally(() => {
+    secureWipePromise = null;
+  });
+  return secureWipePromise;
 }
 
 /* ───────── Boîte d'envoi ───────── */
@@ -172,21 +197,26 @@ const fresh = (items) => {
 const mem = (userId) => cache.get(userId || "anon") || [];
 
 function persist(userId) {
+  if (secureWipePromise) return;
   const id = userId || "anon";
+  const epoch = secureEpoch;
   const prev = chain.get(id) || Promise.resolve();
   const next = prev
     .then(() => loaded.get(id))
     .then(async () => {
+      if (epoch !== secureEpoch) return;
       const items = fresh(mem(userId)).slice(-MAX_ITEMS);
       if (!items.length) return localStorage.removeItem(keyFor(userId));
       const blob = await encryptString(JSON.stringify(items), keyFor(userId));
-      if (blob) localStorage.setItem(keyFor(userId), blob);
+      if (epoch === secureEpoch && blob) localStorage.setItem(keyFor(userId), blob);
     })
     .catch(() => {});
   chain.set(id, next);
+  trackSecureWrite(next);
 }
 
 function commit(userId, items) {
+  if (secureWipePromise) return;
   cache.set(userId || "anon", items.slice(-MAX_ITEMS));
   persist(userId);
   try {
@@ -198,9 +228,12 @@ function commit(userId, items) {
 
 /** Charge + déchiffre la boîte d'envoi, et migre l'ancien format en clair. */
 export function initOutbox(userId) {
+  if (secureWipePromise) return Promise.resolve();
   const id = userId || "anon";
   if (loaded.has(id)) return loaded.get(id);
+  const epoch = secureEpoch;
   const p = (async () => {
+    if (epoch !== secureEpoch) return;
     let stored = [];
     const blob = localStorage.getItem(keyFor(userId));
     if (blob) {
@@ -217,6 +250,7 @@ export function initOutbox(userId) {
     } catch {
       legacy = [];
     }
+    if (epoch !== secureEpoch) return;
     // fusion : ce qui est déjà en mémoire gagne (doublons évités par clientMessageId)
     const merged = new Map();
     [...legacy, ...stored, ...mem(userId)].forEach((m) => merged.set(m.clientMessageId, m));

@@ -35,7 +35,7 @@
     "cap:sync": "npx cap sync",
     "cap:open": "npx cap open android",
     "test:android-nearby": "cd android && bash ./gradlew :nearby-chat:testDebugUnitTest --no-daemon",
-    "ci": "npm run check:lock && npm run check:production && npm run audit:security && npm run check:secrets && npm run check:upstash && npm run check:e2e && npm run check:e2e:smoke && npm run test:messaging-crypto && npm run check:notifications && npm run test:push-preferences && npm run test:push-queue && npm run test:notification-idempotency && npm run test:notification-sounds && npm run check:messaging-rust && npm run test:stories && npm run check:payout && npm run check:performance && npm run check:android && npm run test:android-nearby && npm run test:offline && npm run build",
+    "ci": "npm run check:lock && npm run check:production && npm run audit:security && npm run check:secrets && npm run check:upstash && npm run check:e2e && npm run check:e2e:smoke && npm run test:auth && npm run test:messaging-crypto && npm run check:notifications && npm run test:push-preferences && npm run test:push-queue && npm run test:notification-idempotency && npm run test:notification-sounds && npm run check:messaging-rust && npm run test:stories && npm run check:payout && npm run check:performance && npm run check:android && npm run test:android-nearby && npm run test:offline && npm run build",
     "test:chat-translate": "node scripts/test-chat-autotranslate.mjs",
     "test:feed": "node --test tests/feed/*.test.mjs",
     "test:messaging-crypto": "node --test tests/messaging/*.test.mjs",
@@ -49,6 +49,7 @@
     "pretest:offline": "node scripts/build-offline-wasm.mjs --strict",
     "test:offline": "node scripts/test-offline-core-rust.mjs && node scripts/test-offline-wasm.mjs && npm run test:offline-cache",
     "test:offline-cache": "node --test tests/offline/*.test.mjs",
+    "test:auth": "node --test tests/auth/*.test.mjs",
     "pretest:stories": "node scripts/build-stories-wasm.mjs --strict",
     "test:search": "node --test tests/search/*.test.mjs",
     "test:stories": "node --test tests/stories/*.test.mjs && node scripts/test-story-policy-rust.mjs && node scripts/test-stories-wasm.mjs"

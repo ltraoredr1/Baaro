@@ -13,11 +13,17 @@ import { getDeviceId } from "../device.js";
 import { wipeSecureStorage } from "../lib/messageOutbox.js";
 import { clearSmsNumbers } from "../lib/smsFallback.js";
 import { getSetting } from "../lib/appSettings.js";
+import {
+  clearGuestFlags,
+  clearLocalGuestPreference,
+  getAuthDisposition,
+  hasLocalGuestPreference,
+  isGuestOkThisSession,
+  setLocalGuestPreference,
+} from "./guestMode.js";
 
 export const AppContext = createContext(null);
 
-const GUEST_KEY = "baaro_is_guest";
-const GUEST_OK_KEY = "baaro_guest_ok";
 const PROFILE_CACHE_KEY = "baaro_profile_cache_v1";
 const DEVICE_REG_PREFIX = "baaro_device_reg:";
 const DEVICE_REG_EVERY_MS = 12 * 60 * 60 * 1000; // 12 h
@@ -90,27 +96,6 @@ function safeRemove(key, storage = localStorage) {
   try {
     storage.removeItem(key);
   } catch {}
-}
-
-function clearGuestFlags() {
-  safeRemove(GUEST_KEY);
-  safeRemove(GUEST_OK_KEY);
-  try {
-    safeRemove(GUEST_OK_KEY, sessionStorage);
-  } catch {}
-}
-
-function isGuestOkThisSession() {
-  return (
-    safeGet(GUEST_OK_KEY) === "1" ||
-    (() => {
-      try {
-        return sessionStorage.getItem(GUEST_OK_KEY) === "1";
-      } catch {
-        return false;
-      }
-    })()
-  );
 }
 
 function toUserProfile(data) {
@@ -199,6 +184,10 @@ export function AppProvider({ children }) {
   const [authRecoveryError, setAuthRecoveryError] = useState(null);
   const [authRetry, setAuthRetry] = useState(0);
   const authEventVersionRef = useRef(0);
+  const guestChosenThisRunRef = useRef(false);
+  const signedOutThisRunRef = useRef(false);
+  const authUserIdRef = useRef(null);
+  const privateWipePromiseRef = useRef(Promise.resolve());
 
   const id = user?.id || null;
 
@@ -209,6 +198,52 @@ export function AppProvider({ children }) {
     setUserProfile(DEFAULT_PROFILE);
     setIsAnonymous(false);
   }, []);
+
+  const queuePrivateWipe = useCallback(() => {
+    const pending = privateWipePromiseRef.current
+      .catch(() => {})
+      .then(() => wipeLocalPrivateData());
+    privateWipePromiseRef.current = pending.catch(() => {});
+    return pending;
+  }, []);
+
+  const activateLocalGuest = useCallback(
+    (eventVersion, { needsSignOut = false } = {}) => {
+      resetUserData();
+      authUserIdRef.current = null;
+      setIsGuest(false);
+      setIsAnonymous(false);
+      setLoading(true);
+      void (async () => {
+        try {
+          await queuePrivateWipe();
+          if (needsSignOut) {
+            const { error } = await supabase.auth.signOut({ scope: "local" });
+            if (error) throw error;
+          }
+        } catch (error) {
+          if (authEventVersionRef.current === eventVersion) {
+            setAuthRecoveryError("La session n’a pas pu être neutralisée. Réessayez.");
+            setLoading(false);
+            if (import.meta.env.DEV) {
+              console.error("[BAARO] Échec de fermeture locale de session:", error);
+            }
+          }
+          return;
+        }
+        if (
+          authEventVersionRef.current !== eventVersion ||
+          !hasLocalGuestPreference()
+        ) {
+          return;
+        }
+        setIsGuest(true);
+        setIsAnonymous(false);
+        setLoading(false);
+      })();
+    },
+    [queuePrivateWipe, resetUserData]
+  );
 
   const retrySessionRecovery = useCallback(() => {
     authEventVersionRef.current += 1;
@@ -223,6 +258,7 @@ export function AppProvider({ children }) {
       setUserProfile(DEFAULT_PROFILE);
       return null;
     }
+    if (authUserIdRef.current !== user_id) return null;
     try {
       let { data, error } = await supabase
         .from("profiles")
@@ -230,6 +266,7 @@ export function AppProvider({ children }) {
         .eq("id", user_id)
         .maybeSingle();
       if (error) throw error;
+      if (authUserIdRef.current !== user_id) return null;
 
       if (!data) {
         const short = String(user_id).replace(/-/g, "").slice(0, 12);
@@ -258,6 +295,7 @@ export function AppProvider({ children }) {
             .maybeSingle();
 
           if (reread.error) throw reread.error;
+          if (authUserIdRef.current !== user_id) return null;
           data = reread.data || null;
 
           if (!data && created.error && import.meta.env.DEV) {
@@ -266,6 +304,7 @@ export function AppProvider({ children }) {
         }
       }
       if (data) {
+        if (authUserIdRef.current !== user_id) return null;
         const normalized = { ...data, id: data.id || user_id };
         const mapped = toUserProfile(normalized);
         setProfile(normalized);
@@ -306,8 +345,122 @@ export function AppProvider({ children }) {
   useEffect(() => {
     let mounted = true;
     let timeoutId;
+    let sawNonInitialAuthEvent = false;
+
+    const applyAuthState = (event, nextSession, eventVersion) => {
+      if (!mounted || authEventVersionRef.current !== eventVersion) return;
+      const localGuestPreference = hasLocalGuestPreference();
+      const disposition = getAuthDisposition(event, nextSession, {
+        localGuestPreference,
+        guestChosenThisRun: guestChosenThisRunRef.current,
+        anonymousAllowed: isGuestOkThisSession(),
+      });
+      setAuthRecoveryError(null);
+
+      if (event === "SIGNED_OUT") signedOutThisRunRef.current = true;
+      if (event === "SIGNED_IN") signedOutThisRunRef.current = false;
+
+      if (disposition === "local-guest") {
+        guestChosenThisRunRef.current = true;
+        activateLocalGuest(eventVersion, {
+          needsSignOut: Boolean(nextSession?.user),
+        });
+        if (nextSession?.user) {
+        }
+        return;
+      }
+
+      if (disposition === "reject-anonymous") {
+        clearGuestFlags();
+        guestChosenThisRunRef.current = false;
+        authUserIdRef.current = null;
+        resetUserData();
+        setIsGuest(false);
+        setIsAnonymous(false);
+        setLoading(true);
+        void queuePrivateWipe().finally(() => {
+          if (!mounted || authEventVersionRef.current !== eventVersion) return;
+          setLoading(false);
+          void supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        });
+        return;
+      }
+
+      if (
+        disposition === "authenticated" ||
+        disposition === "supabase-anonymous"
+      ) {
+        if (signedOutThisRunRef.current && event !== "SIGNED_IN") {
+          authUserIdRef.current = null;
+          resetUserData();
+          setIsGuest(false);
+          setIsAnonymous(false);
+          setLoading(true);
+          void queuePrivateWipe().finally(() => {
+            if (mounted && authEventVersionRef.current === eventVersion) {
+              setLoading(false);
+            }
+          });
+          return;
+        }
+        const nextUser = nextSession.user;
+        const previousUserId = authUserIdRef.current;
+        const leavingLocalGuest = guestChosenThisRunRef.current || localGuestPreference;
+        if (disposition === "authenticated") {
+          clearGuestFlags();
+          guestChosenThisRunRef.current = false;
+        } else if (event === "SIGNED_IN") {
+          // Garder le consentement temporaire du flux Supabase anonyme.
+          clearLocalGuestPreference();
+          guestChosenThisRunRef.current = false;
+        }
+
+        const mustWipe =
+          leavingLocalGuest ||
+          Boolean(previousUserId && previousUserId !== nextUser.id);
+        authUserIdRef.current = nextUser.id;
+        const commitSession = () => {
+          if (!mounted || authEventVersionRef.current !== eventVersion) return;
+          setSession(nextSession);
+          setUser(nextUser);
+          setIsGuest(false);
+          setIsAnonymous(disposition === "supabase-anonymous");
+          setLoading(false);
+        };
+
+        if (mustWipe) {
+          resetUserData();
+          setIsGuest(false);
+          setIsAnonymous(false);
+          setLoading(true);
+          void queuePrivateWipe().then(commitSession);
+        } else if (event === "SIGNED_IN") {
+          setLoading(true);
+          void privateWipePromiseRef.current.then(commitSession);
+        } else {
+          commitSession();
+        }
+        return;
+      }
+
+      if (!localGuestPreference) {
+        clearGuestFlags();
+        guestChosenThisRunRef.current = false;
+      }
+      authUserIdRef.current = null;
+      resetUserData();
+      setIsGuest(false);
+      setIsAnonymous(false);
+      setLoading(true);
+      void queuePrivateWipe().finally(() => {
+        if (!mounted || authEventVersionRef.current !== eventVersion) return;
+        setLoading(false);
+      });
+    };
+
     const initialize = async () => {
       const authVersionAtStart = authEventVersionRef.current;
+      let transitionOwnsLoading = false;
       try {
         const {
           data: { session: currentSession },
@@ -323,41 +476,28 @@ export function AppProvider({ children }) {
         ]);
         if (error) throw error;
         if (!mounted || authEventVersionRef.current !== authVersionAtStart) return;
-        setAuthRecoveryError(null);
-        if (currentSession?.user?.is_anonymous) {
-          if (!isGuestOkThisSession()) {
-            resetUserData();
-            setIsGuest(false);
-            setIsAnonymous(false);
-            void supabase.auth.signOut({ scope: "local" }).catch(() => {});
-            return;
-          }
-          setSession(currentSession);
-          setUser(currentSession.user);
-          setIsAnonymous(true);
-          setIsGuest(false);
-          return;
-        }
-        if (currentSession?.user) {
-          setSession(currentSession);
-          setUser(currentSession.user);
-          setIsGuest(false);
-          setIsAnonymous(false);
-        } else {
-          resetUserData();
-          setIsGuest(false);
-          setIsAnonymous(false);
-        }
+        applyAuthState("INITIAL_SESSION", currentSession, authVersionAtStart);
+        transitionOwnsLoading = true;
       } catch (error) {
         if (mounted && authEventVersionRef.current === authVersionAtStart) {
-          setAuthRecoveryError("La session locale n’a pas pu être relue.");
+          if (hasLocalGuestPreference()) {
+            guestChosenThisRunRef.current = true;
+            applyAuthState("INITIAL_SESSION", null, authVersionAtStart);
+            transitionOwnsLoading = true;
+          } else {
+            setAuthRecoveryError("La session locale n’a pas pu être relue.");
+          }
         }
         if (import.meta.env.DEV && mounted) {
           console.error("[BAARO] Erreur initialisation auth:", error);
         }
       } finally {
         clearTimeout(timeoutId);
-        if (mounted && authEventVersionRef.current === authVersionAtStart) {
+        if (
+          mounted &&
+          authEventVersionRef.current === authVersionAtStart &&
+          !transitionOwnsLoading
+        ) {
           setLoading(false);
         }
       }
@@ -367,48 +507,22 @@ export function AppProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (event === "INITIAL_SESSION" && sawNonInitialAuthEvent) return;
+      if (event !== "INITIAL_SESSION") sawNonInitialAuthEvent = true;
       const authEventVersion = ++authEventVersionRef.current;
-      setAuthRecoveryError(null);
-      if (event === "SIGNED_OUT") void wipeLocalPrivateData();
-      if (nextSession?.user?.is_anonymous) {
-        if (!isGuestOkThisSession()) {
-          resetUserData();
-          setIsGuest(false);
-          setIsAnonymous(false);
-          setLoading(false);
-          setTimeout(() => {
-            if (mounted && authEventVersionRef.current === authEventVersion) {
-              void supabase.auth.signOut({ scope: "local" }).catch(() => {});
-            }
-          }, 0);
-          return;
-        }
-        setSession(nextSession);
-        setUser(nextSession.user);
-        setIsAnonymous(true);
-        setIsGuest(false);
-        setLoading(false);
-        return;
-      }
-      if (nextSession?.user) {
-        clearGuestFlags();
-        setSession(nextSession);
-        setUser(nextSession.user);
-        setIsGuest(false);
-        setIsAnonymous(false);
-      } else {
-        resetUserData();
-        setIsGuest(false);
-        setIsAnonymous(false);
-      }
-      setLoading(false);
+      applyAuthState(event, nextSession, authEventVersion);
     });
     return () => {
       mounted = false;
       clearTimeout(timeoutId);
       subscription?.unsubscribe();
     };
-  }, [authRetry, resetUserData]);
+  }, [
+    activateLocalGuest,
+    authRetry,
+    queuePrivateWipe,
+    resetUserData,
+  ]);
 
   useEffect(() => {
     if (!id) return;
@@ -443,29 +557,30 @@ export function AppProvider({ children }) {
   }, [id, loadProfile, registerDevice]);
 
   const enableGuestMode = useCallback(() => {
-    authEventVersionRef.current += 1;
+    const eventVersion = ++authEventVersionRef.current;
     setAuthRecoveryError(null);
-    setLoading(false);
-    safeSet(GUEST_OK_KEY, "1");
-    safeRemove(GUEST_KEY);
-    setIsGuest(true);
-    setIsAnonymous(true);
-    resetUserData();
-  }, [resetUserData]);
+    setLocalGuestPreference();
+    guestChosenThisRunRef.current = true;
+    signedOutThisRunRef.current = true;
+    activateLocalGuest(eventVersion, { needsSignOut: true });
+  }, [activateLocalGuest]);
 
   const logout = useCallback(async () => {
     authEventVersionRef.current += 1;
     setAuthRecoveryError(null);
+    guestChosenThisRunRef.current = false;
+    signedOutThisRunRef.current = true;
+    authUserIdRef.current = null;
     clearGuestFlags();
     safeRemove(PROFILE_CACHE_KEY);
-    await wipeLocalPrivateData();
+    await queuePrivateWipe();
     try {
       await supabase.auth.signOut();
     } catch {}
     setIsGuest(false);
     setIsAnonymous(false);
     resetUserData();
-  }, [resetUserData]);
+  }, [queuePrivateWipe, resetUserData]);
 
   const updateProfile = useCallback(
     async (updates) => {
@@ -483,6 +598,9 @@ export function AppProvider({ children }) {
         .select(PROFILE_SELECT)
         .single();
 
+      if (authUserIdRef.current !== id) {
+        return { ok: false, error: "Session modifiée" };
+      }
       if (saved.error) {
         const retry = await supabase
           .from("profiles")
@@ -490,6 +608,9 @@ export function AppProvider({ children }) {
           .select(PROFILE_SELECT)
           .single();
 
+        if (authUserIdRef.current !== id) {
+          return { ok: false, error: "Session modifiée" };
+        }
         if (retry.error) {
           if (import.meta.env.DEV) {
             console.error(
