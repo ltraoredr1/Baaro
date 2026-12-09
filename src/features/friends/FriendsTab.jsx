@@ -120,21 +120,27 @@ export const FriendsTab = ({ onOpenProfile }) => {
   const { sent, loading: sentLoading, error: sentError, reload: reloadSent } = sentRequests;
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const busyRef = useRef(false);
   const actionRef = useRef(0);
   const userIdRef = useRef(id);
   userIdRef.current = id;
 
   useEffect(() => {
     actionRef.current += 1;
+    busyRef.current = false;
     setBusyId(null);
     setQuery("");
   }, [id]);
 
   const run = async (personId, action, confirmText, success) => {
-    if (busyId || !id || (confirmText && !window.confirm(confirmText))) return;
+    if (busyRef.current || !id) return;
+    if (confirmText && !window.confirm(confirmText)) return;
+
+    busyRef.current = true;
     const actionId = ++actionRef.current;
     const actionUserId = id;
     setBusyId(personId);
+
     try {
       const result = await action();
       if (actionId !== actionRef.current || userIdRef.current !== actionUserId) return;
@@ -146,6 +152,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
       showToast(friendError(e), "error");
     } finally {
       if (actionId === actionRef.current && userIdRef.current === actionUserId) {
+        busyRef.current = false;
         setBusyId(null);
       }
     }
