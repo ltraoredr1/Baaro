@@ -1,24 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Compass, Play, Pause, ExternalLink, Users, Brain, Trophy, Video, Camera, Radio, MessageCircle } from "lucide-react";
+import { Compass, Play, Pause, ExternalLink, Users, Trophy, Video, Camera, Radio, MessageCircle } from "lucide-react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
 import FollowButton from "../features/friends/FollowButton.jsx";
 import { getProfilesByIds } from "../lib/queries.js";
-
-const DAILY_QUIZ = [
-  { category: "Géographie", question: "Quelle est la capitale du Mali ?", answers: ["Sikasso", "Bamako", "Ségou", "Mopti"], correct: 1, fact: "Bamako est la capitale du Mali." },
-  { category: "Sciences", question: "Quelle planète est surnommée la planète rouge ?", answers: ["Vénus", "Mars", "Jupiter", "Mercure"], correct: 1, fact: "La couleur rouge de Mars vient notamment de l’oxyde de fer présent à sa surface." },
-  { category: "Culture", question: "Quel instrument est emblématique de la musique mandingue ?", answers: ["Kora", "Guitare basse", "Violon", "Flûte"], correct: 0, fact: "La kora est un instrument à cordes très présent dans les traditions mandingues." },
-  { category: "Sport", question: "Combien de joueurs d’une équipe de football sont sur le terrain au début d’un match ?", answers: ["9", "10", "11", "12"], correct: 2, fact: "Une équipe aligne 11 joueurs, gardien compris." },
-  { category: "Histoire", question: "Quel ancien empire a fait de Tombouctou un grand centre intellectuel ?", answers: ["Empire du Mali", "Empire romain", "Empire aztèque", "Empire mongol"], correct: 0, fact: "Tombouctou fut un grand centre intellectuel et commercial de l’Empire du Mali." },
-  { category: "Sciences", question: "Quel gaz les plantes absorbent-elles pour la photosynthèse ?", answers: ["Oxygène", "Azote", "Dioxyde de carbone", "Hydrogène"], correct: 2, fact: "Les plantes utilisent le dioxyde de carbone, l’eau et la lumière." },
-  { category: "Culture", question: "Dans quel pays se trouve Dakar ?", answers: ["Gambie", "Sénégal", "Guinée", "Bénin"], correct: 1, fact: "Dakar est la capitale du Sénégal." },
-  { category: "Nature", question: "Quel est le plus grand mammifère vivant ?", answers: ["Éléphant", "Girafe", "Baleine bleue", "Rhinocéros"], correct: 2, fact: "La baleine bleue est le plus grand animal connu." },
-  { category: "Technologie", question: "Que signifie GPS ?", answers: ["Global Positioning System", "General Phone Signal", "Geo Personal Service", "Global Power Source"], correct: 0, fact: "GPS signifie Global Positioning System." },
-  { category: "Géographie", question: "Quel fleuve traverse Bamako ?", answers: ["Le Sénégal", "Le Niger", "Le Nil", "Le Congo"], correct: 1, fact: "Le fleuve Niger traverse Bamako." },
-  { category: "Sciences", question: "Combien de côtés possède un hexagone ?", answers: ["5", "6", "7", "8"], correct: 1, fact: "Un hexagone possède six côtés." },
-  { category: "Culture", question: "Le djembé traditionnel est principalement fabriqué avec…", answers: ["Du bois et une peau", "Du verre", "Du métal", "De la pierre"], correct: 0, fact: "Le djembé traditionnel est un tambour en bois recouvert d’une peau tendue." },
-];
+import DailyQuiz from "./DailyQuiz.jsx";
 
 const DAILY_CHALLENGES = [
   { title: "Montre ton talent", detail: "Publie une courte vidéo de quelque chose que tu sais faire.", action: "videos", label: "Créer une vidéo" },
@@ -41,8 +27,6 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [playingVideoId, setPlayingVideoId] = useState(null);
-  const [quizAnswer, setQuizAnswer] = useState(null);
-  const quiz = DAILY_QUIZ[getLocalDayIndex(DAILY_QUIZ.length)];
   const challenge = DAILY_CHALLENGES[getLocalDayIndex(DAILY_CHALLENGES.length)];
 
   // Références pour contrôler la lecture/pause directe
@@ -244,38 +228,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
       {/* RENDEZ-VOUS QUOTIDIENS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <article className="rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-amber-300">
-              <Brain size={18} />
-              <span className="text-xs font-black uppercase tracking-wider">Quiz du jour</span>
-            </div>
-            <span className="text-[10px] text-white/45">{quiz.category}</span>
-          </div>
-          <p className="text-sm font-bold text-white">{quiz.question}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {quiz.answers.map((answer, index) => {
-              const selected = quizAnswer === index;
-              const answered = quizAnswer !== null;
-              const correct = index === quiz.correct;
-              return (
-                <button key={answer} type="button" disabled={answered} onClick={() => setQuizAnswer(index)}
-                  className={`min-h-10 rounded-xl border px-2 py-2 text-xs font-semibold text-left ${
-                    answered && correct ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-                    : selected ? "border-rose-400/60 bg-rose-500/20 text-rose-200"
-                    : "border-white/10 bg-black/10 text-white/85 hover:bg-white/10"
-                  }`}>
-                  {answer}
-                </button>
-              );
-            })}
-          </div>
-          {quizAnswer !== null && (
-            <p className="text-xs text-white/75" role="status">
-              {quizAnswer === quiz.correct ? "Bonne réponse ! " : "Pas cette fois. "}{quiz.fact}
-            </p>
-          )}
-        </article>
+        <DailyQuiz />
 
         <article className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-fuchsia-500/5 p-4 flex flex-col gap-3">
           <div className="flex items-center gap-2 text-violet-300">
