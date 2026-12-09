@@ -651,7 +651,7 @@ export default function VideoCard({
 
       {/* Colonne d'actions (droite) */}
       <div
-        className="absolute right-3 bottom-28 z-30 flex w-11 flex-col items-center gap-3 [&_svg]:drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] [&_span]:[text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
+        className="absolute right-2 bottom-4 z-30 flex w-10 flex-col items-center gap-2 [&_svg]:drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] [&_span]:[text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -661,18 +661,18 @@ export default function VideoCard({
           aria-label="J'aime"
         >
           <span
-            className={`h-11 w-11 rounded-full flex items-center justify-center ${
+            className={`h-9 w-9 rounded-full flex items-center justify-center ${
               liked ? "bg-[var(--baaro-rose-glow,rgba(236,72,153,.15))]" : "bg-transparent"
             }`}
           >
             <Heart
-              size={22}
+              size={19}
               style={liked ? { color: COLORS.rose } : undefined}
               className={liked ? "" : "text-white"}
               fill={liked ? "currentColor" : "none"}
             />
           </span>
-          <span className="text-[11px] font-black mt-1">
+          <span className="text-[10px] font-black mt-0.5">
             {formatCount(video.likes)}
           </span>
         </button>
@@ -683,10 +683,10 @@ export default function VideoCard({
           className="flex flex-col items-center"
           aria-label="Commentaires"
         >
-          <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-            <MessageCircle size={21} />
+          <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+            <MessageCircle size={19} />
           </span>
-          <span className="text-[11px] font-black mt-1">
+          <span className="text-[10px] font-black mt-0.5">
             {formatCount(video.comments_count)}
           </span>
         </button>
@@ -697,10 +697,10 @@ export default function VideoCard({
           className="flex flex-col items-center"
           aria-label="Reposter"
         >
-          <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-            <Repeat2 size={21} />
+          <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+            <Repeat2 size={19} />
           </span>
-          <span className="text-[11px] font-black mt-1">Reposter</span>
+          <span className="text-[10px] font-black mt-0.5">Reposter</span>
         </button>
 
         <div className="relative">
@@ -712,14 +712,14 @@ export default function VideoCard({
             aria-haspopup={onShareToUser ? "menu" : undefined}
             aria-expanded={onShareToUser ? shareMenuOpen : undefined}
           >
-            <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+            <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
               {shareId === video.id ? (
                 <Check size={21} style={{ color: COLORS.success }} />
               ) : (
-                <Share2 size={21} />
+                <Share2 size={19} />
               )}
             </span>
-            <span className="text-[11px] font-black mt-1">Partager</span>
+            <span className="text-[10px] font-black mt-0.5">Partager</span>
           </button>
           {shareMenuOpen && (
             <div
@@ -762,10 +762,10 @@ export default function VideoCard({
               aria-haspopup="menu"
               aria-expanded={moreOpen}
             >
-              <span className="h-11 w-11 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
-                <MoreHorizontal size={22} />
+              <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
+                <MoreHorizontal size={19} />
               </span>
-              <span className="text-[11px] font-black mt-1">Plus</span>
+              <span className="text-[10px] font-black mt-0.5">Plus</span>
             </button>
             {moreOpen && (
               <div
@@ -848,7 +848,7 @@ export default function VideoCard({
       {/* Barre de progression : tap ou glisser (vidéos uniquement) */}
       {!isImage && (
         <div
-          className="absolute left-3 right-3 bottom-[88px] z-30 h-7 flex items-end pb-2 cursor-pointer"
+          className="absolute left-3 right-3 bottom-12 z-30 h-5 flex items-end pb-1 cursor-pointer"
           style={{ touchAction: "none" }}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={handleSeekStart}
@@ -875,13 +875,13 @@ export default function VideoCard({
       )}
 
       <div
-        className="absolute bottom-8 left-3 right-3 z-30 flex items-center justify-between text-[11px] text-white/65"
+        className="absolute bottom-2 left-3 right-3 z-30 flex items-center justify-between text-[10px] text-white/65"
         onClick={(e) => e.stopPropagation()}
       >
         <span className="flex items-center gap-1">
           {!isImage && (
             <>
-              <Clock3 size={12} />
+              <Clock3 size={11} />
               {video.duration || "00:00"}
             </>
           )}
