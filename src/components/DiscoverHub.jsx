@@ -26,6 +26,7 @@ function getLocalDayIndex(length) {
 export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, onOpenDebates, onOpenLive, onOpenProfile, isActive = true }) {
   const [videos, setVideos] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
+  const [suggestionsError, setSuggestionsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -114,6 +115,8 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
       // 3. Suggestions sociales
       let suggestionsList = [];
+      let suggestionsFailed = false;
+      setSuggestionsError(false);
 
       if (user_id) {
         try {
@@ -123,6 +126,8 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
           });
 
           if (error) {
+            suggestionsFailed = true;
+            setSuggestionsError(true);
             console.warn("DiscoverHub - suggestions :", error.message);
           } else if (Array.isArray(data)) {
             suggestionsList = data
@@ -133,6 +138,8 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
               }));
           }
         } catch (error) {
+          suggestionsFailed = true;
+          setSuggestionsError(true);
           console.warn("DiscoverHub - RPC suggestions :", error?.message || error);
         }
       }
@@ -142,7 +149,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
       // Pas de requête de secours sur tous les profils : elle pourrait proposer
       // des comptes privés, restreints ou bloqués si le RPC est indisponible.
       if (isStale()) return;
-      setSuggestions(suggestionsList);
+      if (!suggestionsFailed) setSuggestions(suggestionsList);
     } catch (error) {
       if (isStale()) return;
 
@@ -260,6 +267,22 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2.5" role="status">
           <p className="text-xs leading-relaxed text-amber-100/80">{loadError}</p>
           <button type="button" onClick={() => load()} className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-2 text-xs font-bold text-amber-100">
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {suggestionsError && user_id && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2.5" role="status">
+          <p className="text-xs text-amber-100/80">
+            Les comptes à découvrir sont temporairement indisponibles.
+          </p>
+          <button
+            type="button"
+            onClick={() => load()}
+            disabled={loading || refreshing}
+            className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40"
+          >
             Réessayer
           </button>
         </div>
