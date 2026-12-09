@@ -174,7 +174,7 @@ export function OfflineTab() {
   const handleFlush = async () => {
     setFlushing(true);
     try {
-      const events = await flushOfflineEvents();
+      const flushedEvents = await flushOfflineEvents();
       const r = await flushOfflineActions();
       const [actions, events, actionDead, eventDead] = await Promise.all([
         getOfflineActionQueueSize(user?.id), getOfflineEventQueueSize(user?.id),
@@ -184,17 +184,17 @@ export function OfflineTab() {
       setEventQueueSize(events);
       const dead = actionDead + eventDead;
       setDeadLetterCount(dead);
-      if (events?.offline || r?.offline) {
+      if (flushedEvents?.offline || r?.offline) {
         showToast("Hors ligne : les éléments conservés seront synchronisés au retour du réseau.", "info");
         return;
       }
-      if (events?.disabled || r?.disabled) {
+      if (flushedEvents?.disabled || r?.disabled) {
         showToast("La synchronisation hors ligne est désactivée dans Réglages.", "info");
         return;
       }
       showToast(
-        r.flushed || events?.flushed
-          ? `${r.flushed || 0} action(s) et ${events?.flushed || 0} événement(s) synchronisé(s).`
+        r.flushed || flushedEvents?.flushed
+          ? `${r.flushed || 0} action(s) et ${flushedEvents?.flushed || 0} événement(s) synchronisé(s).`
           : dead
             ? `${dead} élément(s) nécessitent une intervention.`
             : "Files à jour.",
