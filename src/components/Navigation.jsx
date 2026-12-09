@@ -176,7 +176,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
               aria-current={isActive ? "page" : undefined}
               onClick={() => goTo(item.id)}
               {...warm(item.id)}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 group ${
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] group ${
                 isActive ? "shadow-md scale-[1.02]" : "hover:bg-white/5"
               }`}
               style={{
@@ -221,7 +221,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
         <button
           data-guide-tab="more"
           onClick={() => setMoreOpen(true)}
-          className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 cursor-pointer"
+          className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           style={{ color: C.muted }}
         >
           <Menu size={19} />
@@ -259,7 +259,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
-                className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 bg-transparent ${
+                className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] bg-transparent ${
                   isActive ? "scale-105" : simple ? "opacity-90" : "hover:opacity-100 opacity-70"
                 }`}
                 style={{
@@ -296,7 +296,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
               e.stopPropagation();
               setMoreOpen(true);
             }}
-            className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 cursor-pointer bg-transparent ${
+            className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] cursor-pointer bg-transparent ${
               moreItems.some((m) => m.id === activeTab) || moreOpen ? "scale-105" : "opacity-70 hover:opacity-100"
             }`}
             style={{ color: moreItems.some((m) => m.id === activeTab) || moreOpen ? C.gold : C.muted }}
