@@ -73,11 +73,10 @@ const FALLBACK_COLORS = {
   ivory: "#F5F3EF",
 };
 
-// Onglets « gardés en vie » : une fois visités, ils restent montés (cachés) et se
-// ré-affichent instantanément, avec leurs données et leur position de défilement.
-// Volontairement exclus : videos, debates, messages, assistant, settings, offline
-// (temps réel / caméra / son / lecture au montage).
-const KEEP_ALIVE_TABS = new Set(["feed", "discover", "friends", "community", "companies", "shop"]);
+// Onglets légers gardés en vie pour retrouver immédiatement le fil et les contacts.
+// Les modules lourds sont démontés en quittant l’écran pour libérer mémoire,
+// timers et abonnements réseau.
+const KEEP_ALIVE_TABS = new Set(["feed", "discover", "friends"]);
 
 // Un onglet caché n'est jamais re-rendu par le shell (comparateur mémoïsé).
 const KeepAliveSlot = memo(
