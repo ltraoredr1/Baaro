@@ -36,12 +36,16 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
   // Une vue après 2 s de lecture (ou 80 % d'une vidéo très courte).
   const countView = (post, video) => {
-    if (!user_id || post.author_id === user_id || countedRef.current.has(post.id)) return;
+    if (!isActive || document.visibilityState === "hidden" || !user_id ||
+        post.author_id === user_id || countedRef.current.has(post.id)) return;
     if (video.paused || video.currentTime < Math.min(2, (video.duration || 2) * 0.8)) return;
     countedRef.current.add(post.id);
     supabase.rpc("register_post_view", { p_post_id: post.id }).then(({ error }) => {
-      if (error) console.debug("view registration:", error.message);
-    });
+      if (error) {
+        countedRef.current.delete(post.id);
+        console.debug("view registration:", error.message);
+      }
+    }).catch(() => countedRef.current.delete(post.id));
   };
 
   const load = useCallback(async (isCancelled = () => false) => {
@@ -55,6 +59,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
           "id, text, media_url, media_type, created_at, likes_count, comments_count, author_id"
         )
         .eq("media_type", "video")
+        .eq("is_shadow", false)
         .not("media_url", "is", null)
         .order("created_at", { ascending: false })
         .limit(12);
@@ -100,18 +105,20 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
       if (user_id) {
         try {
-          const { data, error } = await supabase.rpc(
-            "get_social_suggestions",
-            {
-              p_user_id: user_id,
-              p_limit: 8,
-            }
-          );
+          // La fonction SQL existante utilise auth.uid() et accepte uniquement p_limit.
+          const { data, error } = await supabase.rpc("get_social_suggestions", {
+            p_limit: 8,
+          });
 
           if (error) {
             console.warn("DiscoverHub - suggestions :", error.message);
           } else if (Array.isArray(data)) {
-            suggestionsList = data;
+            suggestionsList = data
+              .filter((profile) => profile?.id && profile.id !== user_id)
+              .map((profile) => ({
+                ...profile,
+                display_name: profile.display_name || profile.full_name || profile.name || "",
+              }));
           }
         } catch (error) {
           console.warn("DiscoverHub - RPC suggestions :", error?.message || error);
@@ -120,27 +127,9 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
       if (isCancelled()) return;
 
-      if (suggestionsList.length === 0) {
-        let query = supabase
-          .from("profiles")
-          .select("id, display_name, handle, avatar_url")
-          .order("created_at", { ascending: false })
-          .limit(8);
-
-        if (user_id) {
-          query = query.neq("id", user_id);
-        }
-
-        const { data: fallback, error: fallbackError } = await query;
-
-        if (fallbackError) {
-          console.warn("DiscoverHub - profils suggérés :", fallbackError.message);
-        }
-
-        if (isCancelled()) return;
-        suggestionsList = fallback || [];
-      }
-
+      // Pas de requête de secours sur tous les profils : elle pourrait proposer
+      // des comptes privés, restreints ou bloqués si le RPC est indisponible.
+      if (isCancelled()) return;
       setSuggestions(suggestionsList);
     } catch (error) {
       if (isCancelled()) return;
@@ -170,24 +159,39 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
     setPlayingVideoId(null);
   }, [isActive]);
 
-  // Gestion de la lecture/pause directement sur la carte
-  const handleTogglePlay = (postId) => {
+  useEffect(() => {
+    const pauseWhenHidden = () => {
+      if (document.visibilityState !== "hidden") return;
+      Object.values(videoRefs.current).forEach((video) => video?.pause());
+      setPlayingVideoId(null);
+    };
+    document.addEventListener("visibilitychange", pauseWhenHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", pauseWhenHidden);
+      Object.values(videoRefs.current).forEach((video) => video?.pause());
+    };
+  }, []);
+
+  // Gestion de la lecture/pause directement sur la carte.
+  const handleTogglePlay = async (postId) => {
     const currentVideo = videoRefs.current[postId];
-    if (!currentVideo) return;
-
-    // Met en pause toutes les autres vidéos si une autre jouait
+    if (!currentVideo || !isActive || document.visibilityState === "hidden") return;
     Object.keys(videoRefs.current).forEach((id) => {
-      if (id !== String(postId) && videoRefs.current[id]) {
-        videoRefs.current[id].pause();
-      }
+      if (id !== String(postId)) videoRefs.current[id]?.pause();
     });
-
-    if (currentVideo.paused) {
-      currentVideo.play().then(() => {
-        setPlayingVideoId(postId);
-      }).catch(() => {});
-    } else {
+    if (!currentVideo.paused) {
       currentVideo.pause();
+      setPlayingVideoId(null);
+      return;
+    }
+    try {
+      await currentVideo.play();
+      if (!isActive || document.visibilityState === "hidden") {
+        currentVideo.pause();
+        return;
+      }
+      setPlayingVideoId(postId);
+    } catch {
       setPlayingVideoId(null);
     }
   };
@@ -279,7 +283,17 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
               <div
                 key={post.id}
                 onClick={() => handleTogglePlay(post.id)}
-                className="relative aspect-[9/13] overflow-hidden rounded-[16px] bg-black text-left cursor-pointer group select-none"
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    handleTogglePlay(post.id);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`${playingVideoId === post.id ? "Mettre en pause" : "Lire"} la vidéo de ${post.profiles?.handle || "ce membre"}`}
+                className="relative aspect-[9/13] overflow-hidden rounded-[16px] bg-black text-left cursor-pointer group select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
               >
                 {/* LECTEUR VIDÉO DIRECT */}
                 <video
@@ -288,6 +302,14 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
                   playsInline
                   preload="metadata"
                   onEnded={() => setPlayingVideoId(null)}
+                  onPause={() => setPlayingVideoId((current) => current === post.id ? null : current)}
+                  onPlay={() => {
+                    if (!isActive || document.visibilityState === "hidden") {
+                      videoRefs.current[post.id]?.pause();
+                      return;
+                    }
+                    setPlayingVideoId(post.id);
+                  }}
                   onTimeUpdate={(event) => countView(post, event.currentTarget)}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
@@ -336,9 +358,17 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
                       <div className="w-5 h-5 rounded-full bg-white/10" />
                     )}
 
-                    <span className="text-[11px] text-white/90 font-bold truncate hover:underline">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (post.author_id) onOpenProfile?.(post.author_id);
+                      }}
+                      className="text-[11px] text-white/90 font-bold truncate hover:underline"
+                      aria-label="Ouvrir le profil de l'auteur"
+                    >
                       {post.profiles?.handle || "@membre"}
-                    </span>
+                    </button>
                   </div>
 
                   <div
@@ -406,7 +436,17 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
                   </div>
 
                   {profile.id !== user_id && (
-                    <FollowButton targetId={profile.id} compact />
+                    <div className="flex items-center gap-1.5">
+                      <FollowButton targetId={profile.id} compact />
+                      <button
+                        type="button"
+                        onClick={() => onOpenProfile?.(profile.id)}
+                        className="min-h-8 rounded-lg border border-white/10 px-2 text-[10px] font-semibold text-white/70 hover:bg-white/10"
+                        aria-label={`Voir le profil de ${profile.display_name || profile.handle || "ce membre"}`}
+                      >
+                        Profil
+                      </button>
+                    </div>
                   )}
                 </div>
               );
