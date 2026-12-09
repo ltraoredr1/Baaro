@@ -129,8 +129,26 @@ if ("serviceWorker" in navigator) {
       .catch((error) => console.warn("[BAARO] Nettoyage SW natif ignoré :", error));
   } else if (!import.meta.env.DEV) {
     window.addEventListener("load", () => {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloadedForUpdate = false;
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        // Le premier contrôle après l’installation initiale ne doit pas
+        // provoquer un rechargement inutile. Les versions suivantes, oui.
+        if (!hadController || reloadedForUpdate) return;
+        reloadedForUpdate = true;
+        window.location.reload();
+      });
+
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then((registration) => {
+          // Force une vérification à chaque ouverture : le navigateur peut
+          // conserver l’ancien service worker entre deux déploiements.
+          void registration.update().catch((error) => {
+            console.warn("[BAARO] Vérification de mise à jour indisponible :", error);
+          });
+        })
         .catch((error) => console.warn("[BAARO] Service worker indisponible :", error));
-    });
+    }, { once: true });
   }
 }
