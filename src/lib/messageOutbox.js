@@ -158,13 +158,17 @@ export function wipeSecureStorage() {
   keyPromise = null;
   cache.clear();
   loaded.clear();
+  chain.clear();
   const pendingWrites = [...secureWrites];
   const wipe = (async () => {
     await Promise.allSettled(pendingWrites);
     try {
       Object.keys(localStorage)
         .filter(
-          (k) => k.startsWith(KEY_PREFIX) || k.startsWith(LEGACY_PREFIX) || k.startsWith("baaro:draft:")
+          (k) => k.startsWith(KEY_PREFIX) || k.startsWith(LEGACY_PREFIX) ||
+            k.startsWith("baaro:draft:") || k.startsWith("baaro_story_draft_") ||
+            k.startsWith("baaro_offline_actions_v2:") ||
+            k.startsWith("baaro_offline_feed_events_v2:")
         )
         .forEach((k) => localStorage.removeItem(k));
       if (hasCrypto()) await idb("readwrite", (s) => s.delete(KEY_ID));
@@ -196,23 +200,37 @@ const fresh = (items) => {
 
 const mem = (userId) => cache.get(userId || "anon") || [];
 
+async function writeOutboxSnapshot(userId, items, epoch) {
+  try {
+    if (epoch !== secureEpoch || secureWipePromise) return false;
+    const key = keyFor(userId);
+    if (!items.length) {
+      localStorage.removeItem(key);
+      return true;
+    }
+    const blob = await encryptString(JSON.stringify(items), key);
+    if (!blob || epoch !== secureEpoch || secureWipePromise) return false;
+    localStorage.setItem(key, blob);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function persist(userId) {
-  if (secureWipePromise) return;
+  if (secureWipePromise) return Promise.resolve(false);
   const id = userId || "anon";
   const epoch = secureEpoch;
   const prev = chain.get(id) || Promise.resolve();
   const next = prev
     .then(() => loaded.get(id))
-    .then(async () => {
-      if (epoch !== secureEpoch) return;
-      const items = fresh(mem(userId)).slice(-MAX_ITEMS);
-      if (!items.length) return localStorage.removeItem(keyFor(userId));
-      const blob = await encryptString(JSON.stringify(items), keyFor(userId));
-      if (epoch === secureEpoch && blob) localStorage.setItem(keyFor(userId), blob);
-    })
-    .catch(() => {});
+    .then(() => epoch === secureEpoch
+      ? writeOutboxSnapshot(userId, fresh(mem(userId)).slice(-MAX_ITEMS), epoch)
+      : false)
+    .catch(() => false);
   chain.set(id, next);
   trackSecureWrite(next);
+  return next;
 }
 
 function commit(userId, items) {
@@ -254,9 +272,17 @@ export function initOutbox(userId) {
     // fusion : ce qui est déjà en mémoire gagne (doublons évités par clientMessageId)
     const merged = new Map();
     [...legacy, ...stored, ...mem(userId)].forEach((m) => merged.set(m.clientMessageId, m));
-    cache.set(id, [...merged.values()].slice(-MAX_ITEMS));
-    persist(userId);
-    localStorage.removeItem(legacyKeyFor(userId)); // le clair disparaît dès la migration
+    const migrated = [...merged.values()].slice(-MAX_ITEMS);
+    cache.set(id, migrated);
+    // Ne jamais supprimer l'ancienne file tant que sa copie chiffrée durable
+    // n'a pas été confirmée (quota, IndexedDB/WebCrypto indisponible, etc.).
+    const durable = await trackSecureWrite(
+      writeOutboxSnapshot(userId, fresh(migrated), epoch)
+    );
+    if (durable && epoch === secureEpoch && legacy.length) {
+      localStorage.removeItem(legacyKeyFor(userId));
+    }
+    if (durable && !legacy.length) persist(userId);
     try {
       window.dispatchEvent(new CustomEvent("baaro:outbox"));
     } catch {

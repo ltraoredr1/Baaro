@@ -6,6 +6,7 @@
 import { supabase } from "../supabaseClient.js";
 import { getSetting } from "./appSettings.js";
 import { withOfflineQueueLock } from "./offlineQueueLock.js";
+import { decryptString, encryptString } from "./messageOutbox.js";
 import { isTransientOfflineError } from "./offlineErrorPolicy.js";
 import { OFFLINE_MAX_ATTEMPTS, retryDelayMs, validateOfflineRecord } from "../features/offline/offlineCore.js";
 export { isTransientOfflineError } from "./offlineErrorPolicy.js";
@@ -63,21 +64,31 @@ function isOfflineSyncEnabled() {
 }
 
 function queueKey(userId) { return `${QUEUE_PREFIX}${userId}`; }
-function loadQueue(userId) {
+async function loadQueue(userId) {
   if (!userId || typeof localStorage === "undefined") return [];
-  try {
-    const value = JSON.parse(localStorage.getItem(queueKey(userId)) || "[]");
-    return Array.isArray(value) ? value : [];
-  } catch { return []; }
+  const key = queueKey(userId);
+  const stored = localStorage.getItem(key);
+  if (!stored) return [];
+  let serialized = stored;
+  if (stored.startsWith("v1.")) {
+    serialized = await decryptString(stored, key);
+    if (serialized == null) throw new Error("File offline chiffrée illisible; elle est conservée sans rejeu.");
+  }
+  const value = JSON.parse(serialized);
+  if (!Array.isArray(value)) throw new Error("Format de file offline invalide; données conservées.");
+  if (!stored.startsWith("v1.")) await saveQueue(userId, value); // migration seulement après écriture vérifiée
+  return value;
 }
-function saveQueue(userId, queue) {
+async function saveQueue(userId, queue) {
   if (!userId || typeof localStorage === "undefined") throw new Error("Stockage offline indisponible.");
   if (queue.length > MAX_QUEUE) throw new Error("File offline pleine : synchronisez-la avant d’ajouter d’autres actions.");
   const key = queueKey(userId);
   const serialized = JSON.stringify(queue);
+  const encrypted = await encryptString(serialized, key);
+  if (!encrypted) throw new Error("Chiffrement du stockage offline indisponible; action non conservée.");
   try {
-    localStorage.setItem(key, serialized);
-    if (localStorage.getItem(key) !== serialized) throw new Error("La vérification du stockage a échoué.");
+    localStorage.setItem(key, encrypted);
+    if (localStorage.getItem(key) !== encrypted) throw new Error("La vérification du stockage a échoué.");
   } catch (error) {
     throw new Error(`Impossible de conserver l’action hors ligne : ${error?.message || "stockage indisponible"}`);
   }
@@ -104,13 +115,13 @@ async function enqueue(userId, type, payload) {
     throw new Error("Action offline invalide ou trop volumineuse.");
   }
   await withOfflineQueueLock(`offline-actions:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     if (queue.length >= MAX_QUEUE) throw new Error("File offline pleine : synchronisez-la avant d’ajouter d’autres actions.");
     const duplicate = queue.find((entry) => entry?.status !== "dead" && entry?.type === type &&
       JSON.stringify(entry.payload) === JSON.stringify(item.payload));
     if (duplicate) return;
     queue.push(item);
-    saveQueue(userId, queue);
+    await saveQueue(userId, queue);
   });
   return item;
 }
@@ -151,7 +162,7 @@ async function performFlush() {
   if (!isOfflineSyncEnabled()) return { flushed: 0, remaining: 0, disabled: true };
   const userId = await currentUserId();
   if (!userId) return { flushed: 0, remaining: 0, signedOut: true };
-  const queue = loadQueue(userId);
+  const queue = await loadQueue(userId);
   if (!queue.length) return { flushed: 0, remaining: 0, dead: 0 };
 
   const remaining = [];
@@ -222,7 +233,7 @@ async function performFlush() {
       }
     }
   }
-  saveQueue(userId, remaining);
+  await saveQueue(userId, remaining);
   if (Number.isFinite(nextDelay)) scheduleRetry(nextDelay);
   return { flushed, remaining: remaining.length, dead };
 }
@@ -237,38 +248,38 @@ export async function flushOfflineActions() {
   return pending;
 }
 
-export function getOfflineActionQueueSize(userId) {
+export async function getOfflineActionQueueSize(userId) {
   if (!userId) return 0;
-  return loadQueue(userId).filter((item) => item?.status !== "dead").length;
+  return (await loadQueue(userId)).filter((item) => item?.status !== "dead").length;
 }
-export function getOfflineActionDeadLetterCount(userId) {
+export async function getOfflineActionDeadLetterCount(userId) {
   if (!userId) return 0;
-  return loadQueue(userId).filter((item) => item?.status === "dead").length;
+  return (await loadQueue(userId)).filter((item) => item?.status === "dead").length;
 }
-export function getOfflineActionDeadLetters(userId) {
+export async function getOfflineActionDeadLetters(userId) {
   if (!userId) return [];
-  return loadQueue(userId).filter((item) => item?.status === "dead");
+  return (await loadQueue(userId)).filter((item) => item?.status === "dead");
 }
 export async function retryOfflineActionDeadLetters(userId) {
   if (!userId) return 0;
   return withOfflineQueueLock(`offline-actions:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     let retried = 0;
     const next = queue.map((item) => {
       if (item?.status !== "dead") return item;
       retried += 1;
       return { ...item, status: "pending", attempts: 0, next_attempt_at: 0, last_error: null };
     });
-    saveQueue(userId, next);
+    await saveQueue(userId, next);
     return retried;
   });
 }
 export async function clearOfflineActionDeadLetters(userId) {
   if (!userId) return 0;
   return withOfflineQueueLock(`offline-actions:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     const remaining = queue.filter((item) => item?.status !== "dead");
-    saveQueue(userId, remaining);
+    await saveQueue(userId, remaining);
     return queue.length - remaining.length;
   });
 }

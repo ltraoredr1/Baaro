@@ -216,7 +216,8 @@ export function AppProvider({ children }) {
       setLoading(true);
       void (async () => {
         try {
-          await queuePrivateWipe();
+          // Le mode invité neutralise la session sans détruire les files chiffrées
+          // par UUID : elles ne seront chargées qu’après authentification.
           if (needsSignOut) {
             const { error } = await supabase.auth.signOut({ scope: "local" });
             if (error) throw error;
@@ -242,7 +243,7 @@ export function AppProvider({ children }) {
         setLoading(false);
       })();
     },
-    [queuePrivateWipe, resetUserData]
+    [resetUserData]
   );
 
   const retrySessionRecovery = useCallback(() => {

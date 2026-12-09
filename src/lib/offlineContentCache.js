@@ -312,6 +312,10 @@ export async function resumeOfflinePhotoDownloads(userId, maxPublications = 2) {
 
   const entries = await readAll();
   const publications = entries.filter((entry) => entry.userId === userId && entry.kind === "publication");
+  // Les publications dont les photos n’ont pas encore été tentées passent en
+  // premier, puis les plus anciennes tentatives : un URL expiré ne monopolise
+  // plus chaque reprise et n’empêche pas les publications suivantes d’avancer.
+  publications.sort((a, b) => (Number(a.lastPhotoAttemptAt) || 0) - (Number(b.lastPhotoAttemptAt) || 0));
   let checked = 0;
   let resumed = 0;
   const max = Math.max(1, Math.min(5, Number(maxPublications) || 2));
@@ -326,8 +330,16 @@ export async function resumeOfflinePhotoDownloads(userId, maxPublications = 2) {
     if (requested.every((photo) => cachedUrls.has(photo.url))) continue;
 
     checked += 1;
-    const result = await cacheSavedPublication(userId, entry.data);
-    if (result.cachedPhotos > 0) resumed += 1;
+    try {
+      const result = await cacheSavedPublication(userId, entry.data);
+      if (result.cachedPhotos > 0) resumed += 1;
+    } catch {
+      // Une tentative échouée reste dans le cache, mais ne doit pas bloquer
+      // les suivantes; l’horodatage durable lui cède sa place à la prochaine reprise.
+    } finally {
+      const attempted = { ...entry, lastPhotoAttemptAt: Date.now() };
+      await serialWrite(() => putEntry(attempted));
+    }
   }
 
   return { checked, resumed };

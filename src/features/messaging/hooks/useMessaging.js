@@ -764,8 +764,19 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
   useEffect(() => {
     void flushOutbox();
     const onOnline = () => void flushOutbox();
+    const onResume = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void flushOutbox();
+      }
+    };
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    window.addEventListener("pageshow", onResume);
+    document.addEventListener("visibilitychange", onResume);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("pageshow", onResume);
+      document.removeEventListener("visibilitychange", onResume);
+    };
   }, [flushOutbox]);
 
   return {

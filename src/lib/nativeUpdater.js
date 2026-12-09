@@ -114,13 +114,11 @@ async function verifyPendingNativeInstall() {
     };
 
     emitUpdateResult(result);
-    console.warn("[BAARO Updater] Installation non confirmée :", result);
-
-    return {
-      updated: false,
-      reason: "installation-not-confirmed",
-      version: pending.version
-    };
+    console.warn("[BAARO Updater] Installation annulée ou non confirmée :", result);
+    // L’APK actuellement chargé est connu : la demande précédente a échoué ou
+    // été annulée. La retirer permet un nouveau contrôle / une nouvelle tentative.
+    clearPendingUpdate();
+    return null;
   } catch (error) {
     console.warn("[BAARO Updater] Vérification après installation impossible.", error);
     return null;

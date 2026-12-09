@@ -1,6 +1,7 @@
 import { supabase } from "../supabaseClient.js";
 import { getSetting } from "./appSettings.js";
 import { withOfflineQueueLock } from "./offlineQueueLock.js";
+import { decryptString, encryptString } from "./messageOutbox.js";
 import { isTransientOfflineError } from "./offlineErrorPolicy.js";
 
 const ALLOWED = new Set(["impression", "open", "watch", "complete", "like", "comment", "share", "save", "hide"]);
@@ -14,21 +15,31 @@ function syncEnabled() {
   try { return getSetting("offline_sync") !== false; } catch { return true; }
 }
 function key(userId) { return `${QUEUE_PREFIX}${userId}`; }
-function loadQueue(userId) {
+async function loadQueue(userId) {
   if (!userId || typeof localStorage === "undefined") return [];
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key(userId)) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch { return []; }
+  const storageKey = key(userId);
+  const stored = localStorage.getItem(storageKey);
+  if (!stored) return [];
+  let raw = stored;
+  if (stored.startsWith("v1.")) {
+    raw = await decryptString(stored, storageKey);
+    if (raw == null) throw new Error("File d’événements chiffrée illisible; elle est conservée sans rejeu.");
+  }
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error("Format de file d’événements invalide; données conservées.");
+  if (!stored.startsWith("v1.")) await saveQueue(userId, parsed);
+  return parsed;
 }
-function saveQueue(userId, queue) {
+async function saveQueue(userId, queue) {
   if (!userId || typeof localStorage === "undefined") throw new Error("Stockage offline indisponible.");
   if (queue.length > MAX_QUEUE) throw new Error("File des événements offline pleine.");
   const storageKey = key(userId);
   const raw = JSON.stringify(queue);
+  const encrypted = await encryptString(raw, storageKey);
+  if (!encrypted) throw new Error("Chiffrement indisponible; événement non conservé.");
   try {
-    localStorage.setItem(storageKey, raw);
-    if (localStorage.getItem(storageKey) !== raw) throw new Error("La vérification du stockage a échoué.");
+    localStorage.setItem(storageKey, encrypted);
+    if (localStorage.getItem(storageKey) !== encrypted) throw new Error("La vérification du stockage a échoué.");
   } catch (error) {
     throw new Error(`Événement non conservé : ${error?.message || "stockage indisponible"}`);
   }
@@ -67,7 +78,7 @@ async function enqueue(userId, payload) {
   if (!syncEnabled()) throw new Error("La synchronisation hors ligne est désactivée.");
   if (!userId) throw new Error("Connectez-vous pour conserver cet événement.");
   await withOfflineQueueLock(`offline-feed-events:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     if (queue.length >= MAX_QUEUE) throw new Error("File des événements offline pleine : synchronisez-la avant de continuer.");
     const eventId = UUID_RE.test(payload.event_id || "") ? payload.event_id : createEventId();
     queue.push({
@@ -79,7 +90,7 @@ async function enqueue(userId, payload) {
       attempts: 0,
       next_attempt_at: 0,
     });
-    saveQueue(userId, queue);
+    await saveQueue(userId, queue);
   });
 }
 
@@ -89,9 +100,9 @@ async function performFlush(expectedUserId) {
   const userId = await currentUserId();
   if (!userId) return { flushed: 0, remaining: 0, signedOut: true };
   if (expectedUserId && userId !== expectedUserId) {
-    return { flushed: 0, remaining: loadQueue(expectedUserId).length, userChanged: true };
+    return { flushed: 0, remaining: (await loadQueue(expectedUserId)).length, userChanged: true };
   }
-  let queue = loadQueue(userId);
+  let queue = await loadQueue(userId);
   if (!queue.length) return { flushed: 0, remaining: 0, dead: 0 };
   let migrated = false;
   queue = queue.map((item) => {
@@ -100,7 +111,7 @@ async function performFlush(expectedUserId) {
     return { ...item, event_id: createEventId() };
   });
   // Persist the idempotency key before the network request, including for v2 entries.
-  if (migrated) saveQueue(userId, queue);
+  if (migrated) await saveQueue(userId, queue);
   const remaining = [];
   let flushed = 0;
   let dead = 0;
@@ -149,7 +160,7 @@ async function performFlush(expectedUserId) {
       }
     }
   }
-  saveQueue(userId, remaining);
+  await saveQueue(userId, remaining);
   if (Number.isFinite(nextDelay)) schedule(nextDelay);
   return { flushed, remaining: remaining.length, dead };
 }
@@ -192,38 +203,38 @@ export async function recordFeedEvent(postId, eventType, durationSeconds = 0) {
   }
 }
 
-export function getOfflineEventQueueSize(userId) {
+export async function getOfflineEventQueueSize(userId) {
   if (!userId) return 0;
-  return loadQueue(userId).filter((item) => item?.status !== "dead").length;
+  return (await loadQueue(userId)).filter((item) => item?.status !== "dead").length;
 }
-export function getOfflineEventDeadLetterCount(userId) {
+export async function getOfflineEventDeadLetterCount(userId) {
   if (!userId) return 0;
-  return loadQueue(userId).filter((item) => item?.status === "dead").length;
+  return (await loadQueue(userId)).filter((item) => item?.status === "dead").length;
 }
-export function getOfflineEventDeadLetters(userId) {
+export async function getOfflineEventDeadLetters(userId) {
   if (!userId) return [];
-  return loadQueue(userId).filter((item) => item?.status === "dead");
+  return (await loadQueue(userId)).filter((item) => item?.status === "dead");
 }
 export async function retryOfflineEventDeadLetters(userId) {
   if (!userId) return 0;
   return withOfflineQueueLock(`offline-feed-events:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     let retried = 0;
     const next = queue.map((item) => {
       if (item?.status !== "dead") return item;
       retried += 1;
       return { ...item, status: "pending", attempts: 0, next_attempt_at: 0, last_error: null };
     });
-    saveQueue(userId, next);
+    await saveQueue(userId, next);
     return retried;
   });
 }
 export async function clearOfflineEventDeadLetters(userId) {
   if (!userId) return 0;
   return withOfflineQueueLock(`offline-feed-events:${userId}`, async () => {
-    const queue = loadQueue(userId);
+    const queue = await loadQueue(userId);
     const remaining = queue.filter((item) => item?.status !== "dead");
-    saveQueue(userId, remaining);
+    await saveQueue(userId, remaining);
     return queue.length - remaining.length;
   });
 }

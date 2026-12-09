@@ -150,15 +150,21 @@ export function OfflineTab() {
   }, []);
 
   useEffect(() => {
-    const refresh = () => {
+    const refresh = async () => {
       const userId = user?.id;
-      setQueueSize(getOfflineActionQueueSize(userId));
-      setEventQueueSize(getOfflineEventQueueSize(userId));
-      setDeadLetterCount(getOfflineActionDeadLetterCount(userId) + getOfflineEventDeadLetterCount(userId));
+      try {
+        const [actions, events, actionDead, eventDead] = await Promise.all([
+          getOfflineActionQueueSize(userId), getOfflineEventQueueSize(userId),
+          getOfflineActionDeadLetterCount(userId), getOfflineEventDeadLetterCount(userId),
+        ]);
+        setQueueSize(actions);
+        setEventQueueSize(events);
+        setDeadLetterCount(actionDead + eventDead);
+      } catch { /* les données restent en file; l’interface réessaiera */ }
     };
-    refresh();
+    void refresh();
     window.addEventListener("online", refresh);
-    const id = setInterval(refresh, 5000);
+    const id = setInterval(() => void refresh(), 5000);
     return () => {
       window.removeEventListener("online", refresh);
       clearInterval(id);
@@ -170,9 +176,13 @@ export function OfflineTab() {
     try {
       const events = await flushOfflineEvents();
       const r = await flushOfflineActions();
-      setQueueSize(getOfflineActionQueueSize(user?.id));
-      setEventQueueSize(getOfflineEventQueueSize(user?.id));
-      const dead = getOfflineActionDeadLetterCount(user?.id) + getOfflineEventDeadLetterCount(user?.id);
+      const [actions, events, actionDead, eventDead] = await Promise.all([
+        getOfflineActionQueueSize(user?.id), getOfflineEventQueueSize(user?.id),
+        getOfflineActionDeadLetterCount(user?.id), getOfflineEventDeadLetterCount(user?.id),
+      ]);
+      setQueueSize(actions);
+      setEventQueueSize(events);
+      const dead = actionDead + eventDead;
       setDeadLetterCount(dead);
       if (events?.offline || r?.offline) {
         showToast("Hors ligne : les éléments conservés seront synchronisés au retour du réseau.", "info");
@@ -202,9 +212,13 @@ export function OfflineTab() {
     if (!window.confirm(`Supprimer ${deadLetterCount} élément(s) définitivement échoué(s) ? Les actions encore en attente seront conservées.`)) return;
     try {
       await Promise.all([clearOfflineActionDeadLetters(user.id), clearOfflineEventDeadLetters(user.id)]);
-      setQueueSize(getOfflineActionQueueSize(user.id));
-      setEventQueueSize(getOfflineEventQueueSize(user.id));
-      setDeadLetterCount(getOfflineActionDeadLetterCount(user.id) + getOfflineEventDeadLetterCount(user.id));
+      const [actions, events, actionDead, eventDead] = await Promise.all([
+        getOfflineActionQueueSize(user.id), getOfflineEventQueueSize(user.id),
+        getOfflineActionDeadLetterCount(user.id), getOfflineEventDeadLetterCount(user.id),
+      ]);
+      setQueueSize(actions);
+      setEventQueueSize(events);
+      setDeadLetterCount(actionDead + eventDead);
       showToast("Échecs définitifs supprimés.", "success");
     } catch {
       showToast("Impossible de modifier les files locales.", "error");

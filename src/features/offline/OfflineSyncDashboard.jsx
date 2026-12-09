@@ -72,10 +72,10 @@ export function OfflineSyncDashboard({ userId }) {
     } catch {
       setStorageInfo("Estimation indisponible");
     }
-    const actions = getOfflineActionQueueSize(userId);
-    const events = getOfflineEventQueueSize(userId);
-    const actionErrors = getOfflineActionDeadLetters(userId);
-    const eventErrors = getOfflineEventDeadLetters(userId);
+    const [actions, events, actionErrors, eventErrors] = await Promise.all([
+      getOfflineActionQueueSize(userId), getOfflineEventQueueSize(userId),
+      getOfflineActionDeadLetters(userId), getOfflineEventDeadLetters(userId),
+    ]);
     setCounts({
       actions,
       events,
@@ -142,7 +142,10 @@ export function OfflineSyncDashboard({ userId }) {
         try { localStorage.setItem(syncKey(userId), new Date().toISOString()); } catch { /* statut non bloquant */ }
       }
       await refresh();
-      const remainingErrors = getOfflineActionDeadLetterCount(userId) + getOfflineEventDeadLetterCount(userId);
+      const [actionDead, eventDead] = await Promise.all([
+        getOfflineActionDeadLetterCount(userId), getOfflineEventDeadLetterCount(userId),
+      ]);
+      const remainingErrors = actionDead + eventDead;
       if (events?.offline || actions?.offline) showToast("Hors connexion : la file reste conservée sur cet appareil.", "info");
       else if (events?.disabled || actions?.disabled) showToast("La synchronisation hors ligne est désactivée dans Réglages.", "info");
       else if (remainingErrors) showToast(`${flushed} élément(s) confirmé(s) par le serveur ; ${remainingErrors} erreur(s) à examiner.`, "info");
