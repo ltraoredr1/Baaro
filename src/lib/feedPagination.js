@@ -150,14 +150,14 @@ export async function fetchFeedPage({
       let rowsForRanking = chronological;
       const postIds = chronological.map((row) => row.id).filter(Boolean);
       if (postIds.length) {
-        const { data: repostRows, error: repostError } = await supabase
-          .from("post_reposts")
-          .select("post_id")
-          .in("post_id", postIds);
+        const { data: repostCounts, error: repostError } = await supabase.rpc(
+          "get_post_repost_counts",
+          { p_post_ids: postIds }
+        );
         if (repostError) {
           console.warn("[feed] Impossible de charger les compteurs de reposts :", repostError);
         } else {
-          rowsForRanking = attachRepostCounts(chronological, repostRows || []);
+          rowsForRanking = attachRepostCounts(chronological, repostCounts || []);
         }
       }
 

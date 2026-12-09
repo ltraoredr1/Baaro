@@ -2,7 +2,11 @@ export function attachRepostCounts(rows = [], repostRows = []) {
   const counts = new Map();
   for (const row of repostRows) {
     if (!row?.post_id) continue;
-    counts.set(row.post_id, (counts.get(row.post_id) || 0) + 1);
+    const aggregateCount = Number(row.repost_count);
+    const increment = Number.isFinite(aggregateCount) && aggregateCount >= 0
+      ? Math.trunc(aggregateCount)
+      : 1;
+    counts.set(row.post_id, (counts.get(row.post_id) || 0) + increment);
   }
   return rows.map((row) => {
     if (!row?.id) return row;

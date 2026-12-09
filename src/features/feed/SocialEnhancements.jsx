@@ -717,6 +717,7 @@ export const SocialPostEnhancements = memo(
         }
 
         if (isValidAuthUserId(user_id)) {
+          // Le compteur reflète uniquement les partages réellement enregistrés.
           const { data: share, error } = await supabase
             .from("post_shares")
             .insert({
@@ -730,13 +731,12 @@ export const SocialPostEnhancements = memo(
           if (error) {
             console.warn("[BAARO] Suivi du partage impossible :", error);
           } else if (share?.id) {
+            setShareCount((count) => count + 1);
+            onInteraction?.(post.id, { shareCount: shareCount + 1 });
+            onShared?.(post.id);
             await sendNotification("share", share.id);
           }
         }
-
-        setShareCount((count) => count + 1);
-        onInteraction?.(post.id, { shareCount: shareCount + 1 });
-        onShared?.(post.id);
       } catch (error) {
         console.error("[BAARO] Erreur partage :", error);
         showToast("Impossible de partager cette publication", "error");

@@ -109,3 +109,16 @@ test("construit les compteurs de partages agrégés sans compter une ligne comme
   assert.equal(map.get("p1").shareCount, 7);
   assert.equal(map.get("p2").shareCount, 0);
 });
+
+test("utilise les compteurs de repost agrégés sans les recompter comme des lignes", () => {
+  const rows = [{ id: "p1", reposts_count: 0 }, { id: "p2", reposts_count: 0 }];
+  const aggregates = [
+    { post_id: "p1", repost_count: 1250 },
+    { post_id: "p2", repost_count: 0 },
+  ];
+
+  assert.deepEqual(attachRepostCounts(rows, aggregates), [
+    { id: "p1", reposts_count: 1250 },
+    { id: "p2", reposts_count: 0 },
+  ]);
+});
