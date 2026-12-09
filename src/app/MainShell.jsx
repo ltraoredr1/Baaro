@@ -831,7 +831,7 @@ export function MainShell() {
       {/* =====================================================
           BOUTON FLOTTANT TRANSPARENT (MODE VIDÉO)
           ===================================================== */}
-      {isImmersive && (showUi || activeTab === "videos") && (
+      {isImmersive && showUi && activeTab !== "videos" && (
         <div className="fixed z-[45] flex items-center gap-2" style={{ left: "0.5rem", top: "max(0.5rem, env(safe-area-inset-top, 0px))" }}>
           <button
             type="button"

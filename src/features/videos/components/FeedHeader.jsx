@@ -29,11 +29,9 @@ export default function FeedHeader({
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 pointer-events-none">
+    <header className="fixed left-0 right-0 z-50 px-3.5 pt-2 pb-2 pointer-events-none" style={{ top: "env(safe-area-inset-top, 0px)" }}>
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1">
-          <div className="w-11 shrink-0" aria-hidden="true" />
-
           {showModeSwitcher && (
             <nav
               aria-label="Fil vidéo"
