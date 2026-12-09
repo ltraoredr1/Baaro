@@ -296,11 +296,12 @@ async def health():
     available_count = sum(
         1 for provider in providers if provider["available"]
     )
-    ready = bool(SECRET) and len(configured) > 0 and available_count > 0
+    ready = bool(SECRET)
 
     return {
         "service": "baaro-python",
         "status": "ok" if ready else "degraded",
+        "ai_status": "ok" if available_count > 0 else "degraded",
         "version": "1.2.1",
         "authentication_configured": bool(SECRET),
         "ai": {

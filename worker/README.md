@@ -14,6 +14,22 @@ Les sources R2 sont téléchargées vers un fichier temporaire sur disque (`BAAR
 
 Pour les très gros fichiers, le worker doit être déployé sur une machine/disque ayant assez d'espace temporaire. Le navigateur reste responsable de l'upload vers R2 via les API BAARO existantes.
 
+## Moteur Python
+
+Le moteur Python fonctionne dans le même déploiement Render que le worker média.
+Il est accessible par `POST /v1/process` et son état par `GET /health/python`.
+Il ne nécessite ni deuxième serveur ni deuxième déploiement.
+
+Configurer dans Render et Vercel :
+- `BAARO_PYTHON_URL=https://baaro.onrender.com` (sans chemin).
+- `BAARO_PYTHON_SECRET` : même secret aléatoire dans les deux services.
+- Dans Render, conserver les clés des fournisseurs IA déjà utilisés.
+
+Générer le secret avec `openssl rand -hex 32`.
+La santé Python reste OK même si les fournisseurs IA sont momentanément indisponibles :
+les fonctions locales de normalisation et d'analyse restent utilisables.
+Le champ `ai_status` indique séparément la disponibilité de l'IA.
+
 ## Variables
 
 Voir `.env.example` à la racine. Les variables principales sont `R2_*`, `BAARO_WORKER_SECRET`, `BAARO_WORKER_PORT`, `BAARO_WORKER_TMP_DIR`, `FFMPEG_BIN`, `FFPROBE_BIN`, `WHISPER_BIN`, `OPENAI_API_KEY`, `OPENAI_API_BASE` et `OPENAI_MODEL`.

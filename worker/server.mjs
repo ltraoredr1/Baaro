@@ -97,8 +97,7 @@ const server = http.createServer(async (req, res) => {
       if (
         health.status !== "ok" ||
         health.authentication_configured !== true ||
-        !health.ai ||
-        health.ai.available_count < 1
+        !health.ai
       ) {
         throw new Error("Python AI engine not ready");
       }
@@ -109,6 +108,8 @@ const server = http.createServer(async (req, res) => {
         python: {
           status: health.status,
           version: health.version,
+          status: health.status,
+          ai_status: health.ai_status || "degraded",
           ai: health.ai,
         },
       });
