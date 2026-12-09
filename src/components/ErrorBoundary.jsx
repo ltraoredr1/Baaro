@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component {
       const isChunk = String(this.state.error?.message || "").includes("Failed to fetch");
 
       return (
-        <div className="min-h-[50vh] flex items-center justify-center p-6" style={{ background: C.surface, color: C.ivory }}>
+        <div role="alert" aria-live="assertive" className="min-h-[50vh] flex items-center justify-center p-6" style={{ background: C.surface, color: C.ivory }}>
           <div className="text-center max-w-[340px] w-full rounded-2xl border p-6" style={{ background: C.surface2, borderColor: C.border }}>
             <div className="text-4xl mb-4">⚠️</div>
             <h2 className="text-[15px] font-bold mb-2" style={{ color: C.gold }}>
@@ -64,11 +64,11 @@ export class ErrorBoundary extends Component {
             </p>
             <div className="flex gap-2.5 justify-center">
               {!isChunk && (
-                <button onClick={this.handleReset} className="px-4 py-2.5 rounded-xl text-[13px] font-semibold" style={{ background: C.surface2, color: C.ivory, border: `1px solid ${C.border}` }}>
+                <button type="button" onClick={this.handleReset} className="px-4 py-2.5 rounded-xl text-[13px] font-semibold" style={{ background: C.surface2, color: C.ivory, border: `1px solid ${C.border}` }}>
                   Réessayer
                 </button>
               )}
-              <button onClick={this.handleReload} className="px-5 py-2.5 rounded-xl text-[13px] font-bold" style={{ background: `linear-gradient(135deg, ${C.gold} 0%, #2DBFA6 100%)`, color: "#0B1220" }}>
+              <button type="button" onClick={this.handleReload} className="px-5 py-2.5 rounded-xl text-[13px] font-bold" style={{ background: `linear-gradient(135deg, ${C.gold} 0%, #2DBFA6 100%)`, color: "#0B1220" }}>
                 Recharger
               </button>
             </div>
