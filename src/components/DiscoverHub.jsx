@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Compass, Play, Pause, ExternalLink, Users, Trophy, Video, Camera, Radio, MessageCircle } from "lucide-react";
+import { Compass, Play, Pause, ExternalLink, Users, Trophy, Video, Camera, Radio, MessageCircle, RefreshCw } from "lucide-react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
 import FollowButton from "../features/friends/FollowButton.jsx";
@@ -23,10 +23,11 @@ function getLocalDayIndex(length) {
   return Math.floor((now - start) / 86400000) % length;
 }
 
-export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, onOpenDebates, onOpenLive, isActive = true }) {
+export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, onOpenDebates, onOpenLive, onOpenProfile, isActive = true }) {
   const [videos, setVideos] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [playingVideoId, setPlayingVideoId] = useState(null);
   const challenge = DAILY_CHALLENGES[getLocalDayIndex(DAILY_CHALLENGES.length)];
 
@@ -66,6 +67,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
 
       if (videoError) throw videoError;
       if (isCancelled()) return;
+      setLoadError("");
 
       let videosWithProfiles = videoRows || [];
 
@@ -135,8 +137,8 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
       if (isCancelled()) return;
 
       console.warn("DiscoverHub :", error?.message || error);
-      setVideos([]);
-      setSuggestions([]);
+      setLoadError("Impossible de charger Découvrir. Vérifie ta connexion puis réessaie.");
+      // Conserver les données déjà affichées en cas d'échec ponctuel de l'actualisation.
     } finally {
       if (!isCancelled()) {
         setLoading(false);
@@ -145,12 +147,13 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
   }, [user_id]);
 
   useEffect(() => {
+    if (!isActive) return undefined;
     let cancelled = false;
     load(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [load, isActive]);
 
   // L'onglet reste monté quand on le quitte : on coupe la vidéo.
   useEffect(() => {
@@ -225,11 +228,30 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
     <section className="space-y-4">
       <div className="flex items-center gap-2 px-1">
         <Compass size={20} className="!text-baaro-gold" />
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-white font-bold text-[16px]">Découvrir</h2>
           <p className="text-[12px] text-white/60">Vidéos et personnes pour toi</p>
         </div>
+        <button
+          type="button"
+          onClick={() => load()}
+          disabled={loading}
+          aria-label="Actualiser Découvrir"
+          title="Actualiser"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10 disabled:opacity-40"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+        </button>
       </div>
+
+      {loadError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2.5" role="status">
+          <p className="text-xs leading-relaxed text-amber-100/80">{loadError}</p>
+          <button type="button" onClick={() => load()} className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-2 text-xs font-bold text-amber-100">
+            Réessayer
+          </button>
+        </div>
+      )}
 
       {/* RENDEZ-VOUS QUOTIDIENS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -388,14 +410,19 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
         </div>
       )}
 
-      {videos.length === 0 && (
-        <p className="text-xs text-white/60 px-1">
-          Aucune vidéo à découvrir pour le moment.
-        </p>
+      {videos.length === 0 && !loading && !loadError && (
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center">
+          <Video size={25} className="mx-auto mb-2 text-white/35" />
+          <p className="text-sm font-semibold text-white/75">Pas encore de vidéo à découvrir</p>
+          <p className="mt-1 text-xs text-white/45">Reviens plus tard pour voir les nouvelles publications de la communauté.</p>
+          <button type="button" onClick={() => onOpenVideos?.()} className="mt-3 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white/85">
+            Explorer toutes les vidéos
+          </button>
+        </div>
       )}
 
       {/* PERSONNES À SUIVRE */}
-      {suggestions.length > 0 && (
+      {user_id && suggestions.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 px-1 pt-2">
             <Users size={14} className="opacity-50" />
