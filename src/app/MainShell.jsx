@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, Suspense, lazy, memo } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Bell, Search } from "lucide-react";
-import { Bell, Search } from "lucide-react";
 import { useApp } from "../contexts/AppContext.jsx";
 import { Header } from "../components/Header.jsx";
 import { Navigation } from "../components/Navigation.jsx";
