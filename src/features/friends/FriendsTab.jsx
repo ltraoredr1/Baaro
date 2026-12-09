@@ -120,19 +120,34 @@ export const FriendsTab = ({ onOpenProfile }) => {
   const { sent, loading: sentLoading, error: sentError, reload: reloadSent } = sentRequests;
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const actionRef = useRef(0);
+  const userIdRef = useRef(id);
+  userIdRef.current = id;
+
+  useEffect(() => {
+    actionRef.current += 1;
+    setBusyId(null);
+    setQuery("");
+  }, [id]);
 
   const run = async (personId, action, confirmText, success) => {
-    if (busyId || (confirmText && !window.confirm(confirmText))) return;
+    if (busyId || !id || (confirmText && !window.confirm(confirmText))) return;
+    const actionId = ++actionRef.current;
+    const actionUserId = id;
     setBusyId(personId);
     try {
       const result = await action();
+      if (actionId !== actionRef.current || userIdRef.current !== actionUserId) return;
       if (result?.error) throw new Error(result.error.message || result.error);
       showToast(success, "success");
+      emitRelationChange();
     } catch (e) {
+      if (actionId !== actionRef.current || userIdRef.current !== actionUserId) return;
       showToast(friendError(e), "error");
     } finally {
-      setBusyId(null);
-      emitRelationChange();
+      if (actionId === actionRef.current && userIdRef.current === actionUserId) {
+        setBusyId(null);
+      }
     }
   };
 
@@ -180,7 +195,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
               <Row key={f.id} person={f} onOpen={() => onOpenProfile?.(f.id)}>
                 <button
                   type="button"
-                  disabled={busyId === f.id}
+                  disabled={Boolean(busyId)}
                   aria-label="Retirer des amis"
                   title="Retirer des amis"
                   onClick={() => run(f.id, () => removeFriend(f.id), "Retirer cet ami ?", "Ami retiré.")}
@@ -191,7 +206,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
                 </button>
                 <button
                   type="button"
-                  disabled={busyId === f.id}
+                  disabled={Boolean(busyId)}
                   aria-label="Bloquer"
                   title="Bloquer"
                   onClick={() => run(f.id, async () => {
@@ -232,7 +247,7 @@ export const FriendsTab = ({ onOpenProfile }) => {
               <Row key={p.id} person={p} onOpen={() => onOpenProfile?.(p.id)}>
                 <button
                   type="button"
-                  disabled={busyId === p.id}
+                  disabled={Boolean(busyId)}
                   onClick={() => run(p.id, () => cancelFriendRequest(p.id), null, "Demande annulée.")}
                   className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-50"
                   style={{ color: COLORS.muted, border: `1px solid ${COLORS.border}` }}
