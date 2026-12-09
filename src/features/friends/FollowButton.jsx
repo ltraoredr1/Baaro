@@ -49,6 +49,9 @@ const FollowButton = ({ targetId, compact = false }) => {
   const checkRef = useRef(0);
   const mutationRef = useRef(false);
   const loadedRef = useRef(null);
+  const identityRef = useRef("");
+  const mutationVersionRef = useRef(0);
+  identityRef.current = `${id || ""}:${targetId || ""}`;
 
   const validTarget = isValidAuthUserId(targetId);
   const isSelf = Boolean(id && validTarget && id === targetId);
@@ -90,9 +93,13 @@ const FollowButton = ({ targetId, compact = false }) => {
   }, [id, targetId, validTarget, isSelf]);
 
   useEffect(() => {
+    mutationVersionRef.current += 1;
+    mutationRef.current = false;
     check();
     return () => {
       checkRef.current += 1;
+      mutationVersionRef.current += 1;
+      mutationRef.current = false;
     };
   }, [check]);
 
@@ -106,6 +113,8 @@ const FollowButton = ({ targetId, compact = false }) => {
     if (relation?.is_friend || relation?.status === "pending") return;
 
     mutationRef.current = true;
+    const mutationVersion = ++mutationVersionRef.current;
+    const mutationIdentity = identityRef.current;
     setLoading(true);
 
     try {
@@ -117,6 +126,10 @@ const FollowButton = ({ targetId, compact = false }) => {
         .eq("followed_id", targetId)
         .maybeSingle();
       if (freshError) throw freshError;
+      if (
+        mutationVersion !== mutationVersionRef.current ||
+        mutationIdentity !== identityRef.current
+      ) return;
 
       const shown = relation?.status === "accepted";
       const actual = fresh?.status === "accepted";
@@ -126,15 +139,27 @@ const FollowButton = ({ targetId, compact = false }) => {
         });
         if (error) throw error;
       }
-      await check();
+      if (
+        mutationVersion === mutationVersionRef.current &&
+        mutationIdentity === identityRef.current
+      ) await check();
     } catch (error) {
-      console.error("[FollowButton] toggle:", error);
-      showToast(friendError(error), "error");
-      await check();
+      if (
+        mutationVersion === mutationVersionRef.current &&
+        mutationIdentity === identityRef.current
+      ) {
+        console.error("[FollowButton] toggle:", error);
+        showToast(friendError(error), "error");
+        await check();
+      }
     } finally {
-      mutationRef.current = false;
-      setLoading(false);
-      emitRelationChange();
+      if (mutationVersion === mutationVersionRef.current) {
+        mutationRef.current = false;
+        if (mutationIdentity === identityRef.current) {
+          setLoading(false);
+          emitRelationChange();
+        }
+      }
     }
   };
 
