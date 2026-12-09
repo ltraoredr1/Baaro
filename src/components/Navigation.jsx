@@ -241,12 +241,12 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
         aria-label={t("nav.main", "Navigation principale")}
         className={`${variant === "bar" ? "" : "lg:hidden "}fixed bottom-0 left-0 end-0 border-t z-[45] backdrop-blur-2xl shadow-2xl`}
         style={{
-          background: C.bg,
+          background: "transparent",
           borderColor: C.border,
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
-        <div className="flex items-center justify-around px-1.5 py-2">
+        <div className="flex items-center justify-around px-1 py-1">
           {mainItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -259,7 +259,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
-                className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 ${
+                className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 bg-transparent ${
                   isActive ? "scale-105" : simple ? "opacity-90" : "hover:opacity-100 opacity-70"
                 }`}
                 style={{
@@ -268,10 +268,10 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
               >
                 <div
                   className="relative p-1 rounded-xl transition-all"
-                  style={{ background: isActive ? C.goldGlow : "transparent" }}
+                  style={{ background: "transparent" }}
                 >
                   <span className={pulsing ? "baaro-tab-pulse" : "inline-flex"}>
-                    <Icon size={iconSize} />
+                    <Icon size={simple ? 24 : 18} />
                   </span>
                   {item.id === "messages" && unreadMessages > 0 && (
                     <span className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center" style={{ background: C.gold, color: C.bg }}>
@@ -279,7 +279,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                     </span>
                   )}
                 </div>
-                <span className={`${simple ? "text-sm font-extrabold" : "text-[12px] font-semibold"} tracking-tight`}>
+                <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
                   {t(`nav.${item.id}`, item.label)}
                 </span>
               </button>
@@ -296,15 +296,15 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
               e.stopPropagation();
               setMoreOpen(true);
             }}
-            className={`flex ${simple ? "min-h-[4.5rem] flex-1" : "min-h-14"} min-w-11 flex-col items-center justify-center gap-1 px-1.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
+            className={`flex ${simple ? "min-h-14 flex-1" : "min-h-12"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 cursor-pointer bg-transparent ${
               moreItems.some((m) => m.id === activeTab) || moreOpen ? "scale-105" : "opacity-70 hover:opacity-100"
             }`}
             style={{ color: moreItems.some((m) => m.id === activeTab) || moreOpen ? C.gold : C.muted }}
           >
-            <div className="p-1 rounded-xl" style={{ background: C.surface2 }}>
-              <Menu size={iconSize} />
+            <div className="p-1 rounded-lg" style={{ background: "transparent" }}>
+              <Menu size={simple ? 24 : 18} />
             </div>
-            <span className={`${simple ? "text-sm font-extrabold" : "text-[12px] font-semibold"} tracking-tight`}>
+            <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
               {moreLabel}
             </span>
           </button>
