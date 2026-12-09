@@ -263,6 +263,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     onOpen: openUpload,
     onRecorded: handleFileSelected,
     filter,
+    collab: videoCollab,
   });
 
   // Garder la dernière version de la fonction pour l'événement global.

@@ -16,6 +16,8 @@ export default function CameraOverlay({ camera, filter }) {
     toggleCameraFacing,
     cameraRecording,
     cameraVideoRef,
+    duoVideoRef,
+    collab,
     cameraFacing,
     cameraError,
     cameraFiltered,
@@ -35,7 +37,7 @@ export default function CameraOverlay({ camera, filter }) {
           <X size={20} />
         </button>
         <div className="text-center">
-          <div className="font-black">Caméra BAARO</div>
+          <div className="font-black">{collab?.mode === "duo" ? "Duo BAARO" : "Caméra BAARO"}</div>
           <div className="text-xs text-white/50">
             {formatTime(cameraSeconds)}
           </div>
@@ -51,7 +53,18 @@ export default function CameraOverlay({ camera, filter }) {
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center px-3">
-        <div className="relative w-full max-w-md h-full max-h-[78dvh] rounded-3xl overflow-hidden bg-zinc-950">
+        <div className={`relative w-full max-w-md h-full max-h-[78dvh] rounded-3xl overflow-hidden bg-zinc-950 ${collab?.mode === "duo" ? "grid grid-cols-2" : ""}`}>
+          {collab?.mode === "duo" && (
+            <video
+              ref={duoVideoRef}
+              src={collab.sourceUrl}
+              crossOrigin="anonymous"
+              playsInline
+              preload="auto"
+              loop
+              className="h-full w-full object-cover"
+            />
+          )}
           <video
             ref={cameraVideoRef}
             autoPlay

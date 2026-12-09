@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFilteredCameraStream } from "../utils/filterRender.js";
 import { pickRecorderMime } from "../utils/videoRenderer.js";
+import { startDuoRecording } from "../utils/duoRenderer.js";
 
 // Créateur caméra : aucun plafond de durée imposé par BAARO.
 // onOpen : appelé à l'ouverture (ex. afficher la fenêtre de publication).
 // onRecorded(file) : appelé avec le fichier vidéo une fois l'enregistrement terminé.
-export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
+export function useCamera({ onOpen, onRecorded, filter = null, collab = null } = {}) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraFacing, setCameraFacing] = useState("user");
   const [cameraRecording, setCameraRecording] = useState(false);
@@ -13,6 +14,8 @@ export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
   const [cameraError, setCameraError] = useState("");
   const [cameraFiltered, setCameraFiltered] = useState(false);
   const cameraVideoRef = useRef(null);
+  const duoVideoRef = useRef(null);
+  const duoRecorderRef = useRef(null);
   const cameraStreamRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const cameraChunksRef = useRef([]);
@@ -36,6 +39,8 @@ export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
   const stopCameraStream = useCallback(() => {
     cameraRequestRef.current += 1;
     suppressRecordingRef.current = true;
+    duoRecorderRef.current?.cancel?.();
+    duoRecorderRef.current = null;
     if (cameraTimerRef.current) {
       clearInterval(cameraTimerRef.current);
       cameraTimerRef.current = null;
@@ -126,7 +131,50 @@ export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
     return () => stopCameraStream();
   }, [stopCameraStream]);
 
-  const startCameraRecording = () => {
+  const startCameraRecording = async () => {
+    if (collab?.mode === "duo") {
+      const stream = cameraStreamRef.current;
+      const sourceVideo = duoVideoRef.current;
+
+      if (!stream || !sourceVideo) {
+        setCameraError("La caméra ou la vidéo source est indisponible.");
+        return;
+      }
+
+      try {
+        setCameraError("");
+        suppressRecordingRef.current = false;
+
+        const controller = await startDuoRecording({
+          sourceVideo,
+          cameraVideo: cameraVideoRef.current,
+          cameraStream: stream,
+          onRecorded: (file) => {
+            duoRecorderRef.current = null;
+            if (suppressRecordingRef.current) return;
+            onRecordedRef.current?.(file);
+            setCameraOpen(false);
+            setCameraRecording(false);
+            setCameraSeconds(0);
+            stopCameraStream();
+          },
+          onError: (message) => setCameraError(message),
+        });
+
+        duoRecorderRef.current = controller;
+        setCameraRecording(true);
+        setCameraSeconds(0);
+        cameraTimerRef.current = setInterval(
+          () => setCameraSeconds((value) => value + 1),
+          1000,
+        );
+      } catch (error) {
+        console.error("BAARO Duo:", error);
+        setCameraError(error?.message || "Impossible de démarrer le Duo.");
+      }
+      return;
+    }
+
     const stream = cameraStreamRef.current;
     if (!stream) {
       setCameraError("La caméra n'est pas ouverte.");
@@ -216,6 +264,16 @@ export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
   };
 
   const stopCameraRecording = () => {
+    if (duoRecorderRef.current) {
+      duoRecorderRef.current.stop();
+      if (cameraTimerRef.current) {
+        clearInterval(cameraTimerRef.current);
+        cameraTimerRef.current = null;
+      }
+      setCameraRecording(false);
+      return;
+    }
+
     if (mediaRecorderRef.current?.state === "recording") {
       suppressRecordingRef.current = false;
       mediaRecorderRef.current.stop();
@@ -235,6 +293,8 @@ export function useCamera({ onOpen, onRecorded, filter = null } = {}) {
     cameraError,
     cameraFiltered,
     cameraVideoRef,
+    duoVideoRef,
+    collab,
     openCamera,
     closeCamera,
     toggleCameraFacing,
