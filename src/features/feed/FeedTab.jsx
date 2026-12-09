@@ -2645,7 +2645,7 @@ export function FeedTab({
             </div>
 
             <div
-              className="sticky bottom-0 z-10 flex items-center justify-between border-t p-3 flex-wrap gap-2 shrink-0 bg-baaro-surface !border-baaro-border pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              className="relative z-10 flex items-center justify-between border-t p-3 flex-wrap gap-2 shrink-0 bg-baaro-surface !border-baaro-border pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             >
               {uploadProgress && (
                 <div className="basis-full" role="status" aria-live="polite">
