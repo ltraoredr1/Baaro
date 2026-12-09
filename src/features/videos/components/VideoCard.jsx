@@ -219,8 +219,8 @@ export default function VideoCard({
   const isOwner = !!user?.id && authorId === user.id;
   const canTip = !!user?.id && !!authorId && !isOwner;
 
-  // Aucun téléchargement anticipé : la lecture déclenche elle-même le chargement.
-  const videoPreload = "none";
+  // Chargement léger de la vidéo active et de la suivante : moins d’attente sans charger tout le fil.
+  const videoPreload = loadMode === "active" || loadMode === "preload" ? "metadata" : "none";
 
   useEffect(() => {
     if (isImage || !isActive || !shouldLoad) return;
@@ -342,7 +342,7 @@ export default function VideoCard({
       clickTimeoutRef.current = setTimeout(() => {
         togglePlayPause();
         clickTimeoutRef.current = null;
-      }, 300);
+      }, 220);
     }
   };
 
