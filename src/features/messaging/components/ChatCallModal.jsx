@@ -45,6 +45,7 @@ import {
   listAudioOutputs,
   canSelectAudioOutput,
   setNativeSpeakerphone,
+  cancelCallNotification,
   consumeNativeCallAction,
 } from "../lib/chatCalls.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -242,6 +243,7 @@ export function ChatCallModal({
     (finalStatus = "ended") => {
       if (endedRef.current) return;
       const wasIncoming = statusRef.current === "incoming";
+      const wasOutgoing = statusRef.current === "outgoing";
       endedRef.current = true;
 
       stopAllSounds();
@@ -265,6 +267,8 @@ export function ChatCallModal({
       Promise.resolve()
         .then(() => leaveCall())
         .catch((e) => console.warn("Déconnexion Daily :", e));
+
+      if (wasOutgoing) cancelCallNotification(callRecord?.daily_room_name || callRecord?.id);
 
       if (callRecord?.id) {
         Promise.resolve()

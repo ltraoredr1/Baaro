@@ -394,7 +394,7 @@ async function sendFcm(token, payload, soundPreference, nativeCallUi = false) {
     const soundFields = fcmSoundFields(soundPreference);
     const isIncomingCall = payload.data?.kind === "incoming_call";
     const androidChannelId = isIncomingCall
-      ? "baaro_calls_v1"
+      ? "baaro_calls_v2"
       : soundPreference?.synced
         ? soundFields.androidChannelId
         : ANDROID_CHANNEL_ID;
@@ -411,7 +411,7 @@ async function sendFcm(token, payload, soundPreference, nativeCallUi = false) {
         : payload.sound || DEFAULT_PUSH_SOUND,
     });
 
-    const dataOnlyCall = isIncomingCall && nativeCallUi;
+    const dataOnlyCall = (isIncomingCall || payload.data?.kind === "call_cancelled") && nativeCallUi;
 
     const response = await fetch(
       `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(
@@ -530,11 +530,14 @@ async function sendFcm(token, payload, soundPreference, nativeCallUi = false) {
 async function sendToken(tokenRow, payload, context = {}) {
   let soundPreference = readSoundPreference(context?.preferences);
   // Heures calmes : tout est muet sauf les appels entrants.
-  if (payload.data?.kind !== "incoming_call" && isQuietNow(context?.preferences)) {
+  if (!["incoming_call", "call_cancelled"].includes(payload.data?.kind) && isQuietNow(context?.preferences)) {
     soundPreference = { ...soundPreference, synced: true, silent: true };
   }
   payload = localizePayload(payload, context?.preferences);
 
+  if (payload.data?.kind === "call_cancelled" && !String(tokenRow.user_agent || "").startsWith("BaaroCallUI/")) {
+    return { ok: true, skipped: true };
+  }
   if (tokenRow.platform === "web") {
     return sendWebPush(tokenRow.token, applyWebSound(payload, soundPreference));
   }

@@ -25,6 +25,11 @@ public class BaaroMessagingService extends MessagingService {
     public void onMessageReceived(@NonNull RemoteMessage message) {
         Map<String, String> data = message.getData();
         String callId = data.get("call_id");
+        if ("call_cancelled".equals(data.get("kind"))) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(INCOMING_ID);
+            return;
+        }
         if (!"incoming_call".equals(data.get("kind")) || callId == null || callId.isEmpty() || MainActivity.visible) {
             super.onMessageReceived(message);
             return;

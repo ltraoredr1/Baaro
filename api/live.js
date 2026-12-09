@@ -1620,6 +1620,24 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === "cancel_call") {
+      const roomName = String(body.daily_room_name || "").trim();
+      const call = roomName ? await findCall(admin, roomName) : null;
+      if (!call || call.caller_id !== user.id) {
+        return res.status(403).json({ error: "Appel invalide" });
+      }
+      const result = await sendPushToUsers(admin, {
+        userIds: [call.callee_id],
+        title: "BAARO",
+        body: "Appel annulé",
+        category: "message",
+        tag: `call-cancel-${call.daily_room_name}`,
+        idempotencyKey: `call-cancel:${call.daily_room_name}`,
+        data: { kind: "call_cancelled", call_id: String(call.id || ""), daily_room_name: call.daily_room_name },
+      });
+      return res.status(200).json({ ok: !!result?.ok });
+    }
+
     if (action === "notify_call") {
       const roomName = String(body.daily_room_name || "").trim();
       const call = roomName ? await findCall(admin, roomName) : null;

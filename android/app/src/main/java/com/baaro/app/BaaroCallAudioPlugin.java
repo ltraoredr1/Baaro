@@ -16,7 +16,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 
 @CapacitorPlugin(name = "BaaroCallAudio", permissions = {
     @Permission(strings = { Manifest.permission.RECORD_AUDIO }, alias = "microphone"),
-    @Permission(strings = { Manifest.permission.CAMERA }, alias = "camera")
+    @Permission(strings = { Manifest.permission.CAMERA }, alias = "camera"),
+    @Permission(strings = { Manifest.permission.BLUETOOTH_CONNECT }, alias = "bluetooth")
 })
 public class BaaroCallAudioPlugin extends Plugin {
     private AudioManager audioManager;
@@ -32,7 +33,10 @@ public class BaaroCallAudioPlugin extends Plugin {
             (!video || getPermissionState("camera") == PermissionState.GRANTED)) {
             JSObject result = new JSObject(); result.put("microphone", true); result.put("camera", !video || getPermissionState("camera") == PermissionState.GRANTED); call.resolve(result); return;
         }
-        if (video) requestPermissionForAliases(new String[] { "microphone", "camera" }, call, "callPermissionsCallback");
+        boolean bt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && getPermissionState("bluetooth") != PermissionState.GRANTED;
+        if (video && bt) requestPermissionForAliases(new String[] { "microphone", "camera", "bluetooth" }, call, "callPermissionsCallback");
+        else if (video) requestPermissionForAliases(new String[] { "microphone", "camera" }, call, "callPermissionsCallback");
+        else if (bt) requestPermissionForAliases(new String[] { "microphone", "bluetooth" }, call, "callPermissionsCallback");
         else requestPermissionForAlias("microphone", call, "callPermissionsCallback");
     }
 

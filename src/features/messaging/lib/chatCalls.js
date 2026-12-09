@@ -327,6 +327,10 @@ export async function notifyCalleeOfIncomingCall({ callee_id, caller_id, call_id
   try { return await callApi({ action: "notify_call", callee_id, caller_id, call_id, call_type: call_type === "video" ? "video" : "voice", daily_room_name: daily_room_name || "", caller_name: caller_name || "" }); }
   catch (e) { return { ok: false, error: e?.message }; }
 }
+export async function cancelCallNotification(daily_room_name) {
+  if (!daily_room_name) return;
+  try { await callApi({ action: "cancel_call", daily_room_name }); } catch {}
+}
 export async function createCallRecord({ conversation_id, caller_id, callee_id, type, dailyRoomName, caller_name }) {
   // Maintenant l'insert est fait côté serveur dans /api/live, on garde juste le notify
   return { id: dailyRoomName, daily_room_name: dailyRoomName };
