@@ -5,7 +5,7 @@ import FriendSuggestions from "./FriendSuggestions.jsx";
 import FriendRequests from "./FriendRequests.jsx";
 import { useCurrentUser } from "../../hooks/useCommunity.js";
 import { useToast } from "../../components/ToastContext.jsx";
-import { removeFriend, cancelFriendRequest } from "../../supabaseClient.js";
+import { supabase, removeFriend, cancelFriendRequest } from "../../supabaseClient.js";
 import { blockUser } from "../../lib/blocks.js";
 import { COLORS } from "../../theme.js";
 import { emitRelationChange, useRelationChange } from "./relationEvents.js";
@@ -101,7 +101,12 @@ function useSentRequests(id) {
     }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    return () => {
+      requestRef.current += 1;
+    };
+  }, [load]);
   useRelationChange(load);
 
   return { sent, loading, error, reload: load };
