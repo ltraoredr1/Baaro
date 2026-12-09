@@ -823,7 +823,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
           }
         });
 
-        if (bestId != null) setActiveId(bestId);
+        setActiveId(bestId);
       },
       {
         root,
