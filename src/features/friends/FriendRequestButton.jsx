@@ -23,6 +23,7 @@ const FriendRequestButton = ({ targetId }) => {
   const [receivedFollowId, setReceivedFollowId] = useState(null);
   const [checkError, setCheckError] = useState(false);
   const checkRef = useRef(0);
+  const actionRef = useRef(0);
   const loadedRef = useRef(null);
 
   const validTarget = isValidAuthUserId(targetId);
@@ -97,23 +98,36 @@ const FriendRequestButton = ({ targetId }) => {
 
   useRelationChange(check);
 
-  useEffect(() => setBusy(false), [id, targetId]);
+  useEffect(() => {
+    setBusy(false);
+    return () => {
+      // Ignore les réponses d'une ancienne cible ou d'un ancien compte.
+      actionRef.current += 1;
+      checkRef.current += 1;
+    };
+  }, [id, targetId]);
 
   const run = async (event, action, confirmText) => {
     event?.stopPropagation?.();
     if (!id || !validTarget || isSelf || busy) return;
     if (confirmText && !window.confirm(confirmText)) return;
 
+    const actionId = ++actionRef.current;
     setBusy(true);
     try {
-      const { error } = await action();
-      if (error) throw error;
+      const result = await action();
+      if (actionId !== actionRef.current) return;
+      if (result?.error) throw result.error;
+      emitRelationChange();
     } catch (err) {
+      if (actionId !== actionRef.current) return;
       console.error("[FriendRequestButton]", err);
       showToast(friendError(err), "error");
     } finally {
-      setBusy(false);
-      emitRelationChange();
+      if (actionId === actionRef.current) {
+        setBusy(false);
+        emitRelationChange();
+      }
     }
   };
 
