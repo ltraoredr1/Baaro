@@ -28,7 +28,21 @@ export function useIncomingCalls(userId) {
     const present = async (call) => {
       if (!active || !call?.id || call.status !== "ringing") return;
       if (handledRef.current.has(call.id)) return; // doublon
-      if (incomingRef.current) return; // un seul appel à la fois
+      // Déjà en appel (ou un autre appel sonne) : refus immédiat → l'appelant voit « occupé »
+      const busyElsewhere =
+        window.__baaroInCall &&
+        window.__baaroCallId !== String(call.id) &&
+        window.__baaroCallId !== String(call.daily_room_name || "");
+      if (busyElsewhere || (incomingRef.current && incomingRef.current.callRecord?.id !== call.id)) {
+        handledRef.current.add(call.id);
+        supabase
+          .from("calls")
+          .update({ status: "rejected", ended_at: new Date().toISOString() })
+          .eq("id", call.id)
+          .eq("status", "ringing")
+          .then(() => {}, () => {});
+        return;
+      }
       handledRef.current.add(call.id);
       const reservation = { callRecord: { id: call.id } };
       incomingRef.current = reservation;

@@ -14,7 +14,7 @@ import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
 import { uploadChatFile, uploadVoiceBlob, mimeToMessageType } from "../../../lib/chatMedia.js";
 import { discardUploadedMedia } from "../../../lib/externalMedia.js";
-import { createCallRoom, getCallToken, createCallRecord } from "../lib/chatCalls.js";
+import { createCallRoom, getCallToken, createCallRecord, requestCallPermissions } from "../lib/chatCalls.js";
 import { ChatCallModal } from "./ChatCallModal.jsx";
 import {
   deserializePayload,
@@ -1291,6 +1291,8 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       return;
     }
     try {
+      // Micro/caméra demandés AVANT de faire sonner l'autre personne
+      await requestCallPermissions(type !== "voice");
       // callee_id + conversation_id sont indispensables côté serveur (insertion de l'appel, règles RLS)
       // /api/live n'accepte que "text" | "audio" | "video" : "voice" était transformé en "video" (appel vocal enregistré comme vidéo)
       const roomRes = await createCallRoom({

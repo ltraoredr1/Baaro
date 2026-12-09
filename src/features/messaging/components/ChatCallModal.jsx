@@ -135,8 +135,9 @@ export function ChatCallModal({
 
   useEffect(() => {
     window.__baaroInCall = true;
-    return () => { window.__baaroInCall = false; };
-  }, []);
+    window.__baaroCallId = callRecord?.id ? String(callRecord.id) : "";
+    return () => { window.__baaroInCall = false; window.__baaroCallId = ""; };
+  }, [callRecord?.id]);
 
   const cleanupMedia = useCallback(() => {
     clearInterval(timerRef.current);
@@ -204,6 +205,11 @@ export function ChatCallModal({
 
         // Audio distant seul (appel vocal, ou caméra distante coupée)
         if (audioTrack) {
+          // Évite le double son : l'ancien flux vidéo (qui contenait l'audio) est détaché.
+          if (remoteVideoRef.current?.srcObject) {
+            remoteVideoRef.current.srcObject = null;
+            delete remoteVideoRef.current.dataset.trackIds;
+          }
           let audio = document.getElementById("baaro-call-remote-audio");
           if (!audio) {
             audio = document.createElement("audio");
@@ -221,6 +227,16 @@ export function ChatCallModal({
       console.error("Erreur d'attachement des pistes d'appel :", error);
     }
   }, []);
+
+  // Appel vidéo : haut-parleur par défaut (sinon le son sort par l'écouteur).
+  const defaultSpeaker = useCallback(() => {
+    if (callType !== "video") return;
+    setNativeSpeakerphone(true)
+      .then((ok) => { if (ok && mountedRef.current) setSpeakerOn(true); })
+      .catch(() => {});
+  }, [callType]);
+
+  const acceptingRef = useRef(false);
 
   const endCall = useCallback(
     (finalStatus = "ended") => {
@@ -331,6 +347,7 @@ export function ChatCallModal({
     statusRef.current = "active";
     setStatus("active");
     startedAtRef.current = Date.now();
+    defaultSpeaker();
     if (mode === "incoming" && callRecord?.id) {
       updateCallStatus(callRecord.id, {
         status: "ongoing",
@@ -338,7 +355,7 @@ export function ChatCallModal({
       }).catch(() => {});
     }
     onAcceptedRef.current?.();
-  }, [mode, callRecord?.id, stopAllSounds]);
+  }, [mode, callRecord?.id, stopAllSounds, defaultSpeaker]);
 
   // ── Synchroniser les changements d'état des appels entrants et sortants ──
   useEffect(() => {
@@ -388,6 +405,7 @@ export function ChatCallModal({
           onParticipantJoined: () => markConnected(),
           onParticipantLeft: () => endCall("ended"),
           onTrackStarted: () => attachTracks(),
+          onError: () => endCall("ended"),
           onLeft: () => endCall("ended"),
         });
         if (Object.values(getParticipants() || {}).some((p) => !p.local)) markConnected();
@@ -469,7 +487,8 @@ export function ChatCallModal({
 
   // ── Appel entrant : décrocher ─────────────────────────────────────────────
   const acceptIncoming = async () => {
-    if (!roomUrl || !token) return;
+    if (!roomUrl || !token || acceptingRef.current) return;
+    acceptingRef.current = true;
     stopAllSounds();
 
     try {
@@ -493,8 +512,10 @@ export function ChatCallModal({
     unsubscribeRef.current = subscribeCallEvents({
       onParticipantLeft: () => endCall("ended"),
       onTrackStarted: () => attachTracks(),
+      onError: () => endCall("ended"),
       onLeft: () => endCall("ended"),
     });
+    defaultSpeaker();
     setTimeout(attachTracks, 400);
 
     if (callRecord?.id) {

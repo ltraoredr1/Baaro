@@ -237,7 +237,11 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   await requestCallPermissions(video);
   await prepareNativeCallAudio();
 
-  let { joinUrl, joinToken, roomName } = await resolveJoinCredentials(roomUrl, token);
+  // 1re tentative : on utilise le token déjà obtenu (un aller-retour API en moins).
+  // Le rafraîchissement n'a lieu qu'aux tentatives suivantes (salle absente).
+  let joinUrl = roomUrl;
+  let joinToken = token;
+  let roomName = roomNameFromUrl(roomUrl);
   if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
 
   // Sur natif, la salle Daily n'est parfois pas encore visible → petit délai + retries
