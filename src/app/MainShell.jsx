@@ -728,6 +728,9 @@ export function MainShell() {
       id,
       onExit: () => setActiveTab("feed"),
       onOpenProfile: setInspectingProfileId,
+      onOpenSearch: () => setSearchModalOpen(true),
+      onOpenNotifications: () => setNotifDrawerOpen(true),
+      notificationCount: unreadNotifications,
     },
 
     messages: {

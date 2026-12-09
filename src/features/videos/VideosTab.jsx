@@ -46,7 +46,7 @@ import VideoAccountSuggestions from "./components/VideoAccountSuggestions.jsx";
 import { useToast } from "../../components/ToastContext.jsx";
 import { EngagementList } from "../../components/EngagementList.jsx";
 
-import { Gauge, Leaf, History, BarChart3, Users,
+import { Bell, Search, Gauge, Leaf, History, BarChart3, Users,
   Trash2,
 } from "lucide-react";
 
@@ -73,7 +73,7 @@ const isTypingTarget = (target) => {
   );
 };
 
-export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
+export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch, onOpenNotifications, notificationCount = 0 }) {
   const reducedMotion = usePrefersReducedMotion();
   const feed = useVideoFeed();
 
@@ -1194,6 +1194,33 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile }) {
         mode={mode}
         setMode={setMode}
         showModeSwitcher
+        headerActions={(
+          <>
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md transition hover:bg-black/65 active:scale-95"
+              aria-label="Rechercher"
+              title="Rechercher"
+            >
+              <Search size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md transition hover:bg-black/65 active:scale-95"
+              aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} non lues` : "Notifications"}
+              title="Notifications"
+            >
+              <Bell size={18} />
+              {notificationCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-baaro-gold px-1 text-[10px] font-bold text-black">
+                  {notificationCount > 99 ? "99+" : notificationCount}
+                </span>
+              )}
+            </button>
+          </>
+        )}
         extraActions={(
           <>
             <button
