@@ -161,6 +161,24 @@ export async function getCallToken({ roomName, userName, isOwner = true }) {
 async function startCallInternal({ roomUrl, token, video = false }) {
   await requestCallPermissions(video);
   await prepareNativeCallAudio();
+  // Native : token/URL peuvent être périmés → on rafraîchit juste avant le join
+  let joinUrl = roomUrl;
+  let joinToken = token;
+  if (Capacitor.isNativePlatform() && roomUrl) {
+    try {
+      const roomName = String(roomUrl).split("/").pop()?.split("?")[0] || "";
+      if (roomName) {
+        const refreshed = await getCallToken({ roomName, userName: "BAARO", isOwner: true });
+        if (refreshed?.token) {
+          joinToken = refreshed.token;
+          if (refreshed.url) joinUrl = refreshed.url;
+        }
+      }
+    } catch (e) {
+      console.warn("[calls] refresh token natif:", e?.message || e);
+    }
+  }
+  if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
   // Daily reste responsable de la capture et du transport média.
   await destroyExistingCall();
   const instance = DailyIframe.createCallObject({
@@ -171,7 +189,7 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   try {
     // Sans délai maximum, une connexion bloquée laissait l'appel sonner sans jamais s'établir.
     let timer;
-    const joining = instance.join({ url: roomUrl, token });
+    const joining = instance.join({ url: joinUrl, token: joinToken });
     joining.then(() => {
       if (callObject !== instance) {
         Promise.resolve(instance.leave()).catch(() => {}).finally(() => {
