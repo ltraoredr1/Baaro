@@ -241,7 +241,7 @@ html[data-baaro-theme="custom"] {
  */
 .mobile-nav-spacer {
   padding-bottom: calc(
-    5.5rem + env(safe-area-inset-bottom, 0px)
+    4.5rem + env(safe-area-inset-bottom, 0px)
   );
 }
 
@@ -263,7 +263,7 @@ html[data-baaro-theme="custom"] {
 @media (max-width: 767px) {
   #main-content {
     scroll-padding-bottom: calc(
-      5.5rem + env(safe-area-inset-bottom, 0px)
+      4.5rem + env(safe-area-inset-bottom, 0px)
     );
   }
 }
