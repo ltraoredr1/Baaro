@@ -431,12 +431,18 @@ async function ensureNativeListeners(PushNotifications) {
             const url = safeAppUrl(action?.notification?.data?.url);
 
             try {
+              if (url) {
+                try { sessionStorage.setItem("baaro:pending_push_url", url); } catch {}
+              }
               const event = new CustomEvent("baaro:push-open", {
                 detail: { url, action },
                 cancelable: true,
               });
 
               const handled = !window.dispatchEvent(event);
+              if (handled && url) {
+                try { sessionStorage.removeItem("baaro:pending_push_url"); } catch {}
+              }
 
               // Si l'app n'a pas géré l'événement, ouvre l'adresse directement.
               if (!handled && url && url !== "/") {

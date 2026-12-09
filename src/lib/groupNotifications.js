@@ -9,11 +9,12 @@ export function groupNotifications(items) {
   const out = [];
   for (const item of items) {
     const key = GROUPABLE.has(item.type)
-      ? `${item.type}|${item.type === "follow" ? "" : item.source_id}|${item.read}`
+      ? `${item.type}|${item.type === "follow" ? "" : item.source_id}`
       : item.notification_id;
     const group = groups.get(key);
     if (group) {
       group.ids.push(item.notification_id);
+      group.read = group.read && item.read;
       if (item.actor_id) group.actors.add(item.actor_id);
     } else {
       const next = { ...item, ids: [item.notification_id], actors: new Set(item.actor_id ? [item.actor_id] : []) };

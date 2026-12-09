@@ -194,7 +194,14 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
 
       if (fetchError) throw fetchError;
 
-      const enriched = await attachActorProfiles(data || []);
+      const unique = [];
+      const seen = new Set();
+      for (const item of data || []) {
+        if (!item?.notification_id || seen.has(item.notification_id)) continue;
+        seen.add(item.notification_id);
+        unique.push(item);
+      }
+      const enriched = await attachActorProfiles(unique);
       setNotifs(enriched);
       setHasMore(enriched.length === limit);
     } catch (err) {

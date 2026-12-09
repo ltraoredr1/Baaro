@@ -256,7 +256,7 @@ export function MainShell() {
     const refreshCounters = async () => {
       const [conversations, notificationRows] = await Promise.all([
         messageService.getConversations(id).catch(() => []),
-        supabase.from("notifications").select("notification_id").eq("user_id", id).eq("read", false).limit(100),
+        supabase.from("notifications").select("notification_id", { count: "exact", head: true }).eq("user_id", id).eq("read", false),
       ]);
       if (!alive) return;
       setUnreadMessages((conversations || []).filter((c) => c.unread).length);
@@ -264,7 +264,7 @@ export function MainShell() {
         console.warn("[notifications] compteur non actualisé :", notificationRows.error);
         return;
       }
-      setUnreadNotifications(notificationRows.data?.length || 0);
+      setUnreadNotifications(notificationRows.count || 0);
     };
 
     const scheduleRefresh = () => {
@@ -387,6 +387,12 @@ export function MainShell() {
     window.addEventListener("baaro:open-profile", onOpenProfile);
     window.addEventListener("baaro:open-tab", onOpenTab);
     window.addEventListener("baaro:push-open", onPushOpen);
+    try {
+      const pendingPush = sessionStorage.getItem("baaro:pending_push_url");
+      if (pendingPush && openNotificationUrl(pendingPush)) {
+        sessionStorage.removeItem("baaro:pending_push_url");
+      }
+    } catch {}
     try {
       const params = new URLSearchParams(window.location.search);
       const profileId = params.get("open_profile");
