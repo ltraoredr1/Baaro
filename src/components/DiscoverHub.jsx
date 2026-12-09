@@ -5,6 +5,7 @@ import { COLORS } from "../theme.js";
 import FollowButton from "../features/friends/FollowButton.jsx";
 import { getProfilesByIds } from "../lib/queries.js";
 import DailyQuiz from "./DailyQuiz.jsx";
+import BAAROContentLibrary from "./BAAROContentLibrary.jsx";
 
 const DAILY_CHALLENGES = [
   { title: "Montre ton talent", detail: "Publie une courte vidéo de quelque chose que tu sais faire.", action: "videos", label: "Créer une vidéo" },
@@ -265,6 +266,8 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
           </button>
         ))}
       </div>
+
+      <BAAROContentLibrary />
 
       {/* GRILLE VIDÉO */}
       {videos.length > 0 && (
