@@ -11,6 +11,30 @@ import { applyCors, getAdminClient, rateLimitAsync, requireUser } from "../_shar
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const SIGNED_SECONDS = 5 * 60;
+const DAILY_UPLOADS_PER_USER = 100;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value) {
+  return UUID_RE.test(String(value || ""));
+}
+
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function isMissingObject(error) {
+  return error?.name === "NotFound"
+    || error?.name === "NoSuchKey"
+    || error?.$metadata?.httpStatusCode === 404;
+}
+
+function contentDisposition(fileName) {
+  const ascii = fileName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\%]/g, "_");
+  const encoded = encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
 const ALLOWED_TYPES = new Set([
   "application/pdf",
   "application/zip",
@@ -87,6 +111,7 @@ function buildKey(groupId, userId, fileName) {
 }
 
 async function assertMembership(admin, userId, groupId, channelId) {
+  if (!isUuid(groupId) || !isUuid(channelId)) throw httpError(400, "Espace ou canal invalide");
   const { data: channel, error: channelError } = await admin
     .from("channels")
     .select("id,group_id")
@@ -170,13 +195,23 @@ export default async function handler(req, res) {
       const fileName = cleanName(body.fileName);
       const mimeType = cleanMime(body.mimeType);
       const byteSize = Number(body.byteSize);
-      if (!groupId || !channelId || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES) {
+      if (!isUuid(groupId) || !isUuid(channelId) || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES) {
         return res.status(400).json({ ok: false, error: "Fichier trop volumineux ou informations invalides" });
       }
       if (!ALLOWED_TYPES.has(mimeType)) {
         return res.status(415).json({ ok: false, error: "Format de fichier non pris en charge" });
       }
       await assertMembership(admin, user.id, groupId, channelId);
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { count: recentCount, error: quotaError } = await admin
+        .from("community_space_files")
+        .select("id", { count: "exact", head: true })
+        .eq("uploaded_by", user.id)
+        .gte("created_at", since);
+      if (quotaError) throw quotaError;
+      if ((recentCount || 0) >= DAILY_UPLOADS_PER_USER) {
+        return res.status(429).json({ ok: false, error: "Limite quotidienne de fichiers atteinte. Réessaie demain." });
+      }
       const objectKey = buildKey(groupId, user.id, fileName);
       const uploadUrl = await getSignedUrl(
         storage.client,
@@ -200,11 +235,19 @@ export default async function handler(req, res) {
       const byteSize = Number(body.byteSize);
       await assertMembership(admin, user.id, groupId, channelId);
       const keyPrefix = `space-files/${groupId}/${user.id}/`;
-      if (!objectKey.startsWith(keyPrefix) || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES || !ALLOWED_TYPES.has(mimeType)) {
+      if (!objectKey.startsWith(keyPrefix) || objectKey.length > 300 || objectKey.includes("..") || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES || !ALLOWED_TYPES.has(mimeType)) {
         return res.status(400).json({ ok: false, error: "Informations de fichier invalides" });
       }
 
-      const head = await storage.client.send(new HeadObjectCommand({ Bucket: storage.bucket, Key: objectKey }));
+      let head;
+      try {
+        head = await storage.client.send(new HeadObjectCommand({ Bucket: storage.bucket, Key: objectKey }));
+      } catch (headError) {
+        if (isMissingObject(headError)) {
+          return res.status(400).json({ ok: false, error: "Fichier introuvable : le transfert n’a pas abouti" });
+        }
+        throw headError;
+      }
       const actualSize = Number(head.ContentLength || 0);
       const actualType = cleanMime(head.ContentType);
       if (actualSize !== byteSize || actualSize > MAX_BYTES || actualType !== mimeType) {
@@ -225,13 +268,16 @@ export default async function handler(req, res) {
         })
         .select("id,group_id,channel_id,file_name,mime_type,byte_size,created_at")
         .single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") return res.status(409).json({ ok: false, error: "Fichier déjà enregistré" });
+        throw error;
+      }
       return res.status(201).json({ ok: true, file: data });
     }
 
     if (action === "download") {
       const fileId = String(body.fileId || "");
-      if (!fileId) return res.status(400).json({ ok: false, error: "Fichier manquant" });
+      if (!isUuid(fileId)) return res.status(400).json({ ok: false, error: "Fichier manquant" });
       const { data: file, error } = await admin
         .from("community_space_files")
         .select("id,group_id,channel_id,uploaded_by,object_key,file_name,mime_type")
@@ -240,8 +286,7 @@ export default async function handler(req, res) {
       if (error) throw error;
       if (!file) return res.status(404).json({ ok: false, error: "Fichier introuvable" });
       await assertMembership(admin, user.id, file.group_id, file.channel_id);
-      const asciiName = file.file_name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-      const disposition = `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.file_name)}`;
+      const disposition = contentDisposition(file.file_name);
       const downloadUrl = await getSignedUrl(
         storage.client,
         new GetObjectCommand({
@@ -249,6 +294,7 @@ export default async function handler(req, res) {
           Key: file.object_key,
           ResponseContentType: file.mime_type,
           ResponseContentDisposition: disposition,
+          ResponseCacheControl: "private, no-store",
         }),
         { expiresIn: SIGNED_SECONDS }
       );
@@ -259,6 +305,7 @@ export default async function handler(req, res) {
       const fileId = String(body.fileId || "");
       const objectKey = String(body.objectKey || "");
       if (fileId) {
+        if (!isUuid(fileId)) return res.status(400).json({ ok: false, error: "Fichier invalide" });
         const { data: file, error } = await admin
           .from("community_space_files")
           .select("id,group_id,channel_id,uploaded_by,object_key")
@@ -278,8 +325,9 @@ export default async function handler(req, res) {
         if (deleteError) throw deleteError;
         return res.status(200).json({ ok: true });
       }
-      const expectedPrefix = `space-files/${String(body.groupId || "")}/${user.id}/`;
-      if (!objectKey.startsWith(expectedPrefix)) return res.status(400).json({ ok: false, error: "Fichier temporaire invalide" });
+      if (!isUuid(body.groupId)) return res.status(400).json({ ok: false, error: "Fichier temporaire invalide" });
+      const expectedPrefix = `space-files/${String(body.groupId)}/${user.id}/`;
+      if (!objectKey.startsWith(expectedPrefix) || objectKey.includes("..")) return res.status(400).json({ ok: false, error: "Fichier temporaire invalide" });
       const { data: existing, error } = await admin
         .from("community_space_files")
         .select("id")

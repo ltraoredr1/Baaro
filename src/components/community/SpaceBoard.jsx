@@ -44,7 +44,9 @@ function memberLabel(member, profilesById) {
   return profile?.display_name || profile?.handle || `Membre ${String(member?.user_id || "").slice(0, 8)}`;
 }
 
-export default function SpaceBoard({ groupId, userId, tool, canManageEvents, canManageTasks, members = [], initialFocusId = null, C, onBack }) {
+const NO_MEMBERS = [];
+
+export default function SpaceBoard({ groupId, userId, tool, canManageEvents, canManageTasks, members = NO_MEMBERS, initialFocusId = null, C, onBack }) {
   const [items, setItems] = useState([]);
   const [profilesById, setProfilesById] = useState(new Map());
   const [loading, setLoading] = useState(true);
@@ -58,15 +60,19 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [taskFilter, setTaskFilter] = useState("all");
   const loadRequestRef = useRef(0);
   const submitLockRef = useRef(false);
+  const membersRef = useRef(members);
+  membersRef.current = members;
+  // Clé stable : évite de recharger en boucle quand le parent recrée le tableau à chaque rendu.
+  const membersKey = (members || []).map((member) => member?.user_id).filter(Boolean).sort().join(",");
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async ({ silent = false } = {}) => {
     const requestId = ++loadRequestRef.current;
     if (!groupId) {
       setItems([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError("");
     try {
       const query = tool === "events"
@@ -79,7 +85,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       setItems(data || []);
 
       if (tool !== "events") {
-        const userIds = [...new Set((members || []).map((member) => member.user_id).filter(Boolean))];
+        const userIds = [...new Set((membersRef.current || []).map((member) => member.user_id).filter(Boolean))];
         if (userIds.length) {
           const { data: profiles, error: profileError } = await supabase
             .from("profiles")
@@ -98,7 +104,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     } finally {
       if (requestId === loadRequestRef.current) setLoading(false);
     }
-  }, [groupId, tool, members]);
+  }, [groupId, tool, membersKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     void reload();
@@ -162,7 +168,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         }
       }
       setEventForm(emptyEvent);
-      await reload();
+      await reload({ silent: true });
     } catch (saveError) {
       setError(userError(saveError, "Création impossible"));
     } finally {
@@ -194,7 +200,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       });
       if (saveError) throw saveError;
       setTaskForm(emptyTask);
-      await reload();
+      await reload({ silent: true });
     } catch (saveError) {
       setError(userError(saveError, "Création impossible"));
     } finally {
@@ -216,6 +222,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   };
 
   const saveTaskEdit = async (task) => {
+    if (taskBusyId) return;
     const dueAt = taskEditForm.dueAt ? new Date(taskEditForm.dueAt) : null;
     if (!taskEditForm.title.trim() || (dueAt && Number.isNaN(dueAt.getTime()))) {
       setError("Vérifie le titre et l’échéance de la tâche.");
@@ -234,7 +241,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       if (updateError) throw updateError;
       if (!data?.length) throw new Error("Modification refusée. Vérifie tes droits dans l’espace.");
       setEditingTaskId(null);
-      await reload();
+      await reload({ silent: true });
     } catch (updateError) {
       setError(userError(updateError, "Modification impossible"));
     } finally {
