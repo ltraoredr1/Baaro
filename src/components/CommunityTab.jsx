@@ -26,6 +26,9 @@ import {
   Shield,
   CalendarDays,
   ListTodo,
+  Paperclip,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import {
   useCommunity,
@@ -40,8 +43,14 @@ import ChannelItem from "./communityChannelItem.jsx";
 import GroupModerationPanel from "./community/GroupModerationPanel.jsx";
 import VoiceChannelUI from "./community/VoiceChannelUI.jsx";
 import SpaceBoard from "./community/SpaceBoard.jsx";
+import SpaceSearchPanel from "./community/SpaceSearchPanel.jsx";
+import SpaceFileAttachment from "./community/SpaceFileAttachment.jsx";
+import useCommunitySpaceFeatures from "../hooks/useCommunitySpaceFeatures.js";
 import { formatDuration, getBestAudioMime } from "../lib/chatMedia.js";
+import { uploadSpaceFile, discardSpaceFile } from "../lib/spaceFiles.js";
+import { getSecureItem, setSecureItem } from "../lib/messageOutbox.js";
 import { parseEphemeralVoice } from "../lib/ephemeralVoice.js";
+import { supabase } from "../supabaseClient.js";
 import TranslateButton from "./TranslateButton.jsx";
 import InlineTranslate from "./InlineTranslate.jsx";
 
@@ -172,6 +181,12 @@ export default function CommunityTab({ onOpenProfile }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [selectedChannel, setSelectedChannel] = useState(null);
   const [spaceTool, setSpaceTool] = useState(null);
+  const [spaceSearchOpen, setSpaceSearchOpen] = useState(false);
+  const [spaceFocusId, setSpaceFocusId] = useState(null);
+  const [pendingCommunityEventId, setPendingCommunityEventId] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [draftReadyFor, setDraftReadyFor] = useState(null);
   const [vipPrice, setVipPrice] = useState(null);
   const [radioChannel, setRadioChannel] = useState(null);
   const [activeTab, setActiveTab] = useState("groups");
@@ -216,12 +231,43 @@ export default function CommunityTab({ onOpenProfile }) {
   const voiceChunksRef = useRef([]);
   const voiceStartedAtRef = useRef(0);
   const voicePreviewUrlRef = useRef("");
+  const fileInputRef = useRef(null);
 
   /* ── Messages du canal (avec pagination) ── */
   const {
-    messages = [], sendMessage, sendVoiceMessage, loading: msgLoading,
+    messages = [], sendVoiceMessage, loading: msgLoading,
     loadOlder, hasMore, loadingOlder, error: msgError,
   } = useChannelMessages(selectedChannel?.id) || {};
+  const {
+    pendingMessages = [], pinnedMessages = [], sendSpaceMessage, togglePin,
+  } = useCommunitySpaceFeatures({ channelId: selectedChannel?.id, userId: id, serverMessages: messages });
+  const chatMessages = useMemo(
+    () => [...messages, ...pendingMessages].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)),
+    [messages, pendingMessages]
+  );
+
+  const currentDraftKey = id && selectedChannel?.id
+    ? `baaro:draft:space:${id}:${selectedChannel.id}`
+    : null;
+
+  useEffect(() => {
+    let active = true;
+    setDraftReadyFor(null);
+    setMsgText("");
+    if (!currentDraftKey) return () => { active = false; };
+    void getSecureItem(currentDraftKey).then((draft) => {
+      if (!active) return;
+      setMsgText(draft || "");
+      setDraftReadyFor(currentDraftKey);
+    });
+    return () => { active = false; };
+  }, [currentDraftKey]);
+
+  useEffect(() => {
+    if (currentDraftKey && draftReadyFor === currentDraftKey) {
+      void setSecureItem(currentDraftKey, msgText);
+    }
+  }, [currentDraftKey, draftReadyFor, msgText]);
 
   /* ── Sync groupes → sélection ── */
   useEffect(() => {
@@ -245,7 +291,21 @@ export default function CommunityTab({ onOpenProfile }) {
     // Le chargement des anciens messages ajoute des lignes en tête : il ne
     // faut pas déplacer l'utilisateur en bas de la conversation.
     if (!loadingOlder) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+  }, [chatMessages.length]);
+
+  useEffect(() => {
+    if (!spaceFocusId || !selectedChannel?.id) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(`community-message-${spaceFocusId}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.add("ring-2");
+        window.setTimeout(() => target.classList.remove("ring-2"), 1500);
+        setSpaceFocusId(null);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [spaceFocusId, selectedChannel?.id, chatMessages.length]);
 
   /* ── Pagination infinie (scroll vers le haut) ── */
   const handleChatScroll = useCallback(() => {
@@ -275,6 +335,61 @@ export default function CommunityTab({ onOpenProfile }) {
     window.addEventListener("baaro:open-shared-link", onSharedLink);
     return () => window.removeEventListener("baaro:open-shared-link", onSharedLink);
   }, []);
+
+  useEffect(() => {
+    const captureEvent = (event) => {
+      const eventId = event.detail?.eventId;
+      if (eventId) setPendingCommunityEventId(eventId);
+    };
+    window.addEventListener("baaro:open-community-event", captureEvent);
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("open_community_event");
+      const saved = sessionStorage.getItem("baaro:open_community_event");
+      const eventId = fromUrl || saved;
+      if (eventId) setPendingCommunityEventId(eventId);
+    } catch {}
+    return () => window.removeEventListener("baaro:open-community-event", captureEvent);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingCommunityEventId || loading) return undefined;
+    let active = true;
+    const openEvent = async () => {
+      try {
+        const { data, error: eventError } = await supabase
+          .from("community_events")
+          .select("id,group_id")
+          .eq("id", pendingCommunityEventId)
+          .maybeSingle();
+        if (eventError) throw eventError;
+        if (!active) return;
+        const group = data?.group_id ? groups.find((item) => item.id === data.group_id) : null;
+        if (group && isMember?.(group)) {
+          setSelectedGroup(group);
+          setSelectedChannel(null);
+          setRadioChannel(null);
+          setSpaceTool("events");
+          setSpaceFocusId(pendingCommunityEventId);
+          setMobileView("chat");
+          setActiveTab("groups");
+        }
+      } catch (eventError) {
+        console.warn("[community event reminder]", eventError?.message || eventError);
+      } finally {
+        if (active) {
+          try { sessionStorage.removeItem("baaro:open_community_event"); } catch {}
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("open_community_event");
+            window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+          } catch {}
+          setPendingCommunityEventId(null);
+        }
+      }
+    };
+    void openEvent();
+    return () => { active = false; };
+  }, [pendingCommunityEventId, loading, groups, isMember]);
 
   /* ── Helpers ── */
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2800); };
@@ -323,6 +438,30 @@ export default function CommunityTab({ onOpenProfile }) {
     setRadioChannel(null);
     setSelectedChannel(channel);
     setMobileView("chat");
+  };
+
+  const handleSpaceSearchResult = (result) => {
+    setSpaceSearchOpen(false);
+    if (result?.kind === "message") {
+      const channel = selectedGroup?.channels?.find((item) => item.id === result.channel_id);
+      if (channel) {
+        setSpaceFocusId(result.entity_id);
+        handleSelectChannel(channel);
+      }
+      return;
+    }
+    if (result?.kind === "task" || result?.kind === "event") {
+      setSelectedChannel(null);
+      setRadioChannel(null);
+      setSpaceTool(result.kind === "task" ? "tasks" : "events");
+      setSpaceFocusId(result.entity_id);
+      setMobileView("chat");
+      return;
+    }
+    if (result?.kind === "member") {
+      onOpenProfile?.(result.entity_id);
+      setMobileView("channels");
+    }
   };
 
   const handleOpenRadio = () => {
@@ -399,11 +538,37 @@ export default function CommunityTab({ onOpenProfile }) {
 
   const handleSend = async (e) => {
     e?.preventDefault?.();
-    if (!msgText.trim() || sending || !canPost) return;
+    if ((!msgText.trim() && !selectedFile) || sending || !canPost || !selectedChannel?.id) return;
     setSending(true);
-    try { await sendMessage(msgText); setMsgText(""); }
-    catch (err) { showToast(userError(err, "Envoi impossible")); }
-    finally { setSending(false); }
+    let uploadedFile = null;
+    try {
+      let result;
+      if (selectedFile) {
+        setUploadingFile(true);
+        uploadedFile = await uploadSpaceFile({
+          groupId: selectedGroup.id,
+          channelId: selectedChannel.id,
+          file: selectedFile,
+        });
+        result = await sendSpaceMessage(msgText.trim() || selectedFile.name, {
+          fileId: uploadedFile.id,
+          messageType: "file",
+          targetChannelId: selectedChannel.id,
+        });
+        setSelectedFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      } else {
+        result = await sendSpaceMessage(msgText);
+      }
+      setMsgText("");
+      if (result?.queued) showToast("Brouillon conservé : envoi dès le retour du réseau.");
+    } catch (err) {
+      if (uploadedFile?.id) await discardSpaceFile(uploadedFile.id).catch(() => {});
+      showToast(userError(err, "Envoi impossible"));
+    } finally {
+      setUploadingFile(false);
+      setSending(false);
+    }
   };
 
   useEffect(() => {
@@ -518,6 +683,8 @@ export default function CommunityTab({ onOpenProfile }) {
   useEffect(() => {
     setMsgText("");
     setMessageTranslations({});
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     discardVoiceRecording();
   }, [selectedChannel?.id, discardVoiceRecording]);
 
@@ -869,6 +1036,8 @@ export default function CommunityTab({ onOpenProfile }) {
                 tool={spaceTool}
                 canManageEvents={role === "owner" || role === "admin" || role === "moderator"}
                 canManageTasks={role === "owner" || role === "admin" || role === "moderator"}
+                members={selectedGroup?.members || []}
+                initialFocusId={spaceFocusId}
                 C={C}
                 onBack={() => { setSpaceTool(null); setMobileView("channels"); }}
               />
@@ -890,7 +1059,38 @@ export default function CommunityTab({ onOpenProfile }) {
                     <span className="text-[11px] px-1.5 py-0.5 rounded font-bold"
                       style={{ background: "rgba(217,174,82,0.2)", color: C.gold }}>Annonces</span>
                   )}
+                  {selectedGroup && activeChannel.type !== "voice" && (
+                    <button type="button" onClick={() => setSpaceSearchOpen((open) => !open)}
+                      className="ml-auto rounded-lg p-2" style={{ color: spaceSearchOpen ? C.gold : C.muted }}
+                      aria-label="Rechercher dans cet espace" title="Rechercher dans l’espace">
+                      <Search size={17} />
+                    </button>
+                  )}
                 </div>
+                {spaceSearchOpen && selectedGroup && activeChannel.type !== "voice" && (
+                  <SpaceSearchPanel groupId={selectedGroup.id} C={C} onSelect={handleSpaceSearchResult}
+                    onClose={() => setSpaceSearchOpen(false)} />
+                )}
+                {pinnedMessages.length > 0 && activeChannel.type !== "voice" && (
+                  <div className="shrink-0 border-b px-2 py-1.5 space-y-1" style={{ borderColor: C.border, background: C.surface }}>
+                    {pinnedMessages.slice(0, 3).map((pin) => {
+                      const voice = parseEphemeralVoice(pin.message?.text);
+                      const preview = pin.message?.message_type === "file" ? "Fichier partagé" : voice ? "Message vocal" : pin.message?.text;
+                      return (
+                        <div key={pin.id} className="flex items-center gap-2 text-[11px]">
+                          <Pin size={13} style={{ color: C.gold }} />
+                          <button type="button" className="min-w-0 flex-1 truncate text-left" style={{ color: C.ivory }}
+                            onClick={() => document.getElementById(`community-message-${pin.message_id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+                            {preview || "Annonce épinglée"}
+                          </button>
+                          {canModerate && <button type="button" onClick={() => togglePin(pin.message_id, true).catch((error) => showToast(userError(error, "Désépinglage impossible")))} className="p-1" aria-label="Désépingler">
+                            <PinOff size={13} style={{ color: C.muted }} />
+                          </button>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* ── Canal vocal ── */}
                 {activeChannel.type === "voice" ? (
@@ -911,11 +1111,11 @@ export default function CommunityTab({ onOpenProfile }) {
                           <Loader2 className="animate-spin" size={20} style={{ color: C.muted }} />
                         </div>
                       )}
-                      {!hasMore && messages.length > 0 && (
+                      {!hasMore && chatMessages.length > 0 && (
                         <p className="text-center text-xs py-2" style={{ color: C.muted }}>— Début de la conversation —</p>
                       )}
 
-                      {msgLoading && messages.length === 0 && (
+                      {msgLoading && chatMessages.length === 0 && (
                         <div className="flex justify-center py-8">
                           <Loader2 className="animate-spin" size={20} style={{ color: C.muted }} />
                         </div>
@@ -925,19 +1125,29 @@ export default function CommunityTab({ onOpenProfile }) {
                           {msgError}
                         </div>
                       )}
-                      {messages.length === 0 && !msgLoading && (
+                      {chatMessages.length === 0 && !msgLoading && (
                         <p className="text-center text-sm py-8" style={{ color: C.muted }}>Aucun message. Dis bonjour 👋</p>
                       )}
-                      {messages.map((m) => {
+                      {chatMessages.map((m) => {
                         const mine = m.sender_id === id;
                         const name = m.profiles?.display_name || m.profiles?.handle || "Membre";
+                        const pinned = pinnedMessages.some((pin) => pin.message_id === m.id);
                         return (
-                          <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                          <div key={m.id} id={`community-message-${m.id}`} className={`group flex items-end gap-1 ${mine ? "justify-end" : "justify-start"}`}>
                             <div className="max-w-[80%] px-3 py-2 rounded-2xl text-sm"
-                              style={{ background: mine ? C.gold : C.surface2, color: mine ? "var(--baaro-text-on-accent, #171717)" : C.ivory }}>
+                              style={{ background: mine ? C.gold : C.surface2, color: mine ? "var(--baaro-text-on-accent, #171717)" : C.ivory, opacity: m._pending ? 0.78 : 1 }}>
                               {!mine && <p className="text-[11px] font-bold mb-0.5 opacity-70">{name}</p>}
                               {(() => {
                                 const voice = parseEphemeralVoice(m.text);
+
+                                if (m.message_type === "file" && m.file_id) {
+                                  return (
+                                    <div className="space-y-1.5">
+                                      <p className="break-words whitespace-pre-wrap">{m.text}</p>
+                                      <SpaceFileAttachment fileId={m.file_id} C={C} />
+                                    </div>
+                                  );
+                                }
 
                                 if (!voice) {
                                   return (
@@ -986,7 +1196,15 @@ export default function CommunityTab({ onOpenProfile }) {
                                   </div>
                                 );
                               })()}
+                              {m._pending && <p className="mt-1 text-[10px] font-semibold" style={{ color: "inherit" }}>{m._sendError || "En attente du réseau · envoi automatique"}</p>}
                             </div>
+                            {canModerate && !m._pending && !parseEphemeralVoice(m.text) && (
+                              <button type="button" onClick={() => togglePin(m.id, pinned).catch((error) => showToast(userError(error, "Épinglage impossible")))}
+                                className="mb-1 rounded-lg p-1 opacity-70 hover:opacity-100" style={{ color: pinned ? C.gold : C.muted }}
+                                title={pinned ? "Désépingler" : "Épingler comme annonce"} aria-label={pinned ? "Désépingler le message" : "Épingler le message"}>
+                                {pinned ? <PinOff size={14} /> : <Pin size={14} />}
+                              </button>
+                            )}
                           </div>
                         );
                       })}
@@ -1065,6 +1283,13 @@ export default function CommunityTab({ onOpenProfile }) {
                               )}
                             </div>
                           )}
+                          {selectedFile && (
+                            <div className="w-full flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs" style={{ borderColor: C.border, background: C.surface2 }}>
+                              <Paperclip size={14} style={{ color: C.teal }} />
+                              <span className="min-w-0 flex-1 truncate">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} Mo</span>
+                              <button type="button" onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} disabled={uploadingFile} className="p-1" aria-label="Retirer le fichier"><X size={14} /></button>
+                            </div>
+                          )}
                           <button
                             type="button"
                             onClick={
@@ -1098,12 +1323,16 @@ export default function CommunityTab({ onOpenProfile }) {
                               <Mic size={18} />
                             )}
                           </button>
-                          <input value={msgText} onChange={(e) => setMsgText(e.target.value)} placeholder="Écrire un message…"
+                          <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} />
+                          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending || voiceRecording || Boolean(voiceBlob)}
+                            className="p-2.5 rounded-xl disabled:opacity-40" style={{ background: C.surface2, color: C.teal, border: `1px solid ${C.border}` }}
+                            title="Partager un fichier privé dans l’espace" aria-label="Joindre un fichier"><Paperclip size={18} /></button>
+                          <input value={msgText} maxLength={2000} onChange={(e) => setMsgText(e.target.value)} placeholder="Écrire un message…"
                             className="flex-1 px-3 py-2.5 rounded-xl border text-sm outline-none"
                             style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
-                          <button type="submit" disabled={!msgText.trim() || sending}
+                          <button type="submit" disabled={(!msgText.trim() && !selectedFile) || sending}
                             className="p-2.5 rounded-xl disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
-                            <Send size={18} />
+                            {uploadingFile ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
                           </button>
                         </form>
                       ) : (

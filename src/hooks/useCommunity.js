@@ -13,7 +13,7 @@ import {
 export { isValidAuthUserId };
 
 const PAGE_SIZE = 50;
-const MSG_COLUMNS = "id, channel_id, sender_id, text, created_at";
+const MSG_COLUMNS = "id, channel_id, sender_id, text, created_at, client_message_id, message_type, file_id";
 const PROFILE_COLUMNS = "id, display_name, handle, avatar_url";
 
 function mergeMessages(a, b) {

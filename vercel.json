@@ -4,6 +4,12 @@
       "maxDuration": 300
     }
   },
+  "crons": [
+    {
+      "path": "/api/process-push-queue",
+      "schedule": "*/5 * * * *"
+    }
+  ],
   "redirects": [
     {
       "source": "/",

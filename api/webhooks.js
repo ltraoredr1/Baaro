@@ -156,9 +156,16 @@ export default async function handler(req, res) {
       // Push des notifications créées par la base, puis traitement de la file.
       let dispatchError = null;
       try {
-        await dispatchDatabaseNotifications(pushAdmin);
+        const { error: reminderError } = await pushAdmin.rpc("process_community_event_reminders", { p_limit: 100 });
+        if (reminderError) throw reminderError;
       } catch (error) {
         dispatchError = error;
+        logError('event-reminders', error);
+      }
+      try {
+        await dispatchDatabaseNotifications(pushAdmin);
+      } catch (error) {
+        dispatchError = dispatchError || error;
         logError('push-dispatch', error);
       }
       const result = await processPushNotificationQueue(pushAdmin);

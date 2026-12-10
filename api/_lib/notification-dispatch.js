@@ -33,6 +33,7 @@ const TYPES = {
   new_debate: ["social", "Débat"],
   message: ["message", "Message"],
   missed_call: ["message", "Appel manqué"],
+  event_reminder: ["social", "Rappel d’événement"],
   shop_order: ["earnings", "Boutique"],
   shop_order_cancelled: ["earnings", "Boutique"],
 };
@@ -172,7 +173,7 @@ export async function dispatchDatabaseNotifications(admin) {
           body: bodyFor(row, name),
           url: notificationDispatchUrl(row),
           category,
-          tag: `\( {row.type}- \){row.source_id || row.notification_id}`,
+          tag: `${row.type}-${row.source_id || row.notification_id}`,
           idempotencyKey: `db:${row.notification_id}`,
           data: {
             type: row.type,
