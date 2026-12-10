@@ -744,6 +744,30 @@ async function handleCinetPayWebhook(req, res) {
     return res.status(400).json({ code: 'SITE_ID_INVALIDE', message: 'Site CinetPay invalide.' });
   }
 
+  const verifiedStatus = String(verifyData.data?.status || '').toUpperCase();
+  if (verifyData.code === '00' && verifiedStatus === 'REFUSED') {
+    const verifiedCustom = verifyData.data?.cpm_custom;
+    try {
+      const parsed = typeof verifiedCustom === 'string' ? JSON.parse(verifiedCustom) : verifiedCustom;
+      if (parsed?.checkoutIntentId) {
+        const { error } = await admin()
+          .from('monetization_checkout_intents')
+          .update({ status: 'failed', updated_at: new Date().toISOString() })
+          .eq('id', parsed.checkoutIntentId)
+          .in('status', ['pending', 'processing']);
+        if (error) throw error;
+      }
+    } catch (error) {
+      logWarn('payment-webhook', 'Verified CinetPay refusal could not be recorded', {
+        provider: 'cinetpay',
+        transactionId: String(cpm_trans_id).slice(0, 120),
+        reason: String(error?.message || 'unknown').slice(0, 120),
+      });
+      return res.status(500).json({ code: '01', message: 'Mise à jour du paiement impossible' });
+    }
+    return res.status(200).json({ code: '00', message: 'Paiement refusé confirmé' });
+  }
+
   if (verifyData.code !== '00' || verifyData.data?.status !== 'ACCEPTED') {
     logWarn('payment-webhook', 'CinetPay verification rejected', {
       provider: 'cinetpay',
