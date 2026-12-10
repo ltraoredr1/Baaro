@@ -320,6 +320,13 @@ export default async function handler(req, res) {
           .limit(1);
         if (referenceError) throw referenceError;
         if (referenced?.length) return res.status(409).json({ ok: false, error: "Ce fichier est déjà partagé" });
+        const { data: taskRefs, error: taskRefError } = await admin
+          .from("community_space_tasks")
+          .select("id")
+          .eq("file_id", file.id)
+          .limit(1);
+        if (taskRefError) throw taskRefError;
+        if (taskRefs?.length) return res.status(409).json({ ok: false, error: "Ce fichier est joint à une tâche" });
         await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: file.object_key }));
         const { error: deleteError } = await admin.from("community_space_files").delete().eq("id", file.id);
         if (deleteError) throw deleteError;

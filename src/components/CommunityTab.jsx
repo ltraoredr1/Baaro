@@ -1066,6 +1066,7 @@ export default function CommunityTab({ onOpenProfile }) {
                 canManageEvents={role === "owner" || role === "admin" || role === "moderator"}
                 canManageTasks={role === "owner" || role === "admin" || role === "moderator"}
                 members={selectedGroup?.members || []}
+                channels={selectedGroup?.channels || []}
                 initialFocusId={spaceFocusId}
                 C={C}
                 onBack={() => { setSpaceTool(null); setMobileView("channels"); }}

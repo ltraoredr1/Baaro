@@ -4,6 +4,8 @@ import { userError } from "../../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Loader2, Plus, Pencil, Save, X } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
+import { uploadSpaceFile, discardSpaceFile } from "../../lib/spaceFiles.js";
+import SpaceFileAttachment from "./SpaceFileAttachment.jsx";
 
 const emptyEvent = { title: "", description: "", location: "", startsAt: "", price: "", url: "" };
 const emptyTask = { title: "", description: "", dueAt: "", assignedTo: "", priority: "normal" };
@@ -59,8 +61,9 @@ function memberLabel(member, profilesById) {
 }
 
 const NO_MEMBERS = [];
+const NO_CHANNELS = [];
 
-export default function SpaceBoard({ groupId, userId, tool, canManageEvents, canManageTasks, members = NO_MEMBERS, initialFocusId = null, C, onBack }) {
+export default function SpaceBoard({ groupId, userId, tool, canManageEvents, canManageTasks, members = NO_MEMBERS, channels = NO_CHANNELS, initialFocusId = null, C, onBack }) {
   const [items, setItems] = useState([]);
   const [profilesById, setProfilesById] = useState(new Map());
   const [loading, setLoading] = useState(true);
@@ -72,6 +75,9 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [taskEditForm, setTaskEditForm] = useState(emptyTask);
   const [taskFilter, setTaskFilter] = useState("all");
+  const [taskFile, setTaskFile] = useState(null);
+  const [taskEditFile, setTaskEditFile] = useState(null);
+  const [taskEditRemoveFile, setTaskEditRemoveFile] = useState(false);
   const [editingEventId, setEditingEventId] = useState(null);
   const [eventEditForm, setEventEditForm] = useState(emptyEvent);
   const loadRequestRef = useRef(0);
@@ -93,7 +99,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     try {
       const query = tool === "events"
         ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id,ticket_price_minor,capacity").eq("group_id", groupId).in("status", ["published", "finished"]).order("starts_at", { ascending: true })
-        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority").eq("group_id", groupId).order("created_at", { ascending: false });
+        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority,file_id,file:community_space_files(id,file_name,byte_size)").eq("group_id", groupId).order("created_at", { ascending: false });
 
       const { data, error: loadError } = await query;
       if (requestId !== loadRequestRef.current) return;
@@ -193,6 +199,12 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     }
   };
 
+  const uploadTaskFile = async (file) => {
+    const channel = (channels || []).find((item) => item.type !== "voice") || (channels || [])[0];
+    if (!channel?.id) throw new Error("Aucun canal disponible pour stocker le fichier.");
+    return uploadSpaceFile({ groupId, channelId: channel.id, file });
+  };
+
   const submitTask = async (event) => {
     event.preventDefault();
     if (!taskForm.title.trim() || !userId || !groupId || saving || submitLockRef.current) return;
@@ -204,10 +216,13 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     submitLockRef.current = true;
     setSaving(true);
     setError("");
+    let uploaded = null;
     try {
+      if (taskFile) uploaded = await uploadTaskFile(taskFile);
       const { error: saveError } = await supabase.from("community_space_tasks").insert({
         group_id: groupId,
         created_by: userId,
+        file_id: uploaded?.id || null,
         title: taskForm.title.trim().slice(0, 120),
         description: taskForm.description.trim().slice(0, 1000) || null,
         due_at: dueAt ? dueAt.toISOString() : null,
@@ -216,8 +231,10 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       });
       if (saveError) throw saveError;
       setTaskForm(emptyTask);
+      setTaskFile(null);
       await reload({ silent: true });
     } catch (saveError) {
+      if (uploaded?.id) await discardSpaceFile(uploaded.id).catch(() => {});
       setError(userError(saveError, "Création impossible"));
     } finally {
       submitLockRef.current = false;
@@ -234,6 +251,8 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       assignedTo: task.assigned_to || "",
       priority: task.priority || "normal",
     });
+    setTaskEditFile(null);
+    setTaskEditRemoveFile(false);
     setError("");
   };
 
@@ -246,8 +265,11 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     }
     setTaskBusyId(task.id);
     setError("");
+    let uploaded = null;
     try {
+      if (taskEditFile) uploaded = await uploadTaskFile(taskEditFile);
       const { data, error: updateError } = await supabase.from("community_space_tasks").update({
+        ...(uploaded ? { file_id: uploaded.id } : taskEditRemoveFile ? { file_id: null } : {}),
         title: taskEditForm.title.trim().slice(0, 120),
         description: taskEditForm.description.trim().slice(0, 1000) || null,
         due_at: dueAt ? dueAt.toISOString() : null,
@@ -259,6 +281,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       setEditingTaskId(null);
       await reload({ silent: true });
     } catch (updateError) {
+      if (uploaded?.id) await discardSpaceFile(uploaded.id).catch(() => {});
       setError(userError(updateError, "Modification impossible"));
     } finally {
       setTaskBusyId(null);
@@ -406,6 +429,19 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       || (taskFilter === "mine" ? item.assigned_to === userId && item.status !== "done" : item.status === taskFilter)
     )));
 
+  const filePicker = (file, setFile, current = null, removed = false, setRemoved = null) => (
+    <div className="sm:col-span-2 text-xs" style={{ color: C.muted }}>
+      {current && !removed && !file && (
+        <p className="mb-1">Fichier actuel : {current.file_name}{setRemoved && <button type="button" onClick={() => setRemoved(true)} className="ml-2 underline text-red-400">Retirer</button>}</p>
+      )}
+      <label className="flex items-center gap-2">
+        <span className="underline" style={{ color: C.teal }}>{file ? "Changer le fichier" : "Joindre un fichier"}</span>
+        <input type="file" className="sr-only" onChange={(event) => { setFile(event.target.files?.[0] || null); if (setRemoved) setRemoved(false); event.target.value = ""; }} />
+        {file && <span className="truncate">{file.name} <button type="button" onClick={(event) => { event.preventDefault(); setFile(null); }} className="ml-1 underline text-red-400">Ôter</button></span>}
+      </label>
+    </div>
+  );
+
   const taskFields = (form, setForm, canAssign = true) => (
     <div className="grid gap-2 sm:grid-cols-2">
       <input required maxLength={120} value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder="Titre de la tâche" className={inputClass} style={fieldStyle} />
@@ -449,6 +485,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
           <form onSubmit={submitTask} className="p-3 rounded-xl border space-y-2" style={{ borderColor: C.border, background: C.surface2 }}>
             <h3 className="text-xs font-bold" style={{ color: C.gold }}>Ajouter une tâche</h3>
             {taskFields(taskForm, setTaskForm)}
+            {filePicker(taskFile, setTaskFile)}
             <button type="submit" disabled={saving} className="w-full flex justify-center items-center gap-2 py-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: C.teal, color: "#00110e" }}><Plus size={16} />{saving ? "Enregistrement…" : "Ajouter la tâche"}</button>
           </form>
         )}
@@ -517,6 +554,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                   ) : editingTaskId === item.id ? (
                     <div className="space-y-2">
                       {taskFields(taskEditForm, setTaskEditForm, canReassign)}
+                      {filePicker(taskEditFile, setTaskEditFile, item.file, taskEditRemoveFile, setTaskEditRemoveFile)}
                       <div className="flex gap-2">
                         <button type="button" onClick={() => saveTaskEdit(item)} disabled={taskBusyId === item.id} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50" style={{ background: C.teal, color: "#00110e" }}><Save size={14} />Enregistrer</button>
                         <button type="button" onClick={() => setEditingTaskId(null)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs" style={{ color: C.muted }}><X size={14} />Annuler</button>
@@ -531,6 +569,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                         <span style={{ color: C.muted }}>{STATUS_LABELS[item.status] || "À faire"}</span>
                         {item.due_at && <span style={{ color: overdue ? "#ef4444" : C.muted }}>{overdue ? "En retard · " : "Échéance · "}{formatDate(item.due_at)}</span>}
                       </div>
+                      {item.file_id && item.file && <SpaceFileAttachment fileId={item.file_id} label={item.file.file_name} C={C} />}
                       <p className="mt-1 text-[11px]" style={{ color: C.muted }}>Attribuée à : {assigned ? memberLabel(assigned, profilesById) : "Personne"}</p>
                     </>
                   )}

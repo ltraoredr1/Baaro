@@ -9,7 +9,7 @@ function prettySize(value) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
 }
 
-export default function SpaceFileAttachment({ fileId, C }) {
+export default function SpaceFileAttachment({ fileId, label, C }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,7 +37,7 @@ export default function SpaceFileAttachment({ fileId, C }) {
       aria-label="Télécharger le fichier partagé"
     >
       {loading ? <Loader2 className="animate-spin shrink-0" size={15} /> : <Download className="shrink-0" size={15} />}
-      <span className="min-w-0 truncate">{loading ? "Préparation…" : "Télécharger le fichier privé"}</span>
+      <span className="min-w-0 truncate">{loading ? "Préparation…" : label || "Télécharger le fichier privé"}</span>
       {error && <span className="sr-only" role="status">{error}</span>}
     </button>
   );
