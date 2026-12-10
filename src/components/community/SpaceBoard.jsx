@@ -15,6 +15,20 @@ const PRIORITIES = [
   { id: "urgent", label: "Urgente" },
 ];
 
+const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+function sortTasks(list) {
+  return [...list].sort((a, b) => {
+    const doneDiff = Number(a.status === "done") - Number(b.status === "done");
+    if (doneDiff) return doneDiff;
+    const priorityDiff = (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2);
+    if (priorityDiff) return priorityDiff;
+    const dueA = a.due_at ? new Date(a.due_at).getTime() : Infinity;
+    const dueB = b.due_at ? new Date(b.due_at).getTime() : Infinity;
+    return dueA - dueB;
+  });
+}
+
 function parseSecureUrl(value) {
   if (!value) return null;
   try {
@@ -267,6 +281,29 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     }
   };
 
+  const cancelEvent = async (item) => {
+    if (taskBusyId || !item?.id) return;
+    if (Number(item.ticket_price_minor) > 0) {
+      setError("Un événement avec billets payants ne peut pas être annulé ici : contacte le support pour les remboursements.");
+      return;
+    }
+    if (!window.confirm("Annuler cet événement ? Il disparaîtra de l’espace.")) return;
+    setTaskBusyId(item.id);
+    setError("");
+    try {
+      const { data, error: cancelError } = await supabase.from("community_events")
+        .update({ status: "cancelled" })
+        .eq("id", item.id).eq("group_id", groupId).select("id");
+      if (cancelError) throw cancelError;
+      if (!data?.length) throw new Error("Annulation refusée : vérifie tes droits dans l’espace.");
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+    } catch (cancelError) {
+      setError(userError(cancelError, "Annulation impossible"));
+    } finally {
+      setTaskBusyId(null);
+    }
+  };
+
   const removeTask = async (task) => {
     if (taskBusyId || !task?.id) return;
     setTaskBusyId(task.id);
@@ -289,13 +326,28 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const isEvents = tool === "events";
   const completedTasks = items.filter((item) => item.status === "done").length;
   const progress = items.length ? Math.round((completedTasks / items.length) * 100) : 0;
+  const myOpenTasks = items.filter((item) => item.assigned_to === userId && item.status !== "done").length;
+  const overdueTasks = items.filter((item) => item.due_at && item.status !== "done" && new Date(item.due_at).getTime() < Date.now()).length;
   const taskFilters = [
     { id: "all", label: "Toutes", count: items.length },
+    { id: "mine", label: "Les miennes", count: myOpenTasks },
     { id: "open", label: "À faire", count: items.filter((item) => item.status === "open").length },
     { id: "in_progress", label: "En cours", count: items.filter((item) => item.status === "in_progress").length },
     { id: "done", label: "Terminées", count: completedTasks },
   ];
-  const visibleItems = isEvents ? items : items.filter((item) => taskFilter === "all" || item.status === taskFilter);
+  const now = Date.now();
+  const eventsSorted = isEvents
+    ? [
+        ...items.filter((item) => new Date(item.starts_at).getTime() >= now),
+        ...items.filter((item) => new Date(item.starts_at).getTime() < now).reverse(),
+      ]
+    : items;
+  const visibleItems = isEvents
+    ? eventsSorted
+    : sortTasks(items.filter((item) => (
+      taskFilter === "all"
+      || (taskFilter === "mine" ? item.assigned_to === userId && item.status !== "done" : item.status === taskFilter)
+    )));
 
   const taskFields = (form, setForm, canAssign = true) => (
     <div className="grid gap-2 sm:grid-cols-2">
@@ -348,7 +400,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
           <div className="rounded-xl border p-3 space-y-3" style={{ borderColor: C.border, background: C.surface2 }}>
             <div className="flex items-center justify-between gap-2 text-xs">
               <span style={{ color: C.muted }}>Avancement des tâches</span>
-              <strong style={{ color: C.teal }}>{completedTasks}/{items.length} terminées · {progress}%</strong>
+              <strong style={{ color: C.teal }}>{completedTasks}/{items.length} terminées · {progress}%{overdueTasks ? ` · ${overdueTasks} en retard` : ""}</strong>
             </div>
             <div role="progressbar" aria-label="Progression des tâches" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full" style={{ background: C.surface }}>
               <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, background: C.teal }} />
@@ -373,8 +425,9 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
           const priority = PRIORITIES.find((entry) => entry.id === item.priority) || PRIORITIES[1];
           const overdue = item.due_at && new Date(item.due_at).getTime() < Date.now() && item.status !== "done";
           const focused = initialFocusId === item.id;
+          const pastEvent = isEvents && new Date(item.starts_at).getTime() < now;
           return (
-            <article id={`space-board-item-${item.id}`} key={item.id} className="p-3 rounded-xl border scroll-mt-3" style={{ borderColor: focused ? C.gold : C.border, background: C.surface2, boxShadow: focused ? `0 0 0 1px ${C.gold}` : undefined }}>
+            <article id={`space-board-item-${item.id}`} key={item.id} className="p-3 rounded-xl border scroll-mt-3" style={{ borderColor: focused ? C.gold : C.border, background: C.surface2, opacity: pastEvent ? 0.75 : 1, boxShadow: focused ? `0 0 0 1px ${C.gold}` : undefined }}>
               <div className="flex items-start gap-2">
                 {!isEvents && <button type="button" onClick={() => advanceTask(item)} disabled={Boolean(taskBusyId)} className="mt-0.5 disabled:opacity-50" aria-label={`Changer l’état : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
                 <div className="min-w-0 flex-1">
@@ -382,7 +435,10 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                     <>
                       <h3 className="text-sm font-bold break-words">{item.title}</h3>
                       {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
-                      <p className="text-[11px] mt-2" style={{ color: C.muted }}>{formatDate(item.starts_at)}{item.location ? ` · ${item.location}` : ""}</p>
+                      <p className="text-[11px] mt-2" style={{ color: C.muted }}>{pastEvent ? "Terminé · " : ""}{formatDate(item.starts_at)}{item.location ? ` · ${item.location}` : ""}</p>
+                      {canManageEvents && !pastEvent && (
+                        <button type="button" onClick={() => cancelEvent(item)} disabled={Boolean(taskBusyId)} className="mt-2 text-[11px] underline text-red-400 disabled:opacity-50">Annuler l’événement</button>
+                      )}
                       <EventTicket event={item} userId={userId} C={C} />
                       <EventRsvpControls event={item} C={C} />
                     </>

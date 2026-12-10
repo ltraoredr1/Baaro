@@ -26,6 +26,7 @@ import {
   Shield,
   CalendarDays,
   ListTodo,
+  FileText,
   Paperclip,
   Pin,
   PinOff,
@@ -44,6 +45,7 @@ import GroupModerationPanel from "./community/GroupModerationPanel.jsx";
 import VoiceChannelUI from "./community/VoiceChannelUI.jsx";
 import SpaceBoard from "./community/SpaceBoard.jsx";
 import SpaceSearchPanel from "./community/SpaceSearchPanel.jsx";
+import SpaceFilesLibrary from "./community/SpaceFilesLibrary.jsx";
 import SpaceFileAttachment from "./community/SpaceFileAttachment.jsx";
 import useCommunitySpaceFeatures from "../hooks/useCommunitySpaceFeatures.js";
 import { formatDuration, getBestAudioMime } from "../lib/chatMedia.js";
@@ -1006,7 +1008,7 @@ export default function CommunityTab({ onOpenProfile }) {
                 </div>
                 <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
                   {member && (
-                    <div className="grid grid-cols-2 gap-1.5 mb-2">
+                    <div className="grid grid-cols-3 gap-1.5 mb-2">
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("events"); setMobileView("chat"); }}
                         className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "events" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
@@ -1016,6 +1018,11 @@ export default function CommunityTab({ onOpenProfile }) {
                         className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "tasks" ? "rgba(45,191,166,0.18)" : C.surface2, color: C.teal }}>
                         <ListTodo size={14} /> Tâches
+                      </button>
+                      <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("files"); setMobileView("chat"); }}
+                        className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
+                        style={{ background: spaceTool === "files" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
+                        <FileText size={14} /> Fichiers
                       </button>
                     </div>
                   )}
@@ -1043,7 +1050,14 @@ export default function CommunityTab({ onOpenProfile }) {
 
           {/* Colonne 3 : Chat / Vocal */}
           <div className={`flex-1 flex flex-col min-w-0 min-h-0 ${mobileView === "chat" ? "" : "hidden md:flex"}`}>
-            {spaceTool ? (
+            {spaceTool === "files" ? (
+              <SpaceFilesLibrary
+                key={`${selectedGroup?.id}-files`}
+                groupId={selectedGroup?.id}
+                C={C}
+                onBack={() => { setSpaceTool(null); setMobileView("channels"); }}
+              />
+            ) : spaceTool ? (
               <SpaceBoard
                 key={`${selectedGroup?.id}-${spaceTool}`}
                 groupId={selectedGroup?.id}
