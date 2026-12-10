@@ -33,6 +33,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [error, setError] = useState("");
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [taskForm, setTaskForm] = useState(emptyTask);
+  const [taskFilter, setTaskFilter] = useState("all");
   const loadRequestRef = useRef(0);
   const submitLockRef = useRef(false);
 
@@ -221,6 +222,15 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const fieldStyle = { background: C.surface, borderColor: C.border, color: C.ivory };
   const inputClass = "w-full px-3 py-2 rounded-xl border text-sm outline-none";
   const isEvents = tool === "events";
+  const completedTasks = items.filter((item) => item.status === "done").length;
+  const progress = items.length ? Math.round((completedTasks / items.length) * 100) : 0;
+  const taskFilters = [
+    { id: "all", label: "Toutes", count: items.length },
+    { id: "open", label: "À faire", count: items.filter((item) => item.status === "open").length },
+    { id: "in_progress", label: "En cours", count: items.filter((item) => item.status === "in_progress").length },
+    { id: "done", label: "Terminées", count: completedTasks },
+  ];
+  const visibleItems = isEvents ? items : items.filter((item) => taskFilter === "all" || item.status === taskFilter);
 
   return (
     <section className="flex flex-col min-h-0 flex-1">
@@ -256,9 +266,39 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
           </form>
         )}
 
+        {!isEvents && !loading && items.length > 0 && (
+          <div className="rounded-xl border p-3 space-y-3" style={{ borderColor: C.border, background: C.surface2 }}>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span style={{ color: C.muted }}>Avancement des tâches</span>
+              <strong style={{ color: C.teal }}>{completedTasks}/{items.length} terminées · {progress}%</strong>
+            </div>
+            <div role="progressbar" aria-label="Progression des tâches" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}
+              className="h-2 overflow-hidden rounded-full" style={{ background: C.surface }}>
+              <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, background: C.teal }} />
+            </div>
+            <div role="group" aria-label="Filtrer les tâches" className="flex gap-1.5 overflow-x-auto">
+              {taskFilters.map((filter) => {
+                const active = taskFilter === filter.id;
+                return (
+                  <button key={filter.id} type="button" aria-pressed={active} onClick={() => setTaskFilter(filter.id)}
+                    className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold"
+                    style={{ background: active ? C.teal : C.surface, color: active ? "#00110e" : C.muted }}>
+                    {filter.label} · {filter.count}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {loading ? <div className="flex justify-center py-6"><Loader2 className="animate-spin" size={22} style={{ color: C.gold }} /></div> : items.length === 0 ? (
           <p className="text-center text-sm py-6" style={{ color: C.muted }}>{isEvents ? "Aucun événement pour le moment." : "Aucune tâche pour le moment."}</p>
-        ) : items.map((item) => (
+        ) : visibleItems.length === 0 ? (
+          <div className="text-center text-sm py-6" style={{ color: C.muted }}>
+            <p>Aucune tâche dans ce filtre.</p>
+            <button type="button" onClick={() => setTaskFilter("all")} className="mt-2 underline font-bold" style={{ color: C.teal }}>Afficher toutes les tâches</button>
+          </div>
+        ) : visibleItems.map((item) => (
           <article key={item.id} className="p-3 rounded-xl border" style={{ borderColor: C.border, background: C.surface2 }}>
             <div className="flex items-start gap-2">
               {!isEvents && <button type="button" onClick={() => advanceTask(item)} disabled={Boolean(taskBusyId)} className="mt-0.5 disabled:opacity-50" aria-label={`Changer l’état : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
