@@ -1123,8 +1123,12 @@ async function handleCreateRoom(req, res, user, admin) {
     if (!conversation || !participants.includes(user.id) || !participants.includes(calleeId)) {
       return res.status(403).json({ error: "Le destinataire n'appartient pas à cette conversation." });
     }
-    const { data: blocked } = await admin.from("user_blocks").select("blocker_id")
+    const { data: blocked, error: blockedError } = await admin.from("user_blocks").select("blocker_id")
       .or(`and(blocker_id.eq.${user.id},blocked_id.eq.${calleeId}),and(blocker_id.eq.${calleeId},blocked_id.eq.${user.id})`).limit(1);
+    if (blockedError) {
+      console.error("[live] block check failed", blockedError);
+      return res.status(503).json({ error: "Vérification de sécurité indisponible." });
+    }
     if (blocked?.length) return res.status(403).json({ error: "Appel interdit entre ces utilisateurs." });
     let dailyRoom;
 

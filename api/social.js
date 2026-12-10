@@ -906,10 +906,18 @@ async function handleSavePreferences(admin, user, body) {
   const context = contextPatch(patch);
   const safe = {};
   for (const key of PREFERENCE_KEYS) {
-    if (key in patch) safe[key] = Boolean(patch[key]);
+    if (key in patch) {
+      if (typeof patch[key] !== "boolean") {
+        return { status: 400, body: { ok: false, error: `Préférence invalide : ${key}` } };
+      }
+      safe[key] = patch[key];
+    }
   }
   if ("wallet" in patch && !("earnings" in safe)) {
-    safe.earnings = Boolean(patch.wallet);
+    if (typeof patch.wallet !== "boolean") {
+      return { status: 400, body: { ok: false, error: "Préférence invalide : wallet" } };
+    }
+    safe.earnings = patch.wallet;
   }
 
   // Son : seul un identifiant du catalogue est accepté (jamais un chemin).
@@ -922,7 +930,10 @@ async function handleSavePreferences(admin, user, body) {
     soundPatch.sound_id = soundId;
   }
   if ("sound_silent" in patch) {
-    soundPatch.sound_silent = Boolean(patch.sound_silent);
+    if (typeof patch.sound_silent !== "boolean") {
+      return { status: 400, body: { ok: false, error: "Préférence sonore invalide" } };
+    }
+    soundPatch.sound_silent = patch.sound_silent;
   }
 
   if (Object.keys(context).length === 0 && Object.keys(safe).length === 0 && Object.keys(soundPatch).length === 0) {

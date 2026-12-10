@@ -316,6 +316,16 @@ async function createCinetPayPayment({ user, payment, channel }) {
     return { error: "CinetPay non configuré.", status: 503 };
   }
 
+  // CinetPay est appelé avec une devise XOF fixe : ne jamais convertir
+  // silencieusement une commande libellée dans une autre devise.
+  if (String(payment.currency || "").toUpperCase() !== "XOF") {
+    return {
+      error: "CinetPay accepte uniquement les paiements en XOF.",
+      status: 400,
+      code: "unsupported_currency",
+    };
+  }
+
   const payload = {
     apikey: CINETPAY_API_KEY,
     site_id: CINETPAY_SITE_ID,

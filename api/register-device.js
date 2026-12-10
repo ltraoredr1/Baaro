@@ -105,7 +105,6 @@ export default async function handler(req, res) {
       console.error("Erreur lors de l'enregistrement de l'appareil :", upsertError);
       return res.status(500).json({
         error: "Impossible d'enregistrer l'appareil",
-        details: upsertError.message,
       });
     }
 

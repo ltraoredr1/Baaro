@@ -774,10 +774,13 @@ export default async function handler(req, res) {
       error?.message || error
     );
 
+    const status = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+      ? error.status
+      : 502;
     return jsonError(
       res,
-      error.status || 502,
-      error.message || "Erreur de traduction via Groq."
+      status,
+      "Traduction momentanément indisponible."
     );
   }
 }
