@@ -76,6 +76,11 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [taskEditForm, setTaskEditForm] = useState(emptyTask);
   const [taskFilter, setTaskFilter] = useState("all");
   const [checkDrafts, setCheckDrafts] = useState({});
+  const [openCommentsId, setOpenCommentsId] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
   const [taskFile, setTaskFile] = useState(null);
   const [taskEditFile, setTaskEditFile] = useState(null);
   const [taskEditRemoveFile, setTaskEditRemoveFile] = useState(false);
@@ -100,7 +105,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     try {
       const query = tool === "events"
         ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id,ticket_price_minor,capacity").eq("group_id", groupId).in("status", ["published", "finished"]).order("starts_at", { ascending: true })
-        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority,checklist,completed_at,file_id,file:community_space_files(id,file_name,byte_size)").eq("group_id", groupId).order("created_at", { ascending: false });
+        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority,checklist,completed_at,file_id,file:community_space_files(id,file_name,byte_size),comments:community_space_task_comments(count)").eq("group_id", groupId).order("created_at", { ascending: false });
 
       const { data, error: loadError } = await query;
       if (requestId !== loadRequestRef.current) return;
@@ -322,6 +327,76 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     setCheckDrafts((current) => ({ ...current, [task.id]: "" }));
     void saveChecklist(task, [...(task.checklist || []), { id, text, done: false }]);
+  };
+
+  const bumpCommentCount = (taskId, delta) => setItems((current) => current.map((item) => {
+    if (item.id !== taskId) return item;
+    const count = Math.max(0, (item.comments?.[0]?.count || 0) + delta);
+    return { ...item, comments: [{ count }] };
+  }));
+
+  const toggleComments = async (task) => {
+    if (openCommentsId === task.id) {
+      setOpenCommentsId(null);
+      return;
+    }
+    setOpenCommentsId(task.id);
+    setComments([]);
+    setCommentDraft("");
+    setCommentsLoading(true);
+    try {
+      const { data, error: loadError } = await supabase
+        .from("community_space_task_comments")
+        .select("id,author_id,body,created_at")
+        .eq("task_id", task.id)
+        .order("created_at", { ascending: true })
+        .limit(100);
+      if (loadError) throw loadError;
+      setComments(data || []);
+    } catch (loadError) {
+      setError(userError(loadError, "Commentaires indisponibles"));
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const sendComment = async (task) => {
+    const body = commentDraft.trim().slice(0, 500);
+    if (!body || commentBusy || !userId) return;
+    setCommentBusy(true);
+    setError("");
+    try {
+      const { data, error: sendError } = await supabase
+        .from("community_space_task_comments")
+        .insert({ task_id: task.id, group_id: groupId, author_id: userId, body })
+        .select("id,author_id,body,created_at")
+        .single();
+      if (sendError) throw sendError;
+      setComments((current) => [...current, data]);
+      setCommentDraft("");
+      bumpCommentCount(task.id, 1);
+    } catch (sendError) {
+      setError(userError(sendError, "Envoi impossible"));
+    } finally {
+      setCommentBusy(false);
+    }
+  };
+
+  const deleteComment = async (task, comment) => {
+    if (commentBusy) return;
+    setCommentBusy(true);
+    try {
+      const { data, error: deleteError } = await supabase
+        .from("community_space_task_comments").delete().eq("id", comment.id).select("id");
+      if (deleteError) throw deleteError;
+      if (!data?.length) throw new Error("Suppression refusée.");
+      setComments((current) => current.filter((entry) => entry.id !== comment.id));
+      bumpCommentCount(task.id, -1);
+    } catch (deleteError) {
+      setError(userError(deleteError, "Suppression impossible"));
+    } finally {
+      setCommentBusy(false);
+    }
   };
 
   const advanceTask = async (task) => {
@@ -629,6 +704,29 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                               style={fieldStyle}
                             />
                           )}
+                        </div>
+                      )}
+                      <button type="button" onClick={() => toggleComments(item)} aria-expanded={openCommentsId === item.id} className="mt-2 text-[11px] underline" style={{ color: C.teal }}>
+                        Commentaires ({item.comments?.[0]?.count || 0})
+                      </button>
+                      {openCommentsId === item.id && (
+                        <div className="mt-2 space-y-2 rounded-lg border p-2" style={{ borderColor: C.border, background: C.surface }}>
+                          {commentsLoading ? <Loader2 className="animate-spin" size={16} style={{ color: C.gold }} /> : comments.length === 0 ? (
+                            <p className="text-[11px]" style={{ color: C.muted }}>Aucun commentaire.</p>
+                          ) : comments.map((comment) => (
+                            <div key={comment.id} className="text-xs">
+                              <p className="flex items-center gap-2 text-[11px]" style={{ color: C.muted }}>
+                                <strong style={{ color: C.gold }}>{memberLabel({ user_id: comment.author_id }, profilesById)}</strong>
+                                <span>{formatDate(comment.created_at)}</span>
+                                {(comment.author_id === userId || canManageTasks) && <button type="button" onClick={() => deleteComment(item, comment)} disabled={commentBusy} aria-label="Supprimer le commentaire" className="ml-auto text-red-400"><X size={12} /></button>}
+                              </p>
+                              <p className="whitespace-pre-wrap break-words">{comment.body}</p>
+                            </div>
+                          ))}
+                          <div className="flex gap-2">
+                            <input value={commentDraft} maxLength={500} onChange={(event) => setCommentDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void sendComment(item); } }} placeholder="Écrire un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs outline-none" style={fieldStyle} />
+                            <button type="button" onClick={() => sendComment(item)} disabled={commentBusy || !commentDraft.trim()} className="rounded-lg px-3 py-1 text-xs font-bold disabled:opacity-50" style={{ background: C.teal, color: "#00110e" }}>Envoyer</button>
+                          </div>
                         </div>
                       )}
                       {item.file_id && item.file && <SpaceFileAttachment fileId={item.file_id} label={item.file.file_name} C={C} />}
