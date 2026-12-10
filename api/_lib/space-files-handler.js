@@ -7,7 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import crypto from "node:crypto";
-import { applyCors, getAdminClient, rateLimitAsync, requireUser } from "./_shared.js";
+import { applyCors, getAdminClient, rateLimitAsync, requireUser } from "../_shared.js";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const SIGNED_SECONDS = 5 * 60;

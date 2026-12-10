@@ -37,6 +37,7 @@ import {
   insertNotificationsOnce,
 } from "./_lib/notification-idempotency.js";
 import { interactionHappened } from "./_lib/notification-interactions.js";
+import spaceFilesHandler from "./_lib/space-files-handler.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -1087,6 +1088,10 @@ async function handleDeletePushToken(admin, user, body) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.route === "space-files") {
+    return spaceFilesHandler(req, res);
+  }
+
   if (applyCors(req, res)) return;
 
   if (req.method !== "POST") {
