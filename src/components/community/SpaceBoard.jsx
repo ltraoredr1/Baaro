@@ -75,6 +75,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [taskEditForm, setTaskEditForm] = useState(emptyTask);
   const [taskFilter, setTaskFilter] = useState("all");
+  const [checkDrafts, setCheckDrafts] = useState({});
   const [taskFile, setTaskFile] = useState(null);
   const [taskEditFile, setTaskEditFile] = useState(null);
   const [taskEditRemoveFile, setTaskEditRemoveFile] = useState(false);
@@ -99,7 +100,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     try {
       const query = tool === "events"
         ? supabase.from("community_events").select("id,title,description,location,starts_at,status,organizer_id,ticket_price_minor,capacity").eq("group_id", groupId).in("status", ["published", "finished"]).order("starts_at", { ascending: true })
-        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority,file_id,file:community_space_files(id,file_name,byte_size)").eq("group_id", groupId).order("created_at", { ascending: false });
+        : supabase.from("community_space_tasks").select("id,title,description,due_at,status,created_by,created_at,assigned_to,priority,checklist,completed_at,file_id,file:community_space_files(id,file_name,byte_size)").eq("group_id", groupId).order("created_at", { ascending: false });
 
       const { data, error: loadError } = await query;
       if (requestId !== loadRequestRef.current) return;
@@ -288,6 +289,41 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     }
   };
 
+  const saveChecklist = async (task, checklist) => {
+    if (!task?.id || taskBusyId === task.id) return;
+    const previous = task.checklist || [];
+    setItems((current) => current.map((item) => item.id === task.id ? { ...item, checklist } : item));
+    setError("");
+    try {
+      const { data, error: updateError } = await supabase.from("community_space_tasks")
+        .update({ checklist }).eq("id", task.id).eq("group_id", groupId).select("id");
+      if (updateError) throw updateError;
+      if (!data?.length) throw new Error("Modification refusée. Vérifie tes droits dans l’espace.");
+    } catch (updateError) {
+      setItems((current) => current.map((item) => item.id === task.id ? { ...item, checklist: previous } : item));
+      setError(userError(updateError, "Modification impossible"));
+    }
+  };
+
+  const toggleCheck = (task, checkId) => saveChecklist(
+    task,
+    (task.checklist || []).map((entry) => entry.id === checkId ? { ...entry, done: !entry.done } : entry),
+  );
+
+  const removeCheck = (task, checkId) => saveChecklist(task, (task.checklist || []).filter((entry) => entry.id !== checkId));
+
+  const addCheck = (task) => {
+    const text = String(checkDrafts[task.id] || "").trim().slice(0, 120);
+    if (!text) return;
+    if ((task.checklist || []).length >= 20) {
+      setError("20 sous-tâches maximum par tâche.");
+      return;
+    }
+    const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    setCheckDrafts((current) => ({ ...current, [task.id]: "" }));
+    void saveChecklist(task, [...(task.checklist || []), { id, text, done: false }]);
+  };
+
   const advanceTask = async (task) => {
     if (taskBusyId || !task?.id) return;
     const nextStatus = task.status === "open" ? "in_progress" : task.status === "in_progress" ? "done" : "open";
@@ -298,7 +334,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         .eq("id", task.id).eq("group_id", groupId).select("id");
       if (updateError) throw updateError;
       if (!data?.length) throw new Error("Mise à jour refusée : vérifie que tu es toujours membre de l’espace.");
-      setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
+      setItems((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus, completed_at: nextStatus === "done" ? new Date().toISOString() : null } : item));
     } catch (updateError) {
       setError(userError(updateError, "Mise à jour impossible"));
     } finally {
@@ -566,9 +602,35 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                       {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                         <span className="rounded-full px-2 py-1 font-semibold" style={{ background: priority.id === "urgent" ? "rgba(239,68,68,.16)" : C.surface, color: priority.id === "urgent" ? "#ef4444" : priority.id === "high" ? C.gold : C.muted }}>Priorité {priority.label.toLowerCase()}</span>
-                        <span style={{ color: C.muted }}>{STATUS_LABELS[item.status] || "À faire"}</span>
+                        <span style={{ color: C.muted }}>{STATUS_LABELS[item.status] || "À faire"}{item.status === "done" && item.completed_at ? ` le ${new Date(item.completed_at).toLocaleDateString()}` : ""}</span>
                         {item.due_at && <span style={{ color: overdue ? "#ef4444" : C.muted }}>{overdue ? "En retard · " : "Échéance · "}{formatDate(item.due_at)}</span>}
                       </div>
+                      {((item.checklist || []).length > 0 || canEdit) && (
+                        <div className="mt-2 space-y-1">
+                          {(item.checklist || []).length > 0 && (
+                            <p className="text-[11px] font-semibold" style={{ color: C.muted }}>Sous-tâches · {(item.checklist || []).filter((entry) => entry.done).length}/{(item.checklist || []).length}</p>
+                          )}
+                          {(item.checklist || []).map((entry) => (
+                            <div key={entry.id} className="flex items-center gap-2 text-xs">
+                              <input type="checkbox" checked={Boolean(entry.done)} disabled={!canEdit} onChange={() => toggleCheck(item, entry.id)} aria-label={entry.text} />
+                              <span className={`min-w-0 flex-1 break-words ${entry.done ? "line-through opacity-60" : ""}`}>{entry.text}</span>
+                              {canEdit && <button type="button" onClick={() => removeCheck(item, entry.id)} aria-label={`Supprimer la sous-tâche ${entry.text}`} className="text-red-400"><X size={12} /></button>}
+                            </div>
+                          ))}
+                          {canEdit && (
+                            <input
+                              value={checkDrafts[item.id] || ""}
+                              maxLength={120}
+                              onChange={(event) => setCheckDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
+                              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCheck(item); } }}
+                              placeholder="Ajouter une sous-tâche (Entrée)"
+                              aria-label="Ajouter une sous-tâche"
+                              className="w-full rounded-lg border px-2 py-1 text-xs outline-none"
+                              style={fieldStyle}
+                            />
+                          )}
+                        </div>
+                      )}
                       {item.file_id && item.file && <SpaceFileAttachment fileId={item.file_id} label={item.file.file_name} C={C} />}
                       <p className="mt-1 text-[11px]" style={{ color: C.muted }}>Attribuée à : {assigned ? memberLabel(assigned, profilesById) : "Personne"}</p>
                     </>
