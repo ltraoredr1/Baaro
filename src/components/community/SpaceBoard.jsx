@@ -72,6 +72,8 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [taskEditForm, setTaskEditForm] = useState(emptyTask);
   const [taskFilter, setTaskFilter] = useState("all");
+  const [editingEventId, setEditingEventId] = useState(null);
+  const [eventEditForm, setEventEditForm] = useState(emptyEvent);
   const loadRequestRef = useRef(0);
   const submitLockRef = useRef(false);
   const membersRef = useRef(members);
@@ -281,6 +283,55 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     }
   };
 
+  const startEditEvent = (item) => {
+    setEditingEventId(item.id);
+    setEventEditForm({
+      ...emptyEvent,
+      title: item.title || "",
+      description: item.description || "",
+      location: item.location || "",
+      startsAt: toLocalDateTime(item.starts_at),
+    });
+    setError("");
+  };
+
+  const saveEventEdit = async (item) => {
+    if (taskBusyId) return;
+    const startsAt = new Date(eventEditForm.startsAt);
+    const paid = Number(item.ticket_price_minor) > 0;
+    const dateChanged = startsAt.getTime() !== new Date(item.starts_at).getTime();
+    if (!eventEditForm.title.trim() || Number.isNaN(startsAt.getTime())) {
+      setError("Vérifie le titre et la date de l’événement.");
+      return;
+    }
+    if (dateChanged && startsAt.getTime() <= Date.now()) {
+      setError("Choisis une date future pour l’événement.");
+      return;
+    }
+    if (dateChanged && paid) {
+      setError("La date d’un événement avec billets payants ne peut pas être modifiée.");
+      return;
+    }
+    setTaskBusyId(item.id);
+    setError("");
+    try {
+      const { data, error: updateError } = await supabase.from("community_events").update({
+        title: eventEditForm.title.trim().slice(0, 120),
+        description: eventEditForm.description.trim().slice(0, 1000) || null,
+        location: eventEditForm.location.trim().slice(0, 200) || null,
+        starts_at: startsAt.toISOString(),
+      }).eq("id", item.id).eq("group_id", groupId).select("id");
+      if (updateError) throw updateError;
+      if (!data?.length) throw new Error("Modification refusée : vérifie tes droits dans l’espace.");
+      setEditingEventId(null);
+      await reload({ silent: true });
+    } catch (updateError) {
+      setError(userError(updateError, "Modification impossible"));
+    } finally {
+      setTaskBusyId(null);
+    }
+  };
+
   const cancelEvent = async (item) => {
     if (taskBusyId || !item?.id) return;
     if (Number(item.ticket_price_minor) > 0) {
@@ -328,6 +379,13 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const progress = items.length ? Math.round((completedTasks / items.length) * 100) : 0;
   const myOpenTasks = items.filter((item) => item.assigned_to === userId && item.status !== "done").length;
   const overdueTasks = items.filter((item) => item.due_at && item.status !== "done" && new Date(item.due_at).getTime() < Date.now()).length;
+  const now = Date.now();
+  const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const weekAhead = now + 7 * 24 * 60 * 60 * 1000;
+  const recap = {
+    created: items.filter((item) => new Date(item.created_at).getTime() >= weekAgo).length,
+    dueSoon: items.filter((item) => item.status !== "done" && item.due_at && new Date(item.due_at).getTime() >= now && new Date(item.due_at).getTime() <= weekAhead).length,
+  };
   const taskFilters = [
     { id: "all", label: "Toutes", count: items.length },
     { id: "mine", label: "Les miennes", count: myOpenTasks },
@@ -335,7 +393,6 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     { id: "in_progress", label: "En cours", count: items.filter((item) => item.status === "in_progress").length },
     { id: "done", label: "Terminées", count: completedTasks },
   ];
-  const now = Date.now();
   const eventsSorted = isEvents
     ? [
         ...items.filter((item) => new Date(item.starts_at).getTime() >= now),
@@ -405,6 +462,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
             <div role="progressbar" aria-label="Progression des tâches" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full" style={{ background: C.surface }}>
               <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, background: C.teal }} />
             </div>
+            <p className="text-[11px]" style={{ color: C.muted }}>Cette semaine : {recap.created} créée{recap.created > 1 ? "s" : ""} · {recap.dueSoon} à rendre dans 7 jours · {overdueTasks} en retard</p>
             <div role="group" aria-label="Filtrer les tâches" className="flex gap-1.5 overflow-x-auto">
               {taskFilters.map((filter) => {
                 const active = taskFilter === filter.id;
@@ -431,13 +489,27 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
               <div className="flex items-start gap-2">
                 {!isEvents && <button type="button" onClick={() => advanceTask(item)} disabled={Boolean(taskBusyId)} className="mt-0.5 disabled:opacity-50" aria-label={`Changer l’état : ${STATUS_LABELS[item.status] || item.status}`} title="Changer l’état"><Circle size={17} style={{ color: item.status === "done" ? C.teal : C.gold, fill: item.status === "done" ? C.teal : "transparent" }} /></button>}
                 <div className="min-w-0 flex-1">
-                  {isEvents ? (
+                  {isEvents && editingEventId === item.id ? (
+                    <div className="space-y-2">
+                      <input required maxLength={120} value={eventEditForm.title} onChange={(event) => setEventEditForm((current) => ({ ...current, title: event.target.value }))} className={inputClass} style={fieldStyle} aria-label="Nom de l’événement" />
+                      <textarea maxLength={1000} rows={2} value={eventEditForm.description} onChange={(event) => setEventEditForm((current) => ({ ...current, description: event.target.value }))} className={inputClass} style={fieldStyle} aria-label="Description" />
+                      <input type="datetime-local" disabled={Number(item.ticket_price_minor) > 0} value={eventEditForm.startsAt} onChange={(event) => setEventEditForm((current) => ({ ...current, startsAt: event.target.value }))} className={inputClass} style={fieldStyle} aria-label="Date de début" />
+                      <input maxLength={200} value={eventEditForm.location} onChange={(event) => setEventEditForm((current) => ({ ...current, location: event.target.value }))} className={inputClass} style={fieldStyle} placeholder="Lieu" aria-label="Lieu" />
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => saveEventEdit(item)} disabled={taskBusyId === item.id} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50" style={{ background: C.gold, color: "#000" }}><Save size={14} />Enregistrer</button>
+                        <button type="button" onClick={() => setEditingEventId(null)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs" style={{ color: C.muted }}><X size={14} />Annuler</button>
+                      </div>
+                    </div>
+                  ) : isEvents ? (
                     <>
                       <h3 className="text-sm font-bold break-words">{item.title}</h3>
                       {item.description && <p className="text-xs mt-1 whitespace-pre-wrap break-words" style={{ color: C.muted }}>{item.description}</p>}
                       <p className="text-[11px] mt-2" style={{ color: C.muted }}>{pastEvent ? "Terminé · " : ""}{formatDate(item.starts_at)}{item.location ? ` · ${item.location}` : ""}</p>
                       {canManageEvents && !pastEvent && (
-                        <button type="button" onClick={() => cancelEvent(item)} disabled={Boolean(taskBusyId)} className="mt-2 text-[11px] underline text-red-400 disabled:opacity-50">Annuler l’événement</button>
+                        <div className="mt-2 flex gap-3">
+                          <button type="button" onClick={() => startEditEvent(item)} disabled={Boolean(taskBusyId)} className="text-[11px] underline disabled:opacity-50" style={{ color: C.teal }}>Modifier</button>
+                          <button type="button" onClick={() => cancelEvent(item)} disabled={Boolean(taskBusyId)} className="text-[11px] underline text-red-400 disabled:opacity-50">Annuler l’événement</button>
+                        </div>
                       )}
                       <EventTicket event={item} userId={userId} C={C} />
                       <EventRsvpControls event={item} C={C} />
