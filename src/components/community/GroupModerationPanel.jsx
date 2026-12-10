@@ -10,6 +10,7 @@ import {
   X,
   Loader2,
   RefreshCw,
+  ChevronDown,
 } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
 import { useCommunity } from "../../hooks/useCommunity.js";
@@ -24,7 +25,6 @@ export default function GroupModerationPanel({
     groups,
     banMember,
     setMemberRole,
-    loadAll,
     loading: groupsLoading,
   } = useCommunity(userId);
 
@@ -34,9 +34,40 @@ export default function GroupModerationPanel({
   const [actionLoading, setActionLoading] = useState(null);
   const [tab, setTab] = useState("members");
   const [notice, setNotice] = useState("");
+  const [profilesById, setProfilesById] = useState({});
+  const [messagesById, setMessagesById] = useState({});
 
   const group = groups.find((item) => item.id === groupId);
   const members = group?.members || [];
+  const membersKey = members.map((member) => member.user_id).join(",");
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    const ids = membersKey ? membersKey.split(",") : [];
+    if (!ids.length) return undefined;
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("id,display_name,handle")
+      .in("id", ids)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setProfilesById(Object.fromEntries(data.map((profile) => [profile.id, profile])));
+      });
+    return () => { cancelled = true; };
+  }, [membersKey]);
+
+  const memberName = (memberId) => {
+    const profile = profilesById[memberId];
+    return profile?.display_name || (profile?.handle ? `@${profile.handle}` : `Membre ${String(memberId).slice(0, 8)}`);
+  };
 
   const loadReports = useCallback(async () => {
     if (!groupId) return;
@@ -57,6 +88,17 @@ export default function GroupModerationPanel({
 
       if (error) throw error;
       setReports(data || []);
+
+      const messageIds = [...new Set((data || []).map((report) => report.message_id).filter(Boolean))];
+      if (messageIds.length) {
+        const { data: messages } = await supabase
+          .from("channel_messages")
+          .select("id,text,sender_id")
+          .in("id", messageIds);
+        setMessagesById(Object.fromEntries((messages || []).map((message) => [message.id, message])));
+      } else {
+        setMessagesById({});
+      }
     } catch (error) {
       console.error("[moderation] load reports:", error);
       setReportsError(
@@ -68,7 +110,7 @@ export default function GroupModerationPanel({
   }, [groupId]);
 
   useEffect(() => {
-    if (tab === "reports") loadReports();
+    loadReports();
   }, [tab, loadReports]);
 
   const handleBan = async (targetUserId) => {
@@ -83,7 +125,6 @@ export default function GroupModerationPanel({
         targetUserId,
         "Banni par un modérateur"
       );
-      await loadAll(true);
       setNotice("Membre banni.");
     } catch (error) {
       console.error("[moderation] ban:", error);
@@ -99,7 +140,6 @@ export default function GroupModerationPanel({
 
     try {
       await setMemberRole(groupId, targetUserId, newRole);
-      await loadAll(true);
       setNotice("Rôle du membre mis à jour.");
     } catch (error) {
       console.error("[moderation] role:", error);
@@ -162,8 +202,14 @@ export default function GroupModerationPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Modération de l’espace"
         className="w-full max-w-2xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
         style={{ background: C.surface, borderColor: C.border }}
       >
@@ -253,13 +299,14 @@ export default function GroupModerationPanel({
 
                   <div className="min-w-0">
                     <p className="text-sm font-bold truncate">
-                      {member.user_id}
+                      {memberName(member.user_id)}
+                      {member.user_id === userId ? " (toi)" : ""}
                     </p>
                     {roleBadge(member.role)}
                   </div>
                 </div>
 
-                {member.role !== "owner" && (
+                {member.role !== "owner" && member.user_id !== userId && (
                   <div className="flex gap-1 shrink-0">
                     {member.role === "member" && (
                       <button
@@ -296,6 +343,23 @@ export default function GroupModerationPanel({
                         ) : (
                           <Crown size={14} />
                         )}
+                      </button>
+                    )}
+
+                    {member.role === "moderator" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm("Retirer le rôle de modérateur ?")) {
+                            handleRoleChange(member.user_id, "member");
+                          }
+                        }}
+                        disabled={!!actionLoading}
+                        className="p-1.5 rounded-lg disabled:opacity-40"
+                        style={{ color: C.muted }}
+                        title="Rétrograder membre"
+                      >
+                        <ChevronDown size={14} />
                       </button>
                     )}
 
@@ -414,6 +478,17 @@ export default function GroupModerationPanel({
                       : ""}
                   </span>
                 </div>
+
+                {report.message_id && (
+                  <p
+                    className="text-xs p-2 rounded-lg whitespace-pre-wrap break-words"
+                    style={{ background: C.surface, color: C.ivory }}
+                  >
+                    {messagesById[report.message_id]
+                      ? `${memberName(messagesById[report.message_id].sender_id)} : ${String(messagesById[report.message_id].text || "").slice(0, 240)}`
+                      : "Message supprimé ou inaccessible."}
+                  </p>
+                )}
 
                 {report.reason && (
                   <p className="text-xs" style={{ color: C.gold }}>

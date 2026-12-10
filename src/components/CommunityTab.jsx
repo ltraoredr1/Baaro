@@ -290,8 +290,15 @@ export default function CommunityTab({ onOpenProfile }) {
   useEffect(() => {
     // Le chargement des anciens messages ajoute des lignes en tête : il ne
     // faut pas déplacer l'utilisateur en bas de la conversation.
-    if (!loadingOlder) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages.length]);
+    if (!loadingOlder && !spaceFocusId) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Évite qu'une cible introuvable (message ancien, élément supprimé) reste ciblée indéfiniment.
+  useEffect(() => {
+    if (!spaceFocusId) return undefined;
+    const timer = window.setTimeout(() => setSpaceFocusId(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [spaceFocusId]);
 
   useEffect(() => {
     if (!spaceFocusId || !selectedChannel?.id) return;
@@ -392,7 +399,13 @@ export default function CommunityTab({ onOpenProfile }) {
   }, [pendingCommunityEventId, loading, groups, isMember]);
 
   /* ── Helpers ── */
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2800); };
+  const toastTimerRef = useRef(null);
+  const showToast = (msg) => {
+    setToast(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(""), 2800);
+  };
+  useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
   const filteredGroups = useMemo(() => {
     const q = groupSearch.trim().toLowerCase();
@@ -447,6 +460,8 @@ export default function CommunityTab({ onOpenProfile }) {
       if (channel) {
         setSpaceFocusId(result.entity_id);
         handleSelectChannel(channel);
+      } else {
+        showToast("Ce canal n’est plus disponible.");
       }
       return;
     }
