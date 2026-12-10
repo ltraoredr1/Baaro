@@ -36,6 +36,7 @@ const TYPES = {
   event_reminder: ["social", "Rappel d’événement"],
   space_task_assigned: ["social", "Tâche d’espace"],
   space_task_due: ["social", "Échéance de tâche"],
+  space_task_comment: ["social", "Commentaire de tâche"],
   shop_order: ["earnings", "Boutique"],
   shop_order_cancelled: ["earnings", "Boutique"],
 };

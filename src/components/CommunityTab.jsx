@@ -46,6 +46,7 @@ import VoiceChannelUI from "./community/VoiceChannelUI.jsx";
 import SpaceBoard from "./community/SpaceBoard.jsx";
 import SpaceSearchPanel from "./community/SpaceSearchPanel.jsx";
 import SpaceFilesLibrary from "./community/SpaceFilesLibrary.jsx";
+import MyTasksPanel from "./community/MyTasksPanel.jsx";
 import SpaceFileAttachment from "./community/SpaceFileAttachment.jsx";
 import useCommunitySpaceFeatures from "../hooks/useCommunitySpaceFeatures.js";
 import { formatDuration, getBestAudioMime } from "../lib/chatMedia.js";
@@ -910,6 +911,18 @@ export default function CommunityTab({ onOpenProfile }) {
                   <Plus size={18} />
                 </button>
               </div>
+              <MyTasksPanel
+                userId={id}
+                C={C}
+                onOpen={(task) => {
+                  const group = groups.find((item) => item.id === task.group_id);
+                  if (!group) { showToast("Espace introuvable."); return; }
+                  handleSelectGroup(group);
+                  setSpaceTool("tasks");
+                  setSpaceFocusId(task.id);
+                  setMobileView("chat");
+                }}
+              />
               <div className="flex gap-1 overflow-x-auto pb-1">
                 {CATEGORIES.map((cat) => (
                   <button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.id)}
