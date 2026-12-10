@@ -372,12 +372,25 @@ export default function CommunityTab({ onOpenProfile }) {
           .maybeSingle();
         if (eventError) throw eventError;
         if (!active) return;
-        const group = data?.group_id ? groups.find((item) => item.id === data.group_id) : null;
+        let target = data;
+        let tool = "events";
+        if (!target) {
+          const { data: taskData, error: taskError } = await supabase
+            .from("community_space_tasks")
+            .select("id,group_id")
+            .eq("id", pendingCommunityEventId)
+            .maybeSingle();
+          if (taskError) throw taskError;
+          if (!active) return;
+          target = taskData;
+          tool = "tasks";
+        }
+        const group = target?.group_id ? groups.find((item) => item.id === target.group_id) : null;
         if (group && isMember?.(group)) {
           setSelectedGroup(group);
           setSelectedChannel(null);
           setRadioChannel(null);
-          setSpaceTool("events");
+          setSpaceTool(tool);
           setSpaceFocusId(pendingCommunityEventId);
           setMobileView("chat");
           setActiveTab("groups");

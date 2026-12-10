@@ -62,7 +62,7 @@ export function notificationTargetUrl({ type, source_id: source, actor_id: actor
   if (kind === "message" || kind === "missed_call") return `/?open_message=1&conversation=${source || ""}`;
   if ((kind === "new_live" || kind === "new_debate") && source) return `/?open_debate=${source}`;
   if (kind === "incoming_call" && source) return `/?open=call&call_id=${source}`;
-  if (kind === "event_reminder" && source) return `/?open_community_event=${encodeURIComponent(source)}`;
+  if ((kind === "event_reminder" || kind === "space_task_assigned" || kind === "space_task_due") && source) return `/?open_community_event=${encodeURIComponent(source)}`;
   if (kind.startsWith("shop_")) return "/?open_shop=orders";
   return actor ? `/?open_profile=${actor}` : null;
 }

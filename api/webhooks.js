@@ -173,6 +173,13 @@ export default async function handler(req, res) {
         logError('event-reminders', error);
       }
       try {
+        const { error: taskReminderError } = await pushAdmin.rpc("process_space_task_due_reminders", { p_limit: 200 });
+        if (taskReminderError) throw taskReminderError;
+      } catch (error) {
+        dispatchError = dispatchError || error;
+        logError('space-task-reminders', error);
+      }
+      try {
         await dispatchDatabaseNotifications(pushAdmin);
       } catch (error) {
         dispatchError = dispatchError || error;

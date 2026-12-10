@@ -34,6 +34,8 @@ const TYPES = {
   message: ["message", "Message"],
   missed_call: ["message", "Appel manqué"],
   event_reminder: ["social", "Rappel d’événement"],
+  space_task_assigned: ["social", "Tâche d’espace"],
+  space_task_due: ["social", "Échéance de tâche"],
   shop_order: ["earnings", "Boutique"],
   shop_order_cancelled: ["earnings", "Boutique"],
 };

@@ -45,7 +45,7 @@ export function notificationDispatchUrl(row = {}) {
       ? `/?debate=${encodeURIComponent(source)}`
       : "/?open_debates=1";
   }
-  if (type === "event_reminder") {
+  if (type === "event_reminder" || type === "space_task_assigned" || type === "space_task_due") {
     return source ? `/?open_community_event=${encodeURIComponent(source)}` : "/";
   }
   if (STORY_TYPES.has(type) && source) {
