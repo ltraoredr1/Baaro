@@ -184,8 +184,9 @@ export default async function handler(req, res) {
           Bucket: storage.bucket,
           Key: objectKey,
           ContentType: mimeType,
+          ContentLength: byteSize,
         }),
-        { expiresIn: 15 * 60 }
+        { expiresIn: 15 * 60, signableHeaders: new Set(["content-length"]) }
       );
       return res.status(200).json({ ok: true, uploadUrl, objectKey, maxBytes: MAX_BYTES });
     }

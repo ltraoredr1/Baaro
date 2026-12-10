@@ -56,79 +56,32 @@ export default async function handler(req, res) {
   const normalizedDeviceId = deviceId.trim();
 
   try {
-    const { data: ownLink, error: ownLinkError } = await admin
-      .from("device_accounts")
-      .select("id")
-      .eq("device_id", normalizedDeviceId)
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (ownLinkError) {
-      return res.status(500).json({
-        error: "Impossible de vérifier l'appareil",
-      });
+    const { data: quota, error: quotaError } = await admin.rpc(
+      "register_device_account_limited",
+      { p_user_id: user.id, p_device_id: normalizedDeviceId }
+    );
+    if (quotaError) {
+      console.error("Erreur quota appareil :", quotaError);
+      return res.status(500).json({ error: "Impossible de vérifier la limite" });
     }
 
-    const { count: existingCount, error: existingCountError } = await admin
-      .from("device_accounts")
-      .select("id", { count: "exact", head: true })
-      .eq("device_id", normalizedDeviceId);
-
-    if (existingCountError) {
-      return res.status(500).json({
-        error: "Impossible de vérifier la limite",
-      });
-    }
-
-    if (!ownLink && (existingCount || 0) >= MAX_ACCOUNTS_PER_DEVICE) {
+    const accountCount = Number(quota?.account_count || 0);
+    if (!quota?.allowed) {
       return res.status(403).json({
         ok: false,
         allowed: false,
-        accountCount: existingCount,
+        accountCount,
         maxAccounts: MAX_ACCOUNTS_PER_DEVICE,
         error: `Limite atteinte : max ${MAX_ACCOUNTS_PER_DEVICE} comptes par appareil`,
       });
     }
 
-    const { error: upsertError } = await admin.from("device_accounts").upsert(
-      {
-        id: user.id,
-        device_id: normalizedDeviceId,
-      },
-      {
-        onConflict: "device_id,id",
-        ignoreDuplicates: true,
-      }
-    );
-
-    if (upsertError) {
-      console.error("Erreur lors de l'enregistrement de l'appareil :", upsertError);
-      return res.status(500).json({
-        error: "Impossible d'enregistrer l'appareil",
-      });
-    }
-
-    const { count, error: countError } = await admin
-      .from("device_accounts")
-      .select("id", { count: "exact", head: true })
-      .eq("device_id", normalizedDeviceId);
-
-    if (countError) {
-      console.error("Erreur comptage appareils :", countError);
-      return res.status(500).json({ error: "Impossible de vérifier la limite" });
-    }
-
-    const accountCount = count || 0;
-    const allowed = accountCount <= MAX_ACCOUNTS_PER_DEVICE;
-
     return res.status(200).json({
       ok: true,
-      allowed,
+      allowed: true,
       accountCount,
       maxAccounts: MAX_ACCOUNTS_PER_DEVICE,
-      message: allowed
-        ? null
-        : `Limite atteinte : max ${MAX_ACCOUNTS_PER_DEVICE} comptes par appareil`,
+      message: null,
     });
   } catch (e) {
     console.error("[register-device]", e);

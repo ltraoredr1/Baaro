@@ -246,24 +246,6 @@ function AppShell() {
     };
   }, [loading, navigate, user?.id]);
 
-  // 3. Stories programmées
-  // Premier passage retardé de 5 s : il ne concurrence plus le chargement initial.
-  useEffect(() => {
-    if (loading || !user?.id || user.is_anonymous === true) return;
-    const sweep = () => {
-      if (document.visibilityState === "hidden") return;
-      callSocial("publish_due").catch(() => {});
-    };
-    const first = setTimeout(sweep, 5000);
-    const timer = setInterval(sweep, 60_000);
-    document.addEventListener("visibilitychange", sweep);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", sweep);
-    };
-  }, [user?.id, user?.is_anonymous, loading]);
-
   // 4. Débloquer Web Audio au premier geste (sonneries / sons in-app)
   useEffect(() => {
     const unlock = () => {

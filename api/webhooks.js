@@ -13,6 +13,7 @@ import {
 } from './_shared.js';
 import { processPushNotificationQueue } from './_lib/push.js';
 import { dispatchDatabaseNotifications } from './_lib/notification-dispatch.js';
+import { processDueStories } from './social.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -155,6 +156,15 @@ export default async function handler(req, res) {
       const pushAdmin = getAdminClient();
       // Push des notifications créées par la base, puis traitement de la file.
       let dispatchError = null;
+      try {
+        const dueStories = await processDueStories(pushAdmin);
+        if (dueStories.status !== 200 || !dueStories.body?.ok) {
+          throw new Error("Échec du balayage des Stories programmées");
+        }
+      } catch (error) {
+        dispatchError = error;
+        logError('stories-due', error);
+      }
       try {
         const { error: reminderError } = await pushAdmin.rpc("process_community_event_reminders", { p_limit: 100 });
         if (reminderError) throw reminderError;

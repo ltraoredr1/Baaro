@@ -12,8 +12,7 @@
  *   qu'il vient de publier une story. Identité = JWT.
  * + action "message_sent" : vérifie un message persistant et notifie son destinataire
  *   (liste + push), sans jamais transmettre son contenu chiffré.
- * + action "publish_due" : balayage des stories programmées dont l'heure est passée
- *   (déclenché par l'appli des utilisateurs connectés, sans cron ; idempotent).
+ * + balayage des Stories programmées par le worker cron de confiance.
  * Les simples abonnements sont notifiés par le trigger SQL on_follow_created : pas géré ici.
  *
  * Le destinataire est TOUJOURS déterminé côté serveur (auteur du contenu), jamais
@@ -28,8 +27,7 @@ import {
   requireUser,
   rateLimitAsync,
 } from "./_shared.js";
-import { sendPushToUsers, flushPushQueue } from "./_lib/push.js";
-import { dispatchDatabaseNotifications } from "./_lib/notification-dispatch.js";
+import { sendPushToUsers } from "./_lib/push.js";
 import { normalizeSoundId } from "./_lib/push-sounds.js";
 import {
   buildInteractionNotificationKey,
@@ -118,6 +116,31 @@ async function isBlocked(admin, a, b) {
     throw error;
   }
   return Boolean(data?.length);
+}
+
+async function excludeBlockedRecipients(admin, actorId, candidates) {
+  const userIds = [...new Set(candidates)].filter((id) => id && id !== actorId);
+  if (!userIds.length) return [];
+
+  const blocked = new Set();
+  const batches = [];
+  for (let i = 0; i < userIds.length; i += 200) batches.push(userIds.slice(i, i + 200));
+  // Limiter la concurrence tout en évitant une requête par destinataire.
+  for (let i = 0; i < batches.length; i += 5) {
+    await Promise.all(batches.slice(i, i + 5).map(async (batch) => {
+      const [outgoing, incoming] = await Promise.all([
+        admin.from("user_blocks").select("blocked_id")
+          .eq("blocker_id", actorId).in("blocked_id", batch),
+        admin.from("user_blocks").select("blocker_id")
+          .eq("blocked_id", actorId).in("blocker_id", batch),
+      ]);
+      if (outgoing.error) throw outgoing.error;
+      if (incoming.error) throw incoming.error;
+      for (const row of outgoing.data || []) blocked.add(row.blocked_id);
+      for (const row of incoming.data || []) blocked.add(row.blocker_id);
+    }));
+  }
+  return userIds.filter((id) => !blocked.has(id));
 }
 
 async function insertNotificationAndPush(admin, {
@@ -570,8 +593,9 @@ async function notifyStoryAudience(admin, authorId, storyId) {
       .select("member_id")
       .eq("owner_id", authorId);
     if (closeError) throw closeError;
-    userIds = (close || []).map((r) => r.member_id).filter((id) => id !== authorId);
+    userIds = (close || []).map((r) => r.member_id);
   }
+  userIds = await excludeBlockedRecipients(admin, authorId, userIds);
   if (!userIds.length) return { notified: false, reason: "no_audience" };
 
   const { data: actor } = await admin
@@ -680,7 +704,7 @@ async function handleDebateStarted(admin, user, body) {
     ...(friendsOutResult.data || []).map((row) => row.followed_id),
     ...(friendsInResult.data || []).map((row) => row.follower_id),
   ];
-  const userIds = [...new Set(audience)].filter((id) => id && id !== user.id);
+  const userIds = await excludeBlockedRecipients(admin, user.id, audience);
   if (!userIds.length) {
     return { status: 200, body: { ok: true, notified: false, reason: "no_audience" } };
   }
@@ -792,11 +816,6 @@ async function handleDueStories(admin) {
     return { status: 200, body: { ok: true, skipped: true } };
   }
   lastDueSweep = now;
-  // Reprises de la file + push des notifications créées par la base (sans cron).
-  await dispatchDatabaseNotifications(admin).catch((err) =>
-    console.warn("[social] db push", err?.message || err)
-  );
-  await flushPushQueue(admin, 1);
   const { data: due, error } = await admin
     .from("stories")
     .select("id, author_id, created_at, publish_at, expires_at")
@@ -820,6 +839,10 @@ async function handleDueStories(admin) {
     }
   }
   return { status: 200, body: { ok: true, checked: (due || []).length, notified } };
+}
+
+export async function processDueStories(admin) {
+  return handleDueStories(admin);
 }
 
 const DEFAULT_PREFERENCES = {
@@ -1185,11 +1208,6 @@ export default async function handler(req, res) {
 
     if (action === "debate_started" || action === "live_started") {
       const result = await handleDebateStarted(admin, user, body);
-      return res.status(result.status).json(result.body);
-    }
-
-    if (action === "publish_due") {
-      const result = await handleDueStories(admin);
       return res.status(result.status).json(result.body);
     }
 

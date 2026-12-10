@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { getAdminClient, requireUser, rateLimitAsync, applyCors } from "./_shared.js";
 
 const REFERRER_REWARD = 25; // pts pour le parrain
@@ -161,8 +162,19 @@ async function handleApply(admin, user, body, res) {
 }
 
 
+function getUserClient(req) {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  const authorization = req.headers.authorization || "";
+  if (!url || !anonKey || !authorization.startsWith("Bearer ")) return null;
+  return createClient(url, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
 /** GET /api/referral?code=XXX ou rewrite /api/invite/:code → rejoindre un groupe */
-async function handleGroupInvite(admin, user, code, res) {
+async function handleGroupInvite(admin, userClient, code, res) {
   const normalized = String(code || "").trim().toUpperCase();
   if (!normalized || normalized.length < 4 || normalized.length > 32) {
     return jsonError(res, 400, "Code d'invitation invalide");
@@ -174,51 +186,45 @@ async function handleGroupInvite(admin, user, code, res) {
     .eq("code", normalized)
     .maybeSingle();
 
-  if (invErr) console.error("[referral/invite] group_invites", invErr);
+  if (invErr) throw invErr;
 
   if (invite?.group_id) {
-    if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-      return jsonError(res, 410, "Code expiré");
+    if (!userClient) return jsonError(res, 503, "Connexion sécurisée indisponible");
+    const { data: joined, error: joinError } = await userClient.rpc("join_community_group", {
+      p_group: null,
+      p_code: normalized,
+    });
+    if (joinError) {
+      const message = String(joinError.message || joinError);
+      if (message.includes("Invitation invalide ou expirée")) return jsonError(res, 410, "Code invalide ou expiré");
+      if (message.includes("Accès refusé")) return jsonError(res, 403, "Accès refusé à ce groupe");
+      if (message.includes("Non authentifié")) return jsonError(res, 401, "Connexion requise");
+      throw joinError;
     }
-    if (invite.max_uses > 0 && Number(invite.uses || 0) >= Number(invite.max_uses)) {
-      return jsonError(res, 410, "Code déjà utilisé au maximum");
-    }
+    if (!joined?.ok || !joined.group_id) throw new Error("Réponse RPC d'invitation invalide");
 
-    const { data: group } = await admin
+    const { data: group, error: groupError } = await admin
       .from("groups")
       .select("id, name")
-      .eq("id", invite.group_id)
+      .eq("id", joined.group_id)
       .maybeSingle();
-
-    const { error: e1 } = await admin.from("group_members").upsert(
-      { group_id: invite.group_id, user_id: user.id, role: "member" },
-      { onConflict: "group_id,user_id" }
-    );
-    if (e1) {
-      await admin.from("group_members").upsert(
-        { group_id: invite.group_id, id: user.id, role: "member" },
-        { onConflict: "group_id,id" }
-      );
-    }
-
-    await admin
-      .from("group_invites")
-      .update({ uses: Number(invite.uses || 0) + 1 })
-      .eq("id", invite.id);
+    if (groupError) throw groupError;
 
     return res.status(200).json({
       ok: true,
-      group_id: invite.group_id,
+      group_id: joined.group_id,
       group_name: group?.name || "le groupe",
+      already_member: Boolean(joined.already_member),
     });
   }
 
-  const { data: room } = await admin
+  const { data: room, error: roomError } = await admin
     .from("debate_rooms")
     .select("id, title, invite_code, status")
     .ilike("invite_code", normalized)
     .in("status", ["active", "paused"])
     .maybeSingle();
+  if (roomError) throw roomError;
 
   if (room?.id) {
     return res.status(200).json({
@@ -392,12 +398,13 @@ export default async function handler(req, res) {
   }
 
   // Invite groupe / live : GET ?code= ou POST { action: "group-invite", code }
+  const userClient = getUserClient(req);
   const inviteCode =
     (req.query && (req.query.code || req.query.invite)) ||
     (req.body && (req.body.code || req.body.invite_code));
   if (req.method === "GET" && inviteCode) {
     try {
-      return await handleGroupInvite(admin, user, inviteCode, res);
+      return await handleGroupInvite(admin, userClient, inviteCode, res);
     } catch (e) {
       console.error("Erreur invite groupe :", e);
       return jsonError(res, 500, "Erreur serveur");
@@ -408,7 +415,7 @@ export default async function handler(req, res) {
     const body = req.body || {};
     try {
       if (body.action === "group-invite") {
-        return await handleGroupInvite(admin, user, body.code || body.invite_code, res);
+        return await handleGroupInvite(admin, userClient, body.code || body.invite_code, res);
       }
       if (body.action === "my-code") return await handleGetMyCode(admin, user, res);
       if (body.action === "apply") return await handleApply(admin, user, body, res);
