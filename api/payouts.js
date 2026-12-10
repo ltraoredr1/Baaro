@@ -13,6 +13,7 @@ import {
   requireUser,
   rateLimitAsync,
 } from "./_shared.js";
+import { fetchWithTimeout } from "./_lib/cinetpay-transfer.js";
 
 const SUPABASE_URL =
   process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -77,24 +78,28 @@ function toCinetPayAmountXof(amountMinor) {
   return minor / 100;
 }
 
+const PAYOUT_ERRORS = [
+  [/PAYOUT_BELOW_MINIMUM|MIN_CASHOUT/, "Le minimum de retrait n'est pas atteint."],
+  [/PAYOUT_KYC_REQUIRED/, "Vérification d'identité requise avant tout retrait."],
+  [/INSUFFICIENT|NO_EARNINGS_ACCOUNT/, "Solde disponible insuffisant."],
+  [/PAYOUT_BLOCKED_FOR_RISK/, "Retrait temporairement bloqué pour contrôle de risque."],
+  [/PAYOUT_TOO_MANY_OPEN/, "Un retrait est déjà en cours. Attendez sa confirmation."],
+  [/PAYOUT_AMOUNT_INVALID|INVALID_AMOUNT/, "Le montant doit être un multiple de 5 XOF."],
+  [/PAYOUT_DESTINATION_INVALID/, "Numéro Mobile Money invalide."],
+  [/PAYOUT_CURRENCY_NOT_SUPPORTED/, "Retrait indisponible pour cette devise."],
+  [/PAYOUT_METHOD_NOT_AVAILABLE/, "Méthode de retrait indisponible."],
+  [/PAYOUT_DUPLICATE|duplicate key|23505/, "Demande déjà enregistrée."],
+];
+
 function mapPayoutRpcError(message) {
   const m = String(message || "");
-  if (m.includes("PAYOUT_BELOW_MINIMUM")) {
-    return "Le minimum de retrait n'est pas atteint.";
-  }
-  if (m.includes("PAYOUT_KYC_REQUIRED")) {
-    return "Vérification KYC requise avant tout retrait.";
-  }
-  if (m.includes("INSUFFICIENT") || m.includes("BALANCE")) {
-    return "Solde disponible insuffisant.";
-  }
-  if (m.includes("RISK") || m.includes("BLOCKED")) {
-    return "Retrait temporairement bloqué pour contrôle de risque.";
-  }
-  if (m.includes("RATE") || m.includes("LIMIT")) {
-    return "Trop de demandes de retrait. Réessayez plus tard.";
-  }
-  return "Demande de retrait refusée.";
+  const hit = PAYOUT_ERRORS.find(([re]) => re.test(m));
+  return hit ? hit[1] : "Demande de retrait refusée.";
+}
+
+function normalizeIdempotencyKey(raw) {
+  const key = String(raw || "").trim();
+  return /^[A-Za-z0-9_-]{8,80}$/.test(key) ? key : null;
 }
 
 async function startCinetPayTransfer({ payout, destination }) {
@@ -131,7 +136,7 @@ async function startCinetPayTransfer({ payout, destination }) {
 
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetchWithTimeout(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -274,6 +279,28 @@ export default async function handler(req, res) {
     }
 
     const destinationToken = JSON.stringify(destination);
+    const idempotencyKey = normalizeIdempotencyKey(
+      req.headers["idempotency-key"] || body.idempotency_key
+    );
+
+    // Relance d'une demande déjà traitée : renvoyer son état, ne jamais retransférer.
+    if (idempotencyKey) {
+      const { data: existing } = await admin
+        .from("economy_payouts")
+        .select("id,status")
+        .eq("user_id", user.id)
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+      if (existing) {
+        return json(res, 202, {
+          ok: true,
+          payout_id: existing.id,
+          status: existing.status,
+          idempotent: true,
+          message: "Demande déjà enregistrée.",
+        });
+      }
+    }
 
     const { data: payoutId, error: requestError } = await userClient.rpc(
       "request_economy_payout",
@@ -281,11 +308,13 @@ export default async function handler(req, res) {
         p_amount_minor: amountMinor,
         p_method: method,
         p_destination_token: destinationToken,
+        p_idempotency_key: idempotencyKey,
       }
     );
 
     if (requestError) {
-      return json(res, 400, {
+      const conflict = /PAYOUT_TOO_MANY_OPEN|PAYOUT_DUPLICATE|duplicate key|23505/.test(requestError.message || "");
+      return json(res, conflict ? 409 : 400, {
         ok: false,
         error: mapPayoutRpcError(requestError.message),
       });

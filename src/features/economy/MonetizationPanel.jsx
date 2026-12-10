@@ -1,6 +1,5 @@
 import { userError } from "../../lib/userError.js";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { supabase } from "../../supabaseClient.js";
 import { createPayment, formatAmount } from "../../lib/paymentProvider.js";
 import { BadgeCheck, Bot, BriefcaseBusiness, Coins, Gift, Megaphone, Radio, Rocket, ShieldCheck, Sparkles, Store, Ticket, Users } from "lucide-react";
@@ -10,15 +9,14 @@ const money=(minor,c="XOF")=>formatAmount(Number(minor||0)/100,c);
 const labels={premium_monthly:"Premium",vip_group_monthly:"Groupe VIP",pro_merchant_monthly:"BAARO Pro",ai_pack_10:"IA Pro",cosmetics_pack_6:"Cosmétiques",job_boost_7d:"Boost emploi",live_ticket:"Billet Live",training_ticket:"Formation Live",training_replay:"Replay formation",api_starter_monthly:"API / White-label",boost_post_24h:"Boost publication",sponsored_poll_1000:"Sondage sponsorisé",local_ad_2000:"Publicité locale",credits_120:"BAARO Credits"};
 
 export function MonetizationPanel(){
- const { t } = useTranslation();
  const [data,setData]=useState(null),[busy,setBusy]=useState(null),[notice,setNotice]=useState(""),[provider,setProvider]=useState("cinetpay");
  const load=async()=>{const {data:d,error}=await supabase.rpc("get_monetization_dashboard");if(error)setNotice("Le catalogue de monétisation est temporairement indisponible.");else setData(d)};
  useEffect(()=>{load()},[]);
- const start=async(code)=>{setBusy(code);setNotice("");try{const {data:d,error}=await supabase.rpc("start_monetization_checkout",{p_product_code:code,p_metadata:{source:"economy"}});if(error)throw error;const payment=await createPayment({provider,checkoutIntentId:d.id});if(payment?.payment_url){window.location.href=payment.payment_url;return}throw new Error("URL de paiement manquante.")}catch(error){setNotice(/PRODUCT_NOT_FOUND|CONTEXT_REQUIRED/.test(error.message||"")?"Produit indisponible.":userError(error, "Impossible de préparer le paiement."))}finally{setBusy(null);load()}};
+ const start=async(code)=>{if(busy)return;setBusy(code);setNotice("");try{const {data:d,error}=await supabase.rpc("start_monetization_checkout",{p_product_code:code,p_metadata:{source:"economy"}});if(error)throw error;const payment=await createPayment({provider,checkoutIntentId:d.id});if(payment?.payment_url){window.location.href=payment.payment_url;return}throw new Error("URL de paiement manquante.")}catch(error){setNotice(/PRODUCT_NOT_FOUND|CONTEXT_REQUIRED/.test(error.message||"")?"Produit indisponible.":userError(error, "Impossible de préparer le paiement."));setBusy(null)}};
  const products=(data?.products||[]);
  return <section className="space-y-4">
   <div className="rounded-3xl border border-orange-300/15 bg-gradient-to-br from-orange-300/[.10] via-white/[.03] to-transparent p-5">
-   <div className="flex items-start gap-3"><ShieldCheck className="mt-1 text-orange-300"/><div><div className="text-xs font-black uppercase tracking-[.18em] text-orange-300">{t("economy.title")}</div><h2 className="mt-1 text-xl font-black text-white">Une économie où BAARO et ses utilisateurs gagnent ensemble.</h2><p className="mt-2 text-sm leading-6 text-white/55">Paiements en monnaie fiduciaire, registre serveur et contrôle anti-fraude. Les BAARO Credits restent des unités fermées utilisables uniquement dans BAARO.</p></div></div>
+   <div className="flex items-start gap-3"><ShieldCheck className="mt-1 text-orange-300"/><div><div className="text-xs font-black uppercase tracking-[.18em] text-orange-300">BAARO Monétisation</div><h2 className="mt-1 text-xl font-black text-white">Une économie où BAARO et ses utilisateurs gagnent ensemble.</h2><p className="mt-2 text-sm leading-6 text-white/55">Paiements en monnaie fiduciaire, registre serveur et contrôle anti-fraude. Les BAARO Credits restent des unités fermées utilisables uniquement dans BAARO.</p></div></div>
   </div>
   {notice&&<div className="rounded-xl border border-orange-300/20 bg-orange-300/5 px-3 py-2 text-xs text-orange-100">{notice}</div>}
   <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[.025] p-3"><span className="text-xs font-bold text-white/55">Paiement :</span><select value={provider} onChange={e=>setProvider(e.target.value)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs font-bold text-white"><option value="cinetpay">CinetPay — Mobile Money / Carte</option><option value="stripe">Stripe — Carte internationale</option></select><span className="text-[12px] text-white/35">Le serveur vérifie toujours le prix et la propriété avant de créer le paiement.</span></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

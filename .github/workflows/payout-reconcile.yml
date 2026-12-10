@@ -1,0 +1,31 @@
+# Réconciliation des retraits créateurs en vol (CinetPay) — toutes les 15 minutes.
+# Secrets requis : BAARO_PUBLIC_URL (ex. https://baaro.app) et CRON_SECRET (même valeur que sur Vercel).
+name: BAARO — Payout reconcile
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: payout-reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Call reconcile endpoint
+        env:
+          BASE_URL: ${{ secrets.BAARO_PUBLIC_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${BASE_URL}" || -z "${CRON_SECRET}" ]]; then
+            echo "::warning::BAARO_PUBLIC_URL ou CRON_SECRET manquant — réconciliation ignorée."
+            exit 0
+          fi
+          curl -fsS --max-time 240 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${BASE_URL%/}/api/payout-webhook?route=reconcile"
