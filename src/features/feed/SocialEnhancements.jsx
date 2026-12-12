@@ -1075,7 +1075,7 @@ export const SocialSuggestions = memo(
                     />
                   ) : (
                     <span className="!text-baaro-gold">
-                      {item.full_name?.charAt(0) || "?"}
+                      {(item.full_name || item.display_name || "?").charAt(0)}
                     </span>
                   )}
                 </div>
@@ -1084,7 +1084,7 @@ export const SocialSuggestions = memo(
                   <p
                     className="font-semibold text-xs truncate !text-baaro-ivory"
                   >
-                    {item.full_name || "Membre"}
+                    {item.full_name || item.display_name || "Membre"}
                   </p>
 
                   <p

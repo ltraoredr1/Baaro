@@ -7,16 +7,20 @@ export default function AccountSuggestions({ type, query, onPick }) {
 
   useEffect(() => {
     setItems(getKnownAccounts(type));
-  }, [type, query]);
+  }, [type]);
 
   const q = String(query || "").trim().toLowerCase();
   const qDigits = q.replace(/\D/g, "");
 
   const matches = items
     .filter((v) => {
+      if (!q) return true;
       if (v.toLowerCase() === q) return false;
-      if (type === "phone") return qDigits && v.replace(/\D/g, "").includes(qDigits);
-      return q && v.toLowerCase().includes(q);
+      if (type === "phone") {
+        if (!qDigits) return true;
+        return v.replace(/\D/g, "").includes(qDigits);
+      }
+      return v.toLowerCase().includes(q);
     })
     .slice(0, 3);
 
