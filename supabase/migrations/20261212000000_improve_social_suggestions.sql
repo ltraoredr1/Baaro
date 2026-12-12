@@ -15,7 +15,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS \( function \)
+AS $$
   SELECT
     p.id,
     p.display_name AS full_name,
@@ -43,7 +43,7 @@ AS \( function \)
   GROUP BY p.id, p.display_name, p.handle, p.avatar_url
   ORDER BY COUNT(f.follower_id) DESC, md5(p.id::text || (SELECT auth.uid())::text)
   LIMIT LEAST(GREATEST(COALESCE(p_limit, 6), 1), 20);
-\( function \);
+$$;
 
 REVOKE ALL
   ON FUNCTION public.get_social_suggestions(integer)

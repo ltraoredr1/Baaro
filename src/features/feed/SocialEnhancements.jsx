@@ -1,6 +1,6 @@
 import { userError } from "../../lib/userError.js";
 import { postShareUrl } from "../../lib/shareLinks.js";
-import { useCallback, useEffect, useMemo, useState, memo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
 import { Bookmark, Check, Share2, UserPlus, X, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
@@ -15,7 +15,7 @@ import { isTransientOfflineError, runOrEnqueue } from "../../lib/offlineActions.
 import { recordFeedEvent } from "../../lib/feedEvents.js";
 import { cacheSavedPublication, removeCachedPublication } from "../../lib/offlineContentCache.js";
 import { friendError } from "../friends/errors.js";
-import { emitRelationChange } from "../friends/relationEvents.js";
+import { emitRelationChange, useRelationChange } from "../friends/relationEvents.js";
 
 function isValidAuthUserId(value) {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -939,8 +939,16 @@ export const SocialSuggestions = memo(
     const [followedIds, setFollowedIds] = useState(() => new Set());
     const [suggestionsError, setSuggestionsError] = useState(false);
     const [retrySuggestions, setRetrySuggestions] = useState(0);
+    const suggestionsRequestRef = useRef(0);
+
+    useEffect(() => {
+      setFollowedIds(new Set());
+      setItems([]);
+      setSuggestionsError(false);
+    }, [user_id]);
 
     const loadSuggestions = useCallback(async () => {
+      const requestId = ++suggestionsRequestRef.current;
       if (!isValidAuthUserId(user_id)) {
         setItems([]);
         setSuggestionsError(false);
@@ -953,10 +961,12 @@ export const SocialSuggestions = memo(
         });
 
         if (error) throw error;
+        if (requestId !== suggestionsRequestRef.current) return;
 
         setItems(Array.isArray(data) ? data : []);
         setSuggestionsError(false);
       } catch (error) {
+        if (requestId !== suggestionsRequestRef.current) return;
         console.error("[BAARO] Erreur chargement suggestions :", error);
         setSuggestionsError(true);
       }
@@ -964,7 +974,9 @@ export const SocialSuggestions = memo(
 
     useEffect(() => {
       loadSuggestions();
+      return () => { suggestionsRequestRef.current += 1; };
     }, [loadSuggestions, retrySuggestions]);
+    useRelationChange(loadSuggestions);
 
     const follow = async (item) => {
       const target = item?.id;
@@ -988,7 +1000,7 @@ export const SocialSuggestions = memo(
 
         onFollowChange?.(target, result.following);
 
-        // La carte reste affichée avec « Suivi » : le bouton ne revient plus à « Suivre ».
+        // Retirer immédiatement le compte suivi de la liste des suggestions.
         setFollowedIds((current) => new Set(current).add(target));
         showToast(
           result.changed ? "Vous suivez maintenant ce compte" : "Vous suivez déjà ce compte",
@@ -1014,8 +1026,8 @@ export const SocialSuggestions = memo(
     const visibleItems = useMemo(
       () =>
         followingIds
-          ? items.filter((entry) => followedIds.has(entry.id) || !followingIds.has(entry.id))
-          : items,
+          ? items.filter((entry) => !followedIds.has(entry.id) && !followingIds.has(entry.id))
+          : items.filter((entry) => !followedIds.has(entry.id)),
       [items, followingIds, followedIds]
     );
 
@@ -1091,7 +1103,7 @@ export const SocialSuggestions = memo(
                     className="text-[11px] truncate !text-baaro-muted"
                   >
                     {item.mutual_count > 0
-                      ? `\( {item.mutual_count} ami \){item.mutual_count > 1 ? "s" : ""} en commun`
+                      ? `${item.mutual_count} ami${item.mutual_count > 1 ? "s" : ""} en commun`
                       : (item.handle || "")}
                   </p>
                 </div>

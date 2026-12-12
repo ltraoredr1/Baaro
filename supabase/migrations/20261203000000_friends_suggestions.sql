@@ -51,7 +51,8 @@ language sql stable security definer set search_path to 'public' as $$
     join follows f on f.follower_id = m.uid and f.is_friend and f.status = 'accepted'
     join profiles p on p.id = f.followed_id
    where p.id <> auth.uid()
-     and not p.restricted and not p.is_private
+     and coalesce(p.restricted, false) is false
+     and coalesce(p.is_private, false) is false
      and not exists (select 1 from follows x where x.is_friend
            and ((x.follower_id = auth.uid() and x.followed_id = p.id)
              or (x.follower_id = p.id and x.followed_id = auth.uid())))

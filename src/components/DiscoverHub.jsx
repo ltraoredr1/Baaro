@@ -495,7 +495,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
                     </p>
                     <p className="text-[11px] opacity-40 truncate">
                       {profile.mutual_count > 0
-                        ? `\( {profile.mutual_count} ami \){profile.mutual_count > 1 ? "s" : ""} en commun`
+                        ? `${profile.mutual_count} ami${profile.mutual_count > 1 ? "s" : ""} en commun`
                         : (profile.handle || "")}
                     </p>
                   </div>

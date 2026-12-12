@@ -16,7 +16,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS \( function \)
+AS $$
   WITH
   me AS (
     SELECT auth.uid() AS uid
@@ -87,7 +87,7 @@ AS \( function \)
   FROM ranked r
   ORDER BY r.prio ASC, r.score DESC, md5(r.id::text || (SELECT uid FROM me)::text)
   LIMIT LEAST(GREATEST(COALESCE(p_limit, 6), 1), 20);
-\( function \);
+$$;
 
 REVOKE ALL
   ON FUNCTION public.get_social_suggestions(integer)
