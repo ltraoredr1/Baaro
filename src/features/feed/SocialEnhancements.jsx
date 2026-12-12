@@ -1090,7 +1090,9 @@ export const SocialSuggestions = memo(
                   <p
                     className="text-[11px] truncate !text-baaro-muted"
                   >
-                    {item.handle || ""}
+                    {item.mutual_count > 0
+                      ? `\( {item.mutual_count} ami \){item.mutual_count > 1 ? "s" : ""} en commun`
+                      : (item.handle || "")}
                   </p>
                 </div>
               </button>

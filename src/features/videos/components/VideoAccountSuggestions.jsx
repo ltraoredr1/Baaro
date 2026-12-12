@@ -107,7 +107,9 @@ export default function VideoAccountSuggestions({ open, onClose, userId, onOpenP
                       {item.full_name || item.display_name || "Membre"}
                     </span>
                     <span className="block truncate text-xs opacity-60">
-                      {item.handle || ""}
+                      {item.mutual_count > 0
+                        ? `\( {item.mutual_count} ami \){item.mutual_count > 1 ? "s" : ""} en commun`
+                        : (item.handle || "")}
                     </span>
                   </span>
                 </button>

@@ -135,6 +135,7 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
               .map((profile) => ({
                 ...profile,
                 display_name: profile.display_name || profile.full_name || profile.name || "",
+                mutual_count: Number(profile.mutual_count) || 0,
               }));
           }
         } catch (error) {
@@ -493,7 +494,9 @@ export function DiscoverHub({ user_id, onOpenPost, onOpenVideos, onOpenStories, 
                       {profile.display_name || profile.handle || "Membre"}
                     </p>
                     <p className="text-[11px] opacity-40 truncate">
-                      {profile.handle || ""}
+                      {profile.mutual_count > 0
+                        ? `\( {profile.mutual_count} ami \){profile.mutual_count > 1 ? "s" : ""} en commun`
+                        : (profile.handle || "")}
                     </p>
                   </div>
 
