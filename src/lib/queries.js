@@ -178,19 +178,65 @@ export async function sendFriendRequest(current_user_id, targetUserId, opts = {}
     return { data: null, error };
   }
 
-  return run(
+  const result = await run(
     supabase.rpc("send_friend_request", { p_target: targetUserId }),
     { ...opts, fallback: "Erreur demande d'ami" }
   );
+
+  if (!result.error && result.data === true) {
+    try {
+      const { data: row } = await supabase
+        .from("follows")
+        .select("status")
+        .eq("follower_id", current_user_id)
+        .eq("followed_id", targetUserId)
+        .maybeSingle();
+      const interactionType =
+        row?.status === "accepted" ? "friend_accepted" : "friend_request";
+      const { notifyInteraction } = await import("./notifyInteraction.js");
+      void notifyInteraction({
+        contentType: "user",
+        interactionType,
+        targetId: targetUserId,
+      });
+    } catch {}
+  }
+
+  return result;
 }
 
 export async function acceptFriendRequest(followId, opts = {}) {
   if (!followId) return { data: null, error: { message: "Demande invalide" } };
 
-  return run(
+  let followerId = null;
+  try {
+    const { data: row } = await supabase
+      .from("follows")
+      .select("follower_id")
+      .eq("id", followId)
+      .eq("is_friend", true)
+      .eq("status", "pending")
+      .maybeSingle();
+    followerId = row?.follower_id || null;
+  } catch {}
+
+  const result = await run(
     supabase.rpc("accept_friend_request", { p_follow_id: followId }),
     { ...opts, fallback: "Erreur acceptation" }
   );
+
+  if (!result.error && followerId) {
+    try {
+      const { notifyInteraction } = await import("./notifyInteraction.js");
+      void notifyInteraction({
+        contentType: "user",
+        interactionType: "friend_accepted",
+        targetId: followerId,
+      });
+    } catch {}
+  }
+
+  return result;
 }
 
 export async function rejectFriendRequest(followId, opts = {}) {

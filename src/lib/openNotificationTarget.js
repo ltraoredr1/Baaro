@@ -33,6 +33,10 @@ export function openNotificationUrl(url) {
     emit("baaro:open-community-event", { eventId });
   } else if (q.get("open") === "call") {
     emit("baaro:open-call", { callId: q.get("call_id") });
+  } else if (q.get("open_friends")) {
+    emit("baaro:open-tab", { tab: "friends" });
+    const actor = q.get("actor");
+    if (actor) emit("baaro:open-profile", { userId: actor });
   } else {
     return false;
   }
@@ -64,5 +68,8 @@ export function notificationTargetUrl({ type, source_id: source, actor_id: actor
   if (kind === "incoming_call" && source) return `/?open=call&call_id=${source}`;
   if ((kind === "event_reminder" || kind === "space_task_assigned" || kind === "space_task_due" || kind === "space_task_comment") && source) return `/?open_community_event=${encodeURIComponent(source)}`;
   if (kind.startsWith("shop_")) return "/?open_shop=orders";
+  if (kind === "friend_request" || kind === "friend_accepted") {
+    return actor ? `/?open_friends=1&actor=${encodeURIComponent(actor)}` : "/?open_friends=1";
+  }
   return actor ? `/?open_profile=${actor}` : null;
 }

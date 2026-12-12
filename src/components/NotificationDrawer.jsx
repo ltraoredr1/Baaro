@@ -1,7 +1,8 @@
 import { userError } from "../lib/userError.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { groupNotifications } from "../lib/groupNotifications.js";
-import { supabase } from "../supabaseClient";
+import { supabase, acceptFriendRequest, rejectFriendRequest } from "../supabaseClient";
+import { useToast } from "./ToastContext.jsx";
 import { notificationTargetUrl, openNotificationUrl } from "../lib/openNotificationTarget.js";
 
 /** auth.users.id (UUID) uniquement */
@@ -159,12 +160,14 @@ async function attachActorProfiles(notifications) {
 }
 
 export function NotificationDrawer({ user_id, isOpen, onClose }) {
+  const { showToast } = useToast();
   const [notifs, setNotifs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(30);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [friendBusyId, setFriendBusyId] = useState(null);
   /** Timer de debounce pour les événements Realtime (évite N reloads en rafale). */
   const realtimeTimerRef = useRef(null);
   const REALTIME_DEBOUNCE_MS = 400;
@@ -395,6 +398,45 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
     });
   };
 
+  const respondFriendRequest = async (notification, accept) => {
+    const actorId = notification?.actor_id;
+    if (!actorId || !user_id || friendBusyId) return;
+
+    setFriendBusyId(notification.notification_id);
+    try {
+      const { data: row, error: lookupError } = await supabase
+        .from("follows")
+        .select("id")
+        .eq("follower_id", actorId)
+        .eq("followed_id", user_id)
+        .eq("is_friend", true)
+        .eq("status", "pending")
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+      if (!row?.id) {
+        showToast("Demande introuvable ou déjà traitée", "info");
+        void deleteNotification(notification.ids);
+        return;
+      }
+
+      const result = accept
+        ? await acceptFriendRequest(row.id)
+        : await rejectFriendRequest(row.id);
+
+      if (result?.error) throw result.error;
+
+      showToast(accept ? "Demande acceptée" : "Demande refusée", "success");
+      void markAsRead(notification.ids);
+      void deleteNotification(notification.ids);
+    } catch (err) {
+      console.error("[notif] friend respond", err);
+      showToast("Action impossible pour le moment", "error");
+    } finally {
+      setFriendBusyId(null);
+    }
+  };
+
   const openNotification = async (notification) => {
     if (!notification) return;
     if (!notification.read) {
@@ -607,6 +649,35 @@ export function NotificationDrawer({ user_id, isOpen, onClose }) {
                         {formatDate(notification.created_at)}
                       </div>
                     </button>
+
+                    {String(notification.type || "").toLowerCase() === "friend_request" && (
+                      <div className="flex shrink-0 flex-col gap-1">
+                        <button
+                          type="button"
+                          disabled={friendBusyId === notification.notification_id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void respondFriendRequest(notification, true);
+                          }}
+                          className="rounded-lg px-2 py-1 text-[11px] font-bold disabled:opacity-50"
+                          style={{ background: COLORS.gold, color: COLORS.panel }}
+                        >
+                          Accepter
+                        </button>
+                        <button
+                          type="button"
+                          disabled={friendBusyId === notification.notification_id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void respondFriendRequest(notification, false);
+                          }}
+                          className="rounded-lg border px-2 py-1 text-[11px] font-bold disabled:opacity-50"
+                          style={{ borderColor: COLORS.border, color: COLORS.muted }}
+                        >
+                          Refuser
+                        </button>
+                      </div>
+                    )}
 
                     <button
                       type="button"
