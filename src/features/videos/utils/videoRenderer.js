@@ -53,8 +53,57 @@ export const drawCover = (ctx, img, zoom = 1) => {
   ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
 };
 
+const MAX_PHOTO_SIDE = 1920;
+
+// Photo réduite avant le montage : dix photos de 12 Mpx en pleine taille
+// suffisent à faire planter un petit téléphone.
+export const preparePhoto = async (url) => {
+  const img = await loadImage(url);
+  const scale = MAX_PHOTO_SIDE / Math.max(img.width, img.height);
+  if (scale >= 1) return img;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.src = "";
+  return canvas;
+};
+
+// Fond flou : la photo en minuscule puis agrandie (ctx.filter manque sur iOS).
+const blurredBackground = (img) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 36;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const scale = Math.max(36 / img.width, 64 / img.height);
+  const w = img.width * scale;
+  const h = img.height * scale;
+  ctx.drawImage(img, (36 - w) / 2, (64 - h) / 2, w, h);
+  return canvas;
+};
+
 export const makePhotoDrawer = (images, secondsEach) => {
   const fade = 0.5;
+  const frame = CANVAS_W / CANVAS_H;
+  const backgrounds = new Map();
+
+  // Photo proche du 9:16 : plein écran. Sinon elle reste entière sur fond flou.
+  const drawPhoto = (ctx, img, progress) => {
+    const ratio = img.width / img.height;
+    if (Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85) {
+      drawCover(ctx, img, 1 + 0.08 * progress);
+      return;
+    }
+    if (!backgrounds.has(img)) backgrounds.set(img, blurredBackground(img));
+    ctx.drawImage(backgrounds.get(img), 0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height) * (1 + 0.04 * progress);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
+  };
+
   return (ctx, ms) => {
     const t = ms / 1000;
     ctx.globalAlpha = 1;
@@ -63,10 +112,10 @@ export const makePhotoDrawer = (images, secondsEach) => {
     const idx = Math.min(images.length - 1, Math.floor(t / secondsEach));
     const local = t - idx * secondsEach;
     if (idx > 0 && local < fade) {
-      drawCover(ctx, images[idx - 1], 1.08);
+      drawPhoto(ctx, images[idx - 1], 1);
       ctx.globalAlpha = local / fade;
     }
-    drawCover(ctx, images[idx], 1 + 0.08 * Math.min(1, local / secondsEach));
+    drawPhoto(ctx, images[idx], Math.min(1, local / secondsEach));
     ctx.globalAlpha = 1;
   };
 };
@@ -110,6 +159,12 @@ export const makeTextDrawer = (text, themeIndex) => {
   };
 };
 
+const renderCancelled = () => {
+  const error = new Error("Création annulée.");
+  error.name = "AbortError";
+  return error;
+};
+
 // Dessine en temps réel sur un canvas, enregistre (image + musique) et renvoie un File.
 export const renderToFile = async ({
   drawFrame,
@@ -117,6 +172,7 @@ export const renderToFile = async ({
   audioUrl,
   audioCtx,
   onProgress,
+  signal,
 }) => {
   if (!window.MediaRecorder) {
     throw new Error(
@@ -135,12 +191,14 @@ export const renderToFile = async ({
     );
   }
   const ctx = canvas.getContext("2d");
+  if (signal?.aborted) throw renderCancelled();
   drawFrame(ctx, 0);
   const stream = canvas.captureStream(30);
   let recorder = null;
   let stopped = null;
   let source = null;
   let raf = 0;
+  let stopListening = () => {};
   try {
     if (audioUrl && audioCtx) {
       let buffer;
@@ -184,6 +242,18 @@ export const renderToFile = async ({
     recorder.start(500);
     const startedAt = performance.now();
     await new Promise((resolve, reject) => {
+      // En arrière-plan le dessin est gelé : mieux vaut arrêter que publier une image figée.
+      const onHidden = () => {
+        if (document.hidden) reject(new Error("Garde BAARO ouvert pendant la création, puis réessaie."));
+      };
+      const onAbort = () => reject(renderCancelled());
+      document.addEventListener("visibilitychange", onHidden);
+      signal?.addEventListener("abort", onAbort);
+      stopListening = () => {
+        document.removeEventListener("visibilitychange", onHidden);
+        signal?.removeEventListener("abort", onAbort);
+      };
+      if (signal?.aborted) return onAbort();
       const tick = () => {
         try {
           const elapsed = performance.now() - startedAt;
@@ -212,6 +282,7 @@ export const renderToFile = async ({
       lastModified: Date.now(),
     });
   } finally {
+    stopListening();
     if (raf) cancelAnimationFrame(raf);
     if (recorder && recorder.state !== "inactive") {
       try {

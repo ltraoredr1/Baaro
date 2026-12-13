@@ -4,6 +4,7 @@ export const baaroLogo = "/brand/baaro-logo.png";
 export const CANVAS_W = 720;
 export const CANVAS_H = 1280;
 export const MAX_PHOTOS = 10;
+export const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 
 export const TEXT_THEMES = [
   ["#f59e0b", "#b45309"],

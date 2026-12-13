@@ -570,11 +570,17 @@ export default function UploadModal({
             </div>
           )}
 
-          <SoundPicker
-            soundPicker={soundPicker}
-            hasFile={!!selectedFile}
-            bakedAudio={bakedAudio}
-          />
+          {bakedAudio ? (
+            <p className="rounded-2xl bg-white/5 px-4 py-3 text-xs text-white/60">
+              La musique est déjà dans la vidéo. Pour la changer, touche « Modifier ».
+            </p>
+          ) : (
+            <SoundPicker
+              soundPicker={soundPicker}
+              hasFile={!!selectedFile}
+              bakedAudio={bakedAudio}
+            />
+          )}
 
           {uploading && (
             <div>

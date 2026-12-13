@@ -21,7 +21,7 @@ import {
   listMyPlaylists,
   registerVideoHashtags,
 } from "../../../lib/videoEngagement.js";
-import { MAX_PHOTOS } from "../constants.js";
+import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { formatTime } from "../utils/format.js";
 import { insertVideo } from "../utils/videosApi.js";
@@ -30,6 +30,7 @@ import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
   loadImage,
   makePhotoDrawer,
+  preparePhoto,
   makeTextDrawer,
   readDuration,
   renderToFile,
@@ -93,6 +94,8 @@ export function useVideoCreator({
   // → "metadata" (hashtags, réponse) → "done" (entièrement finalisée). null = au repos.
   const [publishStage, setPublishStage] = useState(null);
   const uploadAbortRef = useRef(null);
+  const generateAbortRef = useRef(null);
+  useEffect(() => () => generateAbortRef.current?.abort(), []);
   const uploadLockRef = useRef(false);
   const cancelRequestedRef = useRef(false);
 
@@ -143,36 +146,48 @@ export function useVideoCreator({
   }, [collab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePhotosSelected = (fileList) => {
-    const incoming = Array.from(fileList || []).filter((f) =>
-      f.type.startsWith("image/"),
+    // Certains Android ne donnent pas de type : on regarde aussi l'extension.
+    const incoming = Array.from(fileList || []).filter(
+      (f) =>
+        f.type.startsWith("image/") ||
+        (!f.type && /\.(jpe?g|png|webp|gif|avif|heic)$/i.test(f.name || "")),
     );
     if (!incoming.length) {
       showToast("Sélectionne des photos.", "error");
       return;
     }
-    setPhotoFiles((prev) => {
-      const room = MAX_PHOTOS - prev.length;
-      if (incoming.length > room)
-        showToast(`${MAX_PHOTOS} photos maximum.`, "error");
-      const added = incoming
-        .filter((f) => f.size <= 15 * 1024 * 1024)
-        .slice(0, Math.max(0, room))
-        .map((file) => ({
-          id: crypto.randomUUID(),
-          file,
-          url: URL.createObjectURL(file),
-        }));
-      return [...prev, ...added];
-    });
+    const usable = incoming.filter((f) => f.size <= MAX_PHOTO_BYTES);
+    if (usable.length < incoming.length) {
+      showToast("Photo de plus de 40 Mo ignorée.", "error");
+    }
+    const room = Math.max(0, MAX_PHOTOS - photoFiles.length);
+    if (usable.length > room) showToast(`${MAX_PHOTOS} photos maximum.`, "error");
+    const added = usable.slice(0, room).map((file) => ({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setPhotoFiles((prev) => [...prev, ...added].slice(0, MAX_PHOTOS));
   };
 
   const removePhoto = (id) => {
+    const target = photoFiles.find((item) => item.id === id);
+    if (target) URL.revokeObjectURL(target.url);
+    setPhotoFiles((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const movePhoto = (id, delta) => {
     setPhotoFiles((prev) => {
-      const target = prev.find((item) => item.id === id);
-      if (target) URL.revokeObjectURL(target.url);
-      return prev.filter((item) => item.id !== id);
+      const from = prev.findIndex((item) => item.id === id);
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
     });
   };
+
+  const cancelGenerate = () => generateAbortRef.current?.abort();
 
   const handleGenerate = async () => {
     if (generating) return;
@@ -189,6 +204,8 @@ export function useVideoCreator({
       }
 
       stopSoundPreview();
+      const controller = new AbortController();
+      generateAbortRef.current = controller;
       setGenerating(true);
       setGenerateProgress(0.1);
 
@@ -201,9 +218,12 @@ export function useVideoCreator({
           setGenerating(false);
           return;
         }
-        const images = await Promise.all(
-          photoFiles.map((item) => loadImage(item.url)),
-        );
+        // Une par une, pour ne pas saturer la mémoire.
+        const images = [];
+        for (const item of photoFiles) {
+          images.push(await preparePhoto(item.url));
+          if (controller.signal.aborted) return;
+        }
         totalMs = images.length * photoSeconds * 1000;
         drawFrame = makePhotoDrawer(images, photoSeconds);
       } else {
@@ -235,7 +255,9 @@ export function useVideoCreator({
         audioUrl: wantSound ? selectedSound.audio_url : null,
         audioCtx,
         onProgress: (p) => setGenerateProgress(0.5 + p * 0.5),
+        signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
 
       handleFileSelected(file);
       setGenerated(true);
@@ -243,6 +265,7 @@ export function useVideoCreator({
       setGeneratedSeconds(Math.round(totalMs / 1000));
       showToast("Génération réussie !", "success");
     } catch (error) {
+      if (error?.name === "AbortError") return;
       console.error(error);
       showToast(
         userError(error, "Création impossible."),
@@ -267,6 +290,7 @@ export function useVideoCreator({
   };
 
   const resetUpload = () => {
+    cancelGenerate();
     resetSound();
     photoFiles.forEach((item) => URL.revokeObjectURL(item.url));
     setPhotoFiles([]);
@@ -483,7 +507,8 @@ export function useVideoCreator({
             duration,
             views: 0,
             likes: 0,
-            sound_id: selectedSound?.id ? String(selectedSound.id) : null,
+            // Musique déjà dans la vidéo : pas de sound_id, sinon elle joue deux fois.
+            sound_id: selectedSound?.id && !bakedAudio ? String(selectedSound.id) : null,
             ...collabFields,
           },
           selectedSound
@@ -778,7 +803,9 @@ export function useVideoCreator({
     previewAudioRef,
     handlePhotosSelected,
     removePhoto,
+    movePhoto,
     handleGenerate,
+    cancelGenerate,
     backToCreator,
     resetUpload,
     handleFileSelected,
