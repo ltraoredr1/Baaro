@@ -36,8 +36,8 @@ export const TEXT_ANIMATIONS = [
   ["type", "Machine à écrire"],
   ["rise", "Montée"],
 ];
-export const TEXT_DURATIONS = [0, 5, 10, 15]; // secondes ; 0 = automatique
-export const PHOTO_SECONDS = [2, 3, 5, 7];
+export const TEXT_DURATIONS = [0, 5, 10, 15, 30, 60, 90, 180]; // secondes ; 0 = automatique
+export const PHOTO_SECONDS = [2, 3, 5, 7, 10, 15, 30];
 export const PHOTO_TRANSITIONS = [
   ["fade", "Fondu"],
   ["slide", "Glissement"],

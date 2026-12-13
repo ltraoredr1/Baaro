@@ -90,7 +90,7 @@ export default function TextCreator({ creator, filter, soundUrl = null, onPrevie
           <ChipRow label="Animation" options={TEXT_ANIMATIONS} value={textAnimation} onChange={setTextAnimation} disabled={generating} />
           <ChipRow
             label="Durée"
-            options={TEXT_DURATIONS.map((n) => [n, n ? `${n} s` : "Auto"])}
+            options={TEXT_DURATIONS.map((n) => [n, n ? (n >= 60 ? `${n / 60} min` : `${n} s`) : "Auto"])}
             value={textSeconds}
             onChange={setTextSeconds}
             disabled={generating}
