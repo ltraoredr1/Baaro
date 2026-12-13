@@ -957,7 +957,7 @@ export const SocialSuggestions = memo(
 
       try {
         const { data, error } = await supabase.rpc("get_social_suggestions", {
-          p_limit: 6,
+          p_limit: 12,
         });
 
         if (error) throw error;
