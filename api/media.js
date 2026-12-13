@@ -1,7 +1,12 @@
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { applyCors, getAdminClient, requireUser, rateLimitAsync } from "./_shared.js";
-import { detectStoryMediaType, isCompatibleStoryMime } from "./_lib/story-media-signature.js";
+import {
+  detectMediaContentType,
+  detectStoryMediaType,
+  isCompatibleMediaMime,
+  isCompatibleStoryMime,
+} from "./_lib/story-media-signature.js";
 import crypto from "node:crypto";
 
 const MAX_BYTES = 500 * 1024 * 1024;
@@ -240,19 +245,24 @@ export default async function handler(req, res) {
         await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
         return res.status(413).json({ ok: false, error: "Fichier trop volumineux pour ce type de média." });
       }
-      if (folder === "stories") {
+      {
         const prefixResult = await r2.client.send(new GetObjectCommand({
           Bucket: r2.bucket,
           Key: objectKey,
-          Range: "bytes=0-63",
+          Range: "bytes=0-4095",
         }));
         const prefix = prefixResult.Body
           ? Buffer.from(await prefixResult.Body.transformToByteArray())
           : Buffer.alloc(0);
-        const detectedType = detectStoryMediaType(prefix);
-        if (!isCompatibleStoryMime(detectedType, mime)) {
+        const detectedType = folder === "stories"
+          ? detectStoryMediaType(prefix)
+          : detectMediaContentType(prefix);
+        const compatible = folder === "stories"
+          ? isCompatibleStoryMime(detectedType, mime)
+          : isCompatibleMediaMime(detectedType, mime);
+        if (!compatible) {
           await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
-          return res.status(415).json({ ok: false, error: "Le contenu du fichier ne correspond pas à un format Story pris en charge." });
+          return res.status(415).json({ ok: false, error: "Le contenu du fichier ne correspond pas à un format média pris en charge." });
         }
         if (mime.toLowerCase() === "application/octet-stream") storageMime = detectedType;
       }
