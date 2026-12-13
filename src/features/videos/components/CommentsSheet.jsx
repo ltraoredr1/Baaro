@@ -19,8 +19,8 @@ export default function CommentsSheet({
   const [translations, setTranslations] = useState({});
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end justify-center">
-      <div className="w-full max-w-xl max-h-[78dvh] bg-zinc-950 rounded-t-3xl border border-white/10 flex flex-col">
+    <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end justify-center" onClick={() => onClose()}>
+      <div onClick={(event) => event.stopPropagation()} className="w-full max-w-xl max-h-[78dvh] bg-zinc-950 rounded-t-3xl border border-white/10 flex flex-col">
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
           <div>
             <h3 className="font-black">Commentaires</h3>
@@ -119,7 +119,7 @@ export default function CommentsSheet({
             value={newComment}
             onChange={(event) => setNewComment(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") onSend();
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) onSend();
             }}
             placeholder="Ajouter un commentaire…"
             className="flex-1 rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
@@ -127,6 +127,8 @@ export default function CommentsSheet({
           <button
             type="button"
             onClick={onSend}
+            disabled={!newComment.trim()}
+            aria-label="Envoyer le commentaire"
             className="h-12 w-12 rounded-2xl flex items-center justify-center !bg-baaro-gold" style={{ color: "#000" }}
           >
             <Send size={18} />

@@ -852,6 +852,12 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
 
   // Lire la vidéo active et mettre toutes les autres en pause.
   useEffect(() => {
+    // Pendant un rechargement le fil est démonté : la vidéo devra redémarrer.
+    if (loading) {
+      lastAutoplayRef.current = null;
+      return;
+    }
+
     if (activeId == null) return;
 
     const refs = playback.videoRefs?.current || {};
@@ -959,7 +965,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
       lastAutoplayRef.current = String(activeId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId, feedKey, overlayOpen]);
+  }, [activeId, feedKey, overlayOpen, loading]);
 
   // Reprise de lecture : mémorise la position de la vidéo active
   // (toutes les 2 s, à la pause, au changement de vidéo, et la supprime à la fin).

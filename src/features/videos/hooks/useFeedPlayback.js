@@ -14,7 +14,6 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     } catch {}
     return false; // son activé par défaut
   });
-  const [progress, setProgress] = useState({});
   const [videoErrors, setVideoErrors] = useState({});
   const videoRefs = useRef({});
   const audioRefs = useRef({});
@@ -194,7 +193,6 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
 
   const handleTimeUpdate = (id, event) => {
     const video = event.currentTarget;
-    setProgress((prev) => ({ ...prev, [id]: video.duration ? video.currentTime / video.duration : 0 }));
     const audio = audioRefs.current[id];
     if (audio && !video.paused) syncAudioTime(video, audio);
 
@@ -214,7 +212,7 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
 
   return {
     videoRefs, audioRefs, playingId, setPlayingId, muted, setMutedExplicit,
-    progress, videoErrors, setVideoErrors, syncAudioTime, playAudioFor,
+    videoErrors, setVideoErrors, syncAudioTime, playAudioFor,
     pause, resume, togglePlay, toggleMute, toggleFullscreen, handleTimeUpdate,
     maxRatioRef,
   };

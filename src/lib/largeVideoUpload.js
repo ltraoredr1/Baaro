@@ -439,7 +439,12 @@ async function uploadViaWorker(file, onProgress, signal) {
     };
   } catch (error) {
     controller.abort();
-    if (error?.fatal || error?.message === "Envoi annule") {
+    // Reprise refusée par le serveur (session expirée) : on repartira de zéro
+    // au lieu d'échouer pendant 48 h.
+    const staleSession =
+      session &&
+      !/Worker injoignable|Echec upload partie|Session expiree/.test(error?.message || "");
+    if (error?.fatal || staleSession || error?.message === "Envoi annule") {
       await post("/upload/abort", {
         uploadId: prepared.uploadId,
         key: prepared.key,

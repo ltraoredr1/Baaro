@@ -73,7 +73,6 @@ export default function VideoCard({
     playingId,
     setPlayingId,
     muted,
-    progress,
     videoErrors,
     setVideoErrors,
     syncAudioTime,
@@ -105,9 +104,16 @@ export default function VideoCard({
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // Le menu se ferme dès que la vidéo n'est plus à l'écran.
-  useEffect(() => { if (!isActive) setMoreOpen(false); }, [isActive]);
+  useEffect(() => {
+    if (!isActive) {
+      setMoreOpen(false);
+      setShareMenuOpen(false);
+    }
+  }, [isActive]);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // Progression locale : seule cette carte se redessine pendant la lecture.
+  const [progress, setProgress] = useState(0);
   const [castAvailable, setCastAvailable] = useState(false);
   const [airPlayAvailable, setAirPlayAvailable] = useState(false);
   const [castBusy, setCastBusy] = useState(false);
@@ -351,7 +357,7 @@ export default function VideoCard({
   // --- SCRUBBING (tap + glisser, souris et tactile) ---
   const seekToPointer = (e) => {
     const videoEl = videoRefs.current[video.id];
-    if (!videoEl || !videoEl.duration) return;
+    if (!videoEl || !Number.isFinite(videoEl.duration) || !videoEl.duration) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
@@ -451,7 +457,10 @@ export default function VideoCard({
             syncAudioTime(event.currentTarget, audioRefs.current[video.id])
           }
           onTimeUpdate={(event) => {
-            if (isActive) handleTimeUpdate(video.id, event);
+            if (!isActive) return;
+            const el = event.currentTarget;
+            setProgress(el.duration > 0 && Number.isFinite(el.duration) ? el.currentTime / el.duration : 0);
+            handleTimeUpdate(video.id, event);
           }}
           onError={() => {
             if (shouldLoad) {
@@ -878,7 +887,7 @@ export default function VideoCard({
                 dragging ? "" : "transition-[width] duration-100"
               }`}
               style={{
-                width: `${(progress[video.id] || 0) * 100}%`,
+                width: `${progress * 100}%`,
                 background: COLORS.gold,
               }}
             />

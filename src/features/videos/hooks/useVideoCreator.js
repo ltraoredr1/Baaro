@@ -443,7 +443,12 @@ export function useVideoCreator({
             });
           } catch (error) {
             console.error("BAARO filtre:", error);
-            throw new Error("Le filtre n’a pas pu être appliqué. Vérifie la vidéo puis réessaie.", { cause: error });
+            throw new Error(
+              /Garde BAARO/.test(error?.message || "")
+                ? error.message
+                : "Le filtre n’a pas pu être appliqué. Vérifie la vidéo puis réessaie.",
+              { cause: error },
+            );
           } finally {
             setFilterRendering(false);
           }

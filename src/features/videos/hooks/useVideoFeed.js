@@ -114,6 +114,9 @@ export function useVideoFeed() {
   const loadVideos = useCallback(
     async (options = {}) => {
       const reset = options.reset !== false; // défaut = reset
+      // Avant de numéroter la requête : sinon un appel ignoré invaliderait
+      // le chargement en cours et bloquerait le défilement.
+      if (!reset && (!hasMore || loadingMoreRef.current)) return;
       const requestId = ++requestSequence.current;
       const userId = user?.id || null;
 
@@ -126,7 +129,6 @@ export function useVideoFeed() {
         cursorRef.current = null;
         forYouOrderRef.current = [];
       } else {
-        if (!hasMore || loadingMoreRef.current) return;
         loadingMoreRef.current = true;
         setLoadingMore(true);
         setLoadError(null);

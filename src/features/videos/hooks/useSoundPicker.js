@@ -25,6 +25,12 @@ export function useSoundPicker(sounds, { onSelectSound, maxFileBytes = 20 * 1024
 
   useEffect(() => () => stopSoundPreview(), [stopSoundPreview]);
 
+  // Libère la mémoire d'un audio importé quand il est remplacé ou retiré.
+  const selectedUrl = selectedSound?.audio_url;
+  useEffect(() => () => {
+    if (selectedUrl?.startsWith("blob:")) URL.revokeObjectURL(selectedUrl);
+  }, [selectedUrl]);
+
   const toggleSoundPreview = (sound) => {
     const key = String(sound.id ?? sound.audio_url);
     if (previewingSoundId === key) {
@@ -57,7 +63,10 @@ export function useSoundPicker(sounds, { onSelectSound, maxFileBytes = 20 * 1024
 
   const handleSoundFile = useCallback((file) => {
     if (!file) return;
-    if (!String(file.type || "").toLowerCase().startsWith("audio/")) {
+    // Certains Android ne donnent pas de type : on regarde aussi l'extension.
+    const isAudio = String(file.type || "").toLowerCase().startsWith("audio/") ||
+      (!file.type && /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name || ""));
+    if (!isAudio) {
       showToast("Sélectionne un fichier audio.", "error");
       return;
     }

@@ -16,8 +16,13 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const sendingRef = useRef(false);
 
   const openComments = async (videoId) => {
+    // Le brouillon ne doit pas partir sur une autre vidéo.
+    if (showComments !== videoId) setNewComment("");
     setShowComments(videoId);
+    await loadComments(videoId);
+  };
 
+  const loadComments = async (videoId) => {
     const { data, error } = await supabase
       .from("video_comments")
       .select(
@@ -32,6 +37,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     }
 
     setComments((prev) => ({ ...prev, [videoId]: data || [] }));
+    return data || [];
   };
 
   const sendComment = async () => {
@@ -70,14 +76,18 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
       }
 
       setNewComment("");
-      await openComments(videoId);
+      // Recharger sans rouvrir la feuille si elle a été fermée entre-temps.
+      const list = await loadComments(videoId);
 
       setVideos((prev) =>
         prev.map((video) =>
           video.id === videoId
             ? {
                 ...video,
-                comments_count: Number(video.comments_count || 0) + 1,
+                // Compte réel (jamais compté deux fois).
+                comments_count: list
+                  ? Math.max(list.length, Number(video.comments_count || 0))
+                  : Number(video.comments_count || 0) + 1,
               }
             : video,
         ),

@@ -92,6 +92,13 @@ export default function UploadModal({
   useEffect(() => {
     if (!showUpload) {
       studioPollAutoOpened.current = false;
+      // Rien ne doit rester pour la publication suivante.
+      setShowPollForm(false);
+      setShowProductForm(false);
+      setPollQuestion("");
+      setPollOptions(["", ""]);
+      setAiPlan(null);
+      setAiPlanError("");
       return;
     }
 

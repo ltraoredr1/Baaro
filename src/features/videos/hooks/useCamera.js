@@ -23,6 +23,7 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
   const filteredRef = useRef(null);
   const cameraRequestRef = useRef(0);
   const suppressRecordingRef = useRef(false);
+  const startingRef = useRef(false);
 
   // Filtre courant, relu à chaque image du rendu pendant l'enregistrement.
   const specRef = useRef(null);
@@ -132,6 +133,12 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
   }, [stopCameraStream]);
 
   const startCameraRecording = async () => {
+    // Double appui : un seul enregistrement à la fois.
+    if (
+      startingRef.current ||
+      duoRecorderRef.current ||
+      mediaRecorderRef.current?.state === "recording"
+    ) return;
     if (collab?.mode === "duo") {
       const stream = cameraStreamRef.current;
       const sourceVideo = duoVideoRef.current;
@@ -142,6 +149,8 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
       }
 
       try {
+        startingRef.current = true;
+        const requestId = cameraRequestRef.current;
         setCameraError("");
         suppressRecordingRef.current = false;
 
@@ -161,6 +170,11 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
           onError: (message) => setCameraError(message),
         });
 
+        // Caméra fermée pendant la préparation : on jette l'enregistrement.
+        if (requestId !== cameraRequestRef.current) {
+          controller.cancel();
+          return;
+        }
         duoRecorderRef.current = controller;
         setCameraRecording(true);
         setCameraSeconds(0);
@@ -171,6 +185,8 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
       } catch (error) {
         console.error("BAARO Duo:", error);
         setCameraError(error?.message || "Impossible de démarrer le Duo.");
+      } finally {
+        startingRef.current = false;
       }
       return;
     }
@@ -255,7 +271,17 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
       stopCameraStream();
     };
 
-    recorder.start(1000);
+    try {
+      recorder.start(1000);
+    } catch (error) {
+      console.error(error);
+      mediaRecorderRef.current = null;
+      filteredRef.current?.stop();
+      filteredRef.current = null;
+      setCameraFiltered(false);
+      setCameraError("Impossible de démarrer l'enregistrement.");
+      return;
+    }
     setCameraRecording(true);
     setCameraSeconds(0);
     cameraTimerRef.current = setInterval(() => {

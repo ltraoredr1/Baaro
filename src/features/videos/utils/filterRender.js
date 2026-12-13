@@ -141,7 +141,12 @@ export async function renderVideoWithFilter({
     const t0 = performance.now();
     await new Promise((resolve, reject) => {
       let abortHandler = null;
+      // En arrière-plan le dessin est gelé : mieux vaut arrêter que publier une image figée.
+      const onHidden = () => {
+        if (document.hidden) finish(new Error("Garde BAARO ouvert pendant la création, puis réessaie."));
+      };
       const finish = (error) => {
+        document.removeEventListener("visibilitychange", onHidden);
         cancelAnimationFrame(raf);
         raf = 0;
         if (abortHandler) signal?.removeEventListener("abort", abortHandler);
@@ -153,6 +158,7 @@ export async function renderVideoWithFilter({
         finish(new Error("Filtre annulé."));
       };
       signal?.addEventListener("abort", abortHandler, { once: true });
+      document.addEventListener("visibilitychange", onHidden);
       video.onended = () => finish();
       video.onerror = () => finish(new Error("Lecture de la vidéo interrompue."));
       const tick = (now) => {
