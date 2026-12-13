@@ -13,13 +13,6 @@ function wasDismissed() {
   }
 }
 
-/**
- * Bannière invité — rappel de sauvegarde du compte.
- * L'invité peut utiliser BAARO (sauf la messagerie, réservée aux comptes sauvegardés) ;
- * on lui rappelle que son compte peut être perdu (navigateur vidé, appli désinstallée)
- * tant qu'il n'est pas sécurisé.
- * Props inchangées : onUpgrade, pointsHint.
- */
 export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
   const { isAnonymous } = useApp();
   const [hidden, setHidden] = useState(wasDismissed);
@@ -29,9 +22,7 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
   const dismiss = () => {
     try {
       sessionStorage.setItem(DISMISS_KEY, "1");
-    } catch {
-      /* ignore */
-    }
+    } catch {}
     setHidden(true);
   };
 
@@ -42,26 +33,26 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
         background: "rgba(217, 174, 82, 0.08)",
         borderColor: "rgba(217, 174, 82, 0.35)",
       }}
+      role="region"
+      aria-label="Sauvegarde du compte BAARO"
     >
       <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-        className="!text-baaro-gold" style={{ background: "rgba(217, 174, 82, 0.2)" }}
+        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 !text-baaro-gold"
+        style={{ background: "rgba(217, 174, 82, 0.2)" }}
       >
         <ShieldCheck size={20} />
       </div>
 
       <div className="flex-1 min-w-0 pr-6">
-        <p className="text-lg font-extrabold !text-baaro-ivory" >
-          Sauvegarde ton compte
+        <p className="text-lg font-extrabold !text-baaro-ivory">
+          Ne perds pas ton compte BAARO
         </p>
-        <p
-          className="text-base mt-1 leading-snug"
-          className="!text-baaro-ivory"
-        >
+        <p className="text-sm mt-1 leading-snug !text-baaro-ivory">
           {pointsHint > 0
-            ? `Si tu perds ton téléphone, tu perds tes ${pointsHint} points. `
-            : "Si tu perds ton téléphone, tu perds tout. "}
-          Ajoute ton numéro ou ton email. Les messages en ont besoin.
+            ? `Tu as déjà ${pointsHint} points à protéger. `
+            : "Ton profil et tes activités méritent d'être conservés. "}
+          Ajoute ton email ou ton numéro pour sécuriser ton compte et accéder
+          aux fonctionnalités réservées aux membres.
         </p>
       </div>
 
@@ -69,25 +60,24 @@ export function GuestBanner({ onUpgrade, pointsHint = 0 }) {
         <button
           type="button"
           onClick={onUpgrade}
-          className="flex items-center justify-center gap-2 min-h-14 w-full sm:w-auto px-5 py-3 rounded-2xl text-base font-extrabold shrink-0 transition hover:opacity-90"
+          className="flex items-center justify-center gap-2 min-h-12 w-full sm:w-auto px-5 py-3 rounded-2xl text-sm font-extrabold shrink-0 transition hover:opacity-90"
           style={{
             background: "linear-gradient(135deg, #D9AE52 0%, #2DBFA6 100%)",
             color: COLORS.bg,
           }}
         >
-          <ShieldCheck size={20} />
-          Sauvegarder
+          <ShieldCheck size={19} />
+          Sécuriser mon compte
         </button>
       )}
 
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Masquer"
-        className="absolute top-1 end-1 w-12 h-12 flex items-center justify-center rounded-lg hover:opacity-70"
-        className="!text-baaro-muted"
+        aria-label="Masquer le rappel"
+        className="absolute top-1 end-1 w-10 h-10 flex items-center justify-center rounded-lg hover:opacity-70 !text-baaro-muted"
       >
-        <X size={22} />
+        <X size={20} />
       </button>
     </div>
   );
