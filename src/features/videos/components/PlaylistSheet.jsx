@@ -60,8 +60,7 @@ export default function PlaylistSheet({
             type="button"
             disabled={creating || !title.trim()}
             onClick={handleCreate}
-            className="h-11 px-4 rounded-2xl font-black text-sm disabled:opacity-40"
-            className="!bg-baaro-gold" style={{ color: "#000" }}
+            className="h-11 px-4 rounded-2xl font-black text-sm disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}
           >
             <Plus size={16} className="inline" /> Créer
           </button>

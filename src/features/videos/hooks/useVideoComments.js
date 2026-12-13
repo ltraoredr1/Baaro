@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { API_BASE } from "../../../config.js";
@@ -13,6 +13,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const [showComments, setShowComments] = useState(null);
   const [comments, setComments] = useState({});
   const [newComment, setNewComment] = useState("");
+  const sendingRef = useRef(false);
 
   const openComments = async (videoId) => {
     setShowComments(videoId);
@@ -34,7 +35,8 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   };
 
   const sendComment = async () => {
-    if (!user || !showComments || !newComment.trim()) return;
+    if (!user || !showComments || !newComment.trim() || sendingRef.current) return;
+    sendingRef.current = true;
 
     const videoId = showComments;
     const text = newComment.trim();
@@ -86,6 +88,8 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     } catch (error) {
       console.error("[video-comment]", error);
       showToast("Impossible d'envoyer le commentaire.", "error");
+    } finally {
+      sendingRef.current = false;
     }
   };
 

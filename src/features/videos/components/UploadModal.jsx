@@ -69,7 +69,7 @@ export default function UploadModal({
       uploadTitle.trim(),
       uploadDescription.trim(),
       "Propose un montage vidéo engageant pour BAARO, un hook fort, des titres et des idées de couverture."
-    ].filter(Boolean).join("\\n");
+    ].filter(Boolean).join("\n");
 
     setAiPlanLoading(true);
     setAiPlanError("");
@@ -607,8 +607,7 @@ export default function UploadModal({
             type="button"
             disabled={busy || !selectedFile}
             onClick={handleUpload}
-            className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40"
-            className="!bg-baaro-gold" style={{ color: "#000" }}
+            className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}
           >
             {uploading
               ? `Publication… ${uploadProgress}%`

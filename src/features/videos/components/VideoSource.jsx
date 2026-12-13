@@ -14,8 +14,7 @@ export default function VideoSource({ creator, camera }) {
         style={{ boxShadow: `inset 0 0 0 1px ${COLORS.gold}33` }}
       >
         <div
-          className="h-20 w-20 rounded-full flex items-center justify-center mb-4"
-          className="!bg-baaro-gold" style={{ color: "#000" }}
+          className="h-20 w-20 rounded-full flex items-center justify-center mb-4 !bg-baaro-gold" style={{ color: "#000" }}
         >
           <span className="text-3xl">📹</span>
         </div>

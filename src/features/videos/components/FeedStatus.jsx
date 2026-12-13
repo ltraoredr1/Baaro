@@ -20,8 +20,7 @@ export function FeedError({ message, onRetry }) {
         <p className="text-sm text-white/50 mt-2 mb-5">{message}</p>
         <button
           onClick={onRetry}
-          className="px-5 py-3 rounded-2xl font-bold"
-          className="!bg-baaro-gold" style={{ color: "#000" }}
+          className="px-5 py-3 rounded-2xl font-bold !bg-baaro-gold" style={{ color: "#000" }}
         >
           Réessayer
         </button>
@@ -41,8 +40,7 @@ export function FeedEmpty({ onPublish }) {
         </p>
         <button
           onClick={onPublish}
-          className="px-6 py-3 rounded-2xl font-black"
-          className="!bg-baaro-gold" style={{ color: "#000" }}
+          className="px-6 py-3 rounded-2xl font-black !bg-baaro-gold" style={{ color: "#000" }}
         >
           Publier une vidéo
         </button>

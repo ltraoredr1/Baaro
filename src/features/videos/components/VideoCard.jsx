@@ -119,7 +119,7 @@ export default function VideoCard({
     if (audioEl) {
       audioEl.volume = Math.max(0, Math.min(1, Number(video.sound_volume ?? 1)));
     }
-  }, [video.id, video.original_volume, video.sound_volume, sound?.url, videoRefs, audioRefs]);
+  }, [video.id, video.original_volume, video.sound_volume, sound?.url, loadMode, videoRefs, audioRefs]);
 
   const clickTimeoutRef = useRef(null);
   const heartTimeoutRef = useRef(null);

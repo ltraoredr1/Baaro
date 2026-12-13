@@ -230,19 +230,34 @@ export const renderToFile = async ({
   }
 };
 
+// Les vidéos filmées dans le navigateur annoncent une durée « Infinity » :
+// on se place très loin pour forcer le calcul de la vraie durée.
 export const readDuration = (file) =>
   new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
-    video.preload = "metadata";
-    video.onloadedmetadata = () => {
+    let timer = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
       const value = formatTime(video.duration);
+      video.onloadedmetadata = video.ondurationchange = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
       URL.revokeObjectURL(url);
       resolve(value);
     };
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve("00:00");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration)) return finish();
+      video.ondurationchange = () => {
+        if (Number.isFinite(video.duration)) finish();
+      };
+      video.currentTime = 1e101;
     };
+    video.onerror = finish;
+    timer = setTimeout(finish, 5000);
     video.src = url;
   });

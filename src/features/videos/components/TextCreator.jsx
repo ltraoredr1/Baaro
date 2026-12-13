@@ -53,8 +53,7 @@ export default function TextCreator({ creator }) {
       <button
         onClick={handleGenerate}
         disabled={generating || !textContent.trim()}
-        className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40"
-        className="!bg-baaro-gold" style={{ color: "#000" }}
+        className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}
       >
         {generating
           ? `Création… ${Math.round(generateProgress * 100)}%`

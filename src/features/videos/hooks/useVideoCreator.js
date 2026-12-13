@@ -25,6 +25,7 @@ import { MAX_PHOTOS } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { formatTime } from "../utils/format.js";
 import { insertVideo } from "../utils/videosApi.js";
+import { clearSeriesCache } from "./useSeriesParts.js";
 import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
   loadImage,
@@ -138,7 +139,8 @@ export function useVideoCreator({
     } else if (collab.mode === "duo" && collab.sourceTitle) {
       setUploadTitle(`Duo · ${collab.sourceTitle}`);
     }
-  }, [collab, uploadTitle]);
+    // Uniquement à l'arrivée de la collab : le titre doit rester effaçable.
+  }, [collab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePhotosSelected = (fileList) => {
     const incoming = Array.from(fileList || []).filter((f) =>
@@ -360,6 +362,9 @@ export function useVideoCreator({
           seriesPlaylistId = playlist.id;
           seriesName = playlist.title || seriesTitle.trim();
           setMySeries((prev) => [playlist, ...prev]);
+          // Un nouvel essai réutilise la série au lieu d'en créer une autre.
+          setSeriesId(playlist.id);
+          setSeriesMode("existing");
         } else {
           seriesPlaylistId = seriesId;
           const existing = mySeries.find((row) => row.id === seriesId);
@@ -374,6 +379,7 @@ export function useVideoCreator({
       } catch (seriesError) {
         console.error("[series]", seriesError);
         showToast("Impossible de préparer la série.", "error");
+        uploadLockRef.current = false;
         setUploading(false);
         setPublishStage(null);
         return;
@@ -398,6 +404,11 @@ export function useVideoCreator({
       try {
         setPublishStage("uploading");
 
+        // Créé dès le début : « Annuler » agit aussi pendant le filtre.
+        const controller = new AbortController();
+        uploadAbortRef.current = controller;
+        if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
+
         const durationPromise =
           generated && selectedFiles.length === 1
             ? Promise.resolve(formatTime(generatedSeconds))
@@ -410,6 +421,7 @@ export function useVideoCreator({
           try {
             fileToSend = await renderVideoWithFilter({
               file,
+              signal: controller.signal,
               spec: filter.spec,
               fx: filter.face?.active ? filter.face.resolved : null,
               onProgress: (p) =>
@@ -423,15 +435,13 @@ export function useVideoCreator({
           }
         }
 
-        const controller = new AbortController();
-        uploadAbortRef.current = controller;
+        if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
         const uploaded = await uploadLargeVideo(fileToSend, {
           user_id: user.id,
           signal: controller.signal,
           onProgress: (pct) =>
             setUploadProgress(base + Math.round((pct / 100) * slice * 0.7)),
         });
-        uploadAbortRef.current = null;
         const uploadedPath = uploaded.path || uploaded.object_key;
         if (uploadedPath) orphans.push(uploadedPath);
         const publicUrl = uploaded.publicUrl || uploaded.url;
@@ -504,6 +514,7 @@ export function useVideoCreator({
         if (seriesPlaylistId) {
           try {
             await addVideoToPlaylist(seriesPlaylistId, created.id, nextPart);
+            clearSeriesCache(seriesPlaylistId);
             nextPart += 1;
           } catch (partError) {
             metadataWarnings += 1;
@@ -674,18 +685,6 @@ export function useVideoCreator({
 
     try {
       if (successCount > 0) {
-        // Réponse à un commentaire : métadonnée, non bloquante.
-        if (!failure && collab?.replyToCommentId) {
-          const { error: replyError } = await supabase
-            .from("video_comments")
-            .update({ has_video_reply: true })
-            .eq("id", collab.replyToCommentId);
-          if (replyError) {
-            metadataWarnings += 1;
-            console.warn("BAARO réponse vidéo non marquée:", replyError);
-          }
-        }
-
         onRewardPoints?.("publish_video", "Vidéos publiées");
         showPointsReward?.(
           25 * successCount,
@@ -718,7 +717,9 @@ export function useVideoCreator({
           }`,
           "error",
         );
-        setSelectedFiles((prev) => prev.slice(successCount));
+        const remaining = selectedFiles.slice(successCount);
+        setSelectedFiles(remaining);
+        setPreviewUrl(remaining[0]?._previewUrl || "");
       } else {
         showToast(cancelRequestedRef.current ? "Envoi annulé." : `Erreur : ${failure.message || "publication impossible"}`, cancelRequestedRef.current ? "info" : "error");
       }
@@ -735,9 +736,9 @@ export function useVideoCreator({
   };
 
   const cancelUpload = () => {
-    if (!uploadLockRef.current || !uploadAbortRef.current) return;
+    if (!uploadLockRef.current) return;
     cancelRequestedRef.current = true;
-    uploadAbortRef.current.abort();
+    uploadAbortRef.current?.abort();
   };
 
   return {

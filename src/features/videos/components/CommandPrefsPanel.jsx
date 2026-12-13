@@ -184,8 +184,7 @@ export default function CommandPrefsPanel({ open, onClose, onSaved }) {
             <button
               type="button"
               onClick={save}
-              className="flex-[2] rounded-2xl py-3 text-sm font-black"
-              className="!bg-baaro-gold" style={{ color: "#000" }}
+              className="flex-[2] rounded-2xl py-3 text-sm font-black !bg-baaro-gold" style={{ color: "#000" }}
             >
               Enregistrer
             </button>

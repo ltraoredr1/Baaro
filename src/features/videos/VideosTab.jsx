@@ -403,6 +403,9 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   // de sa propre initiative.
   // --------------------------------------------------
 
+  const overlayOpenRef = useRef(false);
+  overlayOpenRef.current = overlayOpen;
+
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
   const progressRef = useRef(null);
@@ -588,7 +591,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   };
 
   const resumeActive = () => {
-    if (!feedVisibleRef.current || document.hidden) return;
+    if (!feedVisibleRef.current || document.hidden || overlayOpenRef.current) return;
 
     const id = resumeIdRef.current;
     if (id == null) return;
@@ -824,7 +827,9 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
           }
         });
 
-        setActiveId(bestId);
+        // Entre deux vidéos (défilement), on garde l'active : sinon les cartes
+        // se démontent et l'écran devient noir.
+        if (bestId) setActiveId(bestId);
       },
       {
         root,
@@ -917,7 +922,14 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
         }
 
         // Attendre d'avoir des données décodables avant play (évite écran noir)
-        const tryPlay = () => safePlay(element);
+        const tryPlay = () => {
+          if (
+            String(activeIdRef.current) !== String(id) ||
+            overlayOpenRef.current ||
+            !element.paused
+          ) return;
+          safePlay(element);
+        };
         if (element.readyState >= 2) {
           tryPlay();
         } else {
@@ -1141,7 +1153,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   // Pagination : charger la page suivante quand on approche de la fin.
   // Doit rester AVANT le return anticipé (règle des Hooks, React #310).
   useEffect(() => {
-    if (!hasMore || loadingMore || loading || friendsLoading) return;
+    // Après une erreur, on attend « Réessayer » (sinon requêtes en boucle).
+    if (!hasMore || loadingMore || loading || friendsLoading || loadError) return;
 
     // Le fil Amis parcourt les pages jusqu'à trouver des vidéos d'amis.
     if (mode === "friends" && friends.length > 0 && visibleVideos.length < 4) {
@@ -1154,7 +1167,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     // En économie de données, retarder le chargement de la page suivante.
     const loadAhead = dataSaverActive ? 2 : 4;
     if (activeIndex >= visibleVideos.length - loadAhead) loadMore();
-  }, [activeIndex, visibleVideos.length, hasMore, loadingMore, loading, loadMore, mode, friends.length, friendsLoading, videos.length, dataSaverActive]);
+  }, [activeIndex, visibleVideos.length, hasMore, loadingMore, loading, loadMore, mode, friends.length, friendsLoading, videos.length, dataSaverActive, loadError]);
 
   if (loading) {
     return <FeedLoading />;
@@ -1335,7 +1348,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               <p>{loadError}</p>
               <button
                 type="button"
-                onClick={() => loadVideos()}
+                onClick={() => (hasMore ? loadMore() : loadVideos())}
                 className="mt-2 rounded-lg bg-white px-3 py-1 font-bold text-black"
               >
                 Réessayer

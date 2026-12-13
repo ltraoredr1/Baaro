@@ -70,7 +70,6 @@ export function useVideoActions({
   setVideos,
   likedMap,
   setLikedMap,
-  loadVideos,
   videoRefs,
   onRewardPoints,
 }) {
@@ -78,6 +77,8 @@ export function useVideoActions({
   const [shareId, setShareId] = useState(null);
   const [storyBusyId, setStoryBusyId] = useState(null);
   const shareInFlightRef = useRef(new Set());
+  const likeInFlightRef = useRef(new Set());
+  const repostInFlightRef = useRef(new Set());
 
   // Publie une de ses propres vidéos (ou photos) en story pour 24 h.
   // Le fichier est déjà hébergé : on réutilise son URL, aucun nouvel envoi.
@@ -139,6 +140,9 @@ export function useVideoActions({
       return;
     }
 
+    if (likeInFlightRef.current.has(videoId)) return;
+    likeInFlightRef.current.add(videoId);
+
     const wasLiked = !!likedMap[videoId];
 
     // Mise à jour optimiste de l'interface.
@@ -178,6 +182,17 @@ export function useVideoActions({
             user_id: user.id,
           });
 
+        // Déjà aimée (autre appareil) : le cœur reste, le compteur ne bouge pas.
+        if (error?.code === "23505") {
+          setVideos((prev) =>
+            prev.map((video) =>
+              video.id === videoId
+                ? { ...video, likes: Math.max(0, Number(video.likes || 0) - 1) }
+                : video,
+            ),
+          );
+          return;
+        }
         if (error) throw error;
 
         // Notifier l'auteur après l'enregistrement du like.
@@ -217,6 +232,8 @@ export function useVideoActions({
       );
 
       showToast("Impossible de modifier le like.", "error");
+    } finally {
+      likeInFlightRef.current.delete(videoId);
     }
   };
 
@@ -352,6 +369,9 @@ export function useVideoActions({
       return;
     }
 
+    if (repostInFlightRef.current.has(video.id)) return;
+    repostInFlightRef.current.add(video.id);
+
     const cleanHandle =
       video.profiles?.handle?.replace(/^@/, "") || "membre";
 
@@ -395,11 +415,11 @@ export function useVideoActions({
 
       showPointsReward?.(5, "Repost");
       showToast("Vidéo repostée !", "success");
-
-      await loadVideos();
     } catch (error) {
       console.error("[video-repost]", error);
       showToast("Impossible de reposter cette vidéo.", "error");
+    } finally {
+      repostInFlightRef.current.delete(video.id);
     }
   };
 

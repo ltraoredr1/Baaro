@@ -215,8 +215,7 @@ export default function CreateVideoFab({ onClick, onCreatePoll, onAddProduct, ca
     >
       {!dragging && (
         <span
-          className="absolute inset-0 rounded-full animate-ping opacity-15"
-          className="!bg-baaro-gold"
+          className="absolute inset-0 rounded-full animate-ping opacity-15 !bg-baaro-gold"
         />
       )}
 

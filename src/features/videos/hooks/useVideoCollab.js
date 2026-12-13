@@ -47,18 +47,10 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
         sourceTitle: video.title,
         sourceUrl: video.video_url,
         sourceThumb: video.thumbnail_url,
-        sound: video.sound_id
-          ? {
-              id: video.sound_id,
-              title: video.sound_title || "Son original",
-              audio_url: video.sound_url || video.video_url,
-            }
-          : null,
       };
       setCollab(payload);
-      if (payload.sound && soundPicker?.chooseSound) {
-        soundPicker.chooseSound(payload.sound);
-      }
+      // Le son source est déjà enregistré dans le Duo : ne pas l'ajouter en double.
+      soundPicker?.chooseSound?.(null);
       showToast("Duo : filme à côté de cette vidéo", "info");
       onOpenComposer?.(payload);
     },

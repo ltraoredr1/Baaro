@@ -52,10 +52,23 @@ async function callMediaApi(payload, token) {
 }
 
 // PUT avec XHR : fournit la progression réelle (fetch ne la donne pas).
-function putFile(url, file, onProgress) {
+function abortedError() {
+  const error = new Error("Envoi annulé");
+  error.fatal = true;
+  return error;
+}
+
+function putFile(url, file, onProgress, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortedError());
+      return;
+    }
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
+    const onAbort = () => xhr.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    xhr.onloadend = () => signal?.removeEventListener("abort", onAbort);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
 
     xhr.upload.onprogress = (event) => {
@@ -77,22 +90,18 @@ function putFile(url, file, onProgress) {
     };
     xhr.onerror = () => reject(new Error("Erreur réseau pendant l'envoi"));
     xhr.ontimeout = () => reject(new Error("Délai dépassé pendant l'envoi"));
-    xhr.onabort = () => {
-      const error = new Error("Envoi annulé");
-      error.fatal = true;
-      reject(error);
-    };
+    xhr.onabort = () => reject(abortedError());
 
     xhr.send(file);
   });
 }
 
-async function putFileWithRetry(url, file, onProgress) {
+async function putFileWithRetry(url, file, onProgress, signal) {
   let lastError;
   for (let attempt = 1; attempt <= PUT_RETRIES; attempt += 1) {
     try {
       onProgress?.(0);
-      return await putFile(url, file, onProgress);
+      return await putFile(url, file, onProgress, signal);
     } catch (error) {
       lastError = error;
       if (error.fatal) break;
@@ -111,6 +120,7 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
   let maxImageSide = DEFAULT_MAX_SIDE;
   let imageQuality = DEFAULT_QUALITY;
   let maxBytes = null;
+  let signal = null;
 
   if (typeof folderOrOptions === "string") {
     folder = folderOrOptions;
@@ -120,6 +130,7 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
       typeof folderOrOptions.onProgress === "function"
         ? folderOrOptions.onProgress
         : null;
+    signal = folderOrOptions.signal || null;
     if (folderOrOptions.compress === false) compress = false;
     if (folderOrOptions.maxImageSide) maxImageSide = folderOrOptions.maxImageSide;
     if (folderOrOptions.imageQuality) imageQuality = folderOrOptions.imageQuality;
@@ -172,8 +183,9 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
   let fin;
   try {
     // 2. Envoi direct sur R2 (pas d'en-tête d'authentification ici, l'URL signée suffit)
-    await putFileWithRetry(uploadUrl, file, onProgress);
+    await putFileWithRetry(uploadUrl, file, onProgress, signal);
     onProgress?.(100);
+    if (signal?.aborted) throw abortedError();
 
     // 3. Étape "finalize" AVEC le token d'authentification
     fin = await callMediaApi(

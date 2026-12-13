@@ -154,7 +154,7 @@ function fileFingerprint(file) {
 // Upload direct (<= 500 Mo)
 // ---------------------------------------------------------------------------
 
-async function uploadDirect(file, onProgress, user_id) {
+async function uploadDirect(file, onProgress, user_id, signal) {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -167,28 +167,19 @@ async function uploadDirect(file, onProgress, user_id) {
       ? file
       : new File([file], file.name || "video.mp4", { type: resolveType(file) });
 
-  // Quelques retries sur réseau intermittent
-  let lastError;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      const result = await uploadExternalMedia(typed, {
-        folder: "videos",
-        onProgress: (pct) => onProgress?.(Math.min(99, Math.max(2, pct))),
-      });
-      onProgress?.(100);
-      return {
-        ...result,
-        url: result.url || result.publicUrl,
-        publicUrl: result.publicUrl || result.url,
-      };
-    } catch (error) {
-      lastError = error;
-      if (attempt < 3) {
-        await new Promise((r) => setTimeout(r, 700 * attempt));
-      }
-    }
-  }
-  throw lastError || new Error("Echec upload direct");
+  // Les reprises réseau sont déjà faites par uploadExternalMedia : une seconde
+  // boucle ici renverrait le fichier entier jusqu'à 9 fois.
+  const result = await uploadExternalMedia(typed, {
+    folder: "videos",
+    signal,
+    onProgress: (pct) => onProgress?.(Math.min(99, Math.max(2, pct))),
+  });
+  onProgress?.(100);
+  return {
+    ...result,
+    url: result.url || result.publicUrl,
+    publicUrl: result.publicUrl || result.url,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -419,6 +410,12 @@ async function uploadViaWorker(file, onProgress, signal) {
       await Promise.all(workers);
     }
 
+    if (controller.signal.aborted || donePartNumbers.size < totalParts) {
+      const error = new Error("Envoi annule");
+      error.fatal = true;
+      throw error;
+    }
+
     uploadedParts.sort((a, b) => a.PartNumber - b.PartNumber);
 
     const completed = await post("/upload/complete", {
@@ -460,7 +457,7 @@ async function uploadViaWorker(file, onProgress, signal) {
 // ---------------------------------------------------------------------------
 
 export async function enqueueOfflineUpload(meta) {
-  const id = meta.id || `q-\( {Date.now()}- \){Math.random().toString(36).slice(2, 8)}`;
+  const id = meta.id || `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   await idbPut(IDB_QUEUE, {
     id,
     ...meta,
@@ -514,14 +511,14 @@ export async function uploadLargeVideo(file, { onProgress, user_id, signal } = {
 
   try {
     if (file.size <= DIRECT_MAX_BYTES) {
-      return await uploadDirect(file, onProgress, user_id);
+      return await uploadDirect(file, onProgress, user_id, signal);
     }
     if (!DEFAULT_WORKER) {
       throw new Error("Fichier > 500 Mo : configure VITE_BAARO_MEDIA_WORKER_URL");
     }
     return await uploadViaWorker(file, onProgress, signal);
   } catch (error) {
-    if (signal?.aborted || error?.fatal) {
+    if (signal?.aborted) {
       const err = new Error("Envoi annule");
       err.fatal = true;
       throw err;

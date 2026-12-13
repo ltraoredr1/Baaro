@@ -52,8 +52,7 @@ export default function SeriesSheet({
                 style={current ? { outline: `2px solid ${COLORS.gold}` } : undefined}
               >
                 <span
-                  className="h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-black"
-                  className="!bg-baaro-gold" style={{ color: "#000" }}
+                  className="h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-black !bg-baaro-gold" style={{ color: "#000" }}
                 >
                   {index + 1}
                 </span>

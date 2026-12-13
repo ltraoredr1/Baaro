@@ -29,7 +29,8 @@ export const formatPublishedFull = (iso) => {
 };
 
 export const formatTime = (seconds) => {
-  const s = Math.max(0, Math.floor(Number(seconds) || 0));
+  const n = Number(seconds);
+  const s = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
   const m = Math.floor(s / 60);
   const sec = s % 60;
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
