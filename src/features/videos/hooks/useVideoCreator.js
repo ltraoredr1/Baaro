@@ -20,7 +20,7 @@ import {
   listMyPlaylists,
   registerVideoHashtags,
 } from "../../../lib/videoEngagement.js";
-import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "../constants.js";
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, TEXT_MAX } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { formatTime } from "../utils/format.js";
 import { insertVideo } from "../utils/videosApi.js";
@@ -29,7 +29,9 @@ import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
   makePhotoDrawer,
   preparePhoto,
+  makeScrollDrawer,
   makeTextDrawer,
+  scrollDuration,
   readDuration,
   renderToFile,
 } from "../utils/videoRenderer.js";
@@ -67,6 +69,8 @@ export function useVideoCreator({
   const [photoSeconds, setPhotoSeconds] = useState(3);
   const [textContent, setTextContent] = useState("");
   const [textTheme, setTextTheme] = useState(0);
+  const [textScroll, setTextScroll] = useState(false);
+  const [textSpeed, setTextSpeed] = useState(150);
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -196,6 +200,7 @@ export function useVideoCreator({
 
       let drawFrame;
       let totalMs;
+      let videoBitsPerSecond;
 
       if (createMode === "photo") {
         if (!photoFiles.length) {
@@ -219,9 +224,16 @@ export function useVideoCreator({
           return;
         }
 
-        const words = text.split(/\s+/).length;
-        totalMs = Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
-        drawFrame = makeTextDrawer(text, textTheme);
+        if (textScroll || text.length > TEXT_MAX) {
+          totalMs = scrollDuration(text, textSpeed);
+          drawFrame = makeScrollDrawer(text, textTheme, totalMs);
+          // Fond presque fixe : débit réduit, fichier plus léger à envoyer.
+          videoBitsPerSecond = 1400000;
+        } else {
+          const words = text.split(/\s+/).length;
+          totalMs = Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
+          drawFrame = makeTextDrawer(text, textTheme);
+        }
       }
 
       const file = await renderToFile({
@@ -231,6 +243,7 @@ export function useVideoCreator({
         audioCtx,
         onProgress: (p) => setGenerateProgress(0.5 + p * 0.5),
         signal: controller.signal,
+        videoBitsPerSecond,
       });
       if (controller.signal.aborted) return;
 
@@ -270,6 +283,8 @@ export function useVideoCreator({
     photoFiles.forEach((item) => URL.revokeObjectURL(item.url));
     setPhotoFiles([]);
     setTextContent("");
+    setTextScroll(false);
+    setTextSpeed(150);
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -764,6 +779,10 @@ export function useVideoCreator({
     setTextContent,
     textTheme,
     setTextTheme,
+    textScroll,
+    setTextScroll,
+    textSpeed,
+    setTextSpeed,
     generating,
     generateProgress,
     generated,

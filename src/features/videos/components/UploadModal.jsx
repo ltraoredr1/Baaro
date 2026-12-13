@@ -248,7 +248,13 @@ export default function UploadModal({
           )}
 
           {!selectedFile ? (
-            <CreatorPanel creator={creator} camera={camera} filter={filter} />
+            <CreatorPanel
+              creator={creator}
+              camera={camera}
+              filter={filter}
+              soundUrl={soundPicker.selectedSound?.audio_url || null}
+              onPreview={soundPicker.stopSoundPreview}
+            />
           ) : (
             <UploadPreview creator={creator} soundPicker={soundPicker} filter={filter} />
           )}

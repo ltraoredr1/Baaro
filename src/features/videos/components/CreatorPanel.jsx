@@ -4,7 +4,7 @@ import TextCreator from "./TextCreator.jsx";
 import VideoSource from "./VideoSource.jsx";
 
 // Choix du mode de création : vidéo, photos ou texte.
-export default function CreatorPanel({ creator, camera, filter }) {
+export default function CreatorPanel({ creator, camera, filter, soundUrl, onPreview }) {
   const { createMode, setCreateMode } = creator;
 
   return (
@@ -34,7 +34,12 @@ export default function CreatorPanel({ creator, camera, filter }) {
         <EffectsPanel filter={filter} disabled={creator.generating} faceEnabled={false} />
       )}
       {createMode === "photo" && <PhotoCreator creator={creator} />}
-      {createMode === "text" && <TextCreator creator={creator} filter={filter} />}
+      {createMode === "text" && <TextCreator
+          creator={creator}
+          filter={filter}
+          soundUrl={soundUrl}
+          onPreview={onPreview}
+        />}
     </div>
   );
 }

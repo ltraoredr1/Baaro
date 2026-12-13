@@ -61,6 +61,66 @@ export const wrapText = (ctx, text, maxWidth) => {
   return lines;
 };
 
+const SCROLL_HOLD_START = 1500;
+const SCROLL_HOLD_END = 2000;
+
+/** Durée d'un texte défilant, adaptée à la vitesse de lecture. */
+export const scrollDuration = (text, wordsPerMinute) => {
+  const clean = String(text || "").trim();
+  // Les langues sans espaces sont estimées au nombre de caractères.
+  const words = Math.max(clean.split(/\s+/).length, Math.ceil(clean.length / 6));
+  const reading = Math.max(8000, (words / wordsPerMinute) * 60000);
+  return Math.round(reading) + SCROLL_HOLD_START + SCROLL_HOLD_END;
+};
+
+/** Long texte qui monte petit à petit. */
+export const makeScrollDrawer = (text, themeIndex, totalMs) => {
+  const [c1, c2] = TEXT_THEMES[themeIndex] || TEXT_THEMES[0];
+  const size = 44;
+  const lh = 64;
+  const top = 90;
+  const bottom = CANVAS_H - 150;
+  const startY = Math.round(CANVAS_H * 0.3);
+  const endY = Math.round(CANVAS_H * 0.6);
+  const font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+  let lines = null;
+
+  return (ctx, ms) => {
+    const gradient = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+    gradient.addColorStop(0, c1);
+    gradient.addColorStop(1, c2);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    // Voile sombre : un long texte reste lisible sur les fonds clairs.
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.font = font;
+    if (!lines) lines = wrapText(ctx, text, CANVAS_W - 100);
+    const distance = Math.max(0, startY + (lines.length - 1) * lh - endY);
+    const moving = Math.max(1, totalMs - SCROLL_HOLD_START - SCROLL_HOLD_END);
+    const progress = Math.min(1, Math.max(0, (ms - SCROLL_HOLD_START) / moving));
+    const offset = distance * progress;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    lines.forEach((line, i) => {
+      const y = startY + i * lh - offset;
+      if (y < top || y > bottom) return;
+      // Fondu en haut et en bas.
+      ctx.globalAlpha = Math.min(1, (y - top) / 90, (bottom - y) / 90);
+      ctx.fillText(line, CANVAS_W / 2, y);
+    });
+
+    ctx.globalAlpha = 0.6;
+    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
+    ctx.fillText("BAARO", CANVAS_W / 2, CANVAS_H - 80);
+    ctx.globalAlpha = 1;
+  };
+};
+
 export const drawCover = (ctx, img, zoom = 1) => {
   const scale = Math.max(CANVAS_W / img.width, CANVAS_H / img.height) * zoom;
   const w = img.width * scale;
@@ -197,6 +257,7 @@ export const renderToFile = async ({
   audioCtx,
   onProgress,
   signal,
+  videoBitsPerSecond = 2500000,
 }) => {
   if (!window.MediaRecorder) {
     throw new Error(
@@ -223,7 +284,10 @@ export const renderToFile = async ({
   let source = null;
   let raf = 0;
   let stopListening = () => {};
+  let wakeLock = null;
   try {
+    // Écran allumé : sa mise en veille interromprait une longue création.
+    wakeLock = await navigator.wakeLock?.request("screen").catch(() => null);
     if (audioUrl && audioCtx) {
       let buffer;
       try {
@@ -250,7 +314,7 @@ export const renderToFile = async ({
     const mimeType = pickRecorderMime();
     recorder = new MediaRecorder(
       stream,
-      mimeType ? { mimeType, videoBitsPerSecond: 2500000 } : undefined,
+      mimeType ? { mimeType, videoBitsPerSecond } : undefined,
     );
     const chunks = [];
     recorder.ondataavailable = (event) => {
@@ -307,6 +371,7 @@ export const renderToFile = async ({
     });
   } finally {
     stopListening();
+    wakeLock?.release().catch(() => {});
     if (raf) cancelAnimationFrame(raf);
     if (recorder && recorder.state !== "inactive") {
       try {

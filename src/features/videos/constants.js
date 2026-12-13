@@ -3,6 +3,14 @@ export const baaroLogo = "/brand/baaro-logo.png";
 // Création de vidéo à partir de photos / texte (100 % navigateur)
 export const CANVAS_W = 720;
 export const CANVAS_H = 1280;
+export const TEXT_MAX = 280;
+export const SCROLL_TEXT_MAX = 3000;
+// Vitesses du texte défilant, en mots par minute.
+export const SCROLL_SPEEDS = [
+  [110, "Lente"],
+  [150, "Normale"],
+  [200, "Rapide"],
+];
 export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 
