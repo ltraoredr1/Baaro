@@ -1,4 +1,8 @@
 import { baaroLogo } from "../constants.js";
+import {
+  createRecorderWithFallback,
+  getSupportedRecorderTypes,
+} from "./mediaRecorderFallback.js";
 
 // Copie téléchargeable d'une publication avec la signature BAARO (logo + pseudo).
 // Tout se fait sur l'appareil : la vidéo est relue et réenregistrée sur un canvas.
@@ -111,10 +115,8 @@ export async function renderWatermarkedVideo({
   onProgress,
 }) {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const mimeType = MIME_CANDIDATES.find((type) =>
-    window.MediaRecorder?.isTypeSupported?.(type),
-  );
-  if (!AC || !mimeType || !HTMLCanvasElement.prototype.captureStream) {
+  const recorderTypes = getSupportedRecorderTypes(window.MediaRecorder, MIME_CANDIDATES);
+  if (!AC || !recorderTypes.length || !HTMLCanvasElement.prototype.captureStream) {
     throw new Error("Cet appareil ne permet pas d'ajouter la signature à la vidéo.");
   }
 
@@ -202,7 +204,14 @@ export async function renderWatermarkedVideo({
     }
     destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
 
-    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3500000 });
+    const createdRecorder = createRecorderWithFallback(
+      stream,
+      window.MediaRecorder,
+      recorderTypes,
+      { videoBitsPerSecond: 3500000 },
+    );
+    recorder = createdRecorder.recorder;
+    const recorderMimeType = createdRecorder.mimeType;
     const chunks = [];
     recorder.ondataavailable = (event) => {
       if (event.data?.size) chunks.push(event.data);
@@ -244,7 +253,7 @@ export async function renderWatermarkedVideo({
 
     recorder.stop();
     await stopped;
-    const type = (recorder.mimeType || mimeType).split(";")[0];
+    const type = (recorder.mimeType || recorderMimeType).split(";")[0];
     const blob = new Blob(chunks, { type });
     if (!blob.size) throw new Error("Aucune vidéo n'a été créée.");
     return { blob, ext: type.includes("mp4") ? "mp4" : "webm" };
