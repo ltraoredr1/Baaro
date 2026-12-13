@@ -3,6 +3,7 @@ import {
   createRecorderWithFallback,
   getSupportedRecorderTypes,
 } from "./mediaRecorderFallback.js";
+import { createVideoChunkSink } from "./videoChunkSink.js";
 
 // Copie téléchargeable d'une publication avec la signature BAARO (logo + pseudo).
 // Tout se fait sur l'appareil : la vidéo est relue et réenregistrée sur un canvas.
@@ -112,6 +113,7 @@ export async function renderWatermarkedVideo({
   soundUrl = null,
   soundVolume = 1,
   signal,
+  streamWriter = null,
   onProgress,
 }) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -135,6 +137,8 @@ export async function renderWatermarkedVideo({
   let raf = 0;
   let watchdog = 0;
   let stopWaiting = () => {};
+  let recorderStopped = null;
+  let chunkSink = null;
 
   try {
     const logo = await loadImage(baaroLogo).catch(() => null);
@@ -204,6 +208,10 @@ export async function renderWatermarkedVideo({
     }
     destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
 
+    const outputWriter = streamWriter
+      ? await Promise.race([streamWriter, failure])
+      : null;
+    chunkSink = createVideoChunkSink({ writer: outputWriter, onFailure: fail });
     const createdRecorder = createRecorderWithFallback(
       stream,
       window.MediaRecorder,
@@ -212,12 +220,9 @@ export async function renderWatermarkedVideo({
     );
     recorder = createdRecorder.recorder;
     const recorderMimeType = createdRecorder.mimeType;
-    const chunks = [];
-    recorder.ondataavailable = (event) => {
-      if (event.data?.size) chunks.push(event.data);
-    };
+    recorder.ondataavailable = (event) => chunkSink.add(event.data);
     recorder.onerror = () => fail(new Error("Erreur d'enregistrement."));
-    const stopped = new Promise((resolve) => {
+    recorderStopped = new Promise((resolve) => {
       recorder.onstop = resolve;
     });
 
@@ -252,22 +257,28 @@ export async function renderWatermarkedVideo({
     ]);
 
     recorder.stop();
-    await stopped;
+    await recorderStopped;
     const type = (recorder.mimeType || recorderMimeType).split(";")[0];
-    const blob = new Blob(chunks, { type });
-    if (!blob.size) throw new Error("Aucune vidéo n'a été créée.");
-    return { blob, ext: type.includes("mp4") ? "mp4" : "webm" };
+    const ext = type.includes("mp4") ? "mp4" : "webm";
+    const output = await chunkSink.finish(type);
+    return { blob: output.blob, ext, streamed: output.streamed };
   } finally {
     stopWaiting();
     clearInterval(watchdog);
     cancelAnimationFrame(raf);
     if (recorder && recorder.state !== "inactive") {
+      recorder.ondataavailable = null;
       try {
         recorder.stop();
+        await Promise.race([
+          recorderStopped,
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
       } catch {
         // déjà arrêté
       }
     }
+    await chunkSink?.flush().catch(() => {});
     try {
       music?.stop();
     } catch {

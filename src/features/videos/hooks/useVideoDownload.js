@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { userError } from "../../../lib/userError.js";
-import { saveFile } from "../utils/saveFile.js";
+import { createNativeVideoWriter, saveFile } from "../utils/saveFile.js";
 import {
   renderWatermarkedImage,
   renderWatermarkedVideo,
@@ -33,7 +33,15 @@ export function useVideoDownload({ user }) {
     controllerRef.current = controller;
     setDownload({ progress: 0 });
 
+    const fileBaseName = `BAARO-${String(video.id).slice(0, 8)}-${Date.now()}`;
+    let writerPromise = null;
+    let writer = null;
     try {
+      if (!isImage) {
+        // Démarre la préparation sans bloquer la création immédiate de l'AudioContext.
+        writerPromise = createNativeVideoWriter(fileBaseName);
+        writerPromise.catch(() => {});
+      }
       const handle = video.profiles?.handle?.replace(/^@/, "");
       const signature = handle ? `@${handle}` : "";
       const result = isImage
@@ -45,15 +53,23 @@ export function useVideoDownload({ user }) {
             soundUrl: sound?.url || null,
             soundVolume: video.sound_volume ?? 1,
             signal: controller.signal,
+            streamWriter: writerPromise,
             onProgress: (progress) => setDownload({ progress }),
           });
-      if (controller.signal.aborted) return;
-      const message = await saveFile(
-        result.blob,
-        `BAARO-${String(video.id).slice(0, 8)}-${Date.now()}.${result.ext}`,
-      );
+      writer = writerPromise ? await writerPromise : null;
+      if (controller.signal.aborted) {
+        await writer?.abort();
+        return;
+      }
+      const message = writer
+        ? await writer.finish(result.ext)
+        : await saveFile(result.blob, `${fileBaseName}.${result.ext}`);
       showToast(message, "success");
     } catch (error) {
+      if (!writer && writerPromise) {
+        try { writer = await writerPromise; } catch {}
+      }
+      await writer?.abort().catch(() => {});
       if (error?.name !== "AbortError") {
         console.error("[video-download]", error);
         showToast(userError(error, "Impossible de télécharger."), "error");
