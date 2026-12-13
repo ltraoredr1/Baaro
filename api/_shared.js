@@ -6,6 +6,7 @@
 
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { getClientIp } from "./_lib/client-ip.js";
 
 const DEFAULT_ALLOWED = [
   "https://localhost",
@@ -155,19 +156,7 @@ export async function flushLogs(_timeoutMs = 1500) {
 const store = new Map();
 
 function clientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
-  }
-
-  const realIp = req.headers["x-real-ip"];
-
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
-  }
-
-  return "unknown";
+  return getClientIp(req.headers);
 }
 
 function memoryLimit(req, { key, max = 20, windowMs = 60_000 }) {
