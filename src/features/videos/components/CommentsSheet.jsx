@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Play, Send, Trash2, X } from "lucide-react";
+import { Camera, Loader2, Mic, Play, Send, Square, Trash2, X } from "lucide-react";
 import { baaroLogo } from "../constants.js";
 import { TranslateButton } from "../../../components/TranslateButton.jsx";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
-import { formatPublished } from "../utils/format.js";
+import { formatPublished, formatTime } from "../utils/format.js";
+import { useVoiceRecorder } from "../hooks/useVoiceRecorder.js";
+import { useToast } from "../../../components/ToastContext.jsx";
 
 /**
  * Feuille des commentaires d'une vidéo.
@@ -32,6 +34,23 @@ export default function CommentsSheet({
   const endRef = useRef(null);
   const count = total ?? comments.length;
   const lastId = comments[comments.length - 1]?.id;
+  const { showToast } = useToast();
+  const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
+  const canSend = !sending && !voice.recording && (!!newComment.trim() || !!voice.clip);
+
+  const submit = async () => {
+    if (!canSend) return;
+    // En cas d'échec, le vocal reste là pour réessayer.
+    if (await onSend(voice.clip)) voice.discard();
+  };
+
+  // Un seul son à la fois dans la feuille.
+  const pauseOthers = (event) => {
+    event.currentTarget
+      .closest("[role=dialog]")
+      ?.querySelectorAll("audio")
+      .forEach((audio) => audio !== event.target && audio.pause());
+  };
 
   // Afficher les plus récents à l'ouverture et après un envoi.
   useEffect(() => {
@@ -52,6 +71,7 @@ export default function CommentsSheet({
         role="dialog"
         aria-label="Commentaires"
         onClick={(event) => event.stopPropagation()}
+        onPlayCapture={pauseOthers}
         className="w-full max-w-xl max-h-[78dvh] bg-zinc-950 text-white rounded-t-3xl border border-white/10 flex flex-col"
       >
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
@@ -118,9 +138,17 @@ export default function CommentsSheet({
                         )}
                         <span className="text-[11px] text-white/40">{formatPublished(comment.created_at)}</span>
                       </div>
-                      <p className="text-sm text-white/75 whitespace-pre-wrap break-words">
-                        {translations[comment.id] || comment.content}
-                      </p>
+                      {comment.audio_url && (
+                        <div className="mt-1 flex items-center gap-2">
+                          <audio src={comment.audio_url} controls preload="none" className="h-9 min-w-0 flex-1" />
+                          <span className="text-[11px] text-white/50">{formatTime(comment.audio_seconds)}</span>
+                        </div>
+                      )}
+                      {!(comment.audio_url && comment.content === "🎤 Message vocal") && (
+                        <p className="text-sm text-white/75 whitespace-pre-wrap break-words">
+                          {translations[comment.id] || comment.content}
+                        </p>
+                      )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
                         <button type="button" onClick={() => mention(handle)} className={action}>
                           Répondre
@@ -140,7 +168,7 @@ export default function CommentsSheet({
                             <Trash2 size={12} />
                           </button>
                         )}
-                        {comment.content?.trim() && (
+                        {comment.content?.trim() && comment.content !== "🎤 Message vocal" && (
                           <TranslateButton
                             text={comment.content}
                             preferredLang="fr"
@@ -160,13 +188,44 @@ export default function CommentsSheet({
           )}
         </div>
 
+        {(voice.recording || voice.clip) && (
+          <div className="flex items-center gap-2 border-t border-white/10 px-3 pt-3">
+            {voice.recording ? (
+              <>
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                <span className="flex-1 text-sm font-bold">Enregistrement… {formatTime(voice.seconds)} / 02:00</span>
+                <button type="button" onClick={voice.stop} aria-label="Arrêter l'enregistrement" className="h-10 w-10 rounded-full bg-red-500 flex items-center justify-center">
+                  <Square size={16} fill="white" />
+                </button>
+              </>
+            ) : (
+              <>
+                <audio src={voice.clip.url} controls className="h-9 min-w-0 flex-1" />
+                <span className="text-[11px] text-white/50">{formatTime(voice.clip.seconds)}</span>
+              </>
+            )}
+            <button type="button" disabled={sending} onClick={voice.discard} aria-label="Supprimer le vocal" className="h-10 w-10 shrink-0 rounded-full bg-white/10 flex items-center justify-center disabled:opacity-40">
+              <Trash2 size={16} />
+            </button>
+          </div>
+        )}
+
         <form
           className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            onSend();
+            submit();
           }}
         >
+          <button
+            type="button"
+            disabled={sending || voice.recording}
+            onClick={() => (userId ? voice.start() : showToast("Connecte-toi pour commenter.", "error"))}
+            aria-label="Enregistrer un vocal"
+            className="h-12 w-12 shrink-0 rounded-2xl bg-white/10 flex items-center justify-center disabled:opacity-40"
+          >
+            <Mic size={18} />
+          </button>
           <input
             ref={inputRef}
             value={newComment}
@@ -178,7 +237,7 @@ export default function CommentsSheet({
           />
           <button
             type="submit"
-            disabled={sending || !newComment.trim()}
+            disabled={!canSend}
             aria-label="Envoyer le commentaire"
             className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center !bg-baaro-gold disabled:opacity-40"
             style={{ color: "#000" }}

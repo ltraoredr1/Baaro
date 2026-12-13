@@ -2,8 +2,11 @@ import { useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { API_BASE } from "../../../config.js";
+import { discardUploadedMedia, uploadExternalMedia } from "../../../lib/externalMedia.js";
+import { isMissingColumn } from "../utils/videosApi.js";
 
 const PAGE = 50;
+const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 const SELECT =
   "id, content, created_at, has_video_reply, parent_comment_id, author_id, profiles:author_id(display_name, handle, flag, avatar_url)";
 
@@ -30,12 +33,17 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     setMeta((prev) => ({ ...prev, [videoId]: { ...prev[videoId], loading: true, error: false } }));
 
     // Les plus récents d'abord : au-delà de la limite, ce sont les anciens qu'on cache.
-    const { data, error, count } = await supabase
-      .from("video_comments")
-      .select(SELECT, { count: "exact" })
-      .eq("video_id", videoId)
-      .order("created_at", { ascending: false })
-      .limit(limitRef.current[videoId] || PAGE);
+    const query = (columns) =>
+      supabase
+        .from("video_comments")
+        .select(columns, { count: "exact" })
+        .eq("video_id", videoId)
+        .order("created_at", { ascending: false })
+        .limit(limitRef.current[videoId] || PAGE);
+
+    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds`);
+    // Base pas encore migrée : les commentaires texte restent lisibles.
+    if (error && isMissingColumn(error)) ({ data, error, count } = await query(SELECT));
 
     if (requestRef.current[videoId] !== request) return;
 
@@ -72,17 +80,19 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     loadComments(showComments);
   };
 
-  const sendComment = async () => {
-    if (!showComments || !newComment.trim() || sendingRef.current) return;
+  /** voice : { blob, seconds } facultatif. Renvoie true si le commentaire est parti. */
+  const sendComment = async (voice = null) => {
+    if (!showComments || (!newComment.trim() && !voice) || sendingRef.current) return false;
     if (!user) {
       showToast("Connecte-toi pour commenter.", "error");
-      return;
+      return false;
     }
     sendingRef.current = true;
     setSending(true);
 
     const videoId = showComments;
     const text = newComment.trim();
+    let uploadedPath = null;
 
     try {
       const {
@@ -92,7 +102,19 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
 
       if (sessionError || !session?.access_token) {
         showToast("Session expirée. Reconnecte-toi pour commenter.", "error");
-        return;
+        return false;
+      }
+
+      let audio = {};
+      if (voice) {
+        const type = voice.blob.type || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("mpeg") ? "mp3" : "webm";
+        const uploaded = await uploadExternalMedia(
+          new File([voice.blob], `vocal.${ext}`, { type }),
+          { folder: "comments", compress: false, maxBytes: MAX_VOICE_BYTES },
+        );
+        uploadedPath = uploaded.path;
+        audio = { audio_url: uploaded.url, audio_seconds: voice.seconds };
       }
 
       const response = await fetch(`${API_BASE}/api/social`, {
@@ -101,7 +123,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ action: "comment", video_id: videoId, text }),
+        body: JSON.stringify({ action: "comment", video_id: videoId, text, ...audio }),
       });
 
       const result = await response.json().catch(() => ({}));
@@ -111,16 +133,21 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
           (response.status < 500 && result.error) || "Impossible d'envoyer le commentaire.",
           "error",
         );
-        return;
+        if (uploadedPath) await discardUploadedMedia(uploadedPath);
+        return false;
       }
 
       setNewComment((current) => (current.trim() === text ? "" : current));
       onRewardPoints?.("comment_video", "Commentaire", result.comment_id);
       showPointsReward?.(2, "Commentaire");
-      await loadComments(videoId);
+      loadComments(videoId);
+      return true;
     } catch (error) {
       console.error("[video-comment]", error);
       showToast("Impossible d'envoyer le commentaire. Vérifie ta connexion.", "error");
+      // Le serveur refuse de supprimer un fichier déjà publié.
+      if (uploadedPath) await discardUploadedMedia(uploadedPath);
+      return false;
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -141,6 +168,10 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         .eq("id", comment.id)
         .select("id");
       if (error || !data?.length) throw error || new Error("Suppression refusée");
+      // Son propre vocal : on libère aussi le fichier.
+      const path = comment.author_id === user.id &&
+        comment.audio_url?.match(/comments\/[^?#]+$/)?.[0];
+      if (path) discardUploadedMedia(path);
       await loadComments(videoId);
     } catch (error) {
       console.error("[video-comment-delete]", error);

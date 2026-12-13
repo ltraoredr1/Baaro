@@ -433,7 +433,9 @@ async function moderateComment(text, contentType) {
 }
 
 async function handleComment(admin, user, body) {
-  const text = sanitizeComment(body.text);
+  const audioUrl = body.video_id && typeof body.audio_url === "string" ? body.audio_url : "";
+  const typed = sanitizeComment(body.text);
+  const text = typed || (audioUrl ? "🎤 Message vocal" : "");
   if (!text) {
     return { status: 400, body: { ok: false, error: "Commentaire vide" } };
   }
@@ -542,12 +544,30 @@ async function handleComment(admin, user, body) {
   }
 
   if (isUuid(videoId)) {
+    const voice = {};
+    if (audioUrl) {
+      // Seul un vocal envoyé par ce membre dans le dossier "comments" est accepté.
+      const { data: asset, error: assetError } = await admin
+        .from("media_assets")
+        .select("id")
+        .eq("owner_id", user.id)
+        .eq("folder", "comments")
+        .eq("public_url", audioUrl)
+        .limit(1);
+      if (assetError || !asset?.length) {
+        return { status: 400, body: { ok: false, error: "Vocal introuvable. Réenregistre-le." } };
+      }
+      voice.audio_url = audioUrl;
+      voice.audio_seconds = Math.min(120, Math.max(1, Math.round(Number(body.audio_seconds)) || 1));
+    }
+
     const { data, error } = await admin
       .from("video_comments")
       .insert({
         video_id: videoId,
         author_id: user.id,
         content: text,
+        ...voice,
       })
       .select("id")
       .single();

@@ -176,6 +176,10 @@ export default async function handler(req, res) {
           admin.from("posts").select("id").eq("media_url", publicUrl).limit(1),
           admin.from("posts").select("id").contains("media_urls", [{ url: publicUrl }]).limit(1),
           admin.from("videos").select("id").eq("video_url", publicUrl).limit(1),
+          // Colonne ajoutée par la migration des vocaux ; seuls ses dossiers sont concernés.
+          ...(folder === "comments"
+            ? [admin.from("video_comments").select("id").eq("audio_url", publicUrl).limit(1)]
+            : []),
           admin.from("stories").select("id").eq("media_url", publicUrl).limit(1),
           admin.from("story_highlight_items").select("id").eq("media_url", publicUrl).limit(1),
         ]);
