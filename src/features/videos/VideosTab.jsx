@@ -1462,6 +1462,30 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               commentsState.showComments
             ] || []
           }
+          key={commentsState.showComments}
+          total={commentsState.meta[commentsState.showComments]?.total}
+          loading={commentsState.meta[commentsState.showComments]?.loading}
+          loadError={commentsState.meta[commentsState.showComments]?.error}
+          userId={user?.id || null}
+          videoAuthorId={
+            visibleVideos.find(
+              (video) => String(video.id) === String(commentsState.showComments)
+            )?.author_id || null
+          }
+          sending={commentsState.sending}
+          onRetry={commentsState.reload}
+          onLoadOlder={commentsState.loadOlder}
+          onDelete={commentsState.deleteComment}
+          onOpenProfile={(profileId) => {
+            commentsState.closeComments();
+            onOpenProfile?.(profileId);
+          }}
+          onOpenReply={async (comment) => {
+            const videoId = await commentsState.findVideoReply(comment);
+            if (!videoId) return;
+            commentsState.closeComments();
+            goToVideoId(videoId);
+          }}
           newComment={commentsState.newComment}
           setNewComment={commentsState.setNewComment}
           onSend={commentsState.sendComment}

@@ -85,7 +85,7 @@ function sanitizeComment(value) {
 async function loadContent(admin, contentType, id) {
   const table = contentType === "post" ? "posts" : "videos";
   const columns =
-    contentType === "post" ? "author_id, text" : "author_id, title, description";
+    contentType === "post" ? "author_id, text" : "author_id, title, description, visibility";
   const { data, error } = await admin
     .from(table)
     .select(columns)
@@ -100,6 +100,7 @@ async function loadContent(admin, contentType, id) {
     contentType === "post" ? data.text : data.title || data.description;
   return {
     authorId: data.author_id,
+    visibility: data.visibility || "public",
     preview: clip(text, 120),
   };
 }
@@ -459,6 +460,25 @@ async function handleComment(admin, user, body) {
   }
   if (content.authorId !== user.id && await isBlocked(admin, user.id, content.authorId)) {
     return { status: 403, body: { ok: false, error: "Cette interaction n'est pas autorisée" } };
+  }
+
+  // La clé serveur ignore les règles de la base : on revérifie la visibilité.
+  if (contentType === "video" && content.authorId !== user.id &&
+      !["public", "unlisted"].includes(content.visibility)) {
+    let allowed = false;
+    if (content.visibility === "followers") {
+      const { data: follow } = await admin
+        .from("follows")
+        .select("follower_id")
+        .eq("follower_id", user.id)
+        .eq("followed_id", content.authorId)
+        .eq("status", "accepted")
+        .limit(1);
+      allowed = Boolean(follow?.length);
+    }
+    if (!allowed) {
+      return { status: 404, body: { ok: false, error: "Publication introuvable" } };
+    }
   }
 
   // Refuser uniquement les cas graves avec un niveau de confiance élevé.
