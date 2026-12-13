@@ -32,6 +32,7 @@ import {
   makeScrollDrawer,
   makeTextDrawer,
   scrollDuration,
+  textDurationMs,
   readDuration,
   renderToFile,
 } from "../utils/videoRenderer.js";
@@ -71,6 +72,12 @@ export function useVideoCreator({
   const [textTheme, setTextTheme] = useState(0);
   const [textScroll, setTextScroll] = useState(false);
   const [textSpeed, setTextSpeed] = useState(150);
+  const [textFont, setTextFont] = useState("modern");
+  const [textAnimation, setTextAnimation] = useState("fade");
+  const [textSeconds, setTextSeconds] = useState(0);
+  const [textPhoto, setTextPhoto] = useState(null); // { url }
+  const [photoTransition, setPhotoTransition] = useState("fade");
+  const [photoFit, setPhotoFit] = useState("auto");
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -176,6 +183,22 @@ export function useVideoCreator({
     });
   };
 
+  const setPhotoCaption = (id, caption) =>
+    setPhotoFiles((prev) => prev.map((item) => (item.id === id ? { ...item, caption } : item)));
+
+  // Photo de fond derrière le texte (null = retour au dégradé).
+  const chooseTextPhoto = (file) => {
+    if (file && file.size > MAX_PHOTO_BYTES) {
+      showToast("Photo de plus de 40 Mo ignorée.", "error");
+      return;
+    }
+    setTextPhoto(file ? { url: URL.createObjectURL(file) } : null);
+  };
+
+  useEffect(() => () => {
+    if (textPhoto?.url) URL.revokeObjectURL(textPhoto.url);
+  }, [textPhoto]);
+
   const cancelGenerate = () => generateAbortRef.current?.abort();
 
   const handleGenerate = async () => {
@@ -215,7 +238,11 @@ export function useVideoCreator({
           if (controller.signal.aborted) return;
         }
         totalMs = images.length * photoSeconds * 1000;
-        drawFrame = makePhotoDrawer(images, photoSeconds);
+        drawFrame = makePhotoDrawer(images, photoSeconds, {
+          transition: photoTransition,
+          fit: photoFit,
+          captions: photoFiles.map((item) => item.caption),
+        });
       } else {
         const text = textContent.trim();
         if (!text) {
@@ -224,15 +251,20 @@ export function useVideoCreator({
           return;
         }
 
+        const image = textPhoto ? await preparePhoto(textPhoto.url) : null;
         if (textScroll || text.length > TEXT_MAX) {
           totalMs = scrollDuration(text, textSpeed);
-          drawFrame = makeScrollDrawer(text, textTheme, totalMs);
+          drawFrame = makeScrollDrawer(text, textTheme, totalMs, { font: textFont, image });
           // Fond presque fixe : débit réduit, fichier plus léger à envoyer.
           videoBitsPerSecond = 1400000;
         } else {
-          const words = text.split(/\s+/).length;
-          totalMs = Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
-          drawFrame = makeTextDrawer(text, textTheme);
+          totalMs = textDurationMs(text, textSeconds);
+          drawFrame = makeTextDrawer(text, textTheme, {
+            font: textFont,
+            image,
+            animation: textAnimation,
+            totalMs,
+          });
         }
       }
 
@@ -285,6 +317,12 @@ export function useVideoCreator({
     setTextContent("");
     setTextScroll(false);
     setTextSpeed(150);
+    setTextFont("modern");
+    setTextAnimation("fade");
+    setTextSeconds(0);
+    setTextPhoto(null);
+    setPhotoTransition("fade");
+    setPhotoFit("auto");
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -780,6 +818,19 @@ export function useVideoCreator({
     photoFiles,
     photoSeconds,
     setPhotoSeconds,
+    setPhotoCaption,
+    photoTransition,
+    setPhotoTransition,
+    photoFit,
+    setPhotoFit,
+    textFont,
+    setTextFont,
+    textAnimation,
+    setTextAnimation,
+    textSeconds,
+    setTextSeconds,
+    textPhoto,
+    chooseTextPhoto,
     textContent,
     setTextContent,
     textTheme,

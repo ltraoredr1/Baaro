@@ -20,4 +20,33 @@ export const TEXT_THEMES = [
   ["#06b6d4", "#1d4ed8"],
   ["#22c55e", "#065f46"],
   ["#1f2937", "#000000"],
+  ["#ef4444", "#7f1d1d"],
+  ["#8b5cf6", "#1e1b4b"],
+  ["#14b8a6", "#0f172a"],
 ];
+// [clé, libellé, graisse, famille]
+export const TEXT_FONTS = [
+  ["modern", "Moderne", 800, "system-ui, -apple-system, sans-serif"],
+  ["serif", "Classique", 700, "Georgia, 'Noto Serif', serif"],
+  ["mono", "Machine", 700, "ui-monospace, 'Courier New', monospace"],
+  ["poster", "Affiche", 900, "Impact, 'sans-serif-condensed', sans-serif"],
+];
+export const TEXT_ANIMATIONS = [
+  ["fade", "Fondu"],
+  ["type", "Machine à écrire"],
+  ["rise", "Montée"],
+];
+export const TEXT_DURATIONS = [0, 5, 10, 15]; // secondes ; 0 = automatique
+export const PHOTO_SECONDS = [2, 3, 5, 7];
+export const PHOTO_TRANSITIONS = [
+  ["fade", "Fondu"],
+  ["slide", "Glissement"],
+  ["zoom", "Zoom"],
+  ["cut", "Coupe nette"],
+];
+export const PHOTO_FITS = [
+  ["auto", "Cadrage auto"],
+  ["fill", "Plein écran"],
+  ["fit", "Photo entière"],
+];
+export const CAPTION_MAX = 90;

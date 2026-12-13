@@ -33,7 +33,9 @@ export default function CreatorPanel({ creator, camera, filter, soundUrl, onPrev
       {filter && createMode !== "video" && (
         <EffectsPanel filter={filter} disabled={creator.generating} faceEnabled={false} />
       )}
-      {createMode === "photo" && <PhotoCreator creator={creator} />}
+      {createMode === "photo" && (
+        <PhotoCreator creator={creator} filter={filter} soundUrl={soundUrl} onPreview={onPreview} />
+      )}
       {createMode === "text" && <TextCreator
           creator={creator}
           filter={filter}

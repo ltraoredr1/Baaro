@@ -1,4 +1,4 @@
-import { CANVAS_H, CANVAS_W, TEXT_THEMES } from "../constants.js";
+import { CANVAS_H, CANVAS_W, TEXT_FONTS, TEXT_THEMES } from "../constants.js";
 import { formatTime } from "./format.js";
 
 // Rendu photo/texte vers un fichier vidéo, enregistré directement dans le navigateur.
@@ -61,6 +61,49 @@ export const wrapText = (ctx, text, maxWidth) => {
   return lines;
 };
 
+const fontSpec = (key, size) => {
+  const [, , weight, family] = TEXT_FONTS.find(([k]) => k === key) || TEXT_FONTS[0];
+  return `${weight} ${size}px ${family}`;
+};
+
+// Fond : photo assombrie si fournie, sinon dégradé.
+const paintBackground = (ctx, themeIndex, image, veil = 0) => {
+  ctx.globalAlpha = 1;
+  if (image) {
+    drawCover(ctx, image);
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    return;
+  }
+  const [c1, c2] = TEXT_THEMES[themeIndex] || TEXT_THEMES[0];
+  const gradient = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+  gradient.addColorStop(0, c1);
+  gradient.addColorStop(1, c2);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  if (veil) {
+    ctx.fillStyle = `rgba(0,0,0,${veil})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+};
+
+const drawSignature = (ctx) => {
+  ctx.globalAlpha = 0.6;
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "700 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText("BAARO", CANVAS_W / 2, CANVAS_H - 80);
+  ctx.globalAlpha = 1;
+};
+
+/** Durée d'un texte court : choisie, sinon selon sa longueur (5 à 15 s). */
+export const textDurationMs = (text, chosenSeconds = 0) => {
+  if (chosenSeconds > 0) return chosenSeconds * 1000;
+  const words = String(text || "").trim().split(/\s+/).length;
+  return Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
+};
+
 const SCROLL_HOLD_START = 1500;
 const SCROLL_HOLD_END = 2000;
 
@@ -74,27 +117,19 @@ export const scrollDuration = (text, wordsPerMinute) => {
 };
 
 /** Long texte qui monte petit à petit. */
-export const makeScrollDrawer = (text, themeIndex, totalMs) => {
-  const [c1, c2] = TEXT_THEMES[themeIndex] || TEXT_THEMES[0];
+export const makeScrollDrawer = (text, themeIndex, totalMs, { font: fontKey, image = null } = {}) => {
   const size = 44;
   const lh = 64;
   const top = 90;
   const bottom = CANVAS_H - 150;
   const startY = Math.round(CANVAS_H * 0.3);
   const endY = Math.round(CANVAS_H * 0.6);
-  const font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+  const font = fontSpec(fontKey, size);
   let lines = null;
 
   return (ctx, ms) => {
-    const gradient = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
-    gradient.addColorStop(0, c1);
-    gradient.addColorStop(1, c2);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     // Voile sombre : un long texte reste lisible sur les fonds clairs.
-    ctx.fillStyle = "rgba(0,0,0,0.25)";
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    paintBackground(ctx, themeIndex, image, 0.25);
 
     ctx.font = font;
     if (!lines) lines = wrapText(ctx, text, CANVAS_W - 100);
@@ -114,10 +149,7 @@ export const makeScrollDrawer = (text, themeIndex, totalMs) => {
       ctx.fillText(line, CANVAS_W / 2, y);
     });
 
-    ctx.globalAlpha = 0.6;
-    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
-    ctx.fillText("BAARO", CANVAS_W / 2, CANVAS_H - 80);
-    ctx.globalAlpha = 1;
+    drawSignature(ctx);
   };
 };
 
@@ -132,9 +164,9 @@ const MAX_PHOTO_SIDE = 1920;
 
 // Photo réduite avant le montage : dix photos de 12 Mpx en pleine taille
 // suffisent à faire planter un petit téléphone.
-export const preparePhoto = async (url) => {
+export const preparePhoto = async (url, maxSide = MAX_PHOTO_SIDE) => {
   const img = await loadImage(url);
-  const scale = MAX_PHOTO_SIDE / Math.max(img.width, img.height);
+  const scale = maxSide / Math.max(img.width, img.height);
   if (scale >= 1) return img;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(img.width * scale);
@@ -157,15 +189,40 @@ const blurredBackground = (img) => {
   return canvas;
 };
 
-export const makePhotoDrawer = (images, secondsEach) => {
-  const fade = 0.5;
+// Légende d'une photo, sur un bandeau lisible en bas de l'image.
+const drawCaption = (ctx, caption, alpha) => {
+  const text = String(caption || "").trim();
+  if (!text) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = "800 40px system-ui, -apple-system, sans-serif";
+  const lines = wrapText(ctx, text, CANVAS_W - 140).slice(0, 4);
+  const lh = 52;
+  const height = lines.length * lh + 36;
+  const top = CANVAS_H - 160 - height;
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.fillRect(40, top, CANVAS_W - 80, height);
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((line, i) => ctx.fillText(line, CANVAS_W / 2, top + 18 + lh / 2 + i * lh));
+  ctx.restore();
+};
+
+export const makePhotoDrawer = (
+  images,
+  secondsEach,
+  { transition = "fade", fit = "auto", captions = [] } = {},
+) => {
+  const fade = transition === "cut" ? 0 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
   const backgrounds = new Map();
 
-  // Photo proche du 9:16 : plein écran. Sinon elle reste entière sur fond flou.
+  // Auto : photo proche du 9:16 en plein écran, sinon entière sur fond flou.
   const drawPhoto = (ctx, img, progress) => {
     const ratio = img.width / img.height;
-    if (Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85) {
+    const close = Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85;
+    if (fit === "fill" || (fit === "auto" && close)) {
       drawCover(ctx, img, 1 + 0.08 * progress);
       return;
     }
@@ -179,6 +236,17 @@ export const makePhotoDrawer = (images, secondsEach) => {
     ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
   };
 
+  const drawSlide = (ctx, index, progress, x = 0, alpha = 1, zoom = 1) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(CANVAS_W / 2 + x, CANVAS_H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
+    drawPhoto(ctx, images[index], progress);
+    drawCaption(ctx, captions[index], alpha);
+    ctx.restore();
+  };
+
   return (ctx, ms) => {
     const t = ms / 1000;
     ctx.globalAlpha = 1;
@@ -186,25 +254,31 @@ export const makePhotoDrawer = (images, secondsEach) => {
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     const idx = Math.min(images.length - 1, Math.floor(t / secondsEach));
     const local = t - idx * secondsEach;
-    if (idx > 0 && local < fade) {
-      drawPhoto(ctx, images[idx - 1], 1);
-      ctx.globalAlpha = local / fade;
+    const progress = Math.min(1, local / secondsEach);
+    if (idx === 0 || local >= fade) {
+      drawSlide(ctx, idx, progress);
+      return;
     }
-    drawPhoto(ctx, images[idx], Math.min(1, local / secondsEach));
-    ctx.globalAlpha = 1;
+    const k = local / fade;
+    if (transition === "slide") {
+      const eased = 1 - (1 - k) ** 3;
+      drawSlide(ctx, idx - 1, 1, -CANVAS_W * eased);
+      drawSlide(ctx, idx, progress, CANVAS_W * (1 - eased));
+      return;
+    }
+    drawSlide(ctx, idx - 1, 1);
+    drawSlide(ctx, idx, progress, 0, k, transition === "zoom" ? 1.25 - 0.25 * k : 1);
   };
 };
 
-export const makeTextDrawer = (text, themeIndex) => {
-  const [c1, c2] = TEXT_THEMES[themeIndex] || TEXT_THEMES[0];
+export const makeTextDrawer = (
+  text,
+  themeIndex,
+  { font: fontKey, image = null, animation = "fade", totalMs = 5000 } = {},
+) => {
   let layout = null;
   return (ctx, ms) => {
-    const gradient = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
-    gradient.addColorStop(0, c1);
-    gradient.addColorStop(1, c2);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    paintBackground(ctx, themeIndex, image);
 
     if (!layout) {
       // La taille diminue jusqu'à ce que tout le texte tienne.
@@ -212,7 +286,7 @@ export const makeTextDrawer = (text, themeIndex) => {
       let size = 84;
       let lines = [];
       for (;;) {
-        ctx.font = `800 ${size}px system-ui, -apple-system, sans-serif`;
+        ctx.font = fontSpec(fontKey, size);
         lines = wrapText(ctx, text, CANVAS_W - 120);
         // Plutôt réduire la taille que couper un mot en deux.
         const cutWord =
@@ -222,24 +296,35 @@ export const makeTextDrawer = (text, themeIndex) => {
         size -= 4;
       }
       const lh = size * 1.25;
-      layout = { size, lh, lines: lines.slice(0, Math.floor(maxHeight / lh)) };
+      const shown = lines.slice(0, Math.floor(maxHeight / lh));
+      layout = { size, lh, lines: shown.map((line) => Array.from(line)) };
+      layout.length = layout.lines.reduce((sum, line) => sum + line.length, 0);
     }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    // Jamais invisible : la première image sert souvent de vignette.
-    ctx.globalAlpha = Math.min(1, 0.4 + ms / 700);
     ctx.fillStyle = "#fff";
-    ctx.font = `800 ${layout.size}px system-ui, -apple-system, sans-serif`;
-    const top = CANVAS_H / 2 - ((layout.lines.length - 1) * layout.lh) / 2;
-    layout.lines.forEach((line, i) =>
-      ctx.fillText(line, CANVAS_W / 2, top + i * layout.lh),
-    );
-
-    ctx.globalAlpha = 0.6;
-    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
-    ctx.fillText("BAARO", CANVAS_W / 2, CANVAS_H - 80);
+    ctx.font = fontSpec(fontKey, layout.size);
+    let top = CANVAS_H / 2 - ((layout.lines.length - 1) * layout.lh) / 2;
+    // Jamais invisible : la première image sert souvent de vignette.
     ctx.globalAlpha = 1;
+    if (animation === "fade") ctx.globalAlpha = Math.min(1, 0.4 + ms / 700);
+    if (animation === "rise") {
+      const k = Math.min(1, ms / 1200);
+      top += 160 * (1 - k) ** 3;
+      ctx.globalAlpha = 0.4 + 0.6 * k;
+    }
+    // Machine à écrire : tout est écrit aux deux tiers de la durée.
+    let left = animation === "type"
+      ? Math.max(1, Math.round(layout.length * Math.min(1, ms / Math.min(totalMs * 0.66, layout.length * 80))))
+      : Infinity;
+    layout.lines.forEach((chars, i) => {
+      if (left <= 0) return;
+      ctx.fillText(chars.slice(0, left).join(""), CANVAS_W / 2, top + i * layout.lh);
+      left -= chars.length;
+    });
+
+    drawSignature(ctx);
   };
 };
 

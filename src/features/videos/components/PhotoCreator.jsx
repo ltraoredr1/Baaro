@@ -1,8 +1,19 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
-import { MAX_PHOTOS } from "../constants.js";
+import {
+  CAPTION_MAX,
+  MAX_PHOTOS,
+  PHOTO_FITS,
+  PHOTO_SECONDS,
+  PHOTO_TRANSITIONS,
+} from "../constants.js";
+import { withFilter } from "../filters/index.js";
+import { makePhotoDrawer, preparePhoto } from "../utils/videoRenderer.js";
+import CanvasPreview from "./CanvasPreview.jsx";
+import ChipRow from "./ChipRow.jsx";
 
 // Onglet « Photos » : diaporama converti en vidéo.
-export default function PhotoCreator({ creator }) {
+export default function PhotoCreator({ creator, filter, soundUrl = null, onPreview }) {
   const {
     photoInputRef,
     handlePhotosSelected,
@@ -15,10 +26,72 @@ export default function PhotoCreator({ creator }) {
     handleGenerate,
     generating,
     generateProgress,
+    setPhotoCaption,
+    photoTransition,
+    setPhotoTransition,
+    photoFit,
+    setPhotoFit,
   } = creator;
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedIndex = Math.max(0, photoFiles.findIndex((item) => item.id === selectedId));
+  const selected = photoFiles[selectedIndex] || null;
+
+  // Images réduites pour l'aperçu, chargées une seule fois chacune.
+  const cacheRef = useRef(new Map());
+  const [images, setImages] = useState([]);
+  const ids = photoFiles.map((item) => item.id).join("|");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const cache = cacheRef.current;
+      const next = [];
+      for (const item of photoFiles) {
+        if (!cache.has(item.id)) {
+          try {
+            cache.set(item.id, await preparePhoto(item.url, 1280));
+          } catch {
+            continue; // photo illisible : signalée à la création
+          }
+        }
+        if (!alive) return;
+        next.push({ id: item.id, image: cache.get(item.id) });
+      }
+      const kept = new Set(photoFiles.map((item) => item.id));
+      cache.forEach((_, id) => { if (!kept.has(id)) cache.delete(id); });
+      setImages(next);
+    })();
+    return () => { alive = false; };
+  }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const spec = filter?.spec || null;
+  const captionKey = photoFiles.map((item) => item.caption || "").join("\u0001");
+  const ready = images.length > 0 && images.map((entry) => entry.id).join("|") === ids;
+
+  const draw = useMemo(() => {
+    if (!ready) return null;
+    const base = makePhotoDrawer(images.map((entry) => entry.image), photoSeconds, {
+      transition: photoTransition,
+      fit: photoFit,
+      captions: photoFiles.map((item) => item.caption),
+    });
+    return spec ? withFilter(base, spec) : base;
+  }, [ready, images, photoSeconds, photoTransition, photoFit, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
+      {draw && (
+        <CanvasPreview
+          draw={draw}
+          totalMs={images.length * photoSeconds * 1000}
+          // Arrêté : on montre la photo en cours de réglage.
+          stillMs={(selectedIndex * photoSeconds + Math.min(1, photoSeconds / 2)) * 1000}
+          resetKey={`${ids}|${photoSeconds}|${selected?.id}`}
+          soundUrl={soundUrl}
+          onPreview={onPreview}
+          disabled={generating}
+        />
+      )}
       <input
         ref={photoInputRef}
         type="file"
@@ -49,11 +122,17 @@ export default function PhotoCreator({ creator }) {
               key={item.id}
               className="relative aspect-square rounded-xl overflow-hidden bg-zinc-800"
             >
-              <img
-                src={item.url}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                aria-label={`Choisir la photo ${index + 1}`}
+                aria-pressed={selected?.id === item.id}
+                className={`block h-full w-full border-2 rounded-xl overflow-hidden ${
+                  selected?.id === item.id ? "border-yellow-400" : "border-transparent"
+                }`}
+              >
+                <img src={item.url} alt="" className="h-full w-full object-cover" />
+              </button>
               <span className="absolute left-1 top-1 rounded-full bg-black/70 px-1.5 text-[11px] font-bold">
                 {index + 1}
               </span>
@@ -91,6 +170,20 @@ export default function PhotoCreator({ creator }) {
         </div>
       )}
 
+      {selected && (
+        <input
+          value={selected.caption || ""}
+          onChange={(event) => setPhotoCaption(selected.id, event.target.value)}
+          maxLength={CAPTION_MAX}
+          disabled={generating}
+          placeholder={`Texte sur la photo ${selectedIndex + 1} (facultatif)`}
+          className="w-full rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
+        />
+      )}
+
+      <ChipRow label="Transition" options={PHOTO_TRANSITIONS} value={photoTransition} onChange={setPhotoTransition} disabled={generating} />
+      <ChipRow label="Cadrage" options={PHOTO_FITS} value={photoFit} onChange={setPhotoFit} disabled={generating} />
+
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
         <span>
           Durée par photo
@@ -102,7 +195,7 @@ export default function PhotoCreator({ creator }) {
           onChange={(event) => setPhotoSeconds(Number(event.target.value))}
           className="bg-transparent outline-none font-bold"
         >
-          {[2, 3, 5].map((n) => (
+          {PHOTO_SECONDS.map((n) => (
             <option key={n} value={n} className="text-black">
               {n} s
             </option>

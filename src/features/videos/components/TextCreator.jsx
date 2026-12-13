@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import {
-  CANVAS_H,
-  CANVAS_W,
   SCROLL_SPEEDS,
   SCROLL_TEXT_MAX,
+  TEXT_ANIMATIONS,
+  TEXT_DURATIONS,
+  TEXT_FONTS,
   TEXT_MAX,
   TEXT_THEMES,
 } from "../constants.js";
 import { withFilter } from "../filters/index.js";
-import { formatTime } from "../utils/format.js";
 import {
   makeScrollDrawer,
   makeTextDrawer,
+  preparePhoto,
   scrollDuration,
+  textDurationMs,
 } from "../utils/videoRenderer.js";
+import CanvasPreview from "./CanvasPreview.jsx";
+import ChipRow from "./ChipRow.jsx";
 
 // Onglet « Texte » : message sur fond dégradé converti en vidéo.
 export default function TextCreator({ creator, filter, soundUrl = null, onPreview }) {
@@ -31,145 +35,67 @@ export default function TextCreator({ creator, filter, soundUrl = null, onPrevie
     setTextScroll,
     textSpeed,
     setTextSpeed,
+    textFont,
+    setTextFont,
+    textAnimation,
+    setTextAnimation,
+    textSeconds,
+    setTextSeconds,
+    textPhoto,
+    chooseTextPhoto,
   } = creator;
-  const canvasRef = useRef(null);
   const spec = filter?.spec || null;
+  const photoInput = useRef(null);
+  const [image, setImage] = useState(null);
+
+  useEffect(() => {
+    if (!textPhoto) {
+      setImage(null);
+      return undefined;
+    }
+    let alive = true;
+    preparePhoto(textPhoto.url, 1280)
+      .then((loaded) => { if (alive) setImage(loaded); })
+      .catch(() => { if (alive) chooseTextPhoto(null); });
+    return () => { alive = false; };
+  }, [textPhoto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rolling = textScroll || textContent.length > TEXT_MAX;
   const text = textContent.trim() || "Ton texte apparaîtra ici";
-  const totalMs = rolling ? scrollDuration(text, textSpeed) : 0;
-
-  const [playing, setPlaying] = useState(false);
-  const [position, setPosition] = useState(0); // ms
-  const positionRef = useRef(0);
-  const audioRef = useRef(null);
+  const totalMs = rolling ? scrollDuration(text, textSpeed) : textDurationMs(text, textSeconds);
 
   // Même dessin que la vidéo finale : l'aperçu est fidèle.
   const draw = useMemo(() => {
     const base = rolling
-      ? makeScrollDrawer(text, textTheme, totalMs)
-      : makeTextDrawer(text, textTheme);
+      ? makeScrollDrawer(text, textTheme, totalMs, { font: textFont, image })
+      : makeTextDrawer(text, textTheme, { font: textFont, image, animation: textAnimation, totalMs });
     return spec ? withFilter(base, spec) : base;
-  }, [rolling, text, textTheme, totalMs, spec]);
-
-  const paint = (ms) => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) draw(ctx, ms);
-  };
-
-  useEffect(() => {
-    if (!playing) paint(rolling ? positionRef.current : 1000);
-  }, [draw, playing]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Tout changement de texte, de vitesse ou de son revient au début.
-  useEffect(() => {
-    setPlaying(false);
-    positionRef.current = 0;
-    setPosition(0);
-  }, [text, textSpeed, rolling, soundUrl]);
-
-  useEffect(() => {
-    if (generating) setPlaying(false);
-  }, [generating]);
-
-  useEffect(() => {
-    if (!playing || !rolling) return undefined;
-    let raf = 0;
-    const startedAt = performance.now() - positionRef.current;
-    const audio = soundUrl ? new Audio(soundUrl) : null;
-    audioRef.current = audio;
-    if (audio) {
-      audio.loop = true;
-      const sync = () => {
-        if (audio.duration > 0) audio.currentTime = (positionRef.current / 1000) % audio.duration;
-      };
-      audio.addEventListener("loadedmetadata", sync, { once: true });
-      audio.play().catch(() => {});
-    }
-    const tick = () => {
-      const ms = Math.min(totalMs, performance.now() - startedAt);
-      positionRef.current = ms;
-      paint(ms);
-      setPosition(Math.floor(ms / 250) * 250);
-      if (ms >= totalMs) {
-        positionRef.current = 0;
-        setPlaying(false);
-      } else raf = requestAnimationFrame(tick);
-    };
-    const onHidden = () => document.hidden && setPlaying(false);
-    document.addEventListener("visibilitychange", onHidden);
-    tick();
-    return () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener("visibilitychange", onHidden);
-      audio?.pause();
-      audioRef.current = null;
-    };
-  }, [playing, rolling, draw, soundUrl, totalMs]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const togglePreview = () => {
-    if (!playing) onPreview?.(); // coupe l'écoute du sélecteur de son
-    setPlaying((value) => !value);
-  };
-
-  const seek = (ms) => {
-    positionRef.current = ms;
-    setPosition(ms);
-    paint(ms);
-    const audio = audioRef.current;
-    if (audio?.duration > 0) audio.currentTime = (ms / 1000) % audio.duration;
-    // En lecture : on repart de la nouvelle position.
-    if (playing) {
-      setPlaying(false);
-      requestAnimationFrame(() => setPlaying(true));
-    }
-  };
+  }, [rolling, text, textTheme, totalMs, spec, textFont, textAnimation, image]);
 
   return (
     <div className="space-y-3">
-      <canvas
-        ref={canvasRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
-        role="img"
-        aria-label="Aperçu de la vidéo"
-        className="mx-auto block aspect-[9/16] h-[40dvh] max-w-full rounded-3xl object-contain"
+      <CanvasPreview
+        draw={draw}
+        totalMs={totalMs}
+        stillMs={rolling ? 0 : totalMs - 1}
+        resetKey={`${text}|${totalMs}|${textAnimation}`}
+        soundUrl={soundUrl}
+        onPreview={onPreview}
+        disabled={generating}
       />
 
-      {rolling && (
-        <div className="flex items-center gap-2 rounded-2xl bg-white/5 px-3 py-2">
-          <button
-            type="button"
-            onClick={togglePreview}
-            disabled={generating || !textContent.trim()}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black disabled:opacity-40"
-            aria-label={playing ? "Mettre l’aperçu en pause" : "Visionner"}
-          >
-            {playing ? <Pause size={18} /> : <Play size={18} />}
-          </button>
-          <input
-            type="range"
-            min="0"
-            max={totalMs}
-            step="250"
-            value={position}
+      <ChipRow label="Écriture" options={TEXT_FONTS} value={textFont} onChange={setTextFont} disabled={generating} />
+      {!rolling && (
+        <>
+          <ChipRow label="Animation" options={TEXT_ANIMATIONS} value={textAnimation} onChange={setTextAnimation} disabled={generating} />
+          <ChipRow
+            label="Durée"
+            options={TEXT_DURATIONS.map((n) => [n, n ? `${n} s` : "Auto"])}
+            value={textSeconds}
+            onChange={setTextSeconds}
             disabled={generating}
-            onChange={(event) => seek(Number(event.target.value))}
-            className="min-w-0 flex-1 accent-yellow-400"
-            aria-label="Position dans l’aperçu"
           />
-          <span className="text-[11px] tabular-nums text-white/70">
-            {formatTime(position / 1000)} / {formatTime(totalMs / 1000)}
-          </span>
-          <button
-            type="button"
-            onClick={() => seek(0)}
-            disabled={generating}
-            aria-label="Revenir au début"
-          >
-            <RotateCcw size={16} />
-          </button>
-        </div>
+        </>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -211,8 +137,28 @@ export default function TextCreator({ creator, filter, soundUrl = null, onPrevie
         className="w-full rounded-2xl bg-white/10 px-4 py-3 outline-none text-sm resize-none"
       />
 
-      <div className="flex items-center gap-3">
-        {TEXT_THEMES.map(([c1, c2], index) => (
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) chooseTextPhoto(file);
+            event.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          disabled={generating}
+          onClick={() => (textPhoto ? chooseTextPhoto(null) : photoInput.current?.click())}
+          className="flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-bold"
+        >
+          {textPhoto ? <X size={14} /> : <ImagePlus size={14} />}
+          {textPhoto ? "Retirer la photo" : "Photo de fond"}
+        </button>
+        {!textPhoto && TEXT_THEMES.map(([c1, c2], index) => (
           <button
             key={index}
             type="button"
