@@ -1,8 +1,10 @@
-import { COLORS } from "../../../theme.js";
-import { TEXT_THEMES } from "../constants.js";
+import { useEffect, useRef } from "react";
+import { CANVAS_H, CANVAS_W, TEXT_THEMES } from "../constants.js";
+import { withFilter } from "../filters/index.js";
+import { makeTextDrawer } from "../utils/videoRenderer.js";
 
 // Onglet « Texte » : message sur fond dégradé converti en vidéo.
-export default function TextCreator({ creator }) {
+export default function TextCreator({ creator, filter }) {
   const {
     textTheme,
     textContent,
@@ -11,20 +13,29 @@ export default function TextCreator({ creator }) {
     handleGenerate,
     generating,
     generateProgress,
+    cancelGenerate,
   } = creator;
+  const canvasRef = useRef(null);
+  const spec = filter?.spec || null;
+
+  // Même dessin que la vidéo finale : l'aperçu est fidèle.
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    const draw = makeTextDrawer(textContent.trim() || "Ton texte apparaîtra ici", textTheme);
+    (spec ? withFilter(draw, spec) : draw)(ctx, 1000);
+  }, [textContent, textTheme, spec]);
 
   return (
     <div className="space-y-3">
-      <div
-        className="relative rounded-3xl overflow-hidden aspect-[9/14] max-h-[40dvh] mx-auto flex items-center justify-center p-6 text-center"
-        style={{
-          background: `linear-gradient(135deg, ${TEXT_THEMES[textTheme][0]}, ${TEXT_THEMES[textTheme][1]})`,
-        }}
-      >
-        <p className="font-black text-xl leading-tight break-words whitespace-pre-wrap">
-          {textContent.trim() || "Ton texte apparaîtra ici"}
-        </p>
-      </div>
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_W}
+        height={CANVAS_H}
+        role="img"
+        aria-label="Aperçu de la vidéo"
+        className="mx-auto block aspect-[9/16] h-[40dvh] max-w-full rounded-3xl object-contain"
+      />
 
       <textarea
         value={textContent}
@@ -32,6 +43,7 @@ export default function TextCreator({ creator }) {
         placeholder="Écris ton message…"
         rows={3}
         maxLength={280}
+        disabled={generating}
         className="w-full rounded-2xl bg-white/10 px-4 py-3 outline-none text-sm resize-none"
       />
 
@@ -39,6 +51,8 @@ export default function TextCreator({ creator }) {
         {TEXT_THEMES.map(([c1, c2], index) => (
           <button
             key={index}
+            type="button"
+            disabled={generating}
             onClick={() => setTextTheme(index)}
             className="h-9 w-9 rounded-full border-2"
             style={{
@@ -50,7 +64,10 @@ export default function TextCreator({ creator }) {
         ))}
       </div>
 
+      <p className="-mt-1 text-right text-[11px] text-white/50">{textContent.length}/280</p>
+
       <button
+        type="button"
         onClick={handleGenerate}
         disabled={generating || !textContent.trim()}
         className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}
@@ -59,6 +76,11 @@ export default function TextCreator({ creator }) {
           ? `Création… ${Math.round(generateProgress * 100)}%`
           : "Créer la vidéo"}
       </button>
+      {generating && (
+        <button type="button" onClick={cancelGenerate} className="w-full rounded-2xl bg-white/10 py-2.5 text-sm font-bold">
+          Annuler
+        </button>
+      )}
       <p className="text-[11px] text-white/60 text-center">
         Choisis ta musique ci-dessous, puis crée. Reste sur cet écran pendant la
         création.

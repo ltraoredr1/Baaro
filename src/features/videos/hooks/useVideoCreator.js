@@ -5,7 +5,6 @@ import {
   discardUploadedMedia,
   uploadExternalMedia,
 } from "../../../lib/externalMedia.js";
-import { generateAIImage } from "../../../lib/geminiAI.js";
 import {
   looksLikeVideo,
   uploadLargeVideo,
@@ -28,26 +27,12 @@ import { insertVideo } from "../utils/videosApi.js";
 import { clearSeriesCache } from "./useSeriesParts.js";
 import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
-  loadImage,
   makePhotoDrawer,
   preparePhoto,
   makeTextDrawer,
   readDuration,
   renderToFile,
 } from "../utils/videoRenderer.js";
-
-async function generateGeminiVisual(promptText) {
-  try {
-    const file = await generateAIImage(
-      `Création visuelle verticale 9:16 attrayante pour réseau social: ${promptText}`,
-    );
-    if (!file) return null;
-    return { file, url: URL.createObjectURL(file) };
-  } catch (error) {
-    console.warn("Génération visuelle Gemini indisponible / repli local :", error);
-    return null;
-  }
-}
 
 /**
  * Composeur vidéo + collab (stitch / duo / reply) + hashtags.
@@ -234,19 +219,9 @@ export function useVideoCreator({
           return;
         }
 
-        setGenerateProgress(0.2);
-        const geminiResult = await generateGeminiVisual(text);
-        setGenerateProgress(0.5);
-
-        if (geminiResult) {
-          const aiImage = await loadImage(geminiResult.url);
-          totalMs = 6000;
-          drawFrame = makePhotoDrawer([aiImage], 6);
-        } else {
-          const words = text.split(/\s+/).length;
-          totalMs = Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
-          drawFrame = makeTextDrawer(text, textTheme);
-        }
+        const words = text.split(/\s+/).length;
+        totalMs = Math.min(15, Math.max(5, Math.ceil(words * 0.5))) * 1000;
+        drawFrame = makeTextDrawer(text, textTheme);
       }
 
       const file = await renderToFile({

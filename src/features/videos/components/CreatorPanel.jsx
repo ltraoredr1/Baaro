@@ -34,7 +34,7 @@ export default function CreatorPanel({ creator, camera, filter }) {
         <EffectsPanel filter={filter} disabled={creator.generating} faceEnabled={false} />
       )}
       {createMode === "photo" && <PhotoCreator creator={creator} />}
-      {createMode === "text" && <TextCreator creator={creator} />}
+      {createMode === "text" && <TextCreator creator={creator} filter={filter} />}
     </div>
   );
 }

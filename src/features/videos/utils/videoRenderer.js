@@ -24,10 +24,25 @@ export const loadImage = (url) =>
     img.src = url;
   });
 
+// Coupe un mot plus large que la ligne (lien, mot très long), sans casser les emojis.
+const splitWord = (ctx, word, maxWidth) => {
+  if (ctx.measureText(word).width <= maxWidth) return [word];
+  const parts = [""];
+  Array.from(word).forEach((char) => {
+    const last = parts[parts.length - 1];
+    if (last && ctx.measureText(last + char).width > maxWidth) parts.push(char);
+    else parts[parts.length - 1] = last + char;
+  });
+  return parts;
+};
+
 export const wrapText = (ctx, text, maxWidth) => {
   const lines = [];
   text.split("\n").forEach((paragraph) => {
-    const words = paragraph.split(/\s+/).filter(Boolean);
+    const words = paragraph
+      .split(/\s+/)
+      .filter(Boolean)
+      .flatMap((word) => splitWord(ctx, word, maxWidth));
     if (!words.length) {
       lines.push("");
       return;
@@ -132,19 +147,28 @@ export const makeTextDrawer = (text, themeIndex) => {
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
     if (!layout) {
+      // La taille diminue jusqu'à ce que tout le texte tienne.
+      const maxHeight = CANVAS_H - 300;
       let size = 84;
       let lines = [];
-      for (; size >= 32; size -= 4) {
+      for (;;) {
         ctx.font = `800 ${size}px system-ui, -apple-system, sans-serif`;
         lines = wrapText(ctx, text, CANVAS_W - 120);
-        if (lines.length * size * 1.25 <= CANVAS_H - 500) break;
+        // Plutôt réduire la taille que couper un mot en deux.
+        const cutWord =
+          size > 44 &&
+          text.split(/\s+/).some((word) => ctx.measureText(word).width > CANVAS_W - 120);
+        if (size <= 20 || (!cutWord && lines.length * size * 1.25 <= maxHeight)) break;
+        size -= 4;
       }
-      layout = { size, lines, lh: size * 1.25 };
+      const lh = size * 1.25;
+      layout = { size, lh, lines: lines.slice(0, Math.floor(maxHeight / lh)) };
     }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.globalAlpha = Math.min(1, ms / 500);
+    // Jamais invisible : la première image sert souvent de vignette.
+    ctx.globalAlpha = Math.min(1, 0.4 + ms / 700);
     ctx.fillStyle = "#fff";
     ctx.font = `800 ${layout.size}px system-ui, -apple-system, sans-serif`;
     const top = CANVAS_H / 2 - ((layout.lines.length - 1) * layout.lh) / 2;
