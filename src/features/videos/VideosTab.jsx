@@ -31,6 +31,7 @@ import { useSoundPicker } from "./hooks/useSoundPicker.js";
 import { useSounds } from "./hooks/useSounds.js";
 import { useVideoActions } from "./hooks/useVideoActions.js";
 import { useVideoComments } from "./hooks/useVideoComments.js";
+import { useVideoDownload } from "./hooks/useVideoDownload.js";
 import { useVideoCreator } from "./hooks/useVideoCreator.js";
 import { useVideoCollab } from "./hooks/useVideoCollab.js";
 import { useVideoFeed } from "./hooks/useVideoFeed.js";
@@ -238,6 +239,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     onRewardPoints,
   });
 
+  const { download, startDownload, cancelDownload } = useVideoDownload({ user });
+
   const commentsState = useVideoComments({
     user,
     setVideos,
@@ -323,6 +326,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     startStitch: videoCollabActions.startStitch,
     onOpenProfile,
     onShareToUser: openShareToUser,
+    onDownload: startDownload,
   };
 
   const [studioOpen, setStudioOpen] = useState(false);
@@ -394,7 +398,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     !!commentsState.showComments ||
     !!shareToVideo ||
     !!viewersVideoId ||
-    seriesOpen;
+    seriesOpen ||
+    !!download;
 
   // --------------------------------------------------
   // FLUX VIDÉO ET DÉTECTION DE LA VIDÉO ACTIVE
@@ -1425,6 +1430,23 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
         onAddProduct={() => requestVideoWidget("product")}
         hidden={overlayOpen}
       />
+
+      {/* Préparation du téléchargement */}
+      {download && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-6">
+          <div role="dialog" aria-label="Téléchargement" className="w-full max-w-xs rounded-3xl border border-white/10 bg-zinc-950 p-5 text-center text-white">
+            <p className="font-black">Préparation avec la signature BAARO…</p>
+            <p className="mt-1 text-xs text-white/60">Garde l’application ouverte. Durée : celle de la vidéo.</p>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full bg-baaro-gold" style={{ width: `${download.progress}%` }} />
+            </div>
+            <p className="mt-1 text-xs">{download.progress}%</p>
+            <button type="button" onClick={cancelDownload} className="mt-4 w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold">
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Commentaires */}
       {commentsState.showComments && (

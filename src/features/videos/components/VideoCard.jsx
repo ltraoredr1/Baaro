@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import {
   Check,
   Clock3,
+  Download,
   Expand,
   Heart,
   MessageCircle,
@@ -94,6 +95,7 @@ export default function VideoCard({
     startDuo,
     startStitch,
     onOpenProfile,
+    onDownload,
   } = actions;
 
   // Tolère les deux noms possibles selon la version du hook
@@ -827,6 +829,16 @@ export default function VideoCard({
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                   >
                     <Radio size={18} /> Diffuser (AirPlay)
+                  </button>
+                )}
+                {isOwner && onDownload && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMoreOpen(false); onDownload(video, { isImage, sound }); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                  >
+                    <Download size={18} /> Télécharger
                   </button>
                 )}
                 {isOwner && handleStory && (
