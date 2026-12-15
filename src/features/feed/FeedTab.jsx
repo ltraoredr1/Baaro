@@ -991,6 +991,8 @@ export function FeedTab({
   const [editText, setEditText] = useState("");
   const [commentMeta, setCommentMeta] = useState({});
   const commentsChannelRef = useRef({});
+  const commentsRequestRef = useRef({});
+  const commentsLimitRef = useRef({});
 
   const [translatedMap, setTranslatedMap] = useState({});
   const [doubleTapPostId, setDoubleTapPostId] = useState(null);
@@ -1322,6 +1324,15 @@ export function FeedTab({
     return () => {
       mediaItemsRef.current.forEach((m) => URL.revokeObjectURL(m.preview));
     };
+  }, []);
+
+  useEffect(() => () => {
+    Object.values(commentsChannelRef.current).forEach((channel) => {
+      if (channel) void supabase.removeChannel(channel);
+    });
+    commentsChannelRef.current = {};
+    commentsRequestRef.current = {};
+    commentsLimitRef.current = {};
   }, []);
 
   useEffect(() => {
@@ -1860,10 +1871,14 @@ export function FeedTab({
 
   const loadComments = async (postId, older = false) => {
     if (!postId) return;
+    const requestId = (commentsRequestRef.current[postId] || 0) + 1;
+    commentsRequestRef.current[postId] = requestId;
     setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: true } }));
     try {
-      const currentLen = (commentsMap[postId] || []).length;
-      const limit = older ? currentLen + 40 : 40;
+      const currentLimit = commentsLimitRef.current[postId] || 0;
+      const limit = older
+        ? Math.max(40, currentLimit) + 40
+        : Math.max(40, currentLimit);
       const { data, error, count } = await supabase
         .from("comments")
         .select(
@@ -1874,6 +1889,7 @@ export function FeedTab({
         .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw error;
+      if (commentsRequestRef.current[postId] !== requestId) return;
       const rows = (data || []).reverse().map((c) => ({
         id: c.id,
         text: c.text,
@@ -1885,6 +1901,7 @@ export function FeedTab({
         updated_at: c.updated_at,
         parent_comment_id: c.parent_comment_id || null,
       }));
+      commentsLimitRef.current[postId] = rows.length;
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
       setCommentMeta((prev) => ({
         ...prev,
@@ -1894,6 +1911,7 @@ export function FeedTab({
         prev.map((p) => (p.id === postId ? { ...p, comments_count: count ?? rows.length } : p))
       );
     } catch (err) {
+      if (commentsRequestRef.current[postId] !== requestId) return;
       handleDbError(err, showToast, "Impossible de charger les commentaires");
       setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: false } }));
     }
@@ -1903,14 +1921,24 @@ export function FeedTab({
     const next = !commentOpen[postId];
     setCommentOpen((prev) => ({ ...prev, [postId]: next }));
     if (next) {
-      loadComments(postId);
+      void loadComments(postId);
       if (!commentsChannelRef.current[postId]) {
         const ch = supabase
           .channel(`comments:${postId}`)
-          .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => loadComments(postId))
+          .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => {
+            void loadComments(postId);
+          })
           .subscribe();
         commentsChannelRef.current[postId] = ch;
       }
+    } else {
+      const channel = commentsChannelRef.current[postId];
+      if (channel) {
+        delete commentsChannelRef.current[postId];
+        void supabase.removeChannel(channel);
+      }
+      commentsRequestRef.current[postId] =
+        (commentsRequestRef.current[postId] || 0) + 1;
     }
   };
 
@@ -1962,31 +1990,13 @@ export function FeedTab({
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.ok || !result.comment_id) {
-        if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
         throw new Error(result.error || "Échec commentaire");
       }
 
-      const newComment = {
-        id: result.comment_id,
-        text,
-        author: "Vous",
-        author_id: activeUserId,
-        created_at: new Date().toISOString(),
-      };
-      setCommentsMap((prev) => ({
-        ...prev,
-        [postId]: [...(prev[postId] || []), newComment],
-      }));
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId
-            ? { ...p, comments_count: Number(p.comments_count || 0) + 1 }
-            : p
-        )
-      );
       setNewCommentText((prev) => ({ ...prev, [postId]: "" }));
       setReplyTo((prev) => ({ ...prev, [postId]: null }));
       if (audio) discardCommentRecording();
+      await loadComments(postId);
       showPointsReward?.(1, "Commentaire");
     } catch (error) {
       if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
@@ -2027,23 +2037,7 @@ export function FeedTab({
         .eq("post_id", postId)
         .select("id");
       if (error || !removed?.length) throw error || new Error("Non autorisé");
-      setCommentsMap((prev) => ({
-        ...prev,
-        [postId]: (prev[postId] || []).filter((c) => c.id !== commentId),
-      }));
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId
-            ? {
-                ...p,
-                comments_count: Math.max(
-                  0,
-                  Number(p.comments_count || 0) - 1
-                ),
-              }
-            : p
-        )
-      );
+      await loadComments(postId);
       showToast("Commentaire supprimé", "success");
     } catch (error) {
       handleDbError(error, showToast, "Suppression impossible");
