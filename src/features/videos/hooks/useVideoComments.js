@@ -8,7 +8,7 @@ import { isMissingColumn } from "../utils/videosApi.js";
 const PAGE = 50;
 const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 const SELECT =
-  "id, content, created_at, has_video_reply, parent_comment_id, author_id, profiles:author_id(display_name, handle, flag, avatar_url)";
+  "id, content, created_at, has_video_reply, parent_comment_id, author_id, audio_url, audio_seconds, profiles:author_id(display_name, handle, flag, avatar_url)";
 
 /**
  * Commentaires vidéo + réponse en vidéo.
@@ -161,17 +161,18 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     deletingRef.current.add(comment.id);
 
     try {
-      // .select : sans droit, la base ne supprime rien et ne signale pas d'erreur.
-      const { data, error } = await supabase
-        .from("video_comments")
-        .delete()
-        .eq("id", comment.id)
-        .select("id");
-      if (error || !data?.length) throw error || new Error("Suppression refusée");
-      // Son propre vocal : on libère aussi le fichier.
-      const path = comment.author_id === user.id &&
-        comment.audio_url?.match(/comments\/[^?#]+$/)?.[0];
-      if (path) discardUploadedMedia(path);
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error("Session expirée. Reconnecte-toi.");
+      const response = await fetch(`${API_BASE}/api/media`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action: "delete_video_comment", comment_id: comment.id }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "Suppression refusée");
       await loadComments(videoId);
     } catch (error) {
       console.error("[video-comment-delete]", error);

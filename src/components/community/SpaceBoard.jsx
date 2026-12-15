@@ -80,7 +80,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsHasMore, setCommentsHasMore] = useState(false);
-  const [commentsOffset, setCommentsOffset] = useState(0);
+  const [commentsCursor, setCommentsCursor] = useState(null);
   const commentsRequestRef = useRef(0);
   const openCommentsRef = useRef(null);
   const [commentDraft, setCommentDraft] = useState("");
@@ -339,6 +339,35 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     return { ...item, comments: [{ count }] };
   }));
 
+  useEffect(() => {
+    if (!openCommentsId) return undefined;
+    let cancelled = false;
+    const refreshCount = async () => {
+      const { count, error: countError } = await supabase
+        .from("community_space_task_comments")
+        .select("id", { count: "exact", head: true })
+        .eq("task_id", openCommentsId);
+      if (cancelled || countError || count == null) return;
+      setItems((current) => current.map((item) => item.id === openCommentsId
+        ? { ...item, comments: [{ count }] }
+        : item));
+    };
+    void refreshCount();
+    const channel = supabase
+      .channel(`task-comments:${openCommentsId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "community_space_task_comments",
+        filter: `task_id=eq.${openCommentsId}`,
+      }, () => { void refreshCount(); })
+      .subscribe();
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [openCommentsId]);
+
   const toggleComments = async (task) => {
     if (openCommentsId === task.id) {
       commentsRequestRef.current += 1;
@@ -352,7 +381,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     setOpenCommentsId(task.id);
     setComments([]);
     setCommentsHasMore(false);
-    setCommentsOffset(0);
+    setCommentsCursor(null);
     setCommentDraft("");
     setCommentsLoading(true);
     try {
@@ -366,9 +395,10 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
       if (loadError) throw loadError;
       if (commentsRequestRef.current !== requestId) return;
       const rows = data || [];
+      const oldestRow = rows.at(-1) || null;
       setComments(rows.reverse());
       setCommentsHasMore(rows.length === 100);
-      setCommentsOffset(rows.length);
+      setCommentsCursor(oldestRow);
     } catch (loadError) {
       if (commentsRequestRef.current === requestId) setError(userError(loadError, "Commentaires indisponibles"));
     } finally {
@@ -377,23 +407,29 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   };
 
   const loadOlderComments = async (task) => {
-    if (commentsLoading || !commentsHasMore || openCommentsRef.current !== task.id) return;
+    if (commentsLoading || !commentsHasMore || !commentsCursor || openCommentsRef.current !== task.id) return;
     const requestId = ++commentsRequestRef.current;
-    const from = commentsOffset;
+    const cursor = commentsCursor;
     setCommentsLoading(true);
     try {
       const { data, error: loadError } = await supabase
         .from("community_space_task_comments")
         .select("id,author_id,body,created_at")
         .eq("task_id", task.id)
+        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .range(from, from + 99);
+        .range(0, 99);
       if (loadError) throw loadError;
       if (commentsRequestRef.current !== requestId || openCommentsRef.current !== task.id) return;
       const rows = data || [];
-      setComments((current) => [...rows.reverse(), ...current]);
-      setCommentsOffset(from + rows.length);
+      const oldestRow = rows.at(-1) || null;
+      const olderRows = rows.reverse();
+      setComments((current) => {
+        const existing = new Set(current.map((entry) => entry.id));
+        return [...olderRows.filter((entry) => !existing.has(entry.id)), ...current];
+      });
+      if (oldestRow) setCommentsCursor(oldestRow);
       setCommentsHasMore(rows.length === 100);
     } catch (loadError) {
       if (commentsRequestRef.current === requestId) setError(userError(loadError, "Commentaires indisponibles"));

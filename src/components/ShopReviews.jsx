@@ -27,7 +27,7 @@ export default function ShopReviews({ shopId, user_id }) {
   async function loadReviews() {
     const { data, error } = await supabase
       .from("shop_reviews")
-      .select("id, rating, comment, created_at, buyer_id")
+      .select("id, rating, comment, created_at")
       .eq("shop_id", shopId)
       .order("created_at", { ascending: false })
       .limit(50);
