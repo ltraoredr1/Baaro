@@ -1851,12 +1851,16 @@ export function FeedTab({
     }
   };
 
+
   const loadComments = async (postId) => {
     if (!postId) return;
     try {
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from("comments")
-        .select("id, text, created_at, author_id, profiles:author_id (display_name, handle)")
+        .select(
+          "id, text, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)",
+          { count: "exact" }
+        )
         .eq("post_id", postId)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -1865,10 +1869,17 @@ export function FeedTab({
         id: c.id,
         text: c.text,
         author: c.profiles?.display_name || c.profiles?.handle || "Membre",
+        handle: c.profiles?.handle,
+        avatar_url: c.profiles?.avatar_url,
         author_id: c.author_id,
         created_at: c.created_at,
       }));
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, comments_count: count ?? rows.length } : p
+        )
+      );
     } catch (err) {
       handleDbError(err, showToast, "Impossible de charger les commentaires");
     }
@@ -1880,161 +1891,63 @@ export function FeedTab({
     if (next) loadComments(postId);
   };
 
-  const startCommentRecording = async (postId) => {
-    if (
-      commentRec.recording ||
-      commentRecordingStartRef.current ||
-      (commentRec.blob && commentRec.postId !== postId)
-    ) return;
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === "undefined"
-    ) {
-      showToast("L'enregistrement vocal n'est pas supporté sur cet appareil.", "error");
-      return;
-    }
-
-    commentRecordingStartRef.current = true;
-    const requestId = ++commentRecordingRequestRef.current;
-    setCommentRecordingPending(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (requestId !== commentRecordingRequestRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        commentRecordingStartRef.current = false;
-        setCommentRecordingPending(false);
-        return;
-      }
-      commentStreamRef.current = stream;
-      const mime = pickCommentRecorderMime();
-      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      commentChunksRef.current = [];
-      rec.ondataavailable = (e) => {
-        if (e.data.size > 0) commentChunksRef.current.push(e.data);
-      };
-      rec.onerror = () => {
-        if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
-        commentAutoStopRef.current = null;
-        commentChunksRef.current = [];
-        commentRecorderRef.current = null;
-        commentStreamRef.current?.getTracks().forEach((track) => track.stop());
-        commentStreamRef.current = null;
-        commentRecordingStartRef.current = false;
-        setCommentRecordingPending(false);
-        setCommentRec(EMPTY_REC);
-        showToast("Erreur pendant l'enregistrement vocal.", "error");
-      };
-      rec.onstop = () => {
-        if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
-        commentAutoStopRef.current = null;
-        commentRecordingStartRef.current = false;
-        setCommentRecordingPending(false);
-        const blob = new Blob(commentChunksRef.current, {
-          type: rec.mimeType || commentChunksRef.current[0]?.type || "audio/webm",
-        });
-        commentChunksRef.current = [];
-        commentRecorderRef.current = null;
-        commentStreamRef.current?.getTracks().forEach((track) => track.stop());
-        commentStreamRef.current = null;
-
-        if (!blob.size) {
-          setCommentRec(EMPTY_REC);
-          showToast("Aucun son n'a été enregistré.", "error");
-          return;
-        }
-
-        setCommentRec({
-          postId,
-          recording: false,
-          blob,
-          url: URL.createObjectURL(blob),
-        });
-      };
-      commentRecorderRef.current = rec;
-      rec.start(250);
-      commentAutoStopRef.current = window.setTimeout(() => {
-        if (commentRecorderRef.current !== rec || rec.state !== "recording") return;
-        rec.stop();
-        showToast("Le vocal est limité à 2 minutes.", "info");
-      }, COMMENT_MAX_RECORDING_MS);
-      setCommentRec({ postId, recording: true, blob: null, url: null });
-    } catch (err) {
-      if (requestId !== commentRecordingRequestRef.current) return;
-      if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
-      commentAutoStopRef.current = null;
-      commentStreamRef.current?.getTracks().forEach((track) => track.stop());
-      commentStreamRef.current = null;
-      commentChunksRef.current = [];
-      commentRecordingStartRef.current = false;
-      setCommentRecordingPending(false);
-      console.error("Erreur accès micro commentaire :", err);
-      showToast("Impossible d'accéder au microphone. Vérifiez les permissions.", "error");
-    }
-  };
-
-  const stopCommentRecording = () => {
-    if (commentRecorderRef.current?.state === "recording") {
-      try {
-        commentRecorderRef.current.requestData?.();
-        commentRecorderRef.current.stop();
-      } catch {
-        commentRecorderRef.current = null;
-        commentStreamRef.current?.getTracks().forEach((track) => track.stop());
-        commentStreamRef.current = null;
-        setCommentRec(EMPTY_REC);
-        setCommentRecordingPending(false);
-        showToast("Impossible d'arrêter l'enregistrement.", "error");
-      }
-    }
-  };
-
-  const discardCommentRecording = () => {
-    setCommentRec(EMPTY_REC);
-  };
-
-  const handleAddComment = async (postId) => {
+  const sendComment = async (postId) => {
+    if (!activeUserId || sendingCommentsRef.current.has(postId)) return;
     const typed = (newCommentText[postId] || "").trim();
-    const audio = commentRec.postId === postId ? commentRec.blob : null;
+    const audio =
+      commentRec.blob && commentRec.postId === postId ? commentRec : null;
     if (!typed && !audio) return;
-    if (!activeUserId) {
-      showToast("Vous devez être connecté", "error");
-      return;
-    }
-    if (sendingCommentsRef.current.has(postId)) return;
 
     sendingCommentsRef.current.add(postId);
     setSendingComments(new Set(sendingCommentsRef.current));
+
     let uploadedVoicePath = null;
     try {
-      let text = typed;
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expirée");
 
+      let text = typed;
       if (audio) {
-        const mime = audio.type || "audio/webm";
-        const file = new File([audio], `comment-voice.${audioFileExtension(mime)}`, {
-          type: mime,
-        });
-        const up = await uploadExternalMedia(file, {
-          folder: "comments",
-          user_id: activeUserId,
-          maxBytes: MAX_MEDIA_BYTES,
-        });
+        const up = await uploadExternalMedia(
+          new File(
+            [audio.blob],
+            `vocal.${audio.blob.type?.includes("mp4") ? "m4a" : "webm"}`,
+            { type: audio.blob.type || "audio/webm" }
+          ),
+          { folder: "comments", compress: false, maxBytes: MAX_MEDIA_BYTES }
+        );
         uploadedVoicePath = up.path;
-        text = `${VOICE_PREFIX}${up.url}${typed ? `\n${typed}` : ""}`;
+        text = typed
+          ? `🎤 \( {up.url}\n \){typed}`
+          : `🎤 ${up.url}`;
       }
 
-      const { data: created, error } = await supabase
-        .from("comments")
-        .insert({ post_id: postId, author_id: activeUserId, text })
-        .select("id")
-        .single();
-      if (error) throw error;
-      uploadedVoicePath = null;
+      const res = await fetch(`${API_BASE}/api/social`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          action: "comment",
+          post_id: postId,
+          text,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok || !result.comment_id) {
+        if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
+        throw new Error(result.error || "Échec commentaire");
+      }
 
       const newComment = {
-        id: created?.id || `c_${Date.now()}`,
-        author: "Vous",
+        id: result.comment_id,
         text,
+        author: "Vous",
         author_id: activeUserId,
+        created_at: new Date().toISOString(),
       };
       setCommentsMap((prev) => ({
         ...prev,
@@ -2049,14 +1962,7 @@ export function FeedTab({
       );
       setNewCommentText((prev) => ({ ...prev, [postId]: "" }));
       if (audio) discardCommentRecording();
-      showPointsReward?.(1, "Commentaire ajouté");
-
-      notifyPost(
-        posts.find((p) => p.id === postId),
-        activeUserId,
-        "comment",
-        created?.id
-      );
+      showPointsReward?.(1, "Commentaire");
     } catch (error) {
       if (uploadedVoicePath) void discardUploadedMedia(uploadedVoicePath);
       handleDbError(error, showToast, "Impossible de commenter");
@@ -2076,8 +1982,7 @@ export function FeedTab({
         .eq("id", commentId)
         .eq("post_id", postId)
         .select("id");
-      if (error) throw error;
-      if (!removed?.length) throw new Error("Suppression non autorisée");
+      if (error || !removed?.length) throw error || new Error("Non autorisé");
       setCommentsMap((prev) => ({
         ...prev,
         [postId]: (prev[postId] || []).filter((c) => c.id !== commentId),
@@ -2085,7 +1990,13 @@ export function FeedTab({
       setPosts((prev) =>
         prev.map((p) =>
           p.id === postId
-            ? { ...p, comments_count: Math.max(0, Number(p.comments_count || 0) - 1) }
+            ? {
+                ...p,
+                comments_count: Math.max(
+                  0,
+                  Number(p.comments_count || 0) - 1
+                ),
+              }
             : p
         )
       );
