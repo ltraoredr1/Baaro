@@ -35,6 +35,7 @@ import { useToast } from "@/components/ToastContext.jsx";
 import { supabase } from "@/supabaseClient.js";
 import { handleDbError } from "@/lib/dbErrors.js";
 import { discardUploadedMedia, uploadExternalMedia } from "@/lib/externalMedia.js";
+import { avatarUrl } from "@/lib/mediaUrl.js";
 import { insertStory } from "@/features/stories/api/storiesApi.js";
 import { callSocial } from "@/lib/notifyInteraction.js";
 import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
