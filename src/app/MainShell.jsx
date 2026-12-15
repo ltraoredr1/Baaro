@@ -137,6 +137,7 @@ export function MainShell() {
 
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [selectedVideoHashtag, setSelectedVideoHashtag] = useState(null);
 
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -731,6 +732,8 @@ export function MainShell() {
 
     videos: {
       id,
+      initialHashtag: selectedVideoHashtag,
+      onHashtagOpened: () => setSelectedVideoHashtag(null),
       onExit: () => setActiveTab("feed"),
       onOpenProfile: setInspectingProfileId,
       onOpenSearch: () => setSearchModalOpen(true),
@@ -1101,7 +1104,10 @@ export function MainShell() {
                 setActiveTab("debates");
                 return;
               }
-              if (item?.type === "hashtag") setActiveTab("videos");
+              if (item?.type === "hashtag") {
+                setSelectedVideoHashtag(String(data.tag || ""));
+                setActiveTab("videos");
+              }
             }}
             onSelectShop={(shop) => {
               setSearchShopId(shop?.id || null);

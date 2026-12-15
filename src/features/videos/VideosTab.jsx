@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { recordWatch } from "./lib/feedScore.js";
+import HashtagPage from "./components/HashtagPage.jsx";
 
 import CommentsSheet from "./components/CommentsSheet.jsx";
 import VideoActivityHistory from "./components/VideoActivityHistory.jsx";
@@ -74,7 +75,7 @@ const isTypingTarget = (target) => {
   );
 };
 
-export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch, onOpenNotifications, notificationCount = 0 }) {
+export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch, onOpenNotifications, notificationCount = 0, initialHashtag, onHashtagOpened }) {
   const reducedMotion = usePrefersReducedMotion();
   const feed = useVideoFeed();
 
@@ -423,6 +424,14 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
       ? new URLSearchParams(window.location.search).get("video")
       : null
   );
+  const [hashtagPageTag, setHashtagPageTag] = useState(null);
+
+  useEffect(() => {
+    const tag = String(initialHashtag || "").replace(/^#/, "").trim();
+    if (!tag) return;
+    setHashtagPageTag(tag);
+    onHashtagOpened?.();
+  }, [initialHashtag, onHashtagOpened]);
 
   useEffect(() => {
     if (sharedVideoId) setMode("newest");
@@ -1179,6 +1188,24 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     const loadAhead = dataSaverActive ? 2 : 4;
     if (activeIndex >= visibleVideos.length - loadAhead) loadMore();
   }, [activeIndex, visibleVideos.length, hasMore, loadingMore, loading, loadMore, mode, friends.length, friendsLoading, videos.length, dataSaverActive, loadError]);
+
+  if (hashtagPageTag) {
+    return (
+      <HashtagPage
+        tag={hashtagPageTag}
+        onBack={() => setHashtagPageTag(null)}
+        onOpenVideo={(row) => {
+          const videoId = row?.video_id;
+          if (!videoId) return;
+          const url = new URL(window.location.href);
+          url.searchParams.set("video", String(videoId));
+          window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+          window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: url.search } }));
+          setHashtagPageTag(null);
+        }}
+      />
+    );
+  }
 
   if (loading) {
     return <FeedLoading />;
