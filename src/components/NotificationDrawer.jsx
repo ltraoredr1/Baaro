@@ -83,6 +83,10 @@ function messageForNotification(notification, profile) {
     case "video_repost":
       return `${label} a reposté votre vidéo`;
 
+    case "comment_reply":
+    case "video_comment_reply":
+      return `${label} a répondu à votre commentaire`;
+
     case "video_comment":
       return `${label} a commenté votre vidéo`;
 

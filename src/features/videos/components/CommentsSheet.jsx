@@ -6,6 +6,7 @@ import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { formatPublished, formatTime } from "../utils/format.js";
 import { useVoiceRecorder } from "../hooks/useVoiceRecorder.js";
 import { useToast } from "../../../components/ToastContext.jsx";
+import { orderThreads } from "../../../lib/commentThreads.js";
 
 /**
  * Feuille des commentaires d'une vidéo.
@@ -20,6 +21,8 @@ export default function CommentsSheet({
   sending = false,
   newComment,
   setNewComment,
+  replyTo = null,
+  onReply,
   onSend,
   onClose,
   onRetry,
@@ -31,7 +34,7 @@ export default function CommentsSheet({
 }) {
   const [translations, setTranslations] = useState({});
   const inputRef = useRef(null);
-  const endRef = useRef(null);
+  const listRef = useRef(null);
   const count = total ?? comments.length;
   const lastId = comments[comments.length - 1]?.id;
   const { showToast } = useToast();
@@ -62,13 +65,15 @@ export default function CommentsSheet({
 
   // Afficher les plus récents à l'ouverture et après un envoi.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
+    if (lastId) listRef.current?.querySelector(`[data-cid="${lastId}"]`)?.scrollIntoView({ block: "nearest" });
   }, [lastId]);
 
-  const mention = (handle) => {
-    const tag = `@${handle} `;
-    setNewComment((current) => (current.includes(tag) ? current : `${tag}${current}`.slice(0, 2000)));
-    inputRef.current?.focus();
+  const handleOf = (comment) => comment?.profiles?.handle?.replace(/^@/, "") || "membre";
+
+  const startReply = (comment) => {
+    if (!userId) return showToast("Connecte-toi pour commenter.", "error");
+    onReply?.({ id: comment.id, handle: handleOf(comment) });
+    return inputRef.current?.focus();
   };
 
   const action = "inline-flex items-center gap-1 text-[12px] font-bold text-white/50 hover:text-amber-300";
@@ -98,7 +103,7 @@ export default function CommentsSheet({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
+        <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
           {loadError && (
             <div className="rounded-2xl bg-white/5 p-3 text-center text-sm">
               <p>Impossible de charger les commentaires.</p>
@@ -121,11 +126,11 @@ export default function CommentsSheet({
                   {loading ? "Chargement…" : "Voir les commentaires précédents"}
                 </button>
               )}
-              {comments.map((comment) => {
-                const handle = comment.profiles?.handle?.replace(/^@/, "") || "membre";
+              {orderThreads(comments).map((comment) => {
+                const handle = handleOf(comment);
                 const canDelete = !!userId && (comment.author_id === userId || videoAuthorId === userId);
                 return (
-                  <div key={comment.id} className="flex gap-2">
+                  <div key={comment.id} data-cid={comment.id} className={`flex gap-2 ${comment.depth ? "ml-8 border-l-2 border-white/10 pl-2" : ""}`}>
                     <button
                       type="button"
                       aria-label={`Voir le profil de ${handle}`}
@@ -147,6 +152,9 @@ export default function CommentsSheet({
                         )}
                         <span className="text-[11px] text-white/40">{formatPublished(comment.created_at)}</span>
                       </div>
+                      {comment.parent && (
+                        <p className="text-[11px] text-white/40">↳ Réponse à @{handleOf(comment.parent)}</p>
+                      )}
                       {comment.audio_url && (
                         <div className="mt-1 flex items-center gap-2">
                           <audio src={comment.audio_url} controls preload="none" className="h-9 min-w-0 flex-1" />
@@ -159,7 +167,7 @@ export default function CommentsSheet({
                         </p>
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                        <button type="button" onClick={() => mention(handle)} className={action}>
+                        <button type="button" onClick={() => startReply(comment)} className={action}>
                           Répondre
                         </button>
                         {onReplyWithVideo && (
@@ -192,7 +200,6 @@ export default function CommentsSheet({
                   </div>
                 );
               })}
-              <div ref={endRef} />
             </>
           )}
         </div>
@@ -219,6 +226,15 @@ export default function CommentsSheet({
           </div>
         )}
 
+        {replyTo && (
+          <div className="flex items-center justify-between border-t border-white/10 px-4 pt-2 text-[12px] text-amber-300">
+            <span>↳ Réponse à @{replyTo.handle}</span>
+            <button type="button" onClick={() => onReply?.(null)} aria-label="Annuler la réponse" className="p-1">
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
         <form
           className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 flex gap-2"
           onSubmit={(event) => {
@@ -241,7 +257,7 @@ export default function CommentsSheet({
             onChange={(event) => setNewComment(event.target.value)}
             maxLength={2000}
             enterKeyHint="send"
-            placeholder={userId ? "Ajouter un commentaire…" : "Connecte-toi pour commenter"}
+            placeholder={!userId ? "Connecte-toi pour commenter" : replyTo ? "Écrire une réponse…" : "Ajouter un commentaire…"}
             className="min-w-0 flex-1 rounded-2xl bg-white/10 px-4 py-3 text-sm text-white outline-none"
           />
           <button

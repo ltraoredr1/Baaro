@@ -11,6 +11,7 @@ const STORY_TYPES = new Set([
 const VIDEO_TYPES = new Set([
   "video_like",
   "video_comment",
+  "video_comment_reply",
   "video_share",
   "video_repost",
 ]);
@@ -19,6 +20,7 @@ const POST_TYPES = new Set([
   "like",
   "reaction",
   "comment",
+  "comment_reply",
   "share",
   "post_share",
   "repost",
@@ -51,11 +53,12 @@ export function notificationDispatchUrl(row = {}) {
   if (STORY_TYPES.has(type) && source) {
     return `/?story=${encodeURIComponent(source)}`;
   }
+  const openComments = type.includes("comment") ? "&comments=1" : "";
   if (VIDEO_TYPES.has(type) && source) {
-    return `/?video=${encodeURIComponent(source)}`;
+    return `/?video=${encodeURIComponent(source)}${openComments}`;
   }
   if (POST_TYPES.has(type) && source) {
-    return `/?post=${encodeURIComponent(source)}`;
+    return `/?post=${encodeURIComponent(source)}${openComments}`;
   }
   if (
     type === "follow" ||

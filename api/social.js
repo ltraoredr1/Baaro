@@ -68,6 +68,34 @@ const CONTENT_TYPES = {
   },
 };
 
+const REPLY_RULES = {
+  post: { type: "comment_reply", verb: "a répondu à votre commentaire" },
+  video: { type: "video_comment_reply", verb: "a répondu à votre commentaire" },
+};
+
+/** Prévient l'auteur du commentaire visé, puis celui du contenu (jamais deux fois). */
+async function notifyComment(admin, { actorId, ownerId, parentAuthorId, contentType, contentId, commentId, text }) {
+  const targets = [];
+  if (parentAuthorId && parentAuthorId !== actorId) {
+    targets.push([parentAuthorId, REPLY_RULES[contentType], `comment-reply:${contentType}:${commentId}`]);
+  }
+  if (ownerId && ownerId !== actorId && ownerId !== parentAuthorId) {
+    targets.push([ownerId, CONTENT_TYPES[contentType].comment, `comment:${contentType}:${commentId}`]);
+  }
+  await Promise.all(targets.map(([recipientId, rule, idempotencyKey]) =>
+    insertNotificationAndPush(admin, {
+      recipientId,
+      actorId,
+      rule,
+      sourceId: contentId,
+      idempotencyKey,
+      preview: clip(text.replace(/^\[vocal\]\s+\S+\s*/, "") || "🎤 Message vocal", 120),
+      contentType,
+      targetId: contentId,
+    }).catch((err) => console.warn("[social] comment notify", err?.message || err))
+  ));
+}
+
 function clip(value, max) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -182,11 +210,12 @@ async function insertNotificationAndPush(admin, {
   // Déjà notifié (like retiré puis remis, double appel) : pas de second push.
   if (!inserted.inserted) return false;
 
+  const openComments = rule.type.includes("comment") ? "&comments=1" : "";
   const url =
     contentType === "video"
-      ? `/?video=${encodeURIComponent(targetId)}`
+      ? `/?video=${encodeURIComponent(targetId)}${openComments}`
       : contentType === "post"
-        ? `/?post=${encodeURIComponent(targetId)}`
+        ? `/?post=${encodeURIComponent(targetId)}${openComments}`
         : `/?open_profile=${encodeURIComponent(actorId)}`;
 
   // Envoi du Push avec instruction explicite du son BAARO
@@ -525,121 +554,119 @@ async function handleComment(admin, user, body) {
     console.warn("[social] moderation unavailable", error?.message || error);
   }
 
-  if (isUuid(postId)) {
-    const parentId = isUuid(body.parent_comment_id) ? body.parent_comment_id : null;
-    if (parentId) {
-      const { data: parent, error: parentError } = await admin
-        .from("comments")
-        .select("id")
-        .eq("id", parentId)
-        .eq("post_id", postId)
-        .maybeSingle();
-      if (parentError) {
-        console.error("[social] comment.parent", parentError.message || parentError);
-        return { status: 503, body: { ok: false, error: "Impossible de vérifier la réponse." } };
-      }
-      if (!parent) {
-        return { status: 400, body: { ok: false, error: "Le commentaire auquel tu réponds est introuvable dans cette publication." } };
-      }
+  // Réponse à un commentaire : le parent doit appartenir au même contenu.
+  const table = contentType === "post" ? "comments" : "video_comments";
+  const foreignKey = contentType === "post" ? "post_id" : "video_id";
+  const parentId = isUuid(body.parent_comment_id) ? body.parent_comment_id : null;
+  let parentAuthorId = null;
+  if (parentId) {
+    const { data: parent, error: parentError } = await admin
+      .from(table)
+      .select("id, author_id")
+      .eq("id", parentId)
+      .eq(foreignKey, contentId)
+      .maybeSingle();
+    if (parentError) {
+      console.error("[social] comment.parent", parentError.message || parentError);
+      return { status: 503, body: { ok: false, error: "Impossible de vérifier la réponse." } };
     }
-    const { data, error } = await admin
-      .from("comments")
-      .insert({
-        post_id: postId,
-        author_id: user.id,
-        text: text,
-        ...(parentId ? { parent_comment_id: parentId } : {}),
-      })
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("[social] comment.post", error.message || error);
-      return {
-        status: 500,
-        body: { ok: false, error: "Impossible d'enregistrer le commentaire" },
-      };
+    if (!parent) {
+      return { status: 400, body: { ok: false, error: "Le commentaire auquel tu réponds n'existe plus." } };
     }
-
-    if (content?.authorId && content.authorId !== user.id) {
-      const rule = CONTENT_TYPES.post.comment;
-      await insertNotificationAndPush(admin, {
-        recipientId: content.authorId,
-        actorId: user.id,
-        rule,
-        sourceId: postId,
-        idempotencyKey: `comment:post:${data.id}`,
-        preview: clip(text, 120),
-        contentType: "post",
-        targetId: postId,
-      }).catch((err) =>
-        console.warn("[social] comment notify", err?.message || err)
-      );
-    }
-
-    return { status: 200, body: { ok: true, comment_id: data?.id } };
+    parentAuthorId = parent.author_id;
   }
 
-  if (isUuid(videoId)) {
-    const voice = {};
-    if (audioUrl) {
-      // Seul un vocal envoyé par ce membre dans le dossier "comments" est accepté.
-      const { data: asset, error: assetError } = await admin
-        .from("media_assets")
-        .select("id")
-        .eq("owner_id", user.id)
-        .eq("folder", "comments")
-        .eq("public_url", audioUrl)
-        .limit(1);
-      if (assetError || !asset?.length) {
-        return { status: 400, body: { ok: false, error: "Vocal introuvable. Réenregistre-le." } };
-      }
-      voice.audio_url = audioUrl;
-      voice.audio_seconds = Math.min(120, Math.max(1, Math.round(Number(body.audio_seconds)) || 1));
-    }
-
-    const { data, error } = await admin
-      .from("video_comments")
-      .insert({
-        video_id: videoId,
-        author_id: user.id,
-        content: text,
-        ...voice,
-      })
+  // Un vocal doit avoir été envoyé par ce membre dans le dossier "comments".
+  const voiceUrl = contentType === "video" ? audioUrl : /^\[vocal\]\s+(\S+)/.exec(text)?.[1] || "";
+  if (voiceUrl) {
+    const { data: asset, error: assetError } = await admin
+      .from("media_assets")
       .select("id")
-      .single();
-
-    if (error) {
-      console.error("[social] comment.video", error.message || error);
-      return {
-        status: 500,
-        body: { ok: false, error: "Impossible d'enregistrer le commentaire" },
-      };
+      .eq("owner_id", user.id)
+      .eq("folder", "comments")
+      .eq("public_url", voiceUrl)
+      .limit(1);
+    if (assetError || !asset?.length) {
+      return { status: 400, body: { ok: false, error: "Vocal introuvable. Réenregistre-le." } };
     }
-
-    if (content?.authorId && content.authorId !== user.id) {
-      const rule = CONTENT_TYPES.video.comment;
-      await insertNotificationAndPush(admin, {
-        recipientId: content.authorId,
-        actorId: user.id,
-        rule,
-        sourceId: videoId,
-        idempotencyKey: `comment:video:${data.id}`,
-        preview: clip(text, 120),
-        contentType: "video",
-        targetId: videoId,
-      }).catch((err) =>
-        console.warn("[social] comment notify", err?.message || err)
-      );
-    }
-
-    return { status: 200, body: { ok: true, comment_id: data?.id } };
   }
 
-  return {
-    status: 400,
-    body: { ok: false, error: "post_id ou video_id UUID requis" },
+  const row = {
+    [foreignKey]: contentId,
+    author_id: user.id,
+    ...(contentType === "post" ? { text } : { content: text }),
+    ...(parentId ? { parent_comment_id: parentId } : {}),
   };
+  if (contentType === "video" && voiceUrl) {
+    row.audio_url = voiceUrl;
+    row.audio_seconds = Math.min(120, Math.max(1, Math.round(Number(body.audio_seconds)) || 1));
+  }
+
+  const { data, error } = await admin.from(table).insert(row).select("id").single();
+  if (error) {
+    console.error(`[social] comment.${contentType}`, error.message || error);
+    return { status: 500, body: { ok: false, error: "Impossible d'enregistrer le commentaire" } };
+  }
+
+  await notifyComment(admin, {
+    actorId: user.id,
+    ownerId: content.authorId,
+    parentAuthorId,
+    contentType,
+    contentId,
+    commentId: data.id,
+    text,
+  });
+
+  return { status: 200, body: { ok: true, comment_id: data.id } };
+}
+
+/** Modification d'un commentaire de publication : modérée, le vocal est conservé. */
+async function handleEditComment(admin, user, body) {
+  const commentId = body.comment_id;
+  if (!isUuid(commentId)) {
+    return { status: 400, body: { ok: false, error: "Commentaire invalide" } };
+  }
+  const { data: comment, error: readError } = await admin
+    .from("comments")
+    .select("id, author_id, text")
+    .eq("id", commentId)
+    .maybeSingle();
+  if (readError) {
+    console.error("[social] comment.edit.read", readError.message || readError);
+    return { status: 503, body: { ok: false, error: "Modification impossible pour le moment." } };
+  }
+  if (!comment || comment.author_id !== user.id) {
+    return { status: 404, body: { ok: false, error: "Commentaire introuvable" } };
+  }
+
+  const voiceLine = /^\[vocal\]\s+\S+/.exec(comment.text || "")?.[0] || "";
+  const caption = sanitizeComment(body.text);
+  if (!caption && !voiceLine) {
+    return { status: 400, body: { ok: false, error: "Commentaire vide" } };
+  }
+  if (caption) {
+    try {
+      const decision = await moderateComment(caption, "post");
+      if (decision.action === "block" && Number(decision.confidence) >= 0.9) {
+        return { status: 422, body: { ok: false, error: "Ce commentaire ne respecte pas les règles de sécurité de BAARO." } };
+      }
+    } catch (error) {
+      console.warn("[social] moderation unavailable", error?.message || error);
+    }
+  }
+
+  const text = [voiceLine, caption].filter(Boolean).join("\n").slice(0, MAX_COMMENT_LEN);
+  const { error } = await admin
+    .from("comments")
+    .update({ text, updated_at: new Date().toISOString() })
+    .eq("id", commentId)
+    .eq("author_id", user.id);
+  if (error) {
+    console.error("[social] comment.edit", error.message || error);
+    return { status: 500, body: { ok: false, error: "Modification impossible" } };
+  }
+  return { status: 200, body: { ok: true } };
 }
 
 async function notifyStoryAudience(admin, authorId, storyId) {
@@ -1275,6 +1302,11 @@ export default async function handler(req, res) {
 
     if (action === "comment") {
       const result = await handleComment(admin, user, body);
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === "comment_edit") {
+      const result = await handleEditComment(admin, user, body);
       return res.status(result.status).json(result.body);
     }
 

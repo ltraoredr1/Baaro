@@ -1,6 +1,6 @@
 /** Regroupe « Awa et 12 autres ont aimé votre vidéo » (affichage seulement). */
 const GROUPABLE = new Set([
-  "like", "video_like", "comment", "video_comment", "share", "video_share",
+  "like", "video_like", "comment", "video_comment", "comment_reply", "video_comment_reply", "share", "video_share",
   "repost", "video_repost", "story_reaction", "follow",
 ]);
 

@@ -511,6 +511,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     if (!node) return undefined;
     const frame = window.requestAnimationFrame(() => {
       node.scrollIntoView({ behavior: "auto", block: "start" });
+      if (url.searchParams.get("comments") === "1") commentsState.openComments(sharedVideoId);
+      url.searchParams.delete("comments");
       url.searchParams.delete("video");
       window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
       setSharedVideoId(null);
@@ -1515,6 +1517,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
           }}
           newComment={commentsState.newComment}
           setNewComment={commentsState.setNewComment}
+          replyTo={commentsState.replyTo}
+          onReply={commentsState.setReplyTo}
           onSend={commentsState.sendComment}
           onClose={commentsState.closeComments}
           onReplyWithVideo={commentsState.replyWithVideo}

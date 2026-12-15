@@ -51,6 +51,7 @@ import { EngagementList } from "@/components/EngagementList.jsx";
 import { TipButton } from "@/components/TipButton.jsx";
 import { AskAiButton } from "@/components/AskAiButton.jsx";
 import { TranslateButton } from "@/components/TranslateButton.jsx";
+import { orderThreads } from "@/lib/commentThreads.js";
 import { ImageTranslateControls } from "@/components/ImageTranslateControls.jsx";
 import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx";
 import { GuestBanner } from "@/components/GuestBanner.jsx";
@@ -1505,6 +1506,10 @@ export function FeedTab({
         target?.scrollIntoView({ behavior: "smooth", block: "start" });
         const url = new URL(window.location.href);
         url.searchParams.delete("post");
+        if (url.searchParams.get("comments") === "1" && !commentsChannelRef.current[sharedPostId]) {
+          toggleComments(sharedPostId);
+        }
+        url.searchParams.delete("comments");
         window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
         setSharedPostId(null);
       }, 150);
@@ -1877,15 +1882,15 @@ export function FeedTab({
       const limit = older
         ? Math.max(40, currentLimit) + 40
         : Math.max(40, currentLimit);
-      const { data, error, count } = await supabase
+      const query = (columns) => supabase
         .from("comments")
-        .select(
-          "id, text, created_at, updated_at, parent_comment_id, author_id, profiles:author_id(display_name, handle, avatar_url)",
-          { count: "exact" }
-        )
+        .select(`${columns}, profiles:author_id(display_name, handle, avatar_url)`, { count: "exact" })
         .eq("post_id", postId)
         .order("created_at", { ascending: false })
         .limit(limit);
+      let { data, error, count } = await query("id, text, created_at, updated_at, parent_comment_id, author_id");
+      // Base pas encore migrée : les commentaires restent lisibles.
+      if (error?.code === "42703") ({ data, error, count } = await query("id, text, created_at, author_id"));
       if (error) throw error;
       if (commentsRequestRef.current[postId] !== requestId) return;
       const rows = (data || []).reverse().map((c) => ({
@@ -1903,7 +1908,7 @@ export function FeedTab({
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
       setCommentMeta((prev) => ({
         ...prev,
-        [postId]: { total: count ?? rows.length, hasMore: (count || 0) > rows.length, loading: false },
+        [postId]: { total: count ?? rows.length, hasMore: (count || 0) > rows.length, loading: false, error: false },
       }));
       setPosts((prev) =>
         prev.map((p) => (p.id === postId ? { ...p, comments_count: count ?? rows.length } : p))
@@ -1911,7 +1916,7 @@ export function FeedTab({
     } catch (err) {
       if (commentsRequestRef.current[postId] !== requestId) return;
       handleDbError(err, showToast, "Impossible de charger les commentaires");
-      setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: false } }));
+      setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: false, error: true } }));
     }
   };
 
@@ -1922,9 +1927,15 @@ export function FeedTab({
       void loadComments(postId);
       if (!commentsChannelRef.current[postId]) {
         const ch = supabase
-          .channel(`comments:${postId}`)
+          .channel(`comments:${postId}:${Date.now()}`)
           .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => {
             void loadComments(postId);
+          })
+          // Les suppressions ne sont pas filtrables côté serveur : on retire la ligne connue.
+          .on("postgres_changes", { event: "DELETE", schema: "public", table: "comments" }, (payload) => {
+            setCommentsMap((prev) => prev[postId]?.some((item) => item.id === payload.old?.id)
+              ? { ...prev, [postId]: prev[postId].filter((item) => item.id !== payload.old.id) }
+              : prev);
           })
           .subscribe();
         commentsChannelRef.current[postId] = ch;
@@ -1991,8 +2002,9 @@ export function FeedTab({
         throw new Error(result.error || "Échec commentaire");
       }
 
-      setNewCommentText((prev) => ({ ...prev, [postId]: "" }));
-      setReplyTo((prev) => ({ ...prev, [postId]: null }));
+      // Ne pas effacer ce qui a été tapé pendant l'envoi.
+      setNewCommentText((prev) => ((prev[postId] || "").trim() === typed ? { ...prev, [postId]: "" } : prev));
+      setReplyTo((prev) => (prev[postId]?.id === replyTo[postId]?.id ? { ...prev, [postId]: null } : prev));
       if (audio) discardCommentRecording();
       await loadComments(postId);
       showPointsReward?.(1, "Commentaire");
@@ -2008,15 +2020,22 @@ export function FeedTab({
 
   const startEdit = (c) => {
     setEditingId(c.id);
-    setEditText((c.text || "").replace(/^(?:\[vocal\]|🎤)\s+https?:\/\/\S+\n?/, ""));
+    setEditText(parseComment(c.text).caption);
   };
   const cancelEdit = () => { setEditingId(null); setEditText(""); };
-  const saveEdit = async (postId, commentId) => {
+  const saveEdit = async (postId, commentId, hasVoice = false) => {
     const text = editText.trim();
-    if (!text) return;
+    if (!text && !hasVoice) return;
     try {
-      const { error } = await supabase.from("comments").update({ text, updated_at: new Date().toISOString() }).eq("id", commentId).eq("author_id", activeUserId);
-      if (error) throw error;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expirée");
+      const res = await fetch(`${API_BASE}/api/social`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "comment_edit", comment_id: commentId, text }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error(result.error || "Modification refusée");
       setEditingId(null); setEditText("");
       await loadComments(postId);
       showToast("Commentaire modifié", "success");
@@ -2035,6 +2054,7 @@ export function FeedTab({
         .eq("post_id", postId)
         .select("id");
       if (error || !removed?.length) throw error || new Error("Non autorisé");
+      setReplyTo((prev) => (prev[postId]?.id === commentId ? { ...prev, [postId]: null } : prev));
       await loadComments(postId);
       showToast("Commentaire supprimé", "success");
     } catch (error) {
@@ -3228,26 +3248,44 @@ export function FeedTab({
                   </button>
                 )}
 
-                {(commentsMap[post.id] || []).map((c) => {
+                {commentMeta?.[post.id]?.loading && !commentsMap[post.id]?.length && (
+                  <p className="text-center text-[11px] opacity-60">Chargement…</p>
+                )}
+                {commentMeta?.[post.id]?.error && (
+                  <button type="button" onClick={() => loadComments(post.id)} className="w-full text-center text-[11px] underline">
+                    Chargement impossible. Réessayer
+                  </button>
+                )}
+                {commentMeta?.[post.id]?.loading === false && !commentMeta[post.id].error && !commentsMap[post.id]?.length && (
+                  <p className="text-center text-[11px] opacity-60">Aucun commentaire. Sois le premier !</p>
+                )}
+
+                {orderThreads(commentsMap[post.id]).map((c) => {
                   const { voiceUrl, caption } = parseComment(c.text);
-                  const isReply = !!c.parent_comment_id;
+                  const isReply = c.depth > 0;
+                  const openAuthor = () => onOpenProfile?.(c.author_id);
                   const isEditing = editingId === c.id;
                   return (
                     <div
                       key={c.id}
                       className={`text-xs flex gap-2 ${isReply ? "ml-5 border-l-2 border-white/10 pl-2" : ""}`}
                     >
-                      <img
-                        src={c.avatar_url ? avatarUrl(c.avatar_url) : (typeof baaroLogo !== "undefined" ? baaroLogo : "")}
-                        alt=""
-                        className="h-7 w-7 rounded-full object-cover shrink-0 bg-zinc-800"
-                        loading="lazy"
-                      />
+                      <button type="button" onClick={openAuthor} aria-label={`Voir le profil de ${c.author}`} className="h-7 w-7 shrink-0 rounded-full overflow-hidden bg-zinc-800">
+                        <img
+                          src={c.avatar_url ? avatarUrl(c.avatar_url) : (typeof baaroLogo !== "undefined" ? baaroLogo : "")}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </button>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-bold !text-baaro-ivory">
+                          <button type="button" onClick={openAuthor} className="font-bold !text-baaro-ivory">
                             {c.handle ? `@${String(c.handle).replace(/^@/, "")}` : c.author}
-                          </span>
+                          </button>
+                          {c.author_id === post.author_id && !post.is_shadow && (
+                            <span className="text-[10px] px-1.5 rounded-full bg-white/10 font-bold">Auteur</span>
+                          )}
                           <span className="text-[10px] opacity-50">
                             {typeof formatPublished === "function" ? formatPublished(c.created_at) : (c.created_at || "").slice(0, 16)}
                           </span>
@@ -3256,25 +3294,48 @@ export function FeedTab({
                           )}
                         </div>
 
+                        {c.parent && (
+                          <p className="text-[10px] opacity-50">↳ Réponse à @{String(c.parent.handle || c.parent.author || "").replace(/^@/, "")}</p>
+                        )}
+
                         {isEditing ? (
                           <div className="mt-1 flex gap-1.5 items-center">
                             <input
                               value={editText}
                               onChange={(e) => setEditText(e.target.value)}
-                              className="flex-1 rounded-lg px-2 py-1 text-xs border outline-none"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.nativeEvent.isComposing) saveEdit(post.id, c.id, !!voiceUrl);
+                                if (e.key === "Escape") cancelEdit();
+                              }}
+                              maxLength={voiceUrl ? 1700 : 2000}
+                              aria-label="Modifier le commentaire"
+                              className="flex-1 min-w-0 rounded-lg px-2 py-1 text-xs border outline-none"
                               style={{ background: "var(--baaro-surface2, #1A2740)", borderColor: "rgba(255,255,255,0.1)", color: "#F4EFE3" }}
                               autoFocus
                             />
-                            <button type="button" onClick={() => saveEdit(post.id, c.id)} className="text-[11px] font-bold text-baaro-gold">OK</button>
+                            <button type="button" onClick={() => saveEdit(post.id, c.id, !!voiceUrl)} className="text-[11px] font-bold text-baaro-gold">OK</button>
                             <button type="button" onClick={cancelEdit} className="text-[11px] opacity-60">Annuler</button>
                           </div>
                         ) : (
                           <>
-                            {caption ? <p className="mt-0.5 !text-baaro-muted whitespace-pre-wrap break-words">{caption}</p> : null}
+                            {caption ? <p className="mt-0.5 !text-baaro-muted whitespace-pre-wrap break-words">{translatedMap[c.id] || caption}</p> : null}
                             {voiceUrl && (
                               <audio src={voiceUrl} controls preload="none" className="mt-1 h-8 w-full max-w-[220px]" />
                             )}
                           </>
+                        )}
+
+                        {!isEditing && caption && (
+                          <div className="mt-1">
+                            <TranslateButton
+                              text={caption}
+                              isTranslated={!!translatedMap[c.id]}
+                              preferredLang="fr"
+                              quickLangs={["bm", "wo", "fuc", "dyu", "snk"]}
+                              onTranslated={(translated) => setTranslatedMap((prev) => ({ ...prev, [c.id]: translated }))}
+                              onClear={() => setTranslatedMap((prev) => ({ ...prev, [c.id]: null }))}
+                            />
+                          </div>
                         )}
 
                         {!isEditing && activeUserId && (
@@ -3321,7 +3382,7 @@ export function FeedTab({
                             [post.id]: e.target.value,
                           }))
                         }
-                        onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendComment(post.id)}
+                        onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && sendComment(post.id)}
                         placeholder={replyTo?.[post.id] ? "Écrire une réponse…" : "Écrire un commentaire…"}
                         className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border text-xs outline-none"
                         style={{
@@ -3329,7 +3390,8 @@ export function FeedTab({
                           borderColor: "rgba(255,255,255,0.1)",
                           color: "#F4EFE3",
                         }}
-                        maxLength={2000}
+                        maxLength={commentRec.blob && commentRec.postId === post.id ? 1700 : 2000}
+                        enterKeyHint="send"
                       />
 
                       {commentRec.recording && commentRec.postId === post.id ? (
@@ -3358,7 +3420,7 @@ export function FeedTab({
                       <button
                         type="button"
                         onClick={() => sendComment(post.id)}
-                        disabled={sendingComments.has(post.id)}
+                        disabled={sendingComments.has(post.id) || (!(newCommentText[post.id] || "").trim() && !(commentRec.blob && commentRec.postId === post.id))}
                         aria-label="Envoyer le commentaire"
                         className="p-1.5 rounded-lg disabled:opacity-50 !bg-baaro-gold"
                         style={{ color: "#000" }}

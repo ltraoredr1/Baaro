@@ -355,13 +355,27 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     };
     void refreshCount();
     const channel = supabase
-      .channel(`task-comments:${openCommentsId}`)
+      .channel(`task-comments:${openCommentsId}:${Date.now()}`)
       .on("postgres_changes", {
-        event: "*",
+        event: "INSERT",
         schema: "public",
         table: "community_space_task_comments",
         filter: `task_id=eq.${openCommentsId}`,
-      }, () => { void refreshCount(); })
+      }, ({ new: row }) => {
+        if (cancelled || !row?.id) return;
+        setComments((current) => current.some((entry) => entry.id === row.id) ? current : [...current, row]);
+        void refreshCount();
+      })
+      // Les suppressions ne sont pas filtrables côté serveur.
+      .on("postgres_changes", {
+        event: "DELETE",
+        schema: "public",
+        table: "community_space_task_comments",
+      }, ({ old }) => {
+        if (cancelled || !old?.id) return;
+        setComments((current) => current.filter((entry) => entry.id !== old.id));
+        void refreshCount();
+      })
       .subscribe();
     return () => {
       cancelled = true;
@@ -453,8 +467,8 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         .single();
       if (sendError) throw sendError;
       if (openCommentsRef.current === task.id) {
-        setComments((current) => [...current, data]);
-        setCommentDraft("");
+        setComments((current) => current.some((entry) => entry.id === data.id) ? current : [...current, data]);
+        setCommentDraft((current) => (current.trim().slice(0, 500) === body ? "" : current));
       }
       bumpCommentCount(task.id, 1);
     } catch (sendError) {
@@ -806,13 +820,13 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                               <p className="flex items-center gap-2 text-[11px]" style={{ color: C.muted }}>
                                 <strong style={{ color: C.gold }}>{memberLabel({ user_id: comment.author_id }, profilesById)}</strong>
                                 <span>{formatDate(comment.created_at)}</span>
-                                {(comment.author_id === userId || canManageTasks) && <button type="button" onClick={() => deleteComment(item, comment)} disabled={commentBusy} aria-label="Supprimer le commentaire" className="ml-auto text-red-400"><X size={12} /></button>}
+                                {(comment.author_id === userId || canManageTasks) && <button type="button" onClick={() => { if (window.confirm("Supprimer ce commentaire ?")) void deleteComment(item, comment); }} disabled={commentBusy} aria-label="Supprimer le commentaire" className="ml-auto text-red-400"><X size={12} /></button>}
                               </p>
                               <p className="whitespace-pre-wrap break-words">{comment.body}</p>
                             </div>
                           ))}
                           <div className="flex gap-2">
-                            <input value={commentDraft} maxLength={500} onChange={(event) => setCommentDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void sendComment(item); } }} placeholder="Écrire un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs outline-none" style={fieldStyle} />
+                            <input value={commentDraft} maxLength={500} onChange={(event) => setCommentDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void sendComment(item); } }} placeholder="Écrire un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs outline-none" style={fieldStyle} />
                             <button type="button" onClick={() => sendComment(item)} disabled={commentBusy || !commentDraft.trim()} className="rounded-lg px-3 py-1 text-xs font-bold disabled:opacity-50" style={{ background: C.teal, color: "#00110e" }}>Envoyer</button>
                           </div>
                         </div>

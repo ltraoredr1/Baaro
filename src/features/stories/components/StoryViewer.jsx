@@ -4,6 +4,7 @@ import { ViewerContent } from './ViewerContent.jsx';
 import { ViewerActions } from './ViewerActions.jsx';
 import { ReplyBar } from './ReplyBar.jsx';
 import { QuickReplies } from './QuickReplies.jsx';
+import { StoryReplies } from './StoryReplies.jsx';
 
 /**
  * Visionneuse plein écran.
@@ -131,6 +132,7 @@ export function StoryViewer({
               </div>
             )}
             {!isMine && (<><QuickReplies story={story} busy={actions.busy} onSend={actions.quickReply} /><ReplyBar key={story.id} story={story} onSend={actions.reply} onPause={viewer.setIsPaused} /></>)}
+            {isMine && <StoryReplies key={story.id} storyId={story.id} onPause={viewer.setIsPaused} onOpenProfile={onOpenProfile} />}
             <ViewerActions
               story={story}
               isMine={isMine}

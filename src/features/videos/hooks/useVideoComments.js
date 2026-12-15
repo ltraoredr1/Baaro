@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { API_BASE } from "../../../config.js";
@@ -8,7 +8,7 @@ import { isMissingColumn } from "../utils/videosApi.js";
 const PAGE = 50;
 const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 const SELECT =
-  "id, content, created_at, has_video_reply, parent_comment_id, author_id, audio_url, audio_seconds, profiles:author_id(display_name, handle, flag, avatar_url)";
+  "id, content, created_at, has_video_reply, parent_comment_id, author_id, profiles:author_id(display_name, handle, flag, avatar_url)";
 
 /**
  * Commentaires vidéo + réponse en vidéo.
@@ -22,6 +22,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const [meta, setMeta] = useState({}); // par vidéo : { loading, error, total }
   const [newComment, setNewComment] = useState("");
   const [sending, setSending] = useState(false);
+  const [replyTo, setReplyTo] = useState(null);
   const sendingRef = useRef(false);
   const deletingRef = useRef(new Set());
   const limitRef = useRef({});
@@ -64,9 +65,31 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     );
   };
 
+  // Temps réel tant que la feuille est ouverte.
+  const liveRef = useRef({});
+  liveRef.current = { loadComments, comments };
+  useEffect(() => {
+    if (!showComments) return undefined;
+    const reloadLive = () => liveRef.current.loadComments(showComments);
+    const channel = supabase
+      .channel(`video-comments:${showComments}:${Date.now()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${showComments}` }, reloadLive)
+      // Les suppressions ne sont pas filtrables côté serveur.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "video_comments" }, (payload) => {
+        if (liveRef.current.comments[showComments]?.some((item) => item.id === payload.old?.id)) reloadLive();
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [showComments]);
+
   const openComments = async (videoId) => {
     // Le brouillon ne doit pas partir sur une autre vidéo.
-    if (showComments !== videoId) setNewComment("");
+    if (showComments !== videoId) {
+      setNewComment("");
+      setReplyTo(null);
+    }
     limitRef.current[videoId] = PAGE;
     setShowComments(videoId);
     await loadComments(videoId);
@@ -92,6 +115,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
 
     const videoId = showComments;
     const text = newComment.trim();
+    const parentId = replyTo?.id || null;
     let uploadedPath = null;
 
     try {
@@ -123,7 +147,13 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ action: "comment", video_id: videoId, text, ...audio }),
+        body: JSON.stringify({
+          action: "comment",
+          video_id: videoId,
+          text,
+          ...audio,
+          ...(parentId ? { parent_comment_id: parentId } : {}),
+        }),
       });
 
       const result = await response.json().catch(() => ({}));
@@ -138,6 +168,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
       }
 
       setNewComment((current) => (current.trim() === text ? "" : current));
+      setReplyTo((current) => (current?.id === parentId ? null : current));
       onRewardPoints?.("comment_video", "Commentaire", result.comment_id);
       showPointsReward?.(2, "Commentaire");
       loadComments(videoId);
@@ -173,6 +204,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "Suppression refusée");
+      setReplyTo((current) => (current?.id === comment.id ? null : current));
       await loadComments(videoId);
     } catch (error) {
       console.error("[video-comment-delete]", error);
@@ -223,6 +255,8 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     newComment,
     setNewComment,
     sending,
+    replyTo,
+    setReplyTo,
     openComments,
     closeComments,
     reload,

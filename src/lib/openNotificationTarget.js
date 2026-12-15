@@ -45,7 +45,8 @@ export function openNotificationUrl(url) {
 
 export function notificationTargetUrl({ type, source_id: source, actor_id: actor }) {
   const kind = String(type || "");
-  if (kind.startsWith("video_") && source) return `/?video=${source}`;
+  const openComments = kind.includes("comment") ? "&comments=1" : "";
+  if (kind.startsWith("video_") && source) return `/?video=${source}${openComments}`;
   if (
     [
       "new_story",
@@ -60,8 +61,8 @@ export function notificationTargetUrl({ type, source_id: source, actor_id: actor
   ) {
     return `/?story=${encodeURIComponent(source)}`;
   }
-  if (["like", "reaction", "comment", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
-    return `/?post=${source}`;
+  if (["like", "reaction", "comment", "comment_reply", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
+    return `/?post=${source}${openComments}`;
   }
   if (kind === "message" || kind === "missed_call") return `/?open_message=1&conversation=${source || ""}`;
   if ((kind === "new_live" || kind === "new_debate") && source) return `/?open_debate=${source}`;
