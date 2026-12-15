@@ -7,6 +7,8 @@ import { formatPublished, formatTime } from "../utils/format.js";
 import { useVoiceRecorder } from "../hooks/useVoiceRecorder.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { orderThreads } from "../../../lib/commentThreads.js";
+import { useCommentLikes } from "../../../lib/useCommentLikes.js";
+import CommentActions from "../../../components/CommentActions.jsx";
 
 /**
  * Feuille des commentaires d'une vidéo.
@@ -38,6 +40,7 @@ export default function CommentsSheet({
   const count = total ?? comments.length;
   const lastId = comments[comments.length - 1]?.id;
   const { showToast } = useToast();
+  const likes = useCommentLikes("video", comments, userId, (message) => showToast(message, "error"));
   const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
   const canSend = !sending && !voice.recording && (!!newComment.trim() || !!voice.clip);
 
@@ -167,6 +170,7 @@ export default function CommentsSheet({
                         </p>
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                        <CommentActions kind="video" comment={comment} userId={userId} likes={likes} />
                         <button type="button" onClick={() => startReply(comment)} className={action}>
                           Répondre
                         </button>

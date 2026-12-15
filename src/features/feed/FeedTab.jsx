@@ -52,6 +52,8 @@ import { TipButton } from "@/components/TipButton.jsx";
 import { AskAiButton } from "@/components/AskAiButton.jsx";
 import { TranslateButton } from "@/components/TranslateButton.jsx";
 import { orderThreads } from "@/lib/commentThreads.js";
+import { useCommentLikes } from "@/lib/useCommentLikes.js";
+import CommentActions from "@/components/CommentActions.jsx";
 import { ImageTranslateControls } from "@/components/ImageTranslateControls.jsx";
 import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx";
 import { GuestBanner } from "@/components/GuestBanner.jsx";
@@ -992,6 +994,12 @@ export function FeedTab({
   const commentsChannelRef = useRef({});
   const commentsRequestRef = useRef({});
   const commentsLimitRef = useRef({});
+  const commentLikes = useCommentLikes(
+    "post",
+    Object.values(commentsMap).flat(),
+    currentUserId || propUserId,
+    (message) => showToast(message, "error"),
+  );
 
   const [translatedMap, setTranslatedMap] = useState({});
   const [doubleTapPostId, setDoubleTapPostId] = useState(null);
@@ -1888,7 +1896,7 @@ export function FeedTab({
         .eq("post_id", postId)
         .order("created_at", { ascending: false })
         .limit(limit);
-      let { data, error, count } = await query("id, text, created_at, updated_at, parent_comment_id, author_id");
+      let { data, error, count } = await query("id, text, created_at, updated_at, parent_comment_id, author_id, likes_count");
       // Base pas encore migrée : les commentaires restent lisibles.
       if (error?.code === "42703") ({ data, error, count } = await query("id, text, created_at, author_id"));
       if (error) throw error;
@@ -1903,6 +1911,7 @@ export function FeedTab({
         created_at: c.created_at,
         updated_at: c.updated_at,
         parent_comment_id: c.parent_comment_id || null,
+        likes_count: c.likes_count || 0,
       }));
       commentsLimitRef.current[postId] = rows.length;
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
@@ -3338,8 +3347,11 @@ export function FeedTab({
                           </div>
                         )}
 
-                        {!isEditing && activeUserId && (
-                          <div className="flex gap-3 mt-1">
+                        {!isEditing && (
+                          <div className="flex flex-wrap items-center gap-3 mt-1">
+                            <CommentActions kind="post" comment={c} userId={activeUserId} likes={commentLikes} />
+                            {activeUserId && (
+                              <>
                             <button
                               type="button"
                               onClick={() => setReplyTo((prev) => ({ ...prev, [post.id]: { id: c.id, author: c.handle || c.author } }))}
@@ -3356,6 +3368,8 @@ export function FeedTab({
                               <button type="button" onClick={() => handleDeleteComment(post.id, c.id)} className="text-[11px] font-bold text-[var(--baaro-danger)] opacity-70 hover:opacity-100">
                                 Supprimer
                               </button>
+                            )}
+                              </>
                             )}
                           </div>
                         )}

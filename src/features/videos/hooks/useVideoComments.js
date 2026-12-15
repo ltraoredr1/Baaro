@@ -42,7 +42,8 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         .order("created_at", { ascending: false })
         .limit(limitRef.current[videoId] || PAGE);
 
-    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds`);
+    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds, likes_count`);
+    if (error && isMissingColumn(error)) ({ data, error, count } = await query(`${SELECT}, audio_url, audio_seconds`));
     // Base pas encore migrée : les commentaires texte restent lisibles.
     if (error && isMissingColumn(error)) ({ data, error, count } = await query(SELECT));
 
