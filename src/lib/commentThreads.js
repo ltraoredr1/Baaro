@@ -1,9 +1,7 @@
 /**
- * Range une liste chronologique en fils : chaque commentaire racine est suivi
- * de ses réponses. Un seul niveau d'indentation à l'écran (depth 0 ou 1).
- * Une réponse dont le parent n'est pas chargé reste affichée à la racine.
- * Le commentaire épinglé passe toujours en tête ; sort = "top" classe les fils
- * par nombre de « j'aime », sinon l'ordre chronologique est conservé.
+ * Range les commentaires en fils imbriqués.
+ * Les réponses dont le parent n'est pas chargé restent visibles à la racine.
+ * Les cycles ou doublons éventuels ne peuvent pas faire disparaître une ligne.
  */
 export function orderThreads(list = [], { sort = "recent" } = {}) {
   const byId = new Map(list.map((item) => [item.id, item]));
@@ -20,40 +18,43 @@ export function orderThreads(list = [], { sort = "recent" } = {}) {
     }
   }
 
-  const seen = new Set();
-  const collect = (item, bucket) => {
-    if (seen.has(item.id)) return;
-    seen.add(item.id);
-    bucket.push(item);
-    for (const child of children.get(item.id) || []) collect(child, bucket);
-  };
+  const compareDate = (a, b) =>
+    String(a.created_at || "").localeCompare(String(b.created_at || ""));
+  for (const replies of children.values()) replies.sort(compareDate);
 
   const threads = [];
+  const seen = new Set();
+
   const addThread = (root) => {
     const thread = [];
-    collect(root, thread);
-    if (!thread.length) return;
-    const [first, ...replies] = thread;
-    threads.push([
-      { ...first, depth: 0, parent: null },
-      ...replies
-        .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-        .map((reply) => ({ ...reply, depth: 1, parent: byId.get(reply.parent_comment_id) || null })),
-    ]);
+    const visit = (item, depth, parent, path) => {
+      if (!item?.id || seen.has(item.id) || path.has(item.id)) return;
+      seen.add(item.id);
+      const nextPath = new Set(path);
+      nextPath.add(item.id);
+      thread.push({ ...item, depth, parent: parent || null });
+      for (const child of children.get(item.id) || []) {
+        visit(child, depth + 1, item, nextPath);
+      }
+    };
+
+    visit(root, 0, null, new Set());
+    if (thread.length) threads.push(thread);
   };
 
   roots.forEach(addThread);
-  list.forEach(addThread); // données cycliques : rien ne disparaît
+  // Récupère aussi les lignes isolées par des données cycliques.
+  list.forEach((item) => {
+    if (!seen.has(item.id)) addThread(item);
+  });
 
   const likes = (thread) => Number(thread[0].likes_count) || 0;
   const pinned = (thread) => (thread[0].is_pinned ? 1 : 0);
-  const ordered = threads
+  return threads
     .map((thread, index) => ({ thread, index }))
     .sort((a, b) =>
       pinned(b.thread) - pinned(a.thread) ||
       (sort === "top" ? likes(b.thread) - likes(a.thread) : 0) ||
       a.index - b.index)
-    .map(({ thread }) => thread);
-
-  return ordered.flat();
+    .flatMap(({ thread }) => thread);
 }

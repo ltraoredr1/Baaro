@@ -185,7 +185,7 @@ export default function CommentsSheet({
                 const canPin = !!onPin && !!userId && videoAuthorId === userId && !comment.depth;
                 if (comment.hidden_at && comment.author_id !== userId && !revealed[comment.id]) {
                   return (
-                    <div key={comment.id} data-cid={comment.id} className={`rounded-xl bg-white/5 px-3 py-2 text-[12px] text-white/50 ${comment.depth ? "ml-8" : ""}`}>
+                    <div key={comment.id} data-cid={comment.id} className="rounded-xl bg-white/5 px-3 py-2 text-[12px] text-white/50" style={comment.depth ? { marginLeft: `${Math.min(comment.depth, 4) * 12}px` } : undefined}>
                       Commentaire masqué après des signalements.{" "}
                       <button type="button" onClick={() => setRevealed((prev) => ({ ...prev, [comment.id]: true }))} className="font-bold text-amber-300">
                         Afficher
@@ -194,7 +194,7 @@ export default function CommentsSheet({
                   );
                 }
                 return (
-                  <div key={comment.id} data-cid={comment.id} className={`flex gap-2 ${comment.depth ? "ml-8 border-l-2 border-white/10 pl-2" : ""}`}>
+                  <div key={comment.id} data-cid={comment.id} className={`flex gap-2 ${comment.depth ? "border-l-2 border-white/10 pl-2" : ""}`} style={comment.depth ? { marginLeft: `${Math.min(comment.depth, 4) * 12}px` } : undefined}>
                     <button
                       type="button"
                       aria-label={`Voir le profil de ${handle}`}

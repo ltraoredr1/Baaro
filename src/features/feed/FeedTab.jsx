@@ -3355,7 +3355,7 @@ export function FeedTab({
                 {orderThreads(commentsMap[post.id], { sort: commentSort }).map((c) => {
                   if (c.hidden_at && c.author_id !== activeUserId && !revealedComments[c.id]) {
                     return (
-                      <div key={c.id} className={`rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] opacity-70 ${c.depth ? "ml-5" : ""}`}>
+                      <div key={c.id} className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] opacity-70" style={c.depth ? { marginLeft: `${Math.min(c.depth, 4) * 12}px` } : undefined}>
                         Commentaire masqué après des signalements.{" "}
                         <button type="button" onClick={() => setRevealedComments((prev) => ({ ...prev, [c.id]: true }))} className="font-bold underline">
                           Afficher
@@ -3370,7 +3370,8 @@ export function FeedTab({
                   return (
                     <div
                       key={c.id}
-                      className={`text-xs flex gap-2 ${isReply ? "ml-5 border-l-2 border-white/10 pl-2" : ""}`}
+                      className={`text-xs flex gap-2 ${isReply ? "border-l-2 border-white/10 pl-2" : ""}`}
+                      style={c.depth ? { marginLeft: `${Math.min(c.depth, 4) * 12}px` } : undefined}
                     >
                       <button type="button" onClick={openAuthor} aria-label={`Voir le profil de ${c.author}`} className="h-7 w-7 shrink-0 rounded-full overflow-hidden bg-zinc-800">
                         <img

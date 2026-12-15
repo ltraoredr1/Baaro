@@ -13,6 +13,20 @@ test("range les réponses sous leur commentaire", () => {
   assert.equal(out[1].parent.id, "a");
 });
 
+test("conserve les niveaux de réponses imbriquées", () => {
+  const out = orderThreads([
+    { id: "root", created_at: "2026-01-01T10:00:00Z" },
+    { id: "reply", parent_comment_id: "root", created_at: "2026-01-01T10:01:00Z" },
+    { id: "nested", parent_comment_id: "reply", created_at: "2026-01-01T10:02:00Z" },
+    { id: "deep", parent_comment_id: "nested", created_at: "2026-01-01T10:03:00Z" },
+  ]);
+  assert.deepEqual(out.map((item) => [item.id, item.depth]), [
+    ["root", 0], ["reply", 1], ["nested", 2], ["deep", 3],
+  ]);
+  assert.equal(out[2].parent.id, "reply");
+  assert.equal(out[3].parent.id, "nested");
+});
+
 test("une réponse sans parent chargé reste visible", () => {
   const out = orderThreads([{ id: "x", parent_comment_id: "absent", created_at: "2026-01-01" }]);
   assert.equal(out.length, 1);
