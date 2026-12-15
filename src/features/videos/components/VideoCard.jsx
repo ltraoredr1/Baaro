@@ -606,8 +606,8 @@ export default function VideoCard({
           className="text-left"
         >
           <p
-            className={`text-sm font-medium leading-snug ${
-              captionOpen ? "" : "line-clamp-2"
+            className={`text-xs font-medium leading-tight ${
+              captionOpen ? "" : "line-clamp-1"
             }`}
           >
             {caption || "Publication BAARO"}
