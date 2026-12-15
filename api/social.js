@@ -620,7 +620,12 @@ async function handleComment(admin, user, body, req) {
   // Réponse à un commentaire : le parent doit appartenir au même contenu.
   const table = contentType === "post" ? "comments" : "video_comments";
   const foreignKey = contentType === "post" ? "post_id" : "video_id";
-  const parentId = isUuid(body.parent_comment_id) ? body.parent_comment_id : null;
+  // Ne jamais transformer silencieusement une réponse invalide en commentaire racine.
+  const rawParentId = body.parent_comment_id;
+  if (rawParentId !== undefined && rawParentId !== null && rawParentId !== "" && !isUuid(rawParentId)) {
+    return { status: 400, body: { ok: false, error: "Identifiant du commentaire parent invalide." } };
+  }
+  const parentId = rawParentId || null;
   let parentAuthorId = null;
   if (parentId) {
     const { data: parent, error: parentError } = await admin
