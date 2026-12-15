@@ -38,6 +38,14 @@ export default function CommentsSheet({
   const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
   const canSend = !sending && !voice.recording && (!!newComment.trim() || !!voice.clip);
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   const submit = async () => {
     if (!canSend) return;
     // En cas d'échec, le vocal reste là pour réessayer.
@@ -69,14 +77,15 @@ export default function CommentsSheet({
     <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end justify-center" onClick={() => onClose()}>
       <div
         role="dialog"
-        aria-label="Commentaires"
+        aria-modal="true"
+        aria-labelledby="video-comments-title"
         onClick={(event) => event.stopPropagation()}
         onPlayCapture={pauseOthers}
         className="w-full max-w-xl max-h-[78dvh] bg-zinc-950 text-white rounded-t-3xl border border-white/10 flex flex-col"
       >
         <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
           <div>
-            <h3 className="font-black">Commentaires</h3>
+            <h3 id="video-comments-title" className="font-black">Commentaires</h3>
             <p className="text-[11px] text-white/60">{count} commentaire(s)</p>
           </div>
           <button
