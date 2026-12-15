@@ -29,7 +29,7 @@ export async function registerVideoHashtags(videoId, title, description) {
   }
 
   const tags = extractHashtags(text);
-  if (!tags.length) return false;
+  if (!tags.length) return true;
 
   // Secours non destructif : ne supprime jamais les anciens tags
   // si la RPC transactionnelle est momentanément indisponible.
@@ -45,7 +45,7 @@ export async function registerVideoHashtags(videoId, title, description) {
 }
 
 export async function getHashtagLeaderboard(tag, limit = 30) {
-  const clean = String(tag || "").replace(/^#/, "").trim();
+  const clean = String(tag || "").replace(/^#/, "").trim().normalize("NFC").toLowerCase();
   if (!clean) return [];
   const { data, error } = await supabase.rpc("get_hashtag_leaderboard", {
     p_tag: clean,
