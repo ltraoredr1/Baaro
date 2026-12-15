@@ -986,6 +986,12 @@ export function FeedTab({
   const [commentOpen, setCommentOpen] = useState({});
   const [commentsMap, setCommentsMap] = useState({});
   const [newCommentText, setNewCommentText] = useState({});
+  const [replyTo, setReplyTo] = useState({});
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState("");
+  const [commentMeta, setCommentMeta] = useState({});
+  const commentsChannelRef = useRef({});
+
   const [translatedMap, setTranslatedMap] = useState({});
   const [doubleTapPostId, setDoubleTapPostId] = useState(null);
 
@@ -1852,18 +1858,21 @@ export function FeedTab({
   };
 
 
-  const loadComments = async (postId) => {
+  const loadComments = async (postId, older = false) => {
     if (!postId) return;
+    setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: true } }));
     try {
+      const currentLen = (commentsMap[postId] || []).length;
+      const limit = older ? currentLen + 40 : 40;
       const { data, error, count } = await supabase
         .from("comments")
         .select(
-          "id, text, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)",
+          "id, text, created_at, updated_at, parent_comment_id, author_id, profiles:author_id(display_name, handle, avatar_url)",
           { count: "exact" }
         )
         .eq("post_id", postId)
         .order("created_at", { ascending: false })
-        .limit(50);
+        .limit(limit);
       if (error) throw error;
       const rows = (data || []).reverse().map((c) => ({
         id: c.id,
@@ -1873,22 +1882,36 @@ export function FeedTab({
         avatar_url: c.profiles?.avatar_url,
         author_id: c.author_id,
         created_at: c.created_at,
+        updated_at: c.updated_at,
+        parent_comment_id: c.parent_comment_id || null,
       }));
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
+      setCommentMeta((prev) => ({
+        ...prev,
+        [postId]: { total: count ?? rows.length, hasMore: (count || 0) > rows.length, loading: false },
+      }));
       setPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId ? { ...p, comments_count: count ?? rows.length } : p
-        )
+        prev.map((p) => (p.id === postId ? { ...p, comments_count: count ?? rows.length } : p))
       );
     } catch (err) {
       handleDbError(err, showToast, "Impossible de charger les commentaires");
+      setCommentMeta((prev) => ({ ...prev, [postId]: { ...(prev[postId] || {}), loading: false } }));
     }
   };
 
   const toggleComments = (postId) => {
     const next = !commentOpen[postId];
     setCommentOpen((prev) => ({ ...prev, [postId]: next }));
-    if (next) loadComments(postId);
+    if (next) {
+      loadComments(postId);
+      if (!commentsChannelRef.current[postId]) {
+        const ch = supabase
+          .channel(`comments:${postId}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => loadComments(postId))
+          .subscribe();
+        commentsChannelRef.current[postId] = ch;
+      }
+    }
   };
 
   const sendComment = async (postId) => {
@@ -1934,6 +1957,7 @@ export function FeedTab({
           action: "comment",
           post_id: postId,
           text,
+          ...(replyTo[postId]?.id ? { parent_comment_id: replyTo[postId].id } : {}),
         }),
       });
       const result = await res.json().catch(() => ({}));
@@ -1961,6 +1985,7 @@ export function FeedTab({
         )
       );
       setNewCommentText((prev) => ({ ...prev, [postId]: "" }));
+      setReplyTo((prev) => ({ ...prev, [postId]: null }));
       if (audio) discardCommentRecording();
       showPointsReward?.(1, "Commentaire");
     } catch (error) {
@@ -1972,6 +1997,25 @@ export function FeedTab({
     }
   };
 
+
+  const startEdit = (c) => {
+    setEditingId(c.id);
+    setEditText((c.text || "").replace(/^🎤 https?:\/\/\S+\n?/, ""));
+  };
+  const cancelEdit = () => { setEditingId(null); setEditText(""); };
+  const saveEdit = async (postId, commentId) => {
+    const text = editText.trim();
+    if (!text) return;
+    try {
+      const { error } = await supabase.from("comments").update({ text, updated_at: new Date().toISOString() }).eq("id", commentId).eq("author_id", activeUserId);
+      if (error) throw error;
+      setEditingId(null); setEditText("");
+      await loadComments(postId);
+      showToast("Commentaire modifié", "success");
+    } catch (error) {
+      handleDbError(error, showToast, "Modification impossible");
+    }
+  };
   const handleDeleteComment = async (postId, commentId) => {
     if (!activeUserId) return;
     if (!window.confirm("Supprimer ce commentaire ?")) return;
