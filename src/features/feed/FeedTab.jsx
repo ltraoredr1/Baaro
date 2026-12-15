@@ -987,8 +987,6 @@ export function FeedTab({
   const [commentsMap, setCommentsMap] = useState({});
   const [newCommentText, setNewCommentText] = useState({});
   const [replyTo, setReplyTo] = useState({});
-  const [editingId, setEditingId] = useState(null);
-  const [editText, setEditText] = useState("");
   const [commentMeta, setCommentMeta] = useState({});
   const commentsChannelRef = useRef({});
   const commentsRequestRef = useRef({});
