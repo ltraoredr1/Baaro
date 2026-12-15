@@ -1,7 +1,7 @@
 import { userError } from "../../lib/userError.js";
 import SponsoredPosts from "../economy/SponsoredPosts.jsx";
 import { payCheckout } from "../../lib/payCheckout.js";
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
+import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import {
   X,
   Trash2,
@@ -60,6 +60,7 @@ import { ImageTranslateControls } from "@/components/ImageTranslateControls.jsx"
 import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx";
 import { GuestBanner } from "@/components/GuestBanner.jsx";
 import StoriesRail from "./StoriesRail.jsx";
+import VideoSuggestions from "./VideoSuggestions.jsx";
 import { FloatingCreateButton } from "@/components/FloatingCreateButton.jsx";
 import { LazyImage, LazyVideo } from "@/components/LazyMedia.jsx";
 import CreateHub from "@/features/create/CreateHub.jsx";
@@ -2927,9 +2928,9 @@ export function FeedTab({
         {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && (
           <SponsoredPosts onOpenProfile={onOpenProfile} />
         )}
-        {visiblePosts.map((post) => (
+        {visiblePosts.map((post, index) => (
+          <Fragment key={post.id}>
           <article
-            key={post.id}
             data-post-id={post.id}
             data-author-id={post.author_id}
             className="glass-card baaro-feed-post rounded-2xl p-3 sm:p-5 shadow-xl border flex flex-col gap-3 relative !border-baaro-border"
@@ -3552,6 +3553,10 @@ export function FeedTab({
             )}
 
           </article>
+          {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && index === Math.min(2, visiblePosts.length - 1) && (
+            <VideoSuggestions userId={activeUserId} />
+          )}
+          </Fragment>
         ))}
 
         {visiblePosts.length === 0 && !hasMore && (
