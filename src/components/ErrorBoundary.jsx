@@ -62,6 +62,12 @@ export class ErrorBoundary extends Component {
                ? "Une nouvelle version de BAARO a été déployée. Recharge pour continuer."
                 : "Cet onglet a rencontré un problème. Tu peux réessayer sans perdre ta session."}
             </p>
+            {!isChunk && this.state.error && (
+              <pre className="mt-3 max-h-28 overflow-auto rounded-lg p-2 text-left text-[11px] whitespace-pre-wrap break-words"
+                style={{ background: "rgba(0,0,0,0.25)", color: C.muted }}>
+                {String(this.state.error.message || this.state.error)}
+              </pre>
+            )}
             <div className="flex gap-2.5 justify-center">
               {!isChunk && (
                 <button type="button" onClick={this.handleReset} className="px-4 py-2.5 rounded-xl text-[13px] font-semibold" style={{ background: C.surface2, color: C.ivory, border: `1px solid ${C.border}` }}>
