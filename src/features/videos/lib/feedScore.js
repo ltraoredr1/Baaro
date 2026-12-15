@@ -27,8 +27,11 @@ function saveProfile(p) {
 }
 
 export function extractTags(v) {
-  const text = `${v?.title || ""} ${v?.description || ""}`.toLowerCase();
-  return [...new Set(text.match(/#[\p{L}\p{N}_]+/gu) || [])];
+  const text = `${v?.title || ""} ${v?.description || ""}`
+    .normalize("NFC")
+    .toLowerCase()
+    .normalize("NFC");
+  return [...new Set(text.match(/#[\p{L}\p{N}_]{2,40}/gu) || [])];
 }
 
 // À appeler quand l'utilisateur quitte une vidéo (ratio = part regardée, 0..1).

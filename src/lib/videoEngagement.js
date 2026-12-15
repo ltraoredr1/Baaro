@@ -6,8 +6,11 @@ import { supabase } from "../supabaseClient.js";
 
 /** Extrait les #hashtags d'un texte (sans #, lower). */
 export function extractHashtags(text = "") {
-  const matches = String(text).match(/#([A-Za-zÀ-ÿ0-9_]{2,40})/g) || [];
-  return [...new Set(matches.map((t) => t.slice(1).toLowerCase()))];
+  const normalized = String(text).normalize("NFC");
+  const matches = normalized.match(/#[\p{L}\p{N}_]{2,40}/gu) || [];
+  return [...new Set(
+    matches.map((tag) => tag.slice(1).toLowerCase().normalize("NFC"))
+  )];
 }
 
 /** Enregistre les hashtags d'une vidéo (RPC ou fallback client). */
@@ -26,14 +29,16 @@ export async function registerVideoHashtags(videoId, title, description) {
   }
 
   const tags = extractHashtags(text);
-  if (!tags.length) return true;
+  if (!tags.length) return false;
+
+  // Secours non destructif : ne supprime jamais les anciens tags
+  // si la RPC transactionnelle est momentanément indisponible.
   try {
-    const removed = await supabase.from("video_hashtags").delete().eq("video_id", videoId);
-    if (removed.error) return false;
-    const inserted = await supabase.from("video_hashtags").insert(
+    const { error } = await supabase.from("video_hashtags").upsert(
       tags.map((tag) => ({ video_id: videoId, tag })),
+      { onConflict: "video_id,tag", ignoreDuplicates: true },
     );
-    return !inserted.error;
+    return !error;
   } catch {
     return false;
   }
