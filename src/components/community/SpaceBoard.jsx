@@ -85,6 +85,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const openCommentsRef = useRef(null);
   const [commentDraft, setCommentDraft] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
+  const commentBusyRef = useRef(false);
   const [taskFile, setTaskFile] = useState(null);
   const [taskEditFile, setTaskEditFile] = useState(null);
   const [taskEditRemoveFile, setTaskEditRemoveFile] = useState(false);
@@ -440,7 +441,8 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
 
   const sendComment = async (task) => {
     const body = commentDraft.trim().slice(0, 500);
-    if (!body || commentBusy || !userId) return;
+    if (!body || commentBusyRef.current || !userId) return;
+    commentBusyRef.current = true;
     setCommentBusy(true);
     setError("");
     try {
@@ -458,12 +460,14 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     } catch (sendError) {
       setError(userError(sendError, "Envoi impossible"));
     } finally {
+      commentBusyRef.current = false;
       setCommentBusy(false);
     }
   };
 
   const deleteComment = async (task, comment) => {
-    if (commentBusy) return;
+    if (commentBusyRef.current) return;
+    commentBusyRef.current = true;
     setCommentBusy(true);
     try {
       const { data, error: deleteError } = await supabase
@@ -477,6 +481,7 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
     } catch (deleteError) {
       setError(userError(deleteError, "Suppression impossible"));
     } finally {
+      commentBusyRef.current = false;
       setCommentBusy(false);
     }
   };
