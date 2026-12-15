@@ -553,7 +553,7 @@ export default function VideoCard({
       >
         <button
           type="button"
-          className="flex items-center gap-2 mb-2 text-left rounded-xl p-1 -ml-1 hover:bg-white/10 active:scale-[.98] transition"
+          className="flex items-center gap-2 mb-2 text-left rounded-xl p-1 -ml-1 translate-y-1 hover:bg-white/10 active:scale-[.98] transition"
           onClick={() => authorId && onOpenProfile?.(authorId)}
           disabled={!authorId}
           aria-label={`Voir le profil de ${profile.display_name || handleClean}`}
