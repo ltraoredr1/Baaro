@@ -1,7 +1,7 @@
-import { X } from 'lucide-react';
+import { X, Volume2, VolumeX } from 'lucide-react';
 import { VideoTranslateControls } from '../../../components/VideoTranslateControls.jsx';
 
-export function ViewerHeader({ stories, index, progress, story, videoRef, onClose }) {
+export function ViewerHeader({ stories, index, progress, story, videoRef, videoMuted, onToggleVideoSound, onClose }) {
   return (
     <div className="absolute top-0 inset-x-0 z-30 p-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent space-y-3">
       <div className="flex gap-1.5 w-full">
@@ -48,6 +48,20 @@ export function ViewerHeader({ stories, index, progress, story, videoRef, onClos
         </div>
 
         <div className="flex items-center gap-2">
+          {story.media_type === 'video' && story.media_url && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleVideoSound?.();
+              }}
+              aria-label={videoMuted ? 'Activer le son de la vidéo' : 'Couper le son de la vidéo'}
+              title={videoMuted ? 'Activer le son' : 'Couper le son'}
+              className="p-2 text-white rounded-full bg-black/40 hover:bg-black/60"
+            >
+              {videoMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            </button>
+          )}
           {story.media_type === 'video' && story.media_url && (
             <div role="presentation" onClick={(e) => e.stopPropagation()}>
               <VideoTranslateControls mediaUrl={story.media_url} videoId={story.id} videoRef={videoRef} />

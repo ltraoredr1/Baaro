@@ -17,7 +17,7 @@ const pill = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-me
 const pillOff = `${pill} bg-white/15 text-white border-white/25 hover:bg-white/25`;
 const pillOn = `${pill} bg-amber-400/90 text-black border-amber-300`;
 
-export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly, actions, onOpenProfile, onOpenProduct }) {
+export function ViewerContent({ story, userId, viewer, cart, videoRef, videoMuted, readOnly, actions, onOpenProfile, onOpenProduct }) {
   const { mediaLoading, setMediaLoading, setProgress, translatedCaption, setTranslatedCaption, next, setIsPaused, isPaused } = viewer;
   const stop = (e) => e.stopPropagation();
 
@@ -115,7 +115,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, readOnly,
             className="w-full h-full object-contain"
             autoPlay
             playsInline
-            muted
+            muted={videoMuted}
             onLoadedData={(e) => {
               setMediaLoading(false);
               // Autoplay mobile exige souvent muted ; on tente un play explicite.

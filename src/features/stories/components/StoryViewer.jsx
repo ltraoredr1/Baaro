@@ -16,7 +16,18 @@ export function StoryViewer({
   const videoRef = useRef(null);
   const audioRef = useRef(null);
   const [audioNeedsTap, setAudioNeedsTap] = useState(false);
+  const [videoSound, setVideoSound] = useState({ storyId: null, muted: true });
   const story = viewer.currentStory;
+  const videoMuted = videoSound.storyId === story?.id ? videoSound.muted : true;
+
+  const toggleVideoSound = () => {
+    const video = videoRef.current;
+    if (!video || !story) return;
+    const muted = !video.muted;
+    video.muted = muted;
+    setVideoSound({ storyId: story.id, muted });
+    if (!muted) video.play().catch(() => {});
+  };
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -84,13 +95,14 @@ export function StoryViewer({
           </>
         )}
 
-        <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} onClose={viewer.close} />
+        <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} videoMuted={videoMuted} onToggleVideoSound={toggleVideoSound} onClose={viewer.close} />
         <ViewerContent
           story={story}
           userId={userId}
           viewer={viewer}
           cart={cart}
           videoRef={videoRef}
+          videoMuted={videoMuted}
           readOnly={readOnly}
           actions={actions}
           onOpenProfile={onOpenProfile}
