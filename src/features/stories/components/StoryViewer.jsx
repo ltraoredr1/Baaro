@@ -95,6 +95,18 @@ export function StoryViewer({
         )}
 
         <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} videoMuted={videoMuted} onToggleVideoSound={toggleVideoSound} onClose={viewer.close} />
+        {actions?.reactionBurst?.storyId === story.id && (
+          <div
+            key={actions.reactionBurst.id}
+            aria-hidden="true"
+            className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none"
+          >
+            <span className="text-7xl drop-shadow-2xl animate-bounce">
+              {actions.reactionBurst.emoji}
+            </span>
+          </div>
+        )}
+
         <ViewerContent
           story={story}
           userId={userId}
@@ -124,6 +136,7 @@ export function StoryViewer({
               isMine={isMine}
               current={actions.getReaction(story)}
               busy={actions.busy}
+              reacting={actions.isReacting?.(story)}
               counts={counts[story.id]}
               onReact={actions.react}
               onShare={actions.share}

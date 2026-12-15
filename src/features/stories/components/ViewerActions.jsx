@@ -7,6 +7,7 @@ export function ViewerActions({
   isMine,
   current,
   busy,
+  reacting = false,
   counts,
   onReact,
   onShare,
@@ -66,7 +67,7 @@ export function ViewerActions({
 
         <ReactionBar
           current={current}
-          busy={busy}
+          busy={busy || reacting}
           onReact={(emoji) => onReact(story, emoji)}
         />
 

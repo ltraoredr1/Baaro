@@ -1,5 +1,5 @@
 import { userError } from "../../../lib/userError.js";
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { answerSticker, sendReply } from '../api/storiesApi.js';
 import { API_BASE } from '../../../config.js';
@@ -58,6 +58,13 @@ export function useStoryActions({
   const [reactionOverrides, setReactionOverrides] = useState({});
   // Déclencheur d'animation (explosion d'emoji) : { id, storyId, emoji }.
   const [reactionBurst, setReactionBurst] = useState(null);
+  const [reactingStories, setReactingStories] = useState({});
+
+  useEffect(() => {
+    if (!reactionBurst) return undefined;
+    const timer = setTimeout(() => setReactionBurst(null), 900);
+    return () => clearTimeout(timer);
+  }, [reactionBurst]);
 
   const reactingRef = useRef(new Set()); // une requête de réaction à la fois par story
   const sendingRef = useRef(false); // envoi / suppression exclusifs (évite les doubles clics)
@@ -91,6 +98,7 @@ export function useStoryActions({
     const key = story.id;
     if (reactingRef.current.has(key)) return;
     reactingRef.current.add(key);
+    setReactingStories((prev) => ({ ...prev, [key]: true }));
 
     const current = getMyReaction(story);
     const next = current === emoji ? null : emoji;
@@ -105,6 +113,11 @@ export function useStoryActions({
       fail('Réaction impossible', e); // l'override est retiré ci-dessous : retour à la valeur serveur
     } finally {
       reactingRef.current.delete(key);
+      setReactingStories((prev) => {
+        const rest = { ...prev };
+        delete rest[key];
+        return rest;
+      });
       setReactionOverrides((prev) => {
         const rest = { ...prev };
         delete rest[key];
@@ -269,6 +282,7 @@ export function useStoryActions({
     getReaction,
     reactionOverrides,
     reactionBurst,
+    isReacting: (story) => !!reactingStories[story?.id],
     reply,
     quickReply,
     answerQuestion,
