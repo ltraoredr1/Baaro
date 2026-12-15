@@ -101,6 +101,7 @@ export default function VideoCard({
   const handleLike = actions.handleLike || actions.toggleLike;
 
   const [captionOpen, setCaptionOpen] = useState(false);
+  const [translationOpen, setTranslationOpen] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // Le menu se ferme dès que la vidéo n'est plus à l'écran.
@@ -547,7 +548,7 @@ export default function VideoCard({
 
       {/* Infos auteur + légende + son */}
       <div
-        className="absolute left-3 right-20 bottom-28 z-20 [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
+        className="absolute left-3 right-20 bottom-28 z-20 max-h-[38vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -620,21 +621,33 @@ export default function VideoCard({
         </button>
 
         {!isImage && isActive && (
-          <div className="mt-2">
-            <VideoTranslateControls
-              mediaUrl={video.media_url || video.video_url}
-              videoId={video.id}
-              videoRef={{ current: videoRefs.current[video.id] }}
-              audioRefs={audioRefs}
-              audioId={video.id}
-              userMuted={muted}
-              muteOriginal={!!video.mute_original}
-            />
+          <div className="mt-1.5">
+            <button
+              type="button"
+              onClick={() => setTranslationOpen((open) => !open)}
+              className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white/85 border border-white/15"
+              aria-expanded={translationOpen}
+            >
+              Traduire {translationOpen ? "−" : "+"}
+            </button>
+            {translationOpen && (
+              <div className="mt-2 rounded-xl bg-black/55 p-2">
+                <VideoTranslateControls
+                  mediaUrl={video.media_url || video.video_url}
+                  videoId={video.id}
+                  videoRef={{ current: videoRefs.current[video.id] }}
+                  audioRefs={audioRefs}
+                  audioId={video.id}
+                  userMuted={muted}
+                  muteOriginal={!!video.mute_original}
+                />
+              </div>
+            )}
           </div>
         )}
 
-        <div className="mt-2 flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 text-[12px] text-white/65 min-w-0 flex-1">
+        <div className="mt-1 flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1 text-[11px] text-white/60 min-w-0 flex-1">
             <Music2 size={13} className="shrink-0" />
             <span className="truncate">
               {sound
