@@ -826,6 +826,17 @@ async function handlePinComment(admin, user, body, req) {
   }
   const { error: updateError } = await admin.from(table).update({ is_pinned: pinned }).eq("id", comment.id);
   if (updateError) {
+    // Les index uniques empêchent plusieurs commentaires épinglés.
+    if (updateError.code === "23505") {
+      return {
+        status: 409,
+        body: {
+          ok: false,
+          error: "Un autre commentaire vient d'être épinglé. Actualise le fil puis réessaie.",
+          conflict: "comment_already_pinned",
+        },
+      };
+    }
     console.error("[social] comment.pin", updateError.message || updateError);
     return { status: 500, body: { ok: false, error: "Épinglage impossible" } };
   }
