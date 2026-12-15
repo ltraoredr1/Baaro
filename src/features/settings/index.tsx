@@ -73,6 +73,7 @@ import { clearSmsNumbers } from "../../lib/smsFallback.js";
 import { NotificationPrefsPanel } from "./NotificationPrefsPanel.jsx";
 import NotificationSoundSettings from "./NotificationSoundSettings.jsx";
 import BlockedUsersPanel from "./BlockedUsersPanel.jsx";
+import ModerationPanel from "./ModerationPanel.jsx";
 import { PushSettings } from "../../components/PushSettings.jsx";
 import { useSimpleMode } from "../../lib/simpleMode.js";
 
@@ -2064,6 +2065,8 @@ export default function SettingsTab({
           <BlockedUsersPanel user_id={user.id} t={t} />
         </CollapsibleSection>
       )}
+
+      {user?.id && <ModerationPanel key={user.id} />}
 
       {/* 2FA status (affichage) */}
       {mfaVisible && (

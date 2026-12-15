@@ -65,6 +65,92 @@ function isAllowedMedia(folder, contentType, ext) {
   return Boolean(MIME_BY_FOLDER[folder]?.has(mime)) && !["html", "htm", "xhtml", "svg", "svgz"].includes(safeExt(ext));
 }
 
+/** Retire le vocal d'un commentaire supprimé, sauf s'il sert encore ailleurs. */
+async function removeCommentAudio(admin, authorId, url) {
+  if (!url) return false;
+  try {
+    const r2 = getR2();
+    const prefix = `${r2.publicBase}/`;
+    const objectKey = r2.publicBase && url.startsWith(prefix)
+      ? url.slice(prefix.length).split(/[?#]/, 1)[0]
+      : "";
+    const keyMatch = objectKey.match(/^comments\/([0-9a-f-]{36})\/[a-z0-9_-]+\.[a-z0-9]{1,10}$/i);
+    if (!keyMatch || keyMatch[1].toLowerCase() !== String(authorId).toLowerCase()) return false;
+    const checks = await Promise.all([
+      admin.from("posts").select("id").eq("media_url", url).limit(1),
+      admin.from("posts").select("id").contains("media_urls", [{ url }]).limit(1),
+      admin.from("videos").select("id").eq("video_url", url).limit(1),
+      admin.from("video_comments").select("id").eq("audio_url", url).limit(1),
+      admin.from("comments").select("id").like("text", `[vocal] ${url}%`).limit(1),
+      admin.from("stories").select("id").eq("media_url", url).limit(1),
+      admin.from("story_highlight_items").select("id").eq("media_url", url).limit(1),
+    ]);
+    const failedCheck = checks.find(({ error }) => error);
+    if (failedCheck) throw failedCheck.error;
+    if (checks.some(({ data }) => data?.length)) return false;
+    await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
+    await admin.from("media_assets").delete()
+      .eq("bucket", r2.bucket).eq("object_key", objectKey).eq("owner_id", authorId);
+    return true;
+  } catch (cleanupError) {
+    // La suppression du commentaire reste acquise; un échec média ne doit pas la masquer.
+    console.warn("[media:comment audio cleanup]", cleanupError);
+    return false;
+  }
+}
+
+/** Décision d'un administrateur sur un commentaire signalé. */
+async function moderateComment(admin, user, body) {
+  const { kind, decision } = body;
+  const commentId = String(body.comment_id || "");
+  if (!["post", "video"].includes(kind) || !["delete", "dismiss"].includes(decision) || !/^[0-9a-f-]{36}$/i.test(commentId)) {
+    return { status: 400, body: { ok: false, error: "Demande invalide" } };
+  }
+  const { data: profile, error: profileError } = await admin
+    .from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.is_admin !== true) {
+    return { status: 403, body: { ok: false, error: "Accès réservé aux administrateurs" } };
+  }
+
+  const table = kind === "post" ? "comments" : "video_comments";
+  const { data: comment, error: readError } = await admin
+    .from(table)
+    .select(kind === "post" ? "id, author_id, text" : "id, author_id, content, audio_url")
+    .eq("id", commentId)
+    .maybeSingle();
+  if (readError) throw readError;
+  if (!comment) return { status: 404, body: { ok: false, error: "Commentaire déjà supprimé" } };
+
+  const content = kind === "post" ? comment.text : [comment.content, comment.audio_url].filter(Boolean).join("\n");
+  const { error: logError } = await admin.from("comment_moderation_log").insert({
+    moderator_id: user.id,
+    kind,
+    comment_id: comment.id,
+    author_id: comment.author_id,
+    content,
+    action: decision,
+  });
+  if (logError) throw logError;
+
+  if (decision === "dismiss") {
+    const { error } = await admin
+      .from("comment_reports")
+      .update({ resolved_at: new Date().toISOString() })
+      .eq(kind === "post" ? "comment_id" : "video_comment_id", comment.id)
+      .is("resolved_at", null);
+    if (error) throw error;
+    return { status: 200, body: { ok: true } };
+  }
+
+  const { error: deleteError } = await admin.from(table).delete().eq("id", comment.id);
+  if (deleteError) throw deleteError;
+  // Le journal garde le texte et l’adresse du vocal ; le fichier est retiré du stockage.
+  const audioUrl = kind === "post" ? /^\[vocal\]\s+(\S+)/.exec(comment.text || "")?.[1] : comment.audio_url;
+  await removeCommentAudio(admin, comment.author_id, audioUrl);
+  return { status: 200, body: { ok: true } };
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Méthode non autorisée" });
@@ -83,6 +169,16 @@ export default async function handler(req, res) {
   catch (e) { return res.status(e.status || 401).json({ ok: false, error: e.message || "Non authentifié" }); }
 
   const body = req.body || {};
+
+  if (body.action === "moderate_comment") {
+    try {
+      const result = await moderateComment(admin, user, body);
+      return res.status(result.status).json(result.body);
+    } catch (e) {
+      console.error("[media:moderate_comment]", e);
+      return res.status(500).json({ ok: false, error: "Modération impossible pour le moment" });
+    }
+  }
 
   // Suppression autorisée à l'auteur du commentaire ou au propriétaire de la vidéo.
   // Le serveur supprime aussi le vocal R2, même si son propriétaire est un autre membre.
@@ -118,36 +214,7 @@ export default async function handler(req, res) {
       if (deleteError) throw deleteError;
       if (!deleted?.length) return res.status(409).json({ ok: false, error: "Commentaire déjà supprimé" });
 
-      let audioRemoved = false;
-      try {
-        const r2 = getR2();
-        const prefix = `${r2.publicBase}/`;
-        const objectKey = r2.publicBase && comment.audio_url?.startsWith(prefix)
-          ? comment.audio_url.slice(prefix.length).split(/[?#]/, 1)[0]
-          : "";
-        const keyMatch = objectKey.match(/^comments\/([0-9a-f-]{36})\/[a-z0-9_-]+\.[a-z0-9]{1,10}$/i);
-        if (keyMatch && keyMatch[1].toLowerCase() === String(comment.author_id).toLowerCase()) {
-          const checks = await Promise.all([
-            admin.from("posts").select("id").eq("media_url", comment.audio_url).limit(1),
-            admin.from("posts").select("id").contains("media_urls", [{ url: comment.audio_url }]).limit(1),
-            admin.from("videos").select("id").eq("video_url", comment.audio_url).limit(1),
-            admin.from("video_comments").select("id").eq("audio_url", comment.audio_url).limit(1),
-            admin.from("stories").select("id").eq("media_url", comment.audio_url).limit(1),
-            admin.from("story_highlight_items").select("id").eq("media_url", comment.audio_url).limit(1),
-          ]);
-          const failedCheck = checks.find(({ error }) => error);
-          if (failedCheck) throw failedCheck.error;
-          if (!checks.some(({ data }) => data?.length)) {
-            await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: objectKey }));
-            await admin.from("media_assets").delete()
-              .eq("bucket", r2.bucket).eq("object_key", objectKey).eq("owner_id", comment.author_id);
-            audioRemoved = true;
-          }
-        }
-      } catch (cleanupError) {
-        // La suppression du commentaire reste acquise; un échec média ne doit pas la masquer.
-        console.warn("[media:delete_video_comment cleanup]", cleanupError);
-      }
+      const audioRemoved = await removeCommentAudio(admin, comment.author_id, comment.audio_url);
       return res.status(200).json({ ok: true, audio_removed: audioRemoved });
     } catch (e) {
       console.error("[media:delete_video_comment]", e);
