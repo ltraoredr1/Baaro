@@ -882,7 +882,7 @@ export default function VideoCard({
       {/* Barre de progression : tap ou glisser (vidéos uniquement) */}
       {!isImage && (
         <div
-          className="absolute left-3 right-3 bottom-12 z-30 h-5 flex items-end pb-1 cursor-pointer"
+          className="absolute left-3 right-3 bottom-2 z-30 h-5 flex items-end pb-1 cursor-pointer"
           style={{ touchAction: "none" }}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={handleSeekStart}
@@ -909,7 +909,7 @@ export default function VideoCard({
       )}
 
       <div
-        className="absolute bottom-2 left-3 right-3 z-30 flex items-center justify-between text-[10px] text-white/65"
+        className="absolute bottom-10 left-3 right-3 z-30 flex items-center justify-between text-[10px] text-white/65"
         onClick={(e) => e.stopPropagation()}
       >
         <span className="flex items-center gap-1">
