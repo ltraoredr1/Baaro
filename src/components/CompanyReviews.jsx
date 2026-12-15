@@ -1,5 +1,5 @@
 import { userError } from "../lib/userError.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TranslateButton from "./TranslateButton.jsx";
 import { Star } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -25,8 +25,10 @@ export default function CompanyReviews({ companyId, user_id }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const requestRef = useRef(0);
+  const submittingRef = useRef(false);
 
-  async function load() {
+  async function load(requestId) {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -37,6 +39,7 @@ export default function CompanyReviews({ companyId, user_id }) {
         .limit(50);
 
       if (error) throw error;
+      if (requestId !== requestRef.current) return;
       setReviews(data || []);
 
       if (user_id) {
@@ -47,6 +50,7 @@ export default function CompanyReviews({ companyId, user_id }) {
           .eq("user_id", user_id)
           .maybeSingle();
         if (mineError) throw mineError;
+        if (requestId !== requestRef.current) return;
         setMyReview(mine || null);
         if (mine) {
           setRating(mine.rating);
@@ -62,14 +66,22 @@ export default function CompanyReviews({ companyId, user_id }) {
       }
     } catch (err) {
       console.error(err);
-      setReviews([]);
+      if (requestId === requestRef.current) setReviews([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (companyId) load();
+    const requestId = ++requestRef.current;
+    if (companyId) {
+      load(requestId);
+    } else {
+      setReviews([]);
+      setMyReview(null);
+      setLoading(false);
+    }
+    return () => { requestRef.current += 1; };
   }, [companyId, user_id]);
 
   async function handleSubmit(e) {
@@ -78,22 +90,29 @@ export default function CompanyReviews({ companyId, user_id }) {
       showToast("Connecte-toi pour laisser un avis", "error");
       return;
     }
+    if (!companyId || submittingRef.current) return;
 
+    submittingRef.current = true;
+    const requestId = requestRef.current;
+    const companyAtSubmit = companyId;
+    const reviewAtSubmit = myReview;
     setSubmitting(true);
     try {
-      if (myReview) {
+      if (reviewAtSubmit) {
         const { error } = await supabase
           .from("company_reviews")
           .update({
             rating,
             comment: comment.trim() || null,
           })
-          .eq("id", myReview.id);
+          .eq("id", reviewAtSubmit.id)
+          .eq("company_id", companyAtSubmit)
+          .eq("user_id", user_id);
         if (error) throw error;
         showToast("Avis mis à jour", "success");
       } else {
         const { error } = await supabase.from("company_reviews").insert({
-          company_id: companyId,
+          company_id: companyAtSubmit,
           user_id: user_id,
           rating,
           comment: comment.trim() || null,
@@ -101,10 +120,12 @@ export default function CompanyReviews({ companyId, user_id }) {
         if (error) throw error;
         showToast("Merci pour ton avis !", "success");
       }
-      await load();
+      if (requestId !== requestRef.current) return;
+      await load(requestId);
     } catch (err) {
       showToast(userError(err, "Erreur"), "error");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

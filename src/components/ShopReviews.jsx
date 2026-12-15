@@ -1,5 +1,5 @@
 import { userError } from "../lib/userError.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TranslateButton from "./TranslateButton.jsx";
 import { Star } from "lucide-react";
 import { COLORS } from "../theme.js";
@@ -23,14 +23,18 @@ export default function ShopReviews({ shopId, user_id }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const requestRef = useRef(0);
+  const submittingRef = useRef(false);
 
-  async function loadReviews() {
+  async function loadReviews(requestId) {
     const { data, error } = await supabase
       .from("shop_reviews")
       .select("id, rating, comment, created_at")
       .eq("shop_id", shopId)
       .order("created_at", { ascending: false })
       .limit(50);
+
+    if (requestId !== requestRef.current) return;
 
     if (error) {
       console.error(error);
@@ -40,7 +44,7 @@ export default function ShopReviews({ shopId, user_id }) {
     }
   }
 
-  async function checkCanReview() {
+  async function checkCanReview(requestId) {
     if (!user_id || !shopId) {
       setCanReview(false);
       setEligibleOrderId(null);
@@ -56,6 +60,7 @@ export default function ShopReviews({ shopId, user_id }) {
       .eq("status", "delivered");
 
     if (ordersError) throw ordersError;
+    if (requestId !== requestRef.current) return;
 
     if (!orders || orders.length === 0) {
       setCanReview(false);
@@ -71,6 +76,7 @@ export default function ShopReviews({ shopId, user_id }) {
       .in("order_id", orderIds);
 
     if (reviewsError) throw reviewsError;
+    if (requestId !== requestRef.current) return;
 
     const reviewedIds = new Set((existing || []).map((r) => r.order_id));
     const eligible = orders.find((o) => !reviewedIds.has(o.id));
@@ -85,25 +91,30 @@ export default function ShopReviews({ shopId, user_id }) {
   }
 
   useEffect(() => {
+    const requestId = ++requestRef.current;
     (async () => {
       setLoading(true);
       try {
-        await Promise.all([loadReviews(), checkCanReview()]);
+        await Promise.all([loadReviews(requestId), checkCanReview(requestId)]);
       } catch (error) {
         console.error("[shop-reviews] eligibility", error);
         showToast(userError(error, "Impossible de vérifier ton éligibilité aux avis."), "error");
         setCanReview(false);
         setEligibleOrderId(null);
       } finally {
-        setLoading(false);
+        if (requestId === requestRef.current) setLoading(false);
       }
     })();
+    return () => { requestRef.current += 1; };
   }, [shopId, user_id]);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!eligibleOrderId || !user_id) return;
+    if (!eligibleOrderId || !user_id || submittingRef.current) return;
 
+    submittingRef.current = true;
+    const requestId = requestRef.current;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const { error } = await supabase.from("shop_reviews").insert({
@@ -115,14 +126,16 @@ export default function ShopReviews({ shopId, user_id }) {
       });
 
       if (error) throw error;
+      if (requestId !== requestRef.current) return;
 
       showToast("Merci pour ton avis !", "success");
       setComment("");
       setRating(5);
-      await Promise.all([loadReviews(), checkCanReview()]);
+      await Promise.all([loadReviews(requestId), checkCanReview(requestId)]);
     } catch (err) {
       showToast(userError(err, "Erreur lors de l'envoi"), "error");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
