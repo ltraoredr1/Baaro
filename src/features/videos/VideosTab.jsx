@@ -427,7 +427,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   const [hashtagPageTag, setHashtagPageTag] = useState(null);
 
   useEffect(() => {
-    const tag = String(initialHashtag || "").replace(/^#/, "").trim();
+    const tag = String(initialHashtag || "").replace(/^#/, "").trim().normalize("NFC").toLowerCase();
     if (!tag) return;
     setHashtagPageTag(tag);
     onHashtagOpened?.();

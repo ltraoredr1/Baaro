@@ -20,6 +20,7 @@ export const EMPTY_RESULTS = Object.freeze({
 /** Trim, espaces multiples réduits, longueur bornée. */
 export function normalizeQuery(query) {
   return String(query ?? '')
+    .normalize('NFC')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_QUERY_LENGTH);

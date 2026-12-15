@@ -13,7 +13,7 @@ import {
  * À brancher dans le routeur (ex. ?hashtag=baaro ou /hashtag/:tag).
  */
 export default function HashtagPage({ tag, onBack, onOpenVideo }) {
-  const clean = String(tag || "").replace(/^#/, "").trim();
+  const clean = String(tag || "").replace(/^#/, "").trim().normalize("NFC").toLowerCase();
   const [rows, setRows] = useState([]);
   const [challenges, setChallenges] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +33,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
         setRows(board);
         setChallenges(
           (chal || []).filter(
-            (c) => c.hashtag?.toLowerCase() === clean.toLowerCase(),
+            (c) => String(c.hashtag || "").replace(/^#/, "").trim().normalize("NFC").toLowerCase() === clean,
           ),
         );
       } catch (e) {
