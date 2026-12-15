@@ -1,7 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient.js";
+import { API_BASE } from "../config.js";
 
 const TABLES = { post: "comment_likes", video: "video_comment_likes" };
+
+/** Prévient l'auteur du commentaire. Silencieux : un échec ne gêne pas le « j'aime ». */
+async function notifyLike(kind, commentId) {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    await fetch(`${API_BASE}/api/social`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: "comment_liked", kind, comment_id: commentId }),
+    });
+  } catch (error) {
+    console.warn("[comment-likes] notification", error);
+  }
+}
 
 /** « J'aime » des commentaires affichés : état personnel, total et bascule immédiate. */
 export function useCommentLikes(kind, comments, userId, onError) {
@@ -67,6 +83,7 @@ export function useCommentLikes(kind, comments, userId, onError) {
         : await supabase.from(table).delete().eq("comment_id", comment.id).eq("user_id", userId);
       if (error?.code === "23505") apply(true, before); // déjà aimé ailleurs
       else if (error) throw error;
+      else if (liked && comment.author_id && comment.author_id !== userId) void notifyLike(kind, comment.id);
     } catch (error) {
       console.warn("[comment-likes]", error);
       apply(!liked, before);

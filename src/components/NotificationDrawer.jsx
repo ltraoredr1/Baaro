@@ -87,6 +87,14 @@ function messageForNotification(notification, profile) {
     case "video_comment_reply":
       return `${label} a répondu à votre commentaire`;
 
+    case "comment_like":
+    case "video_comment_like":
+      return `${label} a aimé votre commentaire`;
+
+    case "comment_mention":
+    case "video_comment_mention":
+      return `${label} vous a mentionné dans un commentaire`;
+
     case "video_comment":
       return `${label} a commenté votre vidéo`;
 

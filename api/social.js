@@ -120,8 +120,8 @@ function sanitizeComment(value) {
 }
 
 /** Anti-spam par membre. Renvoie une réponse d'erreur, ou null si tout va bien. */
-async function limitComments(req, userId, key) {
-  const limiter = await rateLimitAsync(req, { key: `${key}-${userId}`, max: 12, windowMs: 60_000 });
+async function limitComments(req, userId, key, max = 12) {
+  const limiter = await rateLimitAsync(req, { key: `${key}-${userId}`, max, windowMs: 60_000 });
   if (limiter.ok) return null;
   if (limiter.status === 429) {
     return { status: 429, body: { ok: false, error: "Tu commentes trop vite. Réessaie dans un instant." } };
@@ -442,6 +442,47 @@ async function handleMessageSent(admin, user, body) {
   };
 }
 
+const MENTION_RE = /(^|[^\w@.])@([a-z0-9_.]{3,30})/gi;
+const MENTION_RULES = {
+  post: { type: "comment_mention", verb: "vous a mentionné dans un commentaire" },
+  video: { type: "video_comment_mention", verb: "vous a mentionné dans un commentaire" },
+};
+
+function extractMentions(text) {
+  const found = new Set();
+  const clean = String(text || "").replace(/^\[vocal\]\s+\S+/, "").replace(/https?:\/\/\S+/gi, " ");
+  for (const match of clean.matchAll(MENTION_RE)) {
+    found.add(match[2].toLowerCase().replace(/\.+$/, ""));
+    if (found.size >= 5) break;
+  }
+  return [...found].filter((handle) => handle.length >= 3);
+}
+
+async function notifyMentions(admin, { actorId, contentType, contentId, commentId, text, skip = [] }) {
+  const handles = extractMentions(text);
+  if (!handles.length) return;
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, handle")
+    .in("handle", handles.map((handle) => `@${handle}`));
+  if (error) throw error;
+  const excluded = new Set([actorId, ...skip].filter(Boolean));
+  const ids = [...new Set((data || []).map((row) => row.id))].filter((id) => !excluded.has(id));
+  const recipients = await excludeBlockedRecipients(admin, actorId, ids);
+  await Promise.all(recipients.map((recipientId) =>
+    insertNotificationAndPush(admin, {
+      recipientId,
+      actorId,
+      rule: MENTION_RULES[contentType],
+      sourceId: contentId,
+      idempotencyKey: `comment-mention:${contentType}:${commentId}:${recipientId}`,
+      preview: clip(text, 120),
+      contentType,
+      targetId: contentId,
+    }).catch((err) => console.warn("[social] mention notify", err?.message || err))
+  ));
+}
+
 async function moderateComment(text, contentType) {
   const baseUrl = process.env.BAARO_PYTHON_URL;
   const secret = process.env.BAARO_PYTHON_SECRET;
@@ -661,6 +702,21 @@ async function handleComment(admin, user, body, req) {
     text,
   });
 
+  // Mentions : seulement sur du contenu public, jamais deux fois la même personne.
+  const publicContent = contentType === "post"
+    ? (content.audience || "public") === "public"
+    : ["public", "unlisted"].includes(content.visibility);
+  if (publicContent && typed) {
+    await notifyMentions(admin, {
+      actorId: user.id,
+      contentType,
+      contentId,
+      commentId: data.id,
+      text: typed,
+      skip: [content.authorId, parentAuthorId],
+    }).catch((err) => console.warn("[social] mentions", err?.message || err));
+  }
+
   return { status: 200, body: { ok: true, comment_id: data.id } };
 }
 
@@ -719,6 +775,109 @@ async function handleEditComment(admin, user, body, req) {
     return { status: 500, body: { ok: false, error: "Modification impossible" } };
   }
   return { status: 200, body: { ok: true } };
+}
+
+/** Épingle ou désépingle un commentaire : réservé à l'auteur de la publication ou de la vidéo. */
+async function handlePinComment(admin, user, body, req) {
+  const kind = body.kind === "video" ? "video" : body.kind === "post" ? "post" : "";
+  if (!kind || !isUuid(body.comment_id)) {
+    return { status: 400, body: { ok: false, error: "Commentaire invalide" } };
+  }
+  const limited = await limitComments(req, user.id, "comment-pin", 20);
+  if (limited) return limited;
+
+  const table = kind === "post" ? "comments" : "video_comments";
+  const foreignKey = kind === "post" ? "post_id" : "video_id";
+  const { data: comment, error } = await admin
+    .from(table)
+    .select(`id, ${foreignKey}, parent_comment_id`)
+    .eq("id", body.comment_id)
+    .maybeSingle();
+  if (error) {
+    console.error("[social] comment.pin.read", error.message || error);
+    return { status: 503, body: { ok: false, error: "Action impossible pour le moment." } };
+  }
+  if (!comment) return { status: 404, body: { ok: false, error: "Commentaire introuvable" } };
+
+  const content = await loadContent(admin, kind, comment[foreignKey]);
+  if (!content?.authorId || content.authorId !== user.id) {
+    return { status: 403, body: { ok: false, error: "Seul l'auteur peut épingler un commentaire." } };
+  }
+
+  const pinned = body.pinned !== false;
+  if (pinned && comment.parent_comment_id) {
+    return { status: 400, body: { ok: false, error: "Seul un commentaire principal peut être épinglé." } };
+  }
+  if (pinned) {
+    const { error: clearError } = await admin
+      .from(table)
+      .update({ is_pinned: false })
+      .eq(foreignKey, comment[foreignKey])
+      .eq("is_pinned", true);
+    if (clearError) {
+      console.error("[social] comment.pin.clear", clearError.message || clearError);
+      return { status: 500, body: { ok: false, error: "Épinglage impossible" } };
+    }
+  }
+  const { error: updateError } = await admin.from(table).update({ is_pinned: pinned }).eq("id", comment.id);
+  if (updateError) {
+    console.error("[social] comment.pin", updateError.message || updateError);
+    return { status: 500, body: { ok: false, error: "Épinglage impossible" } };
+  }
+  return { status: 200, body: { ok: true, pinned } };
+}
+
+/** Prévient l'auteur d'un commentaire qu'il a été aimé (une seule fois par membre). */
+async function handleCommentLiked(admin, user, body, req) {
+  const kind = body.kind === "video" ? "video" : body.kind === "post" ? "post" : "";
+  if (!kind || !isUuid(body.comment_id)) {
+    return { status: 400, body: { ok: false, error: "Commentaire invalide" } };
+  }
+  const limited = await limitComments(req, user.id, "comment-like-notify", 40);
+  if (limited) return limited;
+
+  const table = kind === "post" ? "comments" : "video_comments";
+  const foreignKey = kind === "post" ? "post_id" : "video_id";
+  const textColumn = kind === "post" ? "text" : "content";
+  const { data: comment, error } = await admin
+    .from(table)
+    .select(`id, author_id, ${foreignKey}, ${textColumn}`)
+    .eq("id", body.comment_id)
+    .maybeSingle();
+  if (error) {
+    console.error("[social] comment.like.read", error.message || error);
+    return { status: 503, body: { ok: false, error: "Action impossible pour le moment." } };
+  }
+  if (!comment) return { status: 404, body: { ok: false, error: "Commentaire introuvable" } };
+  if (comment.author_id === user.id) return { status: 200, body: { ok: true, notified: false, reason: "self" } };
+
+  // Le « j'aime » doit réellement exister.
+  const { data: like, error: likeError } = await admin
+    .from(kind === "post" ? "comment_likes" : "video_comment_likes")
+    .select("comment_id")
+    .eq("comment_id", comment.id)
+    .eq("user_id", user.id)
+    .limit(1);
+  if (likeError) {
+    console.error("[social] comment.like.check", likeError.message || likeError);
+    return { status: 503, body: { ok: false, error: "Action impossible pour le moment." } };
+  }
+  if (!like?.length) return { status: 409, body: { ok: false, error: "Interaction non constatée" } };
+
+  const notified = await insertNotificationAndPush(admin, {
+    recipientId: comment.author_id,
+    actorId: user.id,
+    rule: {
+      type: kind === "post" ? "comment_like" : "video_comment_like",
+      verb: "a aimé votre commentaire",
+    },
+    sourceId: comment[foreignKey],
+    idempotencyKey: `comment-like:${kind}:${comment.id}:${user.id}`,
+    preview: clip(String(comment[textColumn] || "").replace(/^\[vocal\]\s+\S+\s*/, "") || VOICE_PLACEHOLDER, 120),
+    contentType: kind,
+    targetId: comment[foreignKey],
+  });
+  return { status: 200, body: { ok: true, notified } };
 }
 
 async function notifyStoryAudience(admin, authorId, storyId) {
@@ -1359,6 +1518,16 @@ export default async function handler(req, res) {
 
     if (action === "comment_edit") {
       const result = await handleEditComment(admin, user, body, req);
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === "comment_pin") {
+      const result = await handlePinComment(admin, user, body, req);
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === "comment_liked") {
+      const result = await handleCommentLiked(admin, user, body, req);
       return res.status(result.status).json(result.body);
     }
 

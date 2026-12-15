@@ -54,6 +54,8 @@ import { TranslateButton } from "@/components/TranslateButton.jsx";
 import { orderThreads } from "@/lib/commentThreads.js";
 import { useCommentLikes } from "@/lib/useCommentLikes.js";
 import CommentActions from "@/components/CommentActions.jsx";
+import CommentText from "@/components/CommentText.jsx";
+import MentionSuggestions from "@/components/MentionSuggestions.jsx";
 import { ImageTranslateControls } from "@/components/ImageTranslateControls.jsx";
 import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx";
 import { GuestBanner } from "@/components/GuestBanner.jsx";
@@ -994,6 +996,8 @@ export function FeedTab({
   const commentsChannelRef = useRef({});
   const commentsRequestRef = useRef({});
   const commentsLimitRef = useRef({});
+  const [commentSort, setCommentSort] = useState("recent");
+  const [revealedComments, setRevealedComments] = useState({});
   const commentsMapRef = useRef({});
   commentsMapRef.current = commentsMap;
   const commentLikes = useCommentLikes(
@@ -1898,12 +1902,29 @@ export function FeedTab({
         .eq("post_id", postId)
         .order("created_at", { ascending: false })
         .limit(limit);
-      let { data, error, count } = await query("id, text, created_at, updated_at, parent_comment_id, author_id, likes_count");
+      const FULL = "id, text, created_at, updated_at, parent_comment_id, author_id, likes_count, is_pinned, hidden_at";
+      let { data, error, count } = await query(FULL);
       // Base pas encore migrée : les commentaires restent lisibles.
-      if (error?.code === "42703") ({ data, error, count } = await query("id, text, created_at, author_id"));
+      const missing = (e) => e?.code === "42703" || e?.code === "PGRST204";
+      if (missing(error)) ({ data, error, count } = await query("id, text, created_at, updated_at, parent_comment_id, author_id, likes_count"));
+      if (missing(error)) ({ data, error, count } = await query("id, text, created_at, author_id"));
       if (error) throw error;
       if (commentsRequestRef.current[postId] !== requestId) return;
-      const rows = (data || []).reverse().map((c) => ({
+      const hasMore = (count || 0) > (data || []).length;
+      const loaded = [...(data || [])].reverse();
+      // Le commentaire épinglé reste visible même s'il est plus ancien que la page chargée.
+      if (!loaded.some((c) => c.is_pinned)) {
+        const { data: pinned } = await supabase
+          .from("comments")
+          .select(`${FULL}, profiles:author_id(display_name, handle, avatar_url)`)
+          .eq("post_id", postId)
+          .eq("is_pinned", true)
+          .limit(1)
+          .maybeSingle();
+        if (commentsRequestRef.current[postId] !== requestId) return;
+        if (pinned && !loaded.some((c) => c.id === pinned.id)) loaded.unshift(pinned);
+      }
+      const rows = loaded.map((c) => ({
         id: c.id,
         text: c.text,
         author: c.profiles?.display_name || c.profiles?.handle || "Membre",
@@ -1914,12 +1935,14 @@ export function FeedTab({
         updated_at: c.updated_at,
         parent_comment_id: c.parent_comment_id || null,
         likes_count: c.likes_count || 0,
+        is_pinned: !!c.is_pinned,
+        hidden_at: c.hidden_at || null,
       }));
-      commentsLimitRef.current[postId] = rows.length;
+      commentsLimitRef.current[postId] = (data || []).length;
       setCommentsMap((prev) => ({ ...prev, [postId]: rows }));
       setCommentMeta((prev) => ({
         ...prev,
-        [postId]: { total: count ?? rows.length, hasMore: (count || 0) > rows.length, loading: false, error: false },
+        [postId]: { total: count ?? rows.length, hasMore, loading: false, error: false },
       }));
       setPosts((prev) =>
         prev.map((p) => (p.id === postId ? { ...p, comments_count: count ?? rows.length } : p))
@@ -1955,6 +1978,8 @@ export function FeedTab({
                         text: row.text ?? item.text,
                         updated_at: row.updated_at ?? item.updated_at,
                         likes_count: row.likes_count ?? item.likes_count,
+                        is_pinned: row.is_pinned ?? item.is_pinned,
+                        hidden_at: row.hidden_at === undefined ? item.hidden_at : row.hidden_at,
                       }
                     : item),
                 }
@@ -2070,6 +2095,24 @@ export function FeedTab({
       handleDbError(error, showToast, "Modification impossible");
     }
   };
+  const pinComment = async (postId, commentId, pinned) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expirée");
+      const res = await fetch(`${API_BASE}/api/social`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "comment_pin", kind: "post", comment_id: commentId, pinned }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error((res.status < 500 && result.error) || "Épinglage impossible");
+      await loadComments(postId);
+      showToast(pinned ? "Commentaire épinglé" : "Commentaire désépinglé", "success");
+    } catch (error) {
+      handleDbError(error, showToast, "Épinglage impossible");
+    }
+  };
+
   const handleDeleteComment = async (postId, commentId) => {
     if (!activeUserId) return;
     if (!window.confirm("Supprimer ce commentaire ?")) return;
@@ -3292,7 +3335,33 @@ export function FeedTab({
                   <p className="text-center text-[11px] opacity-60">Aucun commentaire. Sois le premier !</p>
                 )}
 
-                {orderThreads(commentsMap[post.id]).map((c) => {
+                {(commentsMap[post.id]?.length || 0) > 1 && (
+                  <div className="flex gap-1.5" role="group" aria-label="Trier les commentaires">
+                    {[["recent", "Récents"], ["top", "Populaires"]].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={commentSort === value}
+                        onClick={() => setCommentSort(value)}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${commentSort === value ? "bg-white text-black" : "bg-white/10 opacity-70"}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {orderThreads(commentsMap[post.id], { sort: commentSort }).map((c) => {
+                  if (c.hidden_at && c.author_id !== activeUserId && !revealedComments[c.id]) {
+                    return (
+                      <div key={c.id} className={`rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] opacity-70 ${c.depth ? "ml-5" : ""}`}>
+                        Commentaire masqué après des signalements.{" "}
+                        <button type="button" onClick={() => setRevealedComments((prev) => ({ ...prev, [c.id]: true }))} className="font-bold underline">
+                          Afficher
+                        </button>
+                      </div>
+                    );
+                  }
                   const { voiceUrl, caption } = parseComment(c.text);
                   const isReply = c.depth > 0;
                   const openAuthor = () => onOpenProfile?.(c.author_id);
@@ -3315,6 +3384,9 @@ export function FeedTab({
                           <button type="button" onClick={openAuthor} className="font-bold !text-baaro-ivory">
                             {c.handle ? `@${String(c.handle).replace(/^@/, "")}` : c.author}
                           </button>
+                          {c.is_pinned && (
+                            <span className="text-[10px] font-bold text-baaro-gold">📌 Épinglé</span>
+                          )}
                           {c.author_id === post.author_id && !post.is_shadow && (
                             <span className="text-[10px] px-1.5 rounded-full bg-white/10 font-bold">Auteur</span>
                           )}
@@ -3350,7 +3422,7 @@ export function FeedTab({
                           </div>
                         ) : (
                           <>
-                            {caption ? <p className="mt-0.5 !text-baaro-muted whitespace-pre-wrap break-words">{translatedMap[c.id] || caption}</p> : null}
+                            {caption ? <CommentText text={translatedMap[c.id] || caption} onOpenProfile={onOpenProfile} className="mt-0.5 !text-baaro-muted" /> : null}
                             {voiceUrl && (
                               <audio src={voiceUrl} controls preload="none" className="mt-1 h-8 w-full max-w-[220px]" />
                             )}
@@ -3387,6 +3459,11 @@ export function FeedTab({
                                 Modifier
                               </button>
                             )}
+                            {post.author_id === activeUserId && !c.depth && (
+                              <button type="button" onClick={() => pinComment(post.id, c.id, !c.is_pinned)} className="text-[11px] font-bold opacity-60 hover:opacity-100">
+                                {c.is_pinned ? "Désépingler" : "Épingler"}
+                              </button>
+                            )}
                             {(c.author_id === activeUserId || post.author_id === activeUserId) && (
                               <button type="button" onClick={() => handleDeleteComment(post.id, c.id)} className="text-[11px] font-bold text-[var(--baaro-danger)] opacity-70 hover:opacity-100">
                                 Supprimer
@@ -3409,6 +3486,10 @@ export function FeedTab({
                         <button type="button" onClick={() => setReplyTo((prev) => ({ ...prev, [post.id]: null }))} className="opacity-60">✕</button>
                       </div>
                     )}
+                    <MentionSuggestions
+                      value={newCommentText[post.id] || ""}
+                      onChange={(next) => setNewCommentText((prev) => ({ ...prev, [post.id]: next }))}
+                    />
                     <div className="flex items-center gap-2">
                       <input
                         value={newCommentText[post.id] || ""}

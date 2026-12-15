@@ -140,6 +140,9 @@ async function moderateComment(admin, user, body) {
       .eq(kind === "post" ? "comment_id" : "video_comment_id", comment.id)
       .is("resolved_at", null);
     if (error) throw error;
+    // Le commentaire masqué automatiquement redevient visible.
+    const { error: showError } = await admin.from(table).update({ hidden_at: null }).eq("id", comment.id);
+    if (showError) console.warn("[media:moderate_comment unhide]", showError.message || showError);
     return { status: 200, body: { ok: true } };
   }
 

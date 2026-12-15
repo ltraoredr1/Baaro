@@ -12,6 +12,8 @@ const VIDEO_TYPES = new Set([
   "video_like",
   "video_comment",
   "video_comment_reply",
+  "video_comment_like",
+  "video_comment_mention",
   "video_share",
   "video_repost",
 ]);
@@ -21,6 +23,8 @@ const POST_TYPES = new Set([
   "reaction",
   "comment",
   "comment_reply",
+  "comment_like",
+  "comment_mention",
   "share",
   "post_share",
   "repost",

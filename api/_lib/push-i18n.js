@@ -6,7 +6,7 @@
 const T = {
   en: {
     like: "liked your post", comment: "commented on your post", share: "shared your post", repost: "reposted your post",
-    video_like: "liked your video", video_comment: "commented on your video", comment_reply: "replied to your comment", video_comment_reply: "replied to your comment", video_share: "shared your video", video_repost: "reposted your video",
+    video_like: "liked your video", video_comment: "commented on your video", comment_reply: "replied to your comment", video_comment_reply: "replied to your comment", comment_like: "liked your comment", video_comment_like: "liked your comment", comment_mention: "mentioned you in a comment", video_comment_mention: "mentioned you in a comment", video_share: "shared your video", video_repost: "reposted your video",
     friend_request: "sent you a friend request", friend_accepted: "accepted your friend request",
     message: "You have a new message", new_story: "posted a new story", follow: "started following you",
     new_live: "started a live", new_debate: "started a debate", call_voice: "Incoming voice call", call_video: "Incoming video call",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Mic, Play, Send, Square, Trash2, X } from "lucide-react";
+import { Camera, Loader2, Mic, Pin, Play, Send, Square, Trash2, X } from "lucide-react";
 import { baaroLogo } from "../constants.js";
 import { TranslateButton } from "../../../components/TranslateButton.jsx";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
@@ -9,6 +9,8 @@ import { useToast } from "../../../components/ToastContext.jsx";
 import { orderThreads } from "../../../lib/commentThreads.js";
 import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import CommentActions from "../../../components/CommentActions.jsx";
+import CommentText from "../../../components/CommentText.jsx";
+import MentionSuggestions from "../../../components/MentionSuggestions.jsx";
 
 const VOICE_TEXT = "🎤 Message vocal";
 
@@ -33,6 +35,10 @@ export default function CommentsSheet({
   onLoadOlder,
   onDelete,
   onEdit,
+  onPin,
+  sort = "recent",
+  onSort,
+  hasMore,
   onOpenProfile,
   onOpenReply,
   onReplyWithVideo,
@@ -41,6 +47,7 @@ export default function CommentsSheet({
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [revealed, setRevealed] = useState({});
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const count = total ?? comments.length;
@@ -74,8 +81,8 @@ export default function CommentsSheet({
 
   // Afficher les plus récents à l'ouverture et après un envoi.
   useEffect(() => {
-    if (lastId) listRef.current?.querySelector(`[data-cid="${lastId}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [lastId]);
+    if (lastId && sort === "recent") listRef.current?.querySelector(`[data-cid="${lastId}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [lastId, sort]);
 
   const startEdit = (comment) => {
     setEditingId(comment.id);
@@ -133,6 +140,22 @@ export default function CommentsSheet({
           </button>
         </div>
 
+        {onSort && comments.length > 1 && (
+          <div className="flex gap-2 border-b border-white/10 px-4 py-2" role="group" aria-label="Trier les commentaires">
+            {[["recent", "Récents"], ["top", "Populaires"]].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={sort === value}
+                onClick={() => onSort(value)}
+                className={`rounded-full px-3 py-1 text-[12px] font-bold ${sort === value ? "bg-white text-black" : "bg-white/10 text-white/70"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
           {loadError && (
             <div className="rounded-2xl bg-white/5 p-3 text-center text-sm">
@@ -151,14 +174,25 @@ export default function CommentsSheet({
             <div className="py-12 text-center text-white/60 text-sm">Aucun commentaire. Sois le premier !</div>
           ) : (
             <>
-              {count > comments.length && (
+              {(hasMore ?? count > comments.length) && (
                 <button type="button" disabled={loading} onClick={onLoadOlder} className={`${action} w-full justify-center disabled:opacity-50`}>
                   {loading ? "Chargement…" : "Voir les commentaires précédents"}
                 </button>
               )}
-              {orderThreads(comments).map((comment) => {
+              {orderThreads(comments, { sort }).map((comment) => {
                 const handle = handleOf(comment);
                 const canDelete = !!userId && (comment.author_id === userId || videoAuthorId === userId);
+                const canPin = !!onPin && !!userId && videoAuthorId === userId && !comment.depth;
+                if (comment.hidden_at && comment.author_id !== userId && !revealed[comment.id]) {
+                  return (
+                    <div key={comment.id} data-cid={comment.id} className={`rounded-xl bg-white/5 px-3 py-2 text-[12px] text-white/50 ${comment.depth ? "ml-8" : ""}`}>
+                      Commentaire masqué après des signalements.{" "}
+                      <button type="button" onClick={() => setRevealed((prev) => ({ ...prev, [comment.id]: true }))} className="font-bold text-amber-300">
+                        Afficher
+                      </button>
+                    </div>
+                  );
+                }
                 return (
                   <div key={comment.id} data-cid={comment.id} className={`flex gap-2 ${comment.depth ? "ml-8 border-l-2 border-white/10 pl-2" : ""}`}>
                     <button
@@ -177,6 +211,11 @@ export default function CommentsSheet({
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-black">@{handle}</span>
+                        {comment.is_pinned && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                            <Pin size={11} /> Épinglé
+                          </span>
+                        )}
                         {comment.author_id === videoAuthorId && (
                           <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white/10 font-bold">Auteur</span>
                         )}
@@ -223,9 +262,11 @@ export default function CommentsSheet({
                         </div>
                       ) : (
                         !(comment.audio_url && comment.content === VOICE_TEXT) && (
-                          <p className="text-sm text-white/75 whitespace-pre-wrap break-words">
-                            {translations[comment.id] || comment.content}
-                          </p>
+                          <CommentText
+                            text={translations[comment.id] || comment.content}
+                            onOpenProfile={onOpenProfile}
+                            className="text-sm text-white/75"
+                          />
                         )
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -246,6 +287,11 @@ export default function CommentsSheet({
                         {onEdit && !!userId && comment.author_id === userId && editingId !== comment.id && (
                           <button type="button" onClick={() => startEdit(comment)} className={action}>
                             Modifier
+                          </button>
+                        )}
+                        {canPin && (
+                          <button type="button" onClick={() => onPin(comment, !comment.is_pinned)} className={action}>
+                            <Pin size={12} /> {comment.is_pinned ? "Désépingler" : "Épingler"}
                           </button>
                         )}
                         {canDelete && (
@@ -302,6 +348,10 @@ export default function CommentsSheet({
             </button>
           </div>
         )}
+
+        <div className="px-3 pt-2 empty:hidden">
+          <MentionSuggestions value={newComment} onChange={setNewComment} />
+        </div>
 
         <form
           className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 flex gap-2"

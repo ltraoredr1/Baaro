@@ -23,6 +23,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const [newComment, setNewComment] = useState("");
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
+  const [sort, setSort] = useState("recent");
   const sendingRef = useRef(false);
   const deletingRef = useRef(new Set());
   const limitRef = useRef({});
@@ -42,7 +43,9 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         .order("created_at", { ascending: false })
         .limit(limitRef.current[videoId] || PAGE);
 
-    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds, likes_count, updated_at`);
+    const FULL = `${SELECT}, audio_url, audio_seconds, likes_count, updated_at, is_pinned, hidden_at`;
+    let { data, error, count } = await query(FULL);
+    if (error && isMissingColumn(error)) ({ data, error, count } = await query(`${SELECT}, audio_url, audio_seconds, likes_count, updated_at`));
     if (error && isMissingColumn(error)) ({ data, error, count } = await query(`${SELECT}, audio_url, audio_seconds`));
     // Base pas encore migrée : les commentaires texte restent lisibles.
     if (error && isMissingColumn(error)) ({ data, error, count } = await query(SELECT));
@@ -57,8 +60,23 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
 
     const list = [...(data || [])].reverse();
     const total = count ?? list.length;
+    const hasMore = total > list.length;
+
+    // Le commentaire épinglé reste visible même s'il est plus ancien que la page chargée.
+    if (!list.some((item) => item.is_pinned)) {
+      const { data: pinned } = await supabase
+        .from("video_comments")
+        .select(FULL)
+        .eq("video_id", videoId)
+        .eq("is_pinned", true)
+        .limit(1)
+        .maybeSingle();
+      if (requestRef.current[videoId] !== request) return;
+      if (pinned && !list.some((item) => item.id === pinned.id)) list.unshift(pinned);
+    }
+
     setComments((prev) => ({ ...prev, [videoId]: list }));
-    setMeta((prev) => ({ ...prev, [videoId]: { loading: false, error: false, total } }));
+    setMeta((prev) => ({ ...prev, [videoId]: { loading: false, error: false, total, hasMore } }));
     setVideos((prev) =>
       prev.map((video) =>
         String(video.id) === String(videoId) ? { ...video, comments_count: total } : video,
@@ -91,6 +109,8 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
                     content: row.content ?? item.content,
                     updated_at: row.updated_at ?? item.updated_at,
                     likes_count: row.likes_count ?? item.likes_count,
+                    is_pinned: row.is_pinned ?? item.is_pinned,
+                    hidden_at: row.hidden_at === undefined ? item.hidden_at : row.hidden_at,
                   }
                 : item,
             ),
@@ -268,6 +288,33 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     }
   };
 
+  /** Épingle ou désépingle un commentaire (auteur de la vidéo seulement). */
+  const pinComment = async (comment, pinned) => {
+    const videoId = showComments;
+    if (!user || !videoId || !comment?.id) return;
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error("Session expirée. Reconnecte-toi.");
+      const response = await fetch(`${API_BASE}/api/social`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action: "comment_pin", kind: "video", comment_id: comment.id, pinned }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error((response.status < 500 && result.error) || "Épinglage impossible");
+      }
+      await loadComments(videoId);
+      showToast(pinned ? "Commentaire épinglé" : "Commentaire désépinglé", "success");
+    } catch (error) {
+      console.error("[video-comment-pin]", error);
+      showToast(error.message || "Épinglage impossible.", "error");
+    }
+  };
+
   /** Identifiant de la dernière vidéo publiée en réponse à un commentaire. */
   const findVideoReply = async (comment) => {
     const { data, error } = await supabase
@@ -318,6 +365,9 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     sendComment,
     deleteComment,
     editComment,
+    pinComment,
+    sort,
+    setSort,
     findVideoReply,
     replyWithVideo,
   };

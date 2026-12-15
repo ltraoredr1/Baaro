@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { orderThreads } from "../../src/lib/commentThreads.js";
+import { activeMention, applyMention, splitMentions } from "../../src/lib/mentionText.js";
 
 test("range les réponses sous leur commentaire", () => {
   const out = orderThreads([
@@ -24,4 +25,36 @@ test("des données cycliques ne font rien disparaître", () => {
     { id: "b", parent_comment_id: "a", created_at: "2" },
   ]);
   assert.equal(out.length, 2);
+});
+
+test("le commentaire épinglé passe en tête", () => {
+  const out = orderThreads([
+    { id: "a", created_at: "1" },
+    { id: "b", created_at: "2", is_pinned: true },
+    { id: "c", created_at: "3", parent_comment_id: "b" },
+  ]);
+  assert.deepEqual(out.map((x) => x.id), ["b", "c", "a"]);
+});
+
+test("tri populaire : les plus aimés d'abord, réponses sous leur fil", () => {
+  const out = orderThreads([
+    { id: "a", created_at: "1", likes_count: 1 },
+    { id: "b", created_at: "2", likes_count: 5 },
+    { id: "c", created_at: "3", likes_count: 5 },
+    { id: "r", created_at: "4", parent_comment_id: "a" },
+  ], { sort: "top" });
+  assert.deepEqual(out.map((x) => x.id), ["b", "c", "a", "r"]);
+});
+
+test("détecte les mentions sans toucher aux e-mails", () => {
+  const parts = splitMentions("Salut @awa_diop et @bob. écris à moi@mail.com");
+  assert.deepEqual(parts.filter((p) => p.type === "mention").map((p) => p.handle), ["awa_diop", "bob"].filter((h) => h.length >= 3));
+  assert.equal(parts.map((p) => p.value).join(""), "Salut @awa_diop et @bob. écris à moi@mail.com");
+});
+
+test("saisie d'une mention", () => {
+  assert.equal(activeMention("coucou @aw"), "aw");
+  assert.equal(activeMention("coucou @aw "), null);
+  assert.equal(activeMention("mail@aw"), null);
+  assert.equal(applyMention("coucou @aw", "@awa_diop"), "coucou @awa_diop ");
 });

@@ -21,6 +21,10 @@ const TYPES = {
   video_comment: ["social", "Commentaire vidéo"],
   comment_reply: ["social", "Réponse"],
   video_comment_reply: ["social", "Réponse"],
+  comment_like: ["social", "J'aime commentaire"],
+  video_comment_like: ["social", "J'aime commentaire"],
+  comment_mention: ["social", "Mention"],
+  video_comment_mention: ["social", "Mention"],
   video_share: ["social", "Partage vidéo"],
   video_repost: ["social", "Republication vidéo"],
   story_reaction: ["social", "Story"],
@@ -72,6 +76,12 @@ function bodyFor(row, name) {
     case "comment_reply":
     case "video_comment_reply":
       return `${name} a répondu à votre commentaire`;
+    case "comment_like":
+    case "video_comment_like":
+      return `${name} a aimé votre commentaire`;
+    case "comment_mention":
+    case "video_comment_mention":
+      return `${name} vous a mentionné dans un commentaire`;
     case "video_comment":
       return `${name} a commenté votre vidéo`;
     case "video_share":
