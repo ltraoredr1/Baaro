@@ -16,16 +16,15 @@ export function StoryViewer({
   const videoRef = useRef(null);
   const audioRef = useRef(null);
   const [audioNeedsTap, setAudioNeedsTap] = useState(false);
-  const [videoSound, setVideoSound] = useState({ storyId: null, muted: true });
+  const [videoMuted, setVideoMuted] = useState(true);
   const story = viewer.currentStory;
-  const videoMuted = videoSound.storyId === story?.id ? videoSound.muted : true;
 
   const toggleVideoSound = () => {
     const video = videoRef.current;
     if (!video || !story) return;
     const muted = !video.muted;
     video.muted = muted;
-    setVideoSound({ storyId: story.id, muted });
+    setVideoMuted(muted);
     if (!muted) video.play().catch(() => {});
   };
 
