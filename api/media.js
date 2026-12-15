@@ -222,6 +222,49 @@ export default async function handler(req, res) {
     }
   }
 
+  // Commentaire de publication : l'auteur du commentaire ou celui de la publication peut le retirer.
+  // Le serveur supprime aussi le vocal R2, que le client ne peut pas faire.
+  if (body.action === "delete_post_comment") {
+    const commentId = String(body.comment_id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(commentId)) {
+      return res.status(400).json({ ok: false, error: "Commentaire invalide" });
+    }
+    try {
+      const { data: comment, error: commentError } = await admin
+        .from("comments")
+        .select("id,author_id,post_id,text")
+        .eq("id", commentId)
+        .maybeSingle();
+      if (commentError) throw commentError;
+      if (!comment) return res.status(404).json({ ok: false, error: "Commentaire introuvable" });
+
+      const { data: post, error: postError } = await admin
+        .from("posts")
+        .select("id,author_id")
+        .eq("id", comment.post_id)
+        .maybeSingle();
+      if (postError) throw postError;
+      if (comment.author_id !== user.id && post?.author_id !== user.id) {
+        return res.status(403).json({ ok: false, error: "Suppression refusée" });
+      }
+
+      const { data: deleted, error: deleteError } = await admin
+        .from("comments")
+        .delete()
+        .eq("id", comment.id)
+        .select("id");
+      if (deleteError) throw deleteError;
+      if (!deleted?.length) return res.status(409).json({ ok: false, error: "Commentaire déjà supprimé" });
+
+      const audioUrl = /^\[vocal\]\s+(\S+)/.exec(comment.text || "")?.[1];
+      const audioRemoved = await removeCommentAudio(admin, comment.author_id, audioUrl);
+      return res.status(200).json({ ok: true, audio_removed: audioRemoved });
+    } catch (e) {
+      console.error("[media:delete_post_comment]", e);
+      return res.status(500).json({ ok: false, error: "Suppression du commentaire impossible" });
+    }
+  }
+
   // Traitement Python mutualisé dans cet endpoint pour respecter la limite Vercel.
   if (["text.analyze", "text.normalize", "text.correct", "text.rewrite", "text.translate", "text.moderate"].includes(body.task)) {
     const { BAARO_PYTHON_URL, BAARO_PYTHON_SECRET } = process.env;

@@ -994,6 +994,8 @@ export function FeedTab({
   const commentsChannelRef = useRef({});
   const commentsRequestRef = useRef({});
   const commentsLimitRef = useRef({});
+  const commentsMapRef = useRef({});
+  commentsMapRef.current = commentsMap;
   const commentLikes = useCommentLikes(
     "post",
     Object.values(commentsMap).flat(),
@@ -1937,14 +1939,30 @@ export function FeedTab({
       if (!commentsChannelRef.current[postId]) {
         const ch = supabase
           .channel(`comments:${postId}:${Date.now()}`)
-          .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => {
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, () => {
             void loadComments(postId);
           })
-          // Les suppressions ne sont pas filtrables côté serveur : on retire la ligne connue.
-          .on("postgres_changes", { event: "DELETE", schema: "public", table: "comments" }, (payload) => {
-            setCommentsMap((prev) => prev[postId]?.some((item) => item.id === payload.old?.id)
-              ? { ...prev, [postId]: prev[postId].filter((item) => item.id !== payload.old.id) }
+          // Un « j'aime » modifie la ligne : on met à jour sur place sans tout recharger.
+          .on("postgres_changes", { event: "UPDATE", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, (payload) => {
+            const row = payload.new;
+            if (!row?.id) return;
+            setCommentsMap((prev) => prev[postId]?.some((item) => item.id === row.id)
+              ? {
+                  ...prev,
+                  [postId]: prev[postId].map((item) => item.id === row.id
+                    ? {
+                        ...item,
+                        text: row.text ?? item.text,
+                        updated_at: row.updated_at ?? item.updated_at,
+                        likes_count: row.likes_count ?? item.likes_count,
+                      }
+                    : item),
+                }
               : prev);
+          })
+          // Les suppressions ne sont pas filtrables côté serveur : on recharge si la ligne est connue.
+          .on("postgres_changes", { event: "DELETE", schema: "public", table: "comments" }, (payload) => {
+            if (commentsMapRef.current[postId]?.some((item) => item.id === payload.old?.id)) void loadComments(postId);
           })
           .subscribe();
         commentsChannelRef.current[postId] = ch;
@@ -2056,13 +2074,18 @@ export function FeedTab({
     if (!activeUserId) return;
     if (!window.confirm("Supprimer ce commentaire ?")) return;
     try {
-      const { data: removed, error } = await supabase
-        .from("comments")
-        .delete()
-        .eq("id", commentId)
-        .eq("post_id", postId)
-        .select("id");
-      if (error || !removed?.length) throw error || new Error("Non autorisé");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expirée");
+      const res = await fetch(`${API_BASE}/api/media`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "delete_post_comment", comment_id: commentId }),
+      });
+      const result = await res.json().catch(() => ({}));
+      // « Déjà supprimé » n'est pas une erreur : on rafraîchit simplement la liste.
+      if (!(res.ok && result.ok) && res.status !== 404 && res.status !== 409) {
+        throw new Error((res.status < 500 && result.error) || "Suppression impossible");
+      }
       setReplyTo((prev) => (prev[postId]?.id === commentId ? { ...prev, [postId]: null } : prev));
       await loadComments(postId);
       showToast("Commentaire supprimé", "success");

@@ -105,9 +105,28 @@ function isUuid(value) {
   return typeof value === "string" && UUID_RE.test(value);
 }
 
+const VOICE_PLACEHOLDER = "🎤 Message vocal";
+
+/** Retire les caractères de contrôle et invisibles, limite les sauts de ligne. */
 function sanitizeComment(value) {
   if (typeof value !== "string") return "";
-  return value.trim().slice(0, MAX_COMMENT_LEN);
+  return value
+    .normalize("NFC")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, MAX_COMMENT_LEN);
+}
+
+/** Anti-spam par membre. Renvoie une réponse d'erreur, ou null si tout va bien. */
+async function limitComments(req, userId, key) {
+  const limiter = await rateLimitAsync(req, { key: `${key}-${userId}`, max: 12, windowMs: 60_000 });
+  if (limiter.ok) return null;
+  if (limiter.status === 429) {
+    return { status: 429, body: { ok: false, error: "Tu commentes trop vite. Réessaie dans un instant." } };
+  }
+  return { status: limiter.status, body: limiter.body };
 }
 
 async function loadContent(admin, contentType, id) {
@@ -462,10 +481,13 @@ async function moderateComment(text, contentType) {
   return decision;
 }
 
-async function handleComment(admin, user, body) {
+async function handleComment(admin, user, body, req) {
+  const limited = await limitComments(req, user.id, "comment");
+  if (limited) return limited;
+
   const audioUrl = body.video_id && typeof body.audio_url === "string" ? body.audio_url : "";
   const typed = sanitizeComment(body.text);
-  const text = typed || (audioUrl ? "🎤 Message vocal" : "");
+  const text = typed || (audioUrl ? VOICE_PLACEHOLDER : "");
   if (!text) {
     return { status: 400, body: { ok: false, error: "Commentaire vide" } };
   }
@@ -574,6 +596,27 @@ async function handleComment(admin, user, body) {
       return { status: 400, body: { ok: false, error: "Le commentaire auquel tu réponds n'existe plus." } };
     }
     parentAuthorId = parent.author_id;
+    if (parentAuthorId && parentAuthorId !== user.id && parentAuthorId !== content.authorId &&
+        await isBlocked(admin, user.id, parentAuthorId)) {
+      return { status: 403, body: { ok: false, error: "Cette interaction n'est pas autorisée" } };
+    }
+  }
+
+  // Double envoi (réseau lent, double appui) : le même texte dans la minute est refusé.
+  if (typed) {
+    const { data: duplicate, error: duplicateError } = await admin
+      .from(table)
+      .select("id")
+      .eq(foreignKey, contentId)
+      .eq("author_id", user.id)
+      .eq(contentType === "post" ? "text" : "content", text)
+      .gte("created_at", new Date(Date.now() - 60_000).toISOString())
+      .limit(1);
+    if (duplicateError) {
+      console.warn("[social] comment.duplicate", duplicateError.message || duplicateError);
+    } else if (duplicate?.length) {
+      return { status: 409, body: { ok: false, error: "Commentaire déjà envoyé." } };
+    }
   }
 
   // Un vocal doit avoir été envoyé par ce membre dans le dossier "comments".
@@ -621,15 +664,21 @@ async function handleComment(admin, user, body) {
   return { status: 200, body: { ok: true, comment_id: data.id } };
 }
 
-/** Modification d'un commentaire de publication : modérée, le vocal est conservé. */
-async function handleEditComment(admin, user, body) {
+/** Modification d'un commentaire (publication ou vidéo) : modérée, le vocal est conservé. */
+async function handleEditComment(admin, user, body, req) {
   const commentId = body.comment_id;
   if (!isUuid(commentId)) {
     return { status: 400, body: { ok: false, error: "Commentaire invalide" } };
   }
+  const limited = await limitComments(req, user.id, "comment-edit");
+  if (limited) return limited;
+
+  const isVideo = body.kind === "video";
+  const table = isVideo ? "video_comments" : "comments";
+  const column = isVideo ? "content" : "text";
   const { data: comment, error: readError } = await admin
-    .from("comments")
-    .select("id, author_id, text")
+    .from(table)
+    .select(isVideo ? "id, author_id, content, audio_url" : "id, author_id, text")
     .eq("id", commentId)
     .maybeSingle();
   if (readError) {
@@ -640,14 +689,15 @@ async function handleEditComment(admin, user, body) {
     return { status: 404, body: { ok: false, error: "Commentaire introuvable" } };
   }
 
-  const voiceLine = /^\[vocal\]\s+\S+/.exec(comment.text || "")?.[0] || "";
+  const voiceLine = isVideo ? "" : /^\[vocal\]\s+\S+/.exec(comment.text || "")?.[0] || "";
+  const hasVoice = isVideo ? Boolean(comment.audio_url) : Boolean(voiceLine);
   const caption = sanitizeComment(body.text);
-  if (!caption && !voiceLine) {
+  if (!caption && !hasVoice) {
     return { status: 400, body: { ok: false, error: "Commentaire vide" } };
   }
   if (caption) {
     try {
-      const decision = await moderateComment(caption, "post");
+      const decision = await moderateComment(caption, isVideo ? "video" : "post");
       if (decision.action === "block" && Number(decision.confidence) >= 0.9) {
         return { status: 422, body: { ok: false, error: "Ce commentaire ne respecte pas les règles de sécurité de BAARO." } };
       }
@@ -656,10 +706,12 @@ async function handleEditComment(admin, user, body) {
     }
   }
 
-  const text = [voiceLine, caption].filter(Boolean).join("\n").slice(0, MAX_COMMENT_LEN);
+  const text = isVideo
+    ? caption || VOICE_PLACEHOLDER
+    : [voiceLine, caption].filter(Boolean).join("\n").slice(0, MAX_COMMENT_LEN);
   const { error } = await admin
-    .from("comments")
-    .update({ text, updated_at: new Date().toISOString() })
+    .from(table)
+    .update({ [column]: text, updated_at: new Date().toISOString() })
     .eq("id", commentId)
     .eq("author_id", user.id);
   if (error) {
@@ -1301,12 +1353,12 @@ export default async function handler(req, res) {
     }
 
     if (action === "comment") {
-      const result = await handleComment(admin, user, body);
+      const result = await handleComment(admin, user, body, req);
       return res.status(result.status).json(result.body);
     }
 
     if (action === "comment_edit") {
-      const result = await handleEditComment(admin, user, body);
+      const result = await handleEditComment(admin, user, body, req);
       return res.status(result.status).json(result.body);
     }
 

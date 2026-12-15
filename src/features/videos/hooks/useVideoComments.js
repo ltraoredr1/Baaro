@@ -42,7 +42,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         .order("created_at", { ascending: false })
         .limit(limitRef.current[videoId] || PAGE);
 
-    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds, likes_count`);
+    let { data, error, count } = await query(`${SELECT}, audio_url, audio_seconds, likes_count, updated_at`);
     if (error && isMissingColumn(error)) ({ data, error, count } = await query(`${SELECT}, audio_url, audio_seconds`));
     // Base pas encore migrée : les commentaires texte restent lisibles.
     if (error && isMissingColumn(error)) ({ data, error, count } = await query(SELECT));
@@ -75,6 +75,28 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     const channel = supabase
       .channel(`video-comments:${showComments}:${Date.now()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${showComments}` }, reloadLive)
+      // Un « j'aime » ou une modification change la ligne : mise à jour sur place, sans recharger.
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "video_comments", filter: `video_id=eq.${showComments}` }, (payload) => {
+        const row = payload.new;
+        if (!row?.id) return;
+        setComments((prev) => {
+          const list = prev[showComments];
+          if (!list?.some((item) => item.id === row.id)) return prev;
+          return {
+            ...prev,
+            [showComments]: list.map((item) =>
+              item.id === row.id
+                ? {
+                    ...item,
+                    content: row.content ?? item.content,
+                    updated_at: row.updated_at ?? item.updated_at,
+                    likes_count: row.likes_count ?? item.likes_count,
+                  }
+                : item,
+            ),
+          };
+        });
+      })
       // Les suppressions ne sont pas filtrables côté serveur.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "video_comments" }, (payload) => {
         if (liveRef.current.comments[showComments]?.some((item) => item.id === payload.old?.id)) reloadLive();
@@ -215,6 +237,37 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     }
   };
 
+  /** Modifie son propre commentaire. Renvoie true si la modification est enregistrée. */
+  const editComment = async (comment, text) => {
+    const videoId = showComments;
+    const clean = String(text || "").trim();
+    if (!user || !videoId || !comment?.id) return false;
+    if (!clean && !comment.audio_url) return false;
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error("Session expirée. Reconnecte-toi.");
+      const response = await fetch(`${API_BASE}/api/social`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action: "comment_edit", kind: "video", comment_id: comment.id, text: clean }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error((response.status < 500 && result.error) || "Modification refusée");
+      }
+      await loadComments(videoId);
+      showToast("Commentaire modifié", "success");
+      return true;
+    } catch (error) {
+      console.error("[video-comment-edit]", error);
+      showToast(error.message || "Modification impossible.", "error");
+      return false;
+    }
+  };
+
   /** Identifiant de la dernière vidéo publiée en réponse à un commentaire. */
   const findVideoReply = async (comment) => {
     const { data, error } = await supabase
@@ -264,6 +317,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     loadOlder,
     sendComment,
     deleteComment,
+    editComment,
     findVideoReply,
     replyWithVideo,
   };

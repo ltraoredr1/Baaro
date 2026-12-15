@@ -10,6 +10,8 @@ import { orderThreads } from "../../../lib/commentThreads.js";
 import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import CommentActions from "../../../components/CommentActions.jsx";
 
+const VOICE_TEXT = "🎤 Message vocal";
+
 /**
  * Feuille des commentaires d'une vidéo.
  */
@@ -30,11 +32,15 @@ export default function CommentsSheet({
   onRetry,
   onLoadOlder,
   onDelete,
+  onEdit,
   onOpenProfile,
   onOpenReply,
   onReplyWithVideo,
 }) {
   const [translations, setTranslations] = useState({});
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const count = total ?? comments.length;
@@ -70,6 +76,27 @@ export default function CommentsSheet({
   useEffect(() => {
     if (lastId) listRef.current?.querySelector(`[data-cid="${lastId}"]`)?.scrollIntoView({ block: "nearest" });
   }, [lastId]);
+
+  const startEdit = (comment) => {
+    setEditingId(comment.id);
+    setEditText(comment.content === VOICE_TEXT ? "" : comment.content || "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText("");
+  };
+
+  const saveEdit = async (comment) => {
+    if (savingEdit || (!editText.trim() && !comment.audio_url)) return;
+    setSavingEdit(true);
+    const saved = await onEdit?.(comment, editText);
+    setSavingEdit(false);
+    if (saved) {
+      setTranslations((prev) => ({ ...prev, [comment.id]: null }));
+      cancelEdit();
+    }
+  };
 
   const handleOf = (comment) => comment?.profiles?.handle?.replace(/^@/, "") || "membre";
 
@@ -154,6 +181,9 @@ export default function CommentsSheet({
                           <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white/10 font-bold">Auteur</span>
                         )}
                         <span className="text-[11px] text-white/40">{formatPublished(comment.created_at)}</span>
+                        {comment.updated_at && comment.updated_at !== comment.created_at && (
+                          <span className="text-[11px] text-white/30">(modifié)</span>
+                        )}
                       </div>
                       {comment.parent && (
                         <p className="text-[11px] text-white/40">↳ Réponse à @{handleOf(comment.parent)}</p>
@@ -164,10 +194,39 @@ export default function CommentsSheet({
                           <span className="text-[11px] text-white/50">{formatTime(comment.audio_seconds)}</span>
                         </div>
                       )}
-                      {!(comment.audio_url && comment.content === "🎤 Message vocal") && (
-                        <p className="text-sm text-white/75 whitespace-pre-wrap break-words">
-                          {translations[comment.id] || comment.content}
-                        </p>
+                      {editingId === comment.id ? (
+                        <div className="mt-1 flex items-center gap-2">
+                          <input
+                            value={editText}
+                            onChange={(event) => setEditText(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                                event.preventDefault();
+                                saveEdit(comment);
+                              }
+                              if (event.key === "Escape") {
+                                event.stopPropagation();
+                                cancelEdit();
+                              }
+                            }}
+                            maxLength={2000}
+                            autoFocus
+                            aria-label="Modifier le commentaire"
+                            className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm text-white outline-none"
+                          />
+                          <button type="button" disabled={savingEdit} onClick={() => saveEdit(comment)} className="text-[12px] font-bold text-amber-300 disabled:opacity-50">
+                            OK
+                          </button>
+                          <button type="button" onClick={cancelEdit} className="text-[12px] text-white/50">
+                            Annuler
+                          </button>
+                        </div>
+                      ) : (
+                        !(comment.audio_url && comment.content === VOICE_TEXT) && (
+                          <p className="text-sm text-white/75 whitespace-pre-wrap break-words">
+                            {translations[comment.id] || comment.content}
+                          </p>
+                        )
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
                         <CommentActions kind="video" comment={comment} userId={userId} likes={likes} />
@@ -184,12 +243,17 @@ export default function CommentsSheet({
                             <Play size={12} /> Voir la réponse
                           </button>
                         )}
+                        {onEdit && !!userId && comment.author_id === userId && editingId !== comment.id && (
+                          <button type="button" onClick={() => startEdit(comment)} className={action}>
+                            Modifier
+                          </button>
+                        )}
                         {canDelete && (
                           <button type="button" onClick={() => onDelete?.(comment)} className={action} aria-label="Supprimer le commentaire">
                             <Trash2 size={12} />
                           </button>
                         )}
-                        {comment.content?.trim() && comment.content !== "🎤 Message vocal" && (
+                        {comment.content?.trim() && comment.content !== VOICE_TEXT && editingId !== comment.id && (
                           <TranslateButton
                             text={comment.content}
                             preferredLang="fr"

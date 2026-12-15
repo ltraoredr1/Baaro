@@ -1505,6 +1505,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
           onRetry={commentsState.reload}
           onLoadOlder={commentsState.loadOlder}
           onDelete={commentsState.deleteComment}
+          onEdit={commentsState.editComment}
           onOpenProfile={(profileId) => {
             commentsState.closeComments();
             onOpenProfile?.(profileId);
