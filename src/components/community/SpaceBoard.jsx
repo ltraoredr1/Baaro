@@ -79,6 +79,10 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
   const [openCommentsId, setOpenCommentsId] = useState(null);
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsHasMore, setCommentsHasMore] = useState(false);
+  const [commentsOffset, setCommentsOffset] = useState(0);
+  const commentsRequestRef = useRef(0);
+  const openCommentsRef = useRef(null);
   const [commentDraft, setCommentDraft] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
   const [taskFile, setTaskFile] = useState(null);
@@ -337,11 +341,18 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
 
   const toggleComments = async (task) => {
     if (openCommentsId === task.id) {
+      commentsRequestRef.current += 1;
+      openCommentsRef.current = null;
       setOpenCommentsId(null);
+      setCommentsLoading(false);
       return;
     }
+    const requestId = ++commentsRequestRef.current;
+    openCommentsRef.current = task.id;
     setOpenCommentsId(task.id);
     setComments([]);
+    setCommentsHasMore(false);
+    setCommentsOffset(0);
     setCommentDraft("");
     setCommentsLoading(true);
     try {
@@ -349,14 +360,45 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         .from("community_space_task_comments")
         .select("id,author_id,body,created_at")
         .eq("task_id", task.id)
-        .order("created_at", { ascending: true })
-        .limit(100);
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(0, 99);
       if (loadError) throw loadError;
-      setComments(data || []);
+      if (commentsRequestRef.current !== requestId) return;
+      const rows = data || [];
+      setComments(rows.reverse());
+      setCommentsHasMore(rows.length === 100);
+      setCommentsOffset(rows.length);
     } catch (loadError) {
-      setError(userError(loadError, "Commentaires indisponibles"));
+      if (commentsRequestRef.current === requestId) setError(userError(loadError, "Commentaires indisponibles"));
     } finally {
-      setCommentsLoading(false);
+      if (commentsRequestRef.current === requestId) setCommentsLoading(false);
+    }
+  };
+
+  const loadOlderComments = async (task) => {
+    if (commentsLoading || !commentsHasMore || openCommentsRef.current !== task.id) return;
+    const requestId = ++commentsRequestRef.current;
+    const from = commentsOffset;
+    setCommentsLoading(true);
+    try {
+      const { data, error: loadError } = await supabase
+        .from("community_space_task_comments")
+        .select("id,author_id,body,created_at")
+        .eq("task_id", task.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + 99);
+      if (loadError) throw loadError;
+      if (commentsRequestRef.current !== requestId || openCommentsRef.current !== task.id) return;
+      const rows = data || [];
+      setComments((current) => [...rows.reverse(), ...current]);
+      setCommentsOffset(from + rows.length);
+      setCommentsHasMore(rows.length === 100);
+    } catch (loadError) {
+      if (commentsRequestRef.current === requestId) setError(userError(loadError, "Commentaires indisponibles"));
+    } finally {
+      if (commentsRequestRef.current === requestId) setCommentsLoading(false);
     }
   };
 
@@ -372,8 +414,10 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         .select("id,author_id,body,created_at")
         .single();
       if (sendError) throw sendError;
-      setComments((current) => [...current, data]);
-      setCommentDraft("");
+      if (openCommentsRef.current === task.id) {
+        setComments((current) => [...current, data]);
+        setCommentDraft("");
+      }
       bumpCommentCount(task.id, 1);
     } catch (sendError) {
       setError(userError(sendError, "Envoi impossible"));
@@ -390,7 +434,9 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
         .from("community_space_task_comments").delete().eq("id", comment.id).select("id");
       if (deleteError) throw deleteError;
       if (!data?.length) throw new Error("Suppression refusée.");
-      setComments((current) => current.filter((entry) => entry.id !== comment.id));
+      if (openCommentsRef.current === task.id) {
+        setComments((current) => current.filter((entry) => entry.id !== comment.id));
+      }
       bumpCommentCount(task.id, -1);
     } catch (deleteError) {
       setError(userError(deleteError, "Suppression impossible"));
@@ -711,7 +757,8 @@ export default function SpaceBoard({ groupId, userId, tool, canManageEvents, can
                       </button>
                       {openCommentsId === item.id && (
                         <div className="mt-2 space-y-2 rounded-lg border p-2" style={{ borderColor: C.border, background: C.surface }}>
-                          {commentsLoading ? <Loader2 className="animate-spin" size={16} style={{ color: C.gold }} /> : comments.length === 0 ? (
+                          {commentsHasMore && <button type="button" onClick={() => void loadOlderComments(item)} disabled={commentsLoading} className="w-full text-[11px] underline disabled:opacity-50" style={{ color: C.teal }}>Voir les commentaires précédents</button>}
+                          {commentsLoading && comments.length === 0 ? <Loader2 className="animate-spin" size={16} style={{ color: C.gold }} /> : comments.length === 0 ? (
                             <p className="text-[11px]" style={{ color: C.muted }}>Aucun commentaire.</p>
                           ) : comments.map((comment) => (
                             <div key={comment.id} className="text-xs">

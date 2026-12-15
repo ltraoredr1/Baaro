@@ -31,7 +31,7 @@ export default function CompanyReviews({ companyId, user_id }) {
     try {
       const { data, error } = await supabase
         .from("company_reviews")
-        .select("id, rating, comment, created_at, user_id")
+        .select("id, rating, comment, created_at")
         .eq("company_id", companyId)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -40,12 +40,25 @@ export default function CompanyReviews({ companyId, user_id }) {
       setReviews(data || []);
 
       if (user_id) {
-        const mine = (data || []).find((r) => r.user_id === user_id);
+        const { data: mine, error: mineError } = await supabase
+          .from("company_reviews")
+          .select("id, rating, comment")
+          .eq("company_id", companyId)
+          .eq("user_id", user_id)
+          .maybeSingle();
+        if (mineError) throw mineError;
         setMyReview(mine || null);
         if (mine) {
           setRating(mine.rating);
           setComment(mine.comment || "");
+        } else {
+          setRating(5);
+          setComment("");
         }
+      } else {
+        setMyReview(null);
+        setRating(5);
+        setComment("");
       }
     } catch (err) {
       console.error(err);
@@ -137,7 +150,7 @@ export default function CompanyReviews({ companyId, user_id }) {
           </p>
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setRating(n)} className="p-0.5">
+              <button key={n} type="button" onClick={() => setRating(n)} className="p-0.5" aria-label={`${n} étoile${n > 1 ? "s" : ""}`} aria-pressed={rating === n}>
                 <Star
                   size={22}
                   fill={n <= rating ? COLORS.gold : "transparent"}
@@ -150,6 +163,7 @@ export default function CompanyReviews({ companyId, user_id }) {
             placeholder="Commentaire (optionnel)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
+            maxLength={2000}
             rows={2}
             className="rounded-xl border px-3 py-2 text-sm"
             style={{
@@ -191,7 +205,7 @@ export default function CompanyReviews({ companyId, user_id }) {
                 ))}
                 <span className="text-[12px] ml-2 !text-baaro-muted" >
                   {new Date(r.created_at).toLocaleDateString("fr-FR")}
-                  {r.user_id === user_id ? " · (toi)" : ""}
+                  {r.id === myReview?.id ? " · (toi)" : ""}
                 </span>
               </div>
               {r.comment && (

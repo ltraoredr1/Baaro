@@ -1943,8 +1943,8 @@ export function FeedTab({
         );
         uploadedVoicePath = up.path;
         text = typed
-          ? `🎤 \( {up.url}\n \){typed}`
-          : `🎤 ${up.url}`;
+          ? `${VOICE_PREFIX} ${up.url}\n${typed}`
+          : `${VOICE_PREFIX} ${up.url}`;
       }
 
       const res = await fetch(`${API_BASE}/api/social`, {
@@ -2000,7 +2000,7 @@ export function FeedTab({
 
   const startEdit = (c) => {
     setEditingId(c.id);
-    setEditText((c.text || "").replace(/^🎤 https?:\/\/\S+\n?/, ""));
+    setEditText((c.text || "").replace(/^(?:\[vocal\]|🎤)\s+https?:\/\/\S+\n?/, ""));
   };
   const cancelEdit = () => { setEditingId(null); setEditText(""); };
   const saveEdit = async (postId, commentId) => {

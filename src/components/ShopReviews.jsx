@@ -43,28 +43,34 @@ export default function ShopReviews({ shopId, user_id }) {
   async function checkCanReview() {
     if (!user_id || !shopId) {
       setCanReview(false);
+      setEligibleOrderId(null);
       return;
     }
 
     // Commandes livrées de cet acheteur pour cette boutique
-    const { data: orders } = await supabase
+    const { data: orders, error: ordersError } = await supabase
       .from("orders")
       .select("id")
       .eq("shop_id", shopId)
       .eq("buyer_id", user_id)
       .eq("status", "delivered");
 
+    if (ordersError) throw ordersError;
+
     if (!orders || orders.length === 0) {
       setCanReview(false);
+      setEligibleOrderId(null);
       return;
     }
 
     // Déjà un avis pour une de ces commandes ?
     const orderIds = orders.map((o) => o.id);
-    const { data: existing } = await supabase
+    const { data: existing, error: reviewsError } = await supabase
       .from("shop_reviews")
       .select("order_id")
       .in("order_id", orderIds);
+
+    if (reviewsError) throw reviewsError;
 
     const reviewedIds = new Set((existing || []).map((r) => r.order_id));
     const eligible = orders.find((o) => !reviewedIds.has(o.id));
@@ -81,8 +87,16 @@ export default function ShopReviews({ shopId, user_id }) {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await Promise.all([loadReviews(), checkCanReview()]);
-      setLoading(false);
+      try {
+        await Promise.all([loadReviews(), checkCanReview()]);
+      } catch (error) {
+        console.error("[shop-reviews] eligibility", error);
+        showToast(userError(error, "Impossible de vérifier ton éligibilité aux avis."), "error");
+        setCanReview(false);
+        setEligibleOrderId(null);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [shopId, user_id]);
 
@@ -105,9 +119,7 @@ export default function ShopReviews({ shopId, user_id }) {
       showToast("Merci pour ton avis !", "success");
       setComment("");
       setRating(5);
-      setCanReview(false);
-      setEligibleOrderId(null);
-      await loadReviews();
+      await Promise.all([loadReviews(), checkCanReview()]);
     } catch (err) {
       showToast(userError(err, "Erreur lors de l'envoi"), "error");
     } finally {
@@ -150,8 +162,7 @@ export default function ShopReviews({ shopId, user_id }) {
       {canReview && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border p-3 flex flex-col gap-2"
-          className="!bg-baaro-surface2 !border-baaro-border"
+          className="rounded-xl border p-3 flex flex-col gap-2 !bg-baaro-surface2 !border-baaro-border"
         >
           <p className="text-xs font-bold !text-baaro-ivory" >
             Donne ton avis
@@ -163,6 +174,8 @@ export default function ShopReviews({ shopId, user_id }) {
                 type="button"
                 onClick={() => setRating(n)}
                 className="p-0.5"
+                aria-label={`${n} étoile${n > 1 ? "s" : ""}`}
+                aria-pressed={rating === n}
               >
                 <Star
                   size={22}
@@ -176,6 +189,7 @@ export default function ShopReviews({ shopId, user_id }) {
             placeholder="Commentaire (optionnel)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
+            maxLength={2000}
             rows={2}
             className="rounded-xl border px-3 py-2 text-sm"
             style={{
@@ -187,8 +201,8 @@ export default function ShopReviews({ shopId, user_id }) {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl py-2 text-sm font-bold disabled:opacity-50"
-            className="!text-baaro-gold" style={{ background: COLORS.goldGlow }}
+            className="rounded-xl py-2 text-sm font-bold disabled:opacity-50 !text-baaro-gold"
+            style={{ background: COLORS.goldGlow }}
           >
             {submitting ? "Envoi…" : "Publier l'avis"}
           </button>
@@ -205,8 +219,7 @@ export default function ShopReviews({ shopId, user_id }) {
           {reviews.map((r) => (
             <div
               key={r.id}
-              className="rounded-xl border p-3"
-              className="!bg-baaro-surface2 !border-baaro-border"
+              className="rounded-xl border p-3 !bg-baaro-surface2 !border-baaro-border"
             >
               <div className="flex items-center gap-1 mb-1">
                 {[1, 2, 3, 4, 5].map((n) => (

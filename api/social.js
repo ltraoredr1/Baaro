@@ -85,7 +85,7 @@ function sanitizeComment(value) {
 async function loadContent(admin, contentType, id) {
   const table = contentType === "post" ? "posts" : "videos";
   const columns =
-    contentType === "post" ? "author_id, text" : "author_id, title, description, visibility";
+    contentType === "post" ? "author_id, text, audience" : "author_id, title, description, visibility";
   const { data, error } = await admin
     .from(table)
     .select(columns)
@@ -100,6 +100,7 @@ async function loadContent(admin, contentType, id) {
     contentType === "post" ? data.text : data.title || data.description;
   return {
     authorId: data.author_id,
+    audience: data.audience || "public",
     visibility: data.visibility || "public",
     preview: clip(text, 120),
   };
@@ -483,6 +484,25 @@ async function handleComment(admin, user, body) {
     }
   }
 
+  // Le client service-role contourne la RLS : vérifier les publications payantes côté serveur.
+  if (contentType === "post" && content.authorId !== user.id && content.audience !== "public") {
+    const { data: subscription, error: subscriptionError } = await admin
+      .from("creator_subscriptions")
+      .select("id")
+      .eq("creator_id", content.authorId)
+      .eq("subscriber_id", user.id)
+      .eq("status", "active")
+      .gt("current_period_end", new Date().toISOString())
+      .limit(1);
+    if (subscriptionError) {
+      console.error("[social] comment.post_visibility", subscriptionError.message || subscriptionError);
+      return { status: 503, body: { ok: false, error: "Impossible de vérifier l'accès à cette publication." } };
+    }
+    if (!subscription?.length) {
+      return { status: 404, body: { ok: false, error: "Publication introuvable" } };
+    }
+  }
+
   // Refuser uniquement les cas graves avec un niveau de confiance élevé.
   // Les cas ambigus restent publiables.
   try {
@@ -507,6 +527,21 @@ async function handleComment(admin, user, body) {
 
   if (isUuid(postId)) {
     const parentId = isUuid(body.parent_comment_id) ? body.parent_comment_id : null;
+    if (parentId) {
+      const { data: parent, error: parentError } = await admin
+        .from("comments")
+        .select("id")
+        .eq("id", parentId)
+        .eq("post_id", postId)
+        .maybeSingle();
+      if (parentError) {
+        console.error("[social] comment.parent", parentError.message || parentError);
+        return { status: 503, body: { ok: false, error: "Impossible de vérifier la réponse." } };
+      }
+      if (!parent) {
+        return { status: 400, body: { ok: false, error: "Le commentaire auquel tu réponds est introuvable dans cette publication." } };
+      }
+    }
     const { data, error } = await admin
       .from("comments")
       .insert({

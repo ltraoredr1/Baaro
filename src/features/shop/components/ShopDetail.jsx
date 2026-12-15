@@ -150,7 +150,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
           return <ProductCard key={p.id} product={{ ...p, currency: p.currency || currency }} quantity={qty} onAdd={() => addToCart(p)} onRemove={() => changeQuantity(p.id, -1)} />;
         })}
       </div>
-      <div className="mt-4 px-1"><h3 className="text-sm font-bold mb-3" style={{ color: COLORS.ivory }}>Avis clients</h3><ShopReviews shopId={shopId} id={id} /></div>
+      <div className="mt-4 px-1"><h3 className="text-sm font-bold mb-3" style={{ color: COLORS.ivory }}>Avis clients</h3><ShopReviews shopId={shopId} user_id={id} /></div>
     </div>
   );
 }
