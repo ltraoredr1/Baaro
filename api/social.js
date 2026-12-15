@@ -506,12 +506,14 @@ async function handleComment(admin, user, body) {
   }
 
   if (isUuid(postId)) {
+    const parentId = isUuid(body.parent_comment_id) ? body.parent_comment_id : null;
     const { data, error } = await admin
       .from("comments")
       .insert({
         post_id: postId,
         author_id: user.id,
         text: text,
+        ...(parentId ? { parent_comment_id: parentId } : {}),
       })
       .select("id")
       .single();

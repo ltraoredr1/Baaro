@@ -3231,7 +3231,7 @@ export function FeedTab({
                         }))
                       }
                       onKeyDown={(e) =>
-                        e.key === "Enter" && handleAddComment(post.id)
+                        e.key === "Enter" && sendComment(post.id)
                       }
                       placeholder="Ajouter un commentaire..."
                       className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border text-xs outline-none"
@@ -3289,7 +3289,7 @@ export function FeedTab({
 
                     <button
                       type="button"
-                      onClick={() => handleAddComment(post.id)}
+                      onClick={() => sendComment(post.id)}
                       disabled={sendingComments.has(post.id)}
                       aria-label="Envoyer le commentaire"
                       className="p-1.5 rounded-lg disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}
