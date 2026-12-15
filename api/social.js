@@ -464,7 +464,7 @@ async function notifyMentions(admin, { actorId, contentType, contentId, commentI
   const { data, error } = await admin
     .from("profiles")
     .select("id, handle")
-    .in("handle", handles.map((handle) => `@${handle}`));
+    .or(handles.map((handle) => `handle.ilike.@${handle}`).join(","));
   if (error) throw error;
   const excluded = new Set([actorId, ...skip].filter(Boolean));
   const ids = [...new Set((data || []).map((row) => row.id))].filter((id) => !excluded.has(id));
