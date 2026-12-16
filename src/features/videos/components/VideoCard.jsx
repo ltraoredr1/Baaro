@@ -887,60 +887,58 @@ export default function VideoCard({
         </div>
       </div>
 
-      {/* Barre de progression : tap ou glisser (vidéos uniquement) */}
-      {!isImage && (
-        <div
-          className="absolute left-3 right-3 bottom-2 z-30 h-5 flex items-end pb-1 cursor-pointer"
-          style={{ touchAction: "none" }}
-          onClick={(e) => e.stopPropagation()}
-          onPointerDown={handleSeekStart}
-          onPointerMove={handleSeekMove}
-          onPointerUp={handleSeekEnd}
-          onPointerCancel={handleSeekEnd}
-        >
-          <div
-            className={`w-full rounded-full bg-white/20 overflow-hidden transition-[height] ${
-              dragging ? "h-2" : "h-1"
-            }`}
-          >
-            <div
-              className={`h-full ${
-                dragging ? "" : "transition-[width] duration-100"
-              }`}
-              style={{
-                width: `${progress * 100}%`,
-                background: COLORS.gold,
-              }}
-            />
-          </div>
-        </div>
-      )}
-
+      {/* Durée, progression et date alignées sur une seule ligne */}
       <div
-        className="absolute bottom-10 left-3 right-3 z-30 flex items-center justify-between text-[10px] text-white/65"
+        className="absolute bottom-3 left-3 right-3 z-30 flex items-center gap-2 text-[10px] text-white/75"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="flex items-center gap-1">
-          {!isImage && (
-            <>
+        {!isImage && (
+          <>
+            <span className="flex shrink-0 items-center gap-1 tabular-nums">
               <Clock3 size={11} />
               {video.duration || "00:00"}
-            </>
-          )}
-        </span>
+            </span>
 
-        <div className="flex items-center gap-2">
+            <div
+              className="min-w-0 flex-1 h-5 flex items-center cursor-pointer"
+              style={{ touchAction: "none" }}
+              onPointerDown={handleSeekStart}
+              onPointerMove={handleSeekMove}
+              onPointerUp={handleSeekEnd}
+              onPointerCancel={handleSeekEnd}
+            >
+              <div
+                className={`w-full rounded-full bg-white/25 overflow-hidden transition-[height] ${
+                  dragging ? "h-2" : "h-1"
+                }`}
+              >
+                <div
+                  className="h-full transition-[width] duration-100"
+                  style={{
+                    width: `${progress * 100}%`,
+                    background: COLORS.gold,
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span>
             {formatCount(video.views)} vues
             {video.created_at && (
-              <span title={formatPublishedFull(video.created_at)}> · {formatPublished(video.created_at)}</span>
+              <span title={formatPublishedFull(video.created_at)}>
+                {" · "}{formatPublished(video.created_at)}
+              </span>
             )}
           </span>
+
           {!hideVolumeControl && !isImage && (
             <button
               type="button"
               onClick={() => toggleMute()}
-              className="h-8 w-8 rounded-full bg-transparent flex items-center justify-center"
+              className="h-7 w-7 rounded-full flex items-center justify-center"
               aria-label={muted ? "Activer le son" : "Couper le son"}
             >
               {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
