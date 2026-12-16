@@ -1,4 +1,10 @@
 import { useRef, useState } from "react";
+
+function formatVideoDuration(value) {
+  if (!Number.isFinite(value) || value <= 0) return "--:--";
+  const seconds = Math.floor(value);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 import { GripVertical, Trash2, Image as ImageIcon, Video } from "lucide-react";
 
 /**
@@ -18,6 +24,7 @@ export function MediaCarousel({
 }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dropIndex, setDropIndex] = useState(null);
+  const [videoDurations, setVideoDurations] = useState({});
   const draggableRef = useRef(null);
 
   const handleDragStart = (e, index) => {
@@ -95,6 +102,13 @@ export function MediaCarousel({
                 <div className="w-full h-full bg-gray-900 flex items-center justify-center relative">
                   <video
                     src={media.previewUrl}
+                    preload="metadata"
+                    onLoadedMetadata={(e) => {
+                      const duration = e.currentTarget.duration;
+                      if (Number.isFinite(duration) && duration > 0) {
+                        setVideoDurations((prev) => ({ ...prev, [media.id]: duration }));
+                      }
+                    }}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/30">
@@ -143,7 +157,7 @@ export function MediaCarousel({
             {/* Duration badge (for videos) */}
             {media.type === "video" && (
               <div className="absolute bottom-1 right-1 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                {media.duration}s
+                {formatVideoDuration(videoDurations[media.id] ?? media.duration)}
               </div>
             )}
           </div>

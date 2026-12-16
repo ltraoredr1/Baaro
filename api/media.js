@@ -10,7 +10,7 @@ import {
 import crypto from "node:crypto";
 
 const MAX_BYTES = 500 * 1024 * 1024;
-const MAX_STORY_BYTES = 100 * 1024 * 1024;
+const MAX_STORY_BYTES = 500 * 1024 * 1024;
 const maxBytesForFolder = (folder) => folder === "stories" ? MAX_STORY_BYTES : MAX_BYTES;
 // Les dossiers utilisés par les uploads média doivent être explicitement autorisés.
 const FOLDERS = new Set([

@@ -114,7 +114,7 @@ export async function validateStoryFiles(files, publishAt = '') {
     throw new Error('Un fichier média est vide ou invalide.');
   }
   const wasm = await loadValidators();
-  const code = wasm
+  const code = wasm && maxFileBytes <= 100 * 1024 * 1024
     ? wasm.policy.story_validate(list.length, BigInt(maxFileBytes), BigInt(Math.trunc(publishDelayMs)))
     : validateStoryMetadataJs({ fileCount: list.length, maxFileBytes, publishDelayMs: Math.trunc(publishDelayMs) });
   assertMetadata(code);

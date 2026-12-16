@@ -92,7 +92,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
           /\.(mp4|m4v|mov|webm|3gp|3g2)$/i.test(String(file.name || ''))
         ) ? 'video' : 'image',
         previewUrl,
-        duration: 5,
+        duration: 0,
       };
     });
     if (added.length) setMediaItems((prev) => [...prev, ...added].slice(0, MAX_MEDIA_ITEMS));

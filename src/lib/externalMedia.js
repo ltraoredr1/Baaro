@@ -172,29 +172,51 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
 
-  // 1. Étape "prepare" AVEC le token d'authentification
-  const prep = await callMediaApi(
-    { action: "prepare", folder, extension: ext, size, contentType, fileName },
-    token
-  );
-  if (!prep.ok) throw new Error(prep.error || "prepare failed");
-  const { uploadUrl, path, publicUrl } = prep;
+  // Prépare un nouveau lien signé à chaque tentative : un lien expiré
+  // ou un transfert interrompu ne bloque pas définitivement la publication.
+  let prepared = null;
+  let lastUploadError = null;
+
+  for (let attempt = 1; attempt <= PUT_RETRIES; attempt += 1) {
+    let currentPrep = null;
+    try {
+      currentPrep = await callMediaApi(
+        { action: "prepare", folder, extension: ext, size, contentType, fileName },
+        token
+      );
+      if (!currentPrep.ok) throw new Error(currentPrep.error || "prepare failed");
+
+      await putFile(currentPrep.uploadUrl, file, onProgress, signal);
+      if (signal?.aborted) throw abortedError();
+
+      prepared = currentPrep;
+      break;
+    } catch (error) {
+      lastUploadError = error;
+      if (currentPrep?.path) await discardUploadedMedia(currentPrep.path);
+
+      if (signal?.aborted || error.fatal && error.status !== 403) break;
+
+      if (attempt < PUT_RETRIES) {
+        onProgress?.(0);
+        await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
+      }
+    }
+  }
+
+  if (!prepared) throw lastUploadError || new Error("Envoi média impossible.");
+
+  const { path, publicUrl } = prepared;
+  onProgress?.(100);
 
   let fin;
   try {
-    // 2. Envoi direct sur R2 (pas d'en-tête d'authentification ici, l'URL signée suffit)
-    await putFileWithRetry(uploadUrl, file, onProgress, signal);
-    onProgress?.(100);
-    if (signal?.aborted) throw abortedError();
-
-    // 3. Étape "finalize" AVEC le token d'authentification
     fin = await callMediaApi(
       { action: "finalize", folder, path, publicUrl, size, contentType, fileName },
       token
     );
     if (!fin.ok) throw new Error(fin.error || "finalize failed");
   } catch (error) {
-    // La story n'a pas encore été insérée ; l'objet préparé n'est donc pas publié.
     await discardUploadedMedia(path);
     throw error;
   }

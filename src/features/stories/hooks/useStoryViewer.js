@@ -65,11 +65,12 @@ export function useStoryViewer(stories, onOpen) {
   // erreurs immédiates ; ce garde-fou couvre les timeouts de chargement.
   useEffect(() => {
     if (!currentStory?.media_url || !mediaLoading) return undefined;
+    const timeoutMs = currentStory.media_type === 'video' ? 45_000 : 10_000;
     mediaTimeout.current = setTimeout(() => {
       mediaTimeout.current = null;
       setMediaLoading(false);
       next();
-    }, 10_000);
+    }, timeoutMs);
     return () => clearTimeout(mediaTimeout.current);
   }, [currentStory, mediaLoading, next]);
 
