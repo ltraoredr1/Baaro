@@ -415,12 +415,17 @@ export async function uploadStoryAudio(file, userId) {
   });
 }
 
+let storiesChannelSequence = 0;
+
 export function subscribeToStories(onChange) {
+  const channelName = `stories_live:${++storiesChannelSequence}`;
   const ch = supabase
-    .channel('stories_live')
+    .channel(channelName)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, onChange)
     .subscribe();
-  return () => supabase.removeChannel(ch);
+  return () => {
+    void supabase.removeChannel(ch);
+  };
 }
 
 export async function fetchStoryById(storyId) {
