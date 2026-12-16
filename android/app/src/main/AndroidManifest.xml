@@ -25,7 +25,6 @@
 
     <!-- Contacts et SMS : uniquement si ces fonctions sont utilisées -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature
         android:name="android.hardware.telephony"
