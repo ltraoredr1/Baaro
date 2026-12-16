@@ -100,11 +100,11 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         const row = payload.new;
         if (!row?.id) return;
         setComments((prev) => {
-          const list = prev[showComments];
+          const list = prev[targetVideoId];
           if (!list?.some((item) => item.id === row.id)) return prev;
           return {
             ...prev,
-            [showComments]: list.map((item) =>
+            [targetVideoId]: list.map((item) =>
               item.id === row.id
                 ? {
                     ...item,
