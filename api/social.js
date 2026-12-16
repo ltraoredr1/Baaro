@@ -735,10 +735,9 @@ async function handleEditComment(admin, user, body, req) {
   if (limited) return limited;
 
   const isVideo = body.kind === "video";
-  const table = isVideo ? "video_comments" : "comments";
   const column = isVideo ? "content" : "text";
-  const { data: comment, error: readError } = await admin
-    .from(table)
+  const commentsTable = () => (isVideo ? admin.from("video_comments") : admin.from("comments"));
+  const { data: comment, error: readError } = await commentsTable()
     .select(isVideo ? "id, author_id, content, audio_url" : "id, author_id, text")
     .eq("id", commentId)
     .maybeSingle();
@@ -770,8 +769,7 @@ async function handleEditComment(admin, user, body, req) {
   const text = isVideo
     ? caption || VOICE_PLACEHOLDER
     : [voiceLine, caption].filter(Boolean).join("\n").slice(0, MAX_COMMENT_LEN);
-  const { error } = await admin
-    .from(table)
+  const { error } = await commentsTable()
     .update({ [column]: text, updated_at: new Date().toISOString() })
     .eq("id", commentId)
     .eq("author_id", user.id);
