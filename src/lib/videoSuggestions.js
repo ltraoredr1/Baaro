@@ -13,7 +13,7 @@ export function suggestionScore(video, now = Date.now()) {
 export function pickSuggestions(rows = [], { limit = 3, excludeIds = [], now = Date.now() } = {}) {
   const excluded = new Set(excludeIds.map(String));
   const ranked = rows
-    .filter((video) => video?.id && video.thumbnail_url && !excluded.has(String(video.id)))
+    .filter((video) => video?.id && (video.video_url || video.thumbnail_url) && !excluded.has(String(video.id)))
     .map((video) => ({ video, score: suggestionScore(video, now) }))
     .sort((a, b) => b.score - a.score)
     .map(({ video }) => video);

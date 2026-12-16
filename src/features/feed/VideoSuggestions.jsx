@@ -37,8 +37,8 @@ export default function VideoSuggestions({ userId = null }) {
     (async () => {
       let query = supabase
         .from("videos")
-        .select("id, title, thumbnail_url, duration, views, likes, comments_count, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)")
-        .not("thumbnail_url", "is", null)
+        .select("id, title, video_url, thumbnail_url, duration, views, likes, comments_count, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)")
+        .not("video_url", "is", null)
         .order("created_at", { ascending: false })
         .limit(40);
       if (userId) query = query.neq("author_id", userId);
@@ -56,7 +56,7 @@ export default function VideoSuggestions({ userId = null }) {
     };
   }, [userId, dismissed]);
 
-  if (dismissed || rows.length < 2) return null;
+  if (dismissed || rows.length === 0) return null;
 
   const dismiss = () => {
     try {
@@ -89,7 +89,11 @@ export default function VideoSuggestions({ userId = null }) {
               aria-label={`Regarder la vidéo ${video.title || "de " + (handle || "un membre")}`}
               className="group relative aspect-[9/16] overflow-hidden rounded-xl bg-zinc-900 text-left active:scale-95 transition"
             >
-              <img src={feedImageUrl(video.thumbnail_url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+              {video.thumbnail_url ? (
+                <img src={feedImageUrl(video.thumbnail_url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+              ) : (
+                <video src={feedImageUrl(video.video_url)} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+              )}
               <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
               {Number(video.duration) > 0 && (
                 <span className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">
