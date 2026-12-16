@@ -73,6 +73,7 @@ import { wipeSecureStorage } from "../../lib/messageOutbox.js";
 import { clearSmsNumbers } from "../../lib/smsFallback.js";
 import { NotificationPrefsPanel } from "./NotificationPrefsPanel.jsx";
 import NotificationSoundSettings from "./NotificationSoundSettings.jsx";
+import AndroidSystemPanel from "./AndroidSystemPanel.jsx";
 import BlockedUsersPanel from "./BlockedUsersPanel.jsx";
 import ModerationPanel from "./ModerationPanel.jsx";
 import { PushSettings } from "../../components/PushSettings.jsx";
@@ -2353,6 +2354,7 @@ export default function SettingsTab({
             disabled={updateBusy}
             tone="gold"
           />
+          <AndroidSystemPanel />
           <ActionRow
             icon={FileText}
             label={t("privacy_policy")}

@@ -19,12 +19,23 @@ import android.widget.TextView;
 
 /** Écran d'appel entrant, affiché même téléphone verrouillé. */
 public class IncomingCallActivity extends Activity {
+    private static IncomingCallActivity current;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean actionHandled;
+    private String shownCallId;
+
+    /** Ferme l'écran d'appel si c'est celui de cet appel (appelant raccroché, appel annulé). */
+    static void dismiss(String callId) {
+        final IncomingCallActivity activity = current;
+        if (activity == null) return;
+        if (callId != null && !callId.equals(activity.shownCallId)) return;
+        activity.runOnUiThread(activity::finish);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        current = this;
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -46,6 +57,7 @@ public class IncomingCallActivity extends Activity {
         String callId = intent.getStringExtra("callId");
         String action = intent.getStringExtra("action");
         if (callId == null) { finish(); return; }
+        shownCallId = callId;
         if (action != null) { answer(callId, action, intent.getBooleanExtra("video", false)); return; }
 
         LinearLayout root = new LinearLayout(this);
@@ -104,6 +116,7 @@ public class IncomingCallActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) current = null;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }

@@ -184,10 +184,60 @@ function safeCompareVersions(a, b) {
   }
 }
 
+// Lien de téléchargement direct : contrairement à l'API GitHub, il n'a pas de quota
+// par adresse IP (le quota de 60 requêtes/heure est vite atteint derrière un
+// réseau mobile partagé par de nombreux abonnés).
+const LATEST_MANIFEST_URL =
+  "https://github.com/" + REPOSITORY + "/releases/latest/download/manifest.json";
+
+/** Vérifie la forme du manifeste et l'adresse de l'APK (tagName : contrôle en plus si connu). */
+function validateManifest(manifest, tagName) {
+  if (
+    !manifest ||
+    typeof manifest.version !== "string" ||
+    !/^\d+\.\d+\.\d+$/.test(manifest.version) ||
+    typeof manifest.apkUrl !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(manifest.sha256 || "") ||
+    manifest.appId !== "com.baaro.app" ||
+    (tagName && tagName !== "v" + manifest.version)
+  ) {
+    throw new Error("Manifeste de mise à jour invalide.");
+  }
+
+  const apkUrl = new URL(manifest.apkUrl);
+  const expectedPath =
+    "/" + REPOSITORY + "/releases/download/v" +
+    manifest.version + "/baaro-v" + manifest.version + ".apk";
+
+  if (
+    apkUrl.protocol !== "https:" ||
+    apkUrl.hostname !== "github.com" ||
+    apkUrl.pathname !== expectedPath
+  ) {
+    throw new Error("Adresse APK non autorisée.");
+  }
+
+  return manifest;
+}
+
 async function getLatestManifest() {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
   try {
+    // 1) Sans l'API GitHub : pas de limite de requêtes.
+    try {
+      const direct = await fetch(LATEST_MANIFEST_URL, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (direct.status === 404) return null;
+      if (direct.ok) return validateManifest(await direct.json());
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      console.warn("[BAARO Updater] Manifeste direct indisponible, essai via l'API.", error);
+    }
+
+    // 2) Repli : API GitHub.
     const response = await fetch(RELEASE_API, {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
@@ -221,33 +271,7 @@ async function getLatestManifest() {
       throw new Error("Téléchargement du manifeste impossible.");
     }
 
-    const manifest = await manifestResponse.json();
-
-  if (
-    typeof manifest.version !== "string" ||
-    !/^\d+\.\d+\.\d+$/.test(manifest.version) ||
-    typeof manifest.apkUrl !== "string" ||
-    !/^[a-f0-9]{64}$/i.test(manifest.sha256 || "") ||
-    manifest.appId !== "com.baaro.app" ||
-    release.tag_name !== "v" + manifest.version
-  ) {
-    throw new Error("Manifeste de mise à jour invalide.");
-  }
-
-  const apkUrl = new URL(manifest.apkUrl);
-  const expectedPath =
-    "/" + REPOSITORY + "/releases/download/v" +
-    manifest.version + "/baaro-v" + manifest.version + ".apk";
-
-  if (
-    apkUrl.protocol !== "https:" ||
-    apkUrl.hostname !== "github.com" ||
-    apkUrl.pathname !== expectedPath
-  ) {
-    throw new Error("Adresse APK non autorisée.");
-  }
-
-    return manifest;
+    return validateManifest(await manifestResponse.json(), release.tag_name);
   } finally {
     clearTimeout(timeoutId);
   }

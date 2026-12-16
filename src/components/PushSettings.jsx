@@ -1,6 +1,7 @@
 import { userError } from "../lib/userError.js";
 import { useState } from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, Settings } from "lucide-react";
+import { isAndroidSystemAvailable, openAndroidSettings } from "../lib/androidSystem.js";
 import { COLORS } from "../theme.js";
 import { useToast } from "./ToastContext.jsx";
 import {
@@ -88,6 +89,18 @@ export function PushSettings() {
             Vos autres appareils ne sont pas modifiés.
           </p>
         </>
+      )}
+
+      {state.reason === "denied" && isAndroidSystemAvailable() && (
+        <button
+          type="button"
+          onClick={() => openAndroidSettings("notifications")}
+          className={btn}
+          style={gold}
+        >
+          <Settings size={14} />
+          Ouvrir les réglages Android
+        </button>
       )}
 
       {state.reason === "accountOff" && (

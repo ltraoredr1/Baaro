@@ -19,7 +19,9 @@ import java.util.Map;
 /** Affiche l'écran d'appel entrant quand BAARO est fermé ou en arrière-plan. */
 public class BaaroMessagingService extends MessagingService {
     static final int INCOMING_ID = 4101;
-    private static final String CHANNEL = "baaro_calls_v2";
+    /** Seul canal d'appel : créé au démarrage par MainActivity, ou ici en secours. */
+    static final String CHANNEL = "baaro_calls_v2";
+    private static final String LEGACY_CHANNEL = "baaro_calls_v1";
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -28,6 +30,8 @@ public class BaaroMessagingService extends MessagingService {
         if ("call_cancelled".equals(data.get("kind"))) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(INCOMING_ID);
+            // L'appelant a raccroché : l'écran plein format ne doit plus proposer « Accepter ».
+            IncomingCallActivity.dismiss(callId);
             return;
         }
         if (!"incoming_call".equals(data.get("kind")) || callId == null || callId.isEmpty() || MainActivity.visible) {
@@ -37,24 +41,36 @@ public class BaaroMessagingService extends MessagingService {
         showIncoming(callId, data.get("caller_name"), "video".equals(data.get("call_type")));
     }
 
+    /**
+     * Crée le canal des appels (sonnerie du téléphone) et supprime l'ancien
+     * « baaro_calls_v1 » : sans cela, les réglages Android affichaient deux
+     * canaux « Appels BAARO ». Un canal existant garde les choix de l'utilisateur.
+     */
+    static void ensureCallChannel(NotificationManager manager) {
+        if (Build.VERSION.SDK_INT < 26 || manager == null) return;
+        if (manager.getNotificationChannel(LEGACY_CHANNEL) != null) {
+            manager.deleteNotificationChannel(LEGACY_CHANNEL);
+        }
+        if (manager.getNotificationChannel(CHANNEL) != null) return;
+        NotificationChannel channel =
+            new NotificationChannel(CHANNEL, "Appels BAARO", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Appels vocaux et vidéo entrants");
+        channel.setSound(
+            android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
+            new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+        channel.enableVibration(true);
+        channel.setVibrationPattern(new long[] { 0, 700, 400, 700 });
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        manager.createNotificationChannel(channel);
+    }
+
     private void showIncoming(String callId, String name, boolean video) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
-        if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.deleteNotificationChannel("baaro_calls_v1");
-            NotificationChannel channel =
-                new NotificationChannel(CHANNEL, "Appels BAARO", NotificationManager.IMPORTANCE_HIGH);
-            channel.setSound(
-                android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
-                new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build());
-            channel.enableVibration(true);
-            channel.setVibrationPattern(new long[] { 0, 700, 400, 700 });
-            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            manager.createNotificationChannel(channel);
-        }
+        ensureCallChannel(manager);
         String caller = name == null || name.isEmpty() ? "BAARO" : name;
         PendingIntent screen = intent(1, callId, caller, video, null);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)

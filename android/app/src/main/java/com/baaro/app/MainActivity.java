@@ -68,6 +68,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BaaroCastPlugin.class);
         registerPlugin(BaaroCallAudioPlugin.class);
         registerPlugin(BaaroCallPlugin.class);
+        registerPlugin(BaaroSystemPlugin.class);
         registerPlugin(NearbyChatPlugin.class);
         super.onCreate(savedInstanceState);
         createBaaroNotificationChannels();
@@ -149,9 +150,9 @@ public class MainActivity extends BridgeActivity {
             "baaro_pulse"
         );
 
-        // Canal réservé aux appels entrants.
+        // Canal réservé aux appels entrants (le même que celui du service de messagerie).
         // Créé nativement pour rester disponible même lorsque l'app est fermée.
-        createIncomingCallChannel(manager);
+        BaaroMessagingService.ensureCallChannel(manager);
 
         // Un canal par son.
         for (String[] sound : SOUND_CHANNELS) {
@@ -182,51 +183,6 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-
-    private void createIncomingCallChannel(NotificationManager manager) {
-        final String channelId = "baaro_calls_v1";
-
-        // Android conserve les réglages d'un canal déjà créé.
-        if (manager.getNotificationChannel(channelId) != null) {
-            return;
-        }
-
-        int rawId = getResources().getIdentifier(
-            "baaro_pulse",
-            "raw",
-            getPackageName()
-        );
-
-        Uri soundUri = rawId == 0
-            ? null
-            : Uri.parse(
-                "android.resource://" + getPackageName() + "/raw/baaro_pulse"
-            );
-
-        AudioAttributes callAudio = new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build();
-
-        NotificationChannel channel = new NotificationChannel(
-            channelId,
-            "Appels BAARO",
-            NotificationManager.IMPORTANCE_MAX
-        );
-
-        channel.setDescription("Appels vocaux et vidéo entrants");
-        channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-        channel.enableVibration(true);
-        channel.setVibrationPattern(new long[] { 0, 500, 300, 500, 300, 900 });
-        channel.enableLights(true);
-        channel.setShowBadge(true);
-
-        if (soundUri != null) {
-            channel.setSound(soundUri, callAudio);
-        }
-
-        manager.createNotificationChannel(channel);
-    }
 
     private void createSoundChannel(
         NotificationManager manager,
