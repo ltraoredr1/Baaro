@@ -345,7 +345,8 @@ export async function checkUpdateNative(options = {}) {
         mandatory,
       };
     }
-    const force = forceOpt || mandatory;
+    // Un contrôle silencieux (prompt: false) n'installe jamais rien sans action de l'utilisateur.
+    const force = forceOpt || (mandatory && prompt);
     const skipped = readSkippedVersion() === manifest.version;
 
     // Silencieux : pas d'UI, sauf si softPrompt et pas encore refusé pour cette version.
@@ -355,7 +356,7 @@ export async function checkUpdateNative(options = {}) {
           updated: false,
           available: true,
           version: manifest.version,
-          mandatory: false,
+          mandatory,
           skipped: !!skipped
         };
       }

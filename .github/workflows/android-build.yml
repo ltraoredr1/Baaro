@@ -92,6 +92,13 @@ jobs:
           chmod 600 "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          # Empreinte publique du certificat : sert au fichier .well-known/assetlinks.json (liens vérifiés).
+          {
+            echo "### Empreinte SHA-256 du certificat BAARO"
+            echo '```'
+            keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -m1 "SHA256:" | sed 's/^ *//' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Installer les dépendances

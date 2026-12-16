@@ -24,7 +24,7 @@ const STATUS = {
  * Notifications push : l'état affiché est l'état réel (voir lib/pushState.js).
  * Le composant ne modifie plus `notif_push` : c'est un reflet calculé.
  */
-export function PushSettings() {
+export function PushSettings({ t }) {
   const { showToast } = useToast();
   const { state } = usePushState();
   const [busy, setBusy] = useState(false);
@@ -99,7 +99,7 @@ export function PushSettings() {
           style={gold}
         >
           <Settings size={14} />
-          Ouvrir les réglages Android
+          {t ? t("android_open_settings") : "Ouvrir les réglages Android"}
         </button>
       )}
 

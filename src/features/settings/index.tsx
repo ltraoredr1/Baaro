@@ -1678,7 +1678,7 @@ export default function SettingsTab({
           onToggle={() => toggleSection("notifications")}
         >
           <CollapsibleSection id="notif_push" icon={Smartphone} title={t("push_title")} accent={COLORS.teal} open={openSections.notif_push} onToggle={() => toggleSection("notif_push")}>
-            <PushSettings key={resetKey} />
+            <PushSettings key={resetKey} t={t} />
           </CollapsibleSection>
           <CollapsibleSection id="notif_sound" icon={Volume2} title={t("sound_settings")} desc={t("sound_settings_desc")} accent={COLORS.gold} open={openSections.notif_sound} onToggle={() => toggleSection("notif_sound")}>
             <NotificationSoundSettings key={resetKey} C={COLORS} />
@@ -2354,7 +2354,7 @@ export default function SettingsTab({
             disabled={updateBusy}
             tone="gold"
           />
-          <AndroidSystemPanel />
+          <AndroidSystemPanel t={t} />
           <ActionRow
             icon={FileText}
             label={t("privacy_policy")}

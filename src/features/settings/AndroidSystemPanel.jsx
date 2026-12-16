@@ -8,12 +8,12 @@ import {
 } from "../../lib/androidSystem.js";
 
 const ROWS = [
-  { key: "notifications", label: "Notifications", ok: "Autorisées", bad: "Désactivées dans Android", target: "notifications" },
-  { key: "callsChannel", label: "Sonnerie des appels", ok: "Active", bad: "Coupée dans Android", target: "calls" },
-  { key: "fullScreenIntent", label: "Appel sur écran verrouillé", ok: "Autorisé", bad: "Non autorisé", target: "fullscreen" },
-  { key: "camera", label: "Caméra", ok: "Autorisée", bad: "Pas encore autorisée", target: "app" },
-  { key: "microphone", label: "Micro", ok: "Autorisé", bad: "Pas encore autorisé", target: "app" },
-  { key: "installPackages", label: "Installer les mises à jour", ok: "Autorisé", bad: "À autoriser", target: "install" },
+  { key: "notifications", id: "notifications", target: "notifications" },
+  { key: "callsChannel", id: "calls", target: "calls" },
+  { key: "fullScreenIntent", id: "fullscreen", target: "fullscreen" },
+  { key: "camera", id: "camera", target: "app" },
+  { key: "microphone", id: "mic", target: "app" },
+  { key: "installPackages", id: "install", target: "install" },
 ];
 
 /**
@@ -21,7 +21,7 @@ const ROWS = [
  * réglages (Android ne redemande pas une autorisation refusée).
  * Rien ne s'affiche sur le web ni dans un ancien APK.
  */
-export default function AndroidSystemPanel() {
+export default function AndroidSystemPanel({ t = (key) => key }) {
   const [status, setStatus] = useState(null);
   const available = isAndroidSystemAvailable();
 
@@ -53,19 +53,19 @@ export default function AndroidSystemPanel() {
     <div
       className="flex flex-col gap-2 rounded-xl border p-3"
       style={{ background: COLORS.surface2, borderColor: COLORS.border }}
-      aria-label="Autorisations Android"
+      aria-label={t("android_perm_title")}
     >
-      <p className="text-sm font-bold">Autorisations Android</p>
+      <p className="text-sm font-bold">{t("android_perm_title")}</p>
 
       {ROWS.map((row) => {
         const good = status[row.key] !== false;
         return (
           <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
             <div className="min-w-0">
-              <p className="font-semibold">{row.label}</p>
+              <p className="font-semibold">{t(`android_${row.id}`)}</p>
               <p style={{ color: good ? COLORS.teal : COLORS.muted }}>
                 {good ? "✓ " : "! "}
-                {good ? row.ok : row.bad}
+                {t(`android_${row.id}_${good ? "ok" : "bad"}`)}
               </p>
             </div>
             {!good && (
@@ -75,7 +75,7 @@ export default function AndroidSystemPanel() {
                 className="shrink-0 rounded-lg border px-3 py-1.5 font-bold"
                 style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
               >
-                Réglages
+                {t("android_open")}
               </button>
             )}
           </div>
@@ -88,7 +88,7 @@ export default function AndroidSystemPanel() {
         className="mt-1 rounded-lg border px-3 py-2 text-xs font-bold"
         style={{ borderColor: COLORS.border, color: COLORS.ivory }}
       >
-        Ouvrir les réglages de BAARO
+        {t("android_open_app")}
       </button>
     </div>
   );
