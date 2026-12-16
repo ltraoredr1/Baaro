@@ -95,7 +95,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
       {current && (
         <div
           key={current.id}
-          className="baaro-floating-comment flex items-center gap-2 rounded-2xl border border-white/10 bg-black/65 px-2.5 py-2 text-white shadow-lg backdrop-blur-md"
+          className="baaro-floating-comment flex items-center gap-2 rounded-2xl border border-transparent bg-transparent px-2.5 py-2 text-white shadow-none backdrop-blur-0"
           style={{ animationPlayState: isPlaying ? "running" : "paused" }}
         >
           <button
@@ -165,7 +165,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
 
       {current && quickReplyOpen && (
         <form
-          className="pointer-events-auto mt-2 rounded-2xl border border-white/15 bg-black/85 p-2 text-white shadow-xl backdrop-blur-md"
+          className="pointer-events-auto mt-2 rounded-2xl border border-transparent bg-transparent p-2 text-white shadow-none backdrop-blur-0"
           onClick={(event) => event.stopPropagation()}
           onSubmit={async (event) => {
             event.preventDefault();
