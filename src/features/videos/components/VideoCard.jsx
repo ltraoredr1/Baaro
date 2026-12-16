@@ -556,7 +556,7 @@ export default function VideoCard({
 
       {/* Infos auteur + légende + son */}
       <div
-        className="absolute left-3 right-20 bottom-24 z-20 max-h-[38vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
+        className="absolute left-3 right-20 bottom-16 z-20 max-h-[38vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
