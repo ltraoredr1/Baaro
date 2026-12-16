@@ -17,6 +17,7 @@
 // - Date de naissance lue via get_my_private_profile (phone / birth_date privés).
 // - Code mort supprimé, réinitialisation complète (cloud + profil privé).
 import { userError } from "../../lib/userError.js";
+import DeviceSessionsPanel from "./DeviceSessionsPanel.jsx";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   User,
@@ -2263,6 +2264,8 @@ export default function SettingsTab({
               {t("session_unknown")}
             </p>
           )}
+          <DeviceSessionsPanel userId={user?.id} />
+
           <button
             type="button"
             disabled={accountBusy || !user}

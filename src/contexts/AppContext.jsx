@@ -25,8 +25,8 @@ import {
 export const AppContext = createContext(null);
 
 const PROFILE_CACHE_KEY = "baaro_profile_cache_v1";
-const DEVICE_REG_PREFIX = "baaro_device_reg:";
-const DEVICE_REG_EVERY_MS = 12 * 60 * 60 * 1000; // 12 h
+const DEVICE_REG_PREFIX = "baaro_device_reg_v2:";
+const DEVICE_REG_EVERY_MS = 5 * 60 * 1000; // 5 min
 const SESSION_RECOVERY_TIMEOUT_MS = 4000;
 
 // Champs que le client a le droit d'envoyer. Les champs sensibles
@@ -343,6 +343,29 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const verifyDeviceSession = useCallback(async () => {
+    try {
+      const { data: { session: currentSession } } =
+        await supabase.auth.getSession();
+      if (!currentSession?.access_token) return;
+
+      const response = await fetch(`${API_BASE}/api/device-sessions`, {
+        headers: {
+          Authorization: `Bearer ${currentSession.access_token}`,
+        },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (response.status === 401 && result.code === "SESSION_REVOKED") {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        await wipeLocalPrivateData();
+      }
+    } catch {
+      // Une panne réseau ne déconnecte pas un utilisateur légitime.
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     let timeoutId;
@@ -552,10 +575,17 @@ export function AppProvider({ children }) {
       if (ok) safeSet(regKey, String(Date.now()));
     };
     loadUserData().catch(() => {});
+
+    // Une session révoquée est détectée au plus tard au prochain contrôle.
+    const heartbeat = window.setInterval(() => {
+      void verifyDeviceSession();
+    }, 60_000);
+
     return () => {
       cancelled = true;
+      window.clearInterval(heartbeat);
     };
-  }, [id, loadProfile, registerDevice]);
+  }, [id, loadProfile, registerDevice, verifyDeviceSession]);
 
   const enableGuestMode = useCallback(() => {
     const eventVersion = ++authEventVersionRef.current;

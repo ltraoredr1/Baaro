@@ -703,12 +703,27 @@ export function getAdminClient() {
   });
 }
 
-export async function requireUser(req, admin) {
+export function getBearerToken(req) {
   const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ")
-    ? header.slice(7).trim()
-    : "";
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+}
 
+export function getSessionIdFromToken(token) {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(String(token).split(".")[1], "base64url").toString("utf8")
+    );
+    const id = String(payload.session_id || "");
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireUser(req, admin) {
+  const token = getBearerToken(req);
   if (!token) {
     const error = new Error("Authentification manquante");
     error.status = 401;
@@ -716,15 +731,12 @@ export async function requireUser(req, admin) {
   }
 
   const { data, error } = await admin.auth.getUser(token);
-
   if (error || !data?.user) {
     const authError = new Error("Session invalide ou expirée");
     authError.status = 401;
     throw authError;
   }
 
-  // Double protection : si elle est activée, la session doit être aal2.
-  // (le jeton vient d'être validé par getUser ci-dessus)
   const protectedAccount = (data.user.factors || []).some(
     (f) => f.factor_type === "totp" && f.status === "verified"
   );
@@ -732,14 +744,40 @@ export async function requireUser(req, admin) {
     let aal = "";
     try {
       aal = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).aal;
-    } catch {
-      aal = "";
-    }
+    } catch {}
     if (aal !== "aal2") {
-      const mfaError = new Error("Code de double protection requis");
-      mfaError.status = 403;
-      throw mfaError;
+      const error = new Error("Code de double protection requis");
+      error.status = 403;
+      throw error;
     }
+  }
+
+  const sessionId = getSessionIdFromToken(token);
+  if (!sessionId) {
+    const error = new Error("Identifiant de session invalide");
+    error.status = 401;
+    throw error;
+  }
+
+  const { data: tracked, error: trackingError } = await admin
+    .from("baaro_device_sessions")
+    .select("revoked_at")
+    .eq("session_id", sessionId)
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  // Compatibilité pendant l'installation de la migration.
+  if (trackingError && !["42P01", "PGRST205"].includes(trackingError.code)) {
+    const error = new Error("Vérification de session indisponible");
+    error.status = 503;
+    throw error;
+  }
+
+  if (tracked?.revoked_at) {
+    const error = new Error("Cette session a été révoquée.");
+    error.status = 401;
+    error.code = "SESSION_REVOKED";
+    throw error;
   }
 
   return data.user;
