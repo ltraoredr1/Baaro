@@ -11,12 +11,10 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
   const latestKey = latest.map((item) => item.id).join("|");
   const [index, setIndex] = useState(Math.max(0, latest.length - 1));
 
-  // Un nouveau commentaire devient immédiatement le commentaire affiché.
   useEffect(() => {
     setIndex(Math.max(0, latest.length - 1));
   }, [latestKey]);
 
-  // Rotation régulière, sans répéter deux fois de suite le même commentaire.
   useEffect(() => {
     if (latest.length < 2) return undefined;
 
@@ -39,12 +37,19 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
 
   return (
     <div
-      className="absolute bottom-24 left-3 z-40 w-[min(72%,19rem)] pointer-events-none"
+      className="baaro-floating-comments absolute z-40 pointer-events-none"
       aria-live="polite"
       aria-label="Commentaires récents"
       onClick={(event) => event.stopPropagation()}
     >
       <style>{`
+        .baaro-floating-comments {
+          left: max(0.75rem, env(safe-area-inset-left));
+          bottom: calc(env(safe-area-inset-bottom) + 7.25rem);
+          width: min(78vw, 19rem);
+          max-height: 30vh;
+        }
+
         @keyframes baaro-floating-comment {
           0% { opacity: 0; transform: translate3d(0, 13px, 0); }
           12%, 86% { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -54,6 +59,21 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
         .baaro-floating-comment {
           animation: baaro-floating-comment 3.7s cubic-bezier(.2,.7,.2,1) both;
           will-change: transform, opacity;
+        }
+
+        @media (max-width: 380px) {
+          .baaro-floating-comments {
+            width: min(76vw, 17rem);
+            left: max(0.5rem, env(safe-area-inset-left));
+            bottom: calc(env(safe-area-inset-bottom) + 6.75rem);
+          }
+        }
+
+        @media (max-height: 520px) and (orientation: landscape) {
+          .baaro-floating-comments {
+            width: min(52vw, 17rem);
+            bottom: calc(env(safe-area-inset-bottom) + 4.5rem);
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -76,7 +96,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
             loading="lazy"
           />
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[10px] font-extrabold text-white/80">
               @{handle}
             </p>
@@ -93,11 +113,11 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
           event.stopPropagation();
           onOpen?.();
         }}
-        className="pointer-events-auto mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md active:scale-95"
+        className="pointer-events-auto mt-2 inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-2 text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md active:scale-95"
         aria-label={`Voir les ${total} commentaires`}
       >
-        <MessageCircle size={13} />
-        Voir les commentaires · {total}
+        <MessageCircle size={14} />
+        <span className="truncate">Voir les commentaires · {total}</span>
       </button>
     </div>
   );
