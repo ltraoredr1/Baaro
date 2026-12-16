@@ -53,7 +53,12 @@ const MIME_BY_FOLDER = {
   profiles: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),
   posts: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "video/x-m4v", "video/x-matroska", "video/3gpp", "video/x-msvideo", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
   videos: new Set(["video/mp4", "video/webm", "video/quicktime", "video/x-m4v", "video/x-matroska", "video/3gpp", "video/x-msvideo", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
-  stories: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "application/octet-stream"]),
+  stories: new Set([
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif",
+    "video/mp4", "video/webm", "video/quicktime", "application/octet-stream",
+    "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav",
+    "audio/ogg", "audio/webm", "audio/aac",
+  ]),
   comments: new Set(["audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
   chat: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime", "video/x-m4v", "video/x-matroska", "video/3gpp", "video/x-msvideo", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "audio/aac"]),
   shop: new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),
