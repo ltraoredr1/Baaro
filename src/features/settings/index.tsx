@@ -328,108 +328,203 @@ export default function SettingsTab({
 
   // ---- Chargement du compte et du profil ----
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data } = await supabase.auth.getUser();
-        if (cancelled || !data?.user) return;
-        setUser({
-          id: data.user.id,
-          email: data.user.email ?? undefined,
-          phone: data.user.phone ?? undefined,
-          is_anonymous: data.user.is_anonymous === true,
-        });
+    let active = true;
+    let requestVersion = 0;
 
-        // phone et birth_date ne sont plus lisibles directement : colonnes
-        // privées, lues uniquement par le propriétaire via get_my_private_profile.
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select(
-            "id, display_name, handle, flag, bio, avatar_url, cover_url, country, registered_country, country_changed_at, country_change_available_at, location, is_verified, created_at"
-          )
-          .eq("id", data.user.id)
-          .maybeSingle();
+    const clearAccountState = () => {
+      setUser(null);
+      setUserProfile?.(null);
+      setSessionInfo(null);
+      setMfaFactorCount(null);
+      setMfaLoading(false);
+      setIsEditing(false);
+      setEditName("");
+      setEditFirstName("");
+      setEditLastName("");
+      setEditBirthDate("");
+      setEditLocation("");
+      setEditCountry("");
+      setEditHandle("");
+      setEditFlag("");
+      setEditBio("");
+      setSecureEmail("");
+      setSecurePassword("");
+      setSecureMessage("");
+      setShowLoginFallback(false);
+    };
+
+    const loadAccount = async (authUser: {
+      id: string;
+      email?: string;
+      phone?: string;
+      is_anonymous?: boolean;
+    } | null) => {
+      const version = ++requestVersion;
+      const isCurrent = () => active && requestVersion === version;
+
+      if (!authUser?.id) {
+        if (isCurrent()) clearAccountState();
+        return;
+      }
+
+      setUser({
+        id: authUser.id,
+        email: authUser.email ?? undefined,
+        phone: authUser.phone ?? undefined,
+        is_anonymous: authUser.is_anonymous === true,
+      });
+
+      // Efface immédiatement les informations de l'ancien compte.
+      setUserProfile?.(null);
+      setSessionInfo(null);
+      setMfaFactorCount(null);
+      setMfaLoading(!authUser.is_anonymous);
+      setIsEditing(false);
+      setEditName("");
+      setEditFirstName("");
+      setEditLastName("");
+      setEditBirthDate("");
+      setEditLocation("");
+      setEditCountry("");
+      setEditHandle("");
+      setEditFlag("");
+      setEditBio("");
+
+      try {
+        const { data: profileData, error: profileError } =
+          await supabase
+            .from("profiles")
+            .select(
+              "id, display_name, handle, flag, bio, avatar_url, cover_url, country, registered_country, country_changed_at, country_change_available_at, location, is_verified, created_at"
+            )
+            .eq("id", authUser.id)
+            .maybeSingle();
+
         if (profileError) throw profileError;
-        const shortId = data.user.id.replace(/-/g, "").slice(0, 12);
+        if (!isCurrent()) return;
+
+        const shortId = authUser.id.replace(/-/g, "").slice(0, 12);
         const profile = profileData || {
-          id: data.user.id,
-          display_name: data.user.email?.split("@")[0] || "Membre BAARO",
+          id: authUser.id,
+          display_name: authUser.email?.split("@")[0] || "Membre BAARO",
           handle: `@user_${shortId}`,
           flag: "🌍",
           bio: "",
+          avatar_url: null,
+          cover_url: null,
+          country: null,
+          location: "",
         };
 
-        let birthDate: string | null = null;
         try {
-          const { data: priv, error: privateError } = await supabase.rpc("get_my_private_profile");
+          const { data: priv, error: privateError } =
+            await supabase.rpc("get_my_private_profile");
+
           if (privateError) throw privateError;
+
           const privateRow = Array.isArray(priv) ? priv[0] : priv;
-          birthDate = privateRow?.birth_date ?? null;
           if (privateRow) {
             profile.first_name = privateRow.first_name || "";
             profile.last_name = privateRow.last_name || "";
+            profile.birth_date = privateRow.birth_date ?? null;
           }
         } catch {
-          /* fonction non installée : la date reste vide */
+          // Les informations privées restent vides si la RPC échoue.
         }
 
-        if (!cancelled) {
-          setUserProfile?.({
-            ...(userProfile || {}),
-            ...profile,
-            birth_date: birthDate,
+        if (!isCurrent()) return;
+
+        setUserProfile?.({ ...profile });
+        setEditName(profile.display_name || "");
+        setEditFirstName(profile.first_name || "");
+        setEditLastName(profile.last_name || "");
+        setEditBirthDate(profile.birth_date || "");
+        setEditLocation(profile.location || "");
+        setEditCountry(profile.country || profile.registered_country || "");
+        setEditHandle(profile.handle || "");
+        setEditFlag(profile.flag || "🌍");
+        setEditBio(profile.bio || "");
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!isCurrent()) return;
+
+        if (sessionData?.session?.user?.id === authUser.id) {
+          setSessionInfo({
+            expiresAt: sessionData.session.expires_at
+              ? new Date(
+                  sessionData.session.expires_at * 1000
+                ).toLocaleString()
+              : null,
+            email: authUser.email ?? null,
+            userAgent:
+              typeof navigator !== "undefined"
+                ? navigator.userAgent.slice(0, 120)
+                : undefined,
           });
-          setEditName(profile.display_name || "");
-          setEditFirstName(profile.first_name || "");
-          setEditLastName(profile.last_name || "");
-          setEditBirthDate(birthDate || "");
-          setEditLocation(profile.location || "");
-          setEditCountry(profile.country || profile.registered_country || "");
-          setEditFlag(profile.flag || "🌍");
-          setEditBio(profile.bio || "");
         }
 
-        try {
-          const { data: sess } = await supabase.auth.getSession();
-          if (!cancelled && sess?.session) {
-            setSessionInfo({
-              expiresAt: sess.session.expires_at
-                ? new Date(sess.session.expires_at * 1000).toLocaleString()
-                : null,
-              email: data.user.email ?? null,
-              userAgent:
-                typeof navigator !== "undefined"
-                  ? navigator.userAgent.slice(0, 120)
-                  : undefined,
-            });
-          }
-        } catch {
-          /* ignore */
-        }
-
-        if (!data.user.is_anonymous) {
-          setMfaLoading(true);
+        if (!authUser.is_anonymous) {
           try {
             const factors = await supabase.auth.mfa.listFactors();
-            if (!cancelled) {
-              const verified = [
-                ...(factors.data?.totp || []),
-                ...(factors.data?.phone || []),
-              ].filter((f: { status?: string }) => f.status === "verified");
-              setMfaFactorCount(verified.length);
-            }
+            if (!isCurrent()) return;
+
+            const verified = [
+              ...(factors.data?.totp || []),
+              ...(factors.data?.phone || []),
+            ].filter(
+              (factor: { status?: string }) =>
+                factor.status === "verified"
+            );
+
+            setMfaFactorCount(verified.length);
           } catch {
-            if (!cancelled) setMfaFactorCount(0);
-          } finally {
-            if (!cancelled) setMfaLoading(false);
+            if (isCurrent()) setMfaFactorCount(0);
           }
         }
-      } catch (e) {
-        console.log("[settings] Supabase indisponible, mode local", e);
+      } catch (error) {
+        if (isCurrent()) {
+          console.error(
+            "[settings] Chargement du compte impossible:",
+            error
+          );
+          setUserProfile?.(null);
+          setSessionInfo(null);
+        }
+      } finally {
+        if (isCurrent()) setMfaLoading(false);
       }
-    })();
+    };
+
+    const { data: authListener } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        Promise.resolve().then(() => {
+          if (active) void loadAccount(session?.user || null);
+        });
+      });
+
+    void supabase.auth.getUser()
+      .then(({ data, error }) => {
+        if (!active) return;
+
+        if (error) {
+          console.warn("[settings] Session indisponible:", error);
+          void loadAccount(null);
+          return;
+        }
+
+        void loadAccount(data?.user || null);
+      })
+      .catch((error) => {
+        if (active) {
+          console.warn("[settings] Lecture de session impossible:", error);
+          void loadAccount(null);
+        }
+      });
+
     return () => {
-      cancelled = true;
+      active = false;
+      requestVersion += 1;
+      authListener.subscription.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -492,7 +587,16 @@ export default function SettingsTab({
     if (!user?.id || profileLoading) return;
     setProfileLoading(true);
     setMessage("");
+    const accountId = user.id;
+    const assertActiveAccount = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || data.user?.id !== accountId) {
+        throw new Error("SESSION_CHANGED");
+      }
+    };
+
     try {
+      await assertActiveAccount();
       const name = editName.trim() || displayName;
 
       if (editBirthDate) {
@@ -546,8 +650,10 @@ export default function SettingsTab({
       const derivedFlag = selectedProfileCountry?.flag || "🌍";
       setEditFlag(derivedFlag);
 
+      await assertActiveAccount();
+
       const profilePayload = {
-        id: user.id,
+        id: accountId,
         display_name: name,
         location: editLocation.trim(),
         country: editCountry || null,
@@ -565,6 +671,7 @@ export default function SettingsTab({
 
       if (error) {
         if (isHandleUniqueViolation(error)) {
+          await assertActiveAccount();
           const resolved = await resolveUniqueHandle(
             supabase,
             desired,
@@ -584,6 +691,8 @@ export default function SettingsTab({
         }
       }
 
+      // La RPC privée utilise auth.uid() : contrôler la session avant.
+      await assertActiveAccount();
       const { error: privateError } = await supabase.rpc("update_my_private_profile", {
         p_phone: null, p_first_name: editFirstName.trim(), p_last_name: editLastName.trim(),
         p_birth_date: editBirthDate || null,
@@ -593,6 +702,7 @@ export default function SettingsTab({
         const { error: clearBirthDateError } = await supabase.rpc("clear_my_birth_date");
         if (clearBirthDateError) throw clearBirthDateError;
       }
+      await assertActiveAccount();
       const updated = {
         ...userProfile,
         display_name: name,
@@ -618,7 +728,9 @@ export default function SettingsTab({
       setMessage(
         isHandleUniqueViolation(err)
           ? t("handle_taken_now")
-          : t("profile_error")
+          : err instanceof Error && err.message === "SESSION_CHANGED"
+            ? "La session a changé. Recharge le profil avant de réessayer."
+            : t("profile_error")
       );
     } finally {
       setProfileLoading(false);
