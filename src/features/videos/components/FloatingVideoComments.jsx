@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Heart, MessageCircle, Reply, Send, X, Loader2 } from "lucide-react";
+import { useVoiceRecorder } from "../hooks/useVoiceRecorder.js";
+import { useToast } from "../../../components/ToastContext.jsx";
+import { Heart, MessageCircle, Reply, Send, X, Loader2, Mic, Square, Trash2 } from "lucide-react";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import { baaroLogo } from "../constants.js";
@@ -14,6 +16,8 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
   const [index, setIndex] = useState(Math.max(0, latest.length - 1));
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
   const [quickReply, setQuickReply] = useState("");
+  const { showToast } = useToast();
+  const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
 
   useEffect(() => {
     setIndex(Math.max(0, latest.length - 1));
@@ -161,48 +165,97 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
 
       {current && quickReplyOpen && (
         <form
-          className="pointer-events-auto mt-2 flex items-center gap-2 rounded-2xl border border-white/15 bg-black/80 p-2 text-white shadow-xl backdrop-blur-md"
+          className="pointer-events-auto mt-2 rounded-2xl border border-white/15 bg-black/85 p-2 text-white shadow-xl backdrop-blur-md"
           onClick={(event) => event.stopPropagation()}
           onSubmit={async (event) => {
             event.preventDefault();
             const text = quickReply.trim();
-            if (!text || sending || !onQuickReply) return;
-            const sent = await onQuickReply(current, text);
+            if ((!text && !voice.clip) || voice.recording || sending || !onQuickReply) return;
+            const sent = await onQuickReply(current, {
+              text,
+              voice: voice.clip,
+            });
             if (sent) {
+              voice.discard();
               setQuickReply("");
               setQuickReplyOpen(false);
             }
           }}
         >
-          <input
-            value={quickReply}
-            onChange={(event) => setQuickReply(event.target.value)}
-            maxLength={2000}
-            enterKeyHint="send"
-            placeholder={`Répondre à @${handle}…`}
-            aria-label={`Répondre à @${handle}`}
-            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs text-white outline-none placeholder:text-white/50"
-            autoFocus
-          />
-          <button
-            type="submit"
-            disabled={!quickReply.trim() || sending}
-            aria-label="Envoyer la réponse"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-300 text-black disabled:opacity-40"
-          >
-            {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setQuickReplyOpen(false);
-              setQuickReply("");
-            }}
-            aria-label="Fermer"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
-          >
-            <X size={15} />
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              value={quickReply}
+              onChange={(event) => setQuickReply(event.target.value)}
+              maxLength={2000}
+              enterKeyHint="send"
+              placeholder={`Répondre à @${handle}…`}
+              aria-label={`Répondre à @${handle}`}
+              className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs text-white outline-none placeholder:text-white/50"
+              autoFocus
+            />
+            {!voice.clip && !voice.recording && (
+              <button
+                type="button"
+                onClick={() => voice.start()}
+                disabled={sending}
+                aria-label="Enregistrer une réponse vocale"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-40"
+              >
+                <Mic size={16} />
+              </button>
+            )}
+            {voice.recording && (
+              <button
+                type="button"
+                onClick={voice.stop}
+                aria-label="Arrêter l'enregistrement"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white"
+              >
+                <Square size={14} fill="currentColor" />
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={(!quickReply.trim() && !voice.clip) || voice.recording || sending}
+              aria-label="Envoyer la réponse"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-300 text-black disabled:opacity-40"
+            >
+              {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                voice.discard();
+                setQuickReplyOpen(false);
+                setQuickReply("");
+              }}
+              aria-label="Fermer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+            >
+              <X size={15} />
+            </button>
+          </div>
+
+          {voice.recording && (
+            <div className="mt-2 flex items-center gap-2 rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-200">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+              Enregistrement vocal… {Math.floor(voice.seconds / 60)}:{String(voice.seconds % 60).padStart(2, "0")} / 02:00
+            </div>
+          )}
+
+          {voice.clip && (
+            <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/10 p-2">
+              <audio src={voice.clip.url} controls preload="metadata" className="h-9 min-w-0 flex-1" />
+              <button
+                type="button"
+                onClick={voice.discard}
+                aria-label="Supprimer le vocal"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10"
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          )}
         </form>
       )}
 

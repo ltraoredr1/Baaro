@@ -1468,11 +1468,11 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                     hidden={overlayOpen}
                     userId={user?.id || null}
                     sending={commentsState.sending}
-                    onQuickReply={(comment, text) =>
-                      commentsState.sendComment(null, {
+                    onQuickReply={(comment, payload) =>
+                      commentsState.sendComment(payload?.voice || null, {
                         videoId: String(video.id),
                         parentId: comment.id,
-                        text,
+                        text: payload?.text || "",
                       })
                     }
                     onOpen={(comment, options = {}) => {
