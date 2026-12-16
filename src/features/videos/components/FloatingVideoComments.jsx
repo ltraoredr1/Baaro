@@ -4,23 +4,32 @@ import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { baaroLogo } from "../constants.js";
 
 export default function FloatingVideoComments({ comments = [], total = 0, onOpen }) {
-  const [index, setIndex] = useState(0);
   const latest = comments
     .filter((item) => !item.hidden_at && (String(item.content || "").trim() || item.audio_url))
     .slice(-5);
-  const current = latest.length ? latest[index % latest.length] : null;
 
+  const latestKey = latest.map((item) => item.id).join("|");
+  const [index, setIndex] = useState(Math.max(0, latest.length - 1));
+
+  // Un nouveau commentaire devient immédiatement le commentaire affiché.
   useEffect(() => {
-    setIndex(0);
-  }, [latest.length, latest[latest.length - 1]?.id]);
+    setIndex(Math.max(0, latest.length - 1));
+  }, [latestKey]);
 
+  // Rotation régulière, sans répéter deux fois de suite le même commentaire.
   useEffect(() => {
     if (latest.length < 2) return undefined;
+
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % latest.length);
-    }, 3400);
+    }, 3800);
+
     return () => window.clearInterval(timer);
-  }, [latest.length, latest[latest.length - 1]?.id]);
+  }, [latestKey]);
+
+  const current = latest.length
+    ? latest[((index % latest.length) + latest.length) % latest.length]
+    : null;
 
   if (!total && !current) return null;
 
@@ -37,13 +46,21 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
     >
       <style>{`
         @keyframes baaro-floating-comment {
-          0% { opacity: 0; transform: translateY(15px); }
-          12%, 82% { opacity: 1; transform: translateY(0); }
-          100% { opacity: 0; transform: translateY(-13px); }
+          0% { opacity: 0; transform: translate3d(0, 13px, 0); }
+          12%, 86% { opacity: 1; transform: translate3d(0, 0, 0); }
+          100% { opacity: 0; transform: translate3d(0, -12px, 0); }
         }
-        .baaro-floating-comment { animation: baaro-floating-comment 3.35s ease both; }
+
+        .baaro-floating-comment {
+          animation: baaro-floating-comment 3.7s cubic-bezier(.2,.7,.2,1) both;
+          will-change: transform, opacity;
+        }
+
         @media (prefers-reduced-motion: reduce) {
-          .baaro-floating-comment { animation: none; }
+          .baaro-floating-comment {
+            animation: none;
+            will-change: auto;
+          }
         }
       `}</style>
 
@@ -58,9 +75,14 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
             className="h-8 w-8 shrink-0 rounded-full object-cover"
             loading="lazy"
           />
+
           <div className="min-w-0">
-            <p className="truncate text-[10px] font-extrabold text-white/80">@{handle}</p>
-            <p className="line-clamp-2 break-words text-xs leading-snug">{content}</p>
+            <p className="truncate text-[10px] font-extrabold text-white/80">
+              @{handle}
+            </p>
+            <p className="line-clamp-2 break-words text-xs leading-snug">
+              {content}
+            </p>
           </div>
         </div>
       )}
