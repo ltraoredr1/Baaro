@@ -18,6 +18,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const { showToast, showPointsReward } = useToast();
 
   const [showComments, setShowComments] = useState(null);
+  const [previewVideoId, setPreviewVideoId] = useState(null);
   const [comments, setComments] = useState({});
   const [meta, setMeta] = useState({}); // par vidéo : { loading, error, total }
   const [newComment, setNewComment] = useState("");
@@ -88,13 +89,14 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   const liveRef = useRef({});
   liveRef.current = { loadComments, comments };
   useEffect(() => {
-    if (!showComments) return undefined;
-    const reloadLive = () => liveRef.current.loadComments(showComments);
+    const targetVideoId = showComments || previewVideoId;
+    if (!targetVideoId) return undefined;
+    const reloadLive = () => liveRef.current.loadComments(targetVideoId);
     const channel = supabase
-      .channel(`video-comments:${showComments}:${Date.now()}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${showComments}` }, reloadLive)
+      .channel(`video-comments:${targetVideoId}:${Date.now()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${targetVideoId}` }, reloadLive)
       // Un « j'aime » ou une modification change la ligne : mise à jour sur place, sans recharger.
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "video_comments", filter: `video_id=eq.${showComments}` }, (payload) => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "video_comments", filter: `video_id=eq.${targetVideoId}` }, (payload) => {
         const row = payload.new;
         if (!row?.id) return;
         setComments((prev) => {
@@ -119,13 +121,21 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
       })
       // Les suppressions ne sont pas filtrables côté serveur.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "video_comments" }, (payload) => {
-        if (liveRef.current.comments[showComments]?.some((item) => item.id === payload.old?.id)) reloadLive();
+        if (liveRef.current.comments[targetVideoId]?.some((item) => item.id === payload.old?.id)) reloadLive();
       })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [showComments]);
+  }, [showComments, previewVideoId]);
+
+  const watchVideo = (videoId) => {
+    const nextId = videoId == null ? null : String(videoId);
+    setPreviewVideoId(nextId);
+    if (nextId && !comments[nextId]?.length && !meta[nextId]?.loading) {
+      void loadComments(nextId);
+    }
+  };
 
   const openComments = async (videoId) => {
     // Le brouillon ne doit pas partir sur une autre vidéo.
@@ -359,6 +369,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     replyTo,
     setReplyTo,
     openComments,
+    watchVideo,
     closeComments,
     reload,
     loadOlder,

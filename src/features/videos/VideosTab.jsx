@@ -15,6 +15,7 @@ import FeedHeader from "./components/FeedHeader.jsx";
 import HandsFreeControls from "./components/HandsFreeControls.jsx";
 import UploadModal from "./components/UploadModal.jsx";
 import VideoCard, { isImageVideo } from "./components/VideoCard.jsx";
+import FloatingVideoComments from "./components/FloatingVideoComments.jsx";
 
 import { useCamera } from "./hooks/useCamera.js";
 import { useFaceFx } from "./hooks/useFaceFx.js";
@@ -553,6 +554,10 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
       : visibleVideos.find(
           (video) => String(video.id) === String(activeId)
         ) || null;
+
+  useEffect(() => {
+    commentsState.watchVideo(activeId);
+  }, [activeId]);
 
   // Série (parties) de la vidéo active : « Partie N/M » + enchaînement.
   const seriesData = useSeriesParts(activeVideo?.playlist_id || null);
@@ -1449,6 +1454,13 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                         : null
                     }
                     onVideoWidgetRequestHandled={clearVideoWidgetRequest}
+                  />
+                )}
+                {String(video.id) === String(activeId) && !isImageVideo(video) && (
+                  <FloatingVideoComments
+                    comments={commentsState.comments[String(video.id)] || []}
+                    total={commentsState.meta[String(video.id)]?.total || video.comments_count || 0}
+                    onOpen={() => commentsState.openComments(video.id)}
                   />
                 )}
               </div>
