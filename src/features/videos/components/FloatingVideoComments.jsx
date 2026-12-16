@@ -5,7 +5,9 @@ import { baaroLogo } from "../constants.js";
 
 export default function FloatingVideoComments({ comments = [], total = 0, onOpen }) {
   const [index, setIndex] = useState(0);
-  const latest = comments.filter((item) => !item.hidden_at && String(item.content || "").trim()).slice(-5);
+  const latest = comments
+    .filter((item) => !item.hidden_at && (String(item.content || "").trim() || item.audio_url))
+    .slice(-5);
   const current = latest.length ? latest[index % latest.length] : null;
 
   useEffect(() => {
@@ -23,9 +25,8 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
   if (!total && !current) return null;
 
   const handle = current?.profiles?.handle?.replace(/^@/, "") || "membre";
-  const content = current?.audio_url && current.content === "🎤 Message vocal"
-    ? "🎤 Message vocal"
-    : current?.content;
+  const content = String(current?.content || "").trim()
+    || (current?.audio_url ? "🎤 Message vocal" : "");
 
   return (
     <div
