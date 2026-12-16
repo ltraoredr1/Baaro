@@ -2005,6 +2005,135 @@ export function FeedTab({
     }
   };
 
+  const startCommentRecording = async (postId) => {
+    if (!postId || commentRecordingStartRef.current || commentRecordingPending) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      showToast("L'enregistrement vocal n'est pas disponible sur cet appareil.", "error");
+      return;
+    }
+
+    commentRecordingStartRef.current = true;
+    setCommentRecordingPending(true);
+    const requestId = ++commentRecordingRequestRef.current;
+    let stream = null;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (requestId !== commentRecordingRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const mime = pickCommentRecorderMime();
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      commentStreamRef.current = stream;
+      commentRecorderRef.current = recorder;
+      commentChunksRef.current = [];
+
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size > 0) commentChunksRef.current.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        showToast("Erreur pendant l'enregistrement vocal.", "error");
+        discardCommentRecording();
+      };
+
+      recorder.onstop = () => {
+        if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
+        commentAutoStopRef.current = null;
+        stream.getTracks().forEach((track) => track.stop());
+        if (commentStreamRef.current === stream) commentStreamRef.current = null;
+        if (commentRecorderRef.current === recorder) commentRecorderRef.current = null;
+
+        if (requestId !== commentRecordingRequestRef.current) return;
+        const blob = new Blob(commentChunksRef.current, {
+          type: recorder.mimeType || mime || "audio/webm",
+        });
+        commentChunksRef.current = [];
+
+        if (!blob.size) {
+          setCommentRec(EMPTY_REC);
+          showToast("Aucun son n'a été enregistré. Réessaie.", "error");
+          return;
+        }
+
+        setCommentRec({
+          postId,
+          recording: false,
+          blob,
+          url: URL.createObjectURL(blob),
+        });
+      };
+
+      setCommentRec({ postId, recording: true, blob: null, url: null });
+      recorder.start(250);
+      commentAutoStopRef.current = window.setTimeout(() => {
+        if (recorder.state === "recording") {
+          showToast("Durée maximale du vocal atteinte.", "info");
+          stopCommentRecording();
+        }
+      }, COMMENT_MAX_RECORDING_MS);
+    } catch (error) {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (requestId === commentRecordingRequestRef.current) {
+        commentRecorderRef.current = null;
+        commentStreamRef.current = null;
+        setCommentRec(EMPTY_REC);
+        showToast(
+          error?.name === "NotAllowedError"
+            ? "Autorise l'accès au microphone pour enregistrer un vocal."
+            : "Impossible de démarrer l'enregistrement vocal.",
+          "error"
+        );
+      }
+    } finally {
+      if (requestId === commentRecordingRequestRef.current) {
+        commentRecordingStartRef.current = false;
+        setCommentRecordingPending(false);
+      }
+    }
+  };
+
+  const stopCommentRecording = () => {
+    if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
+    commentAutoStopRef.current = null;
+    const recorder = commentRecorderRef.current;
+    if (!recorder || recorder.state === "inactive") return;
+    try {
+      recorder.stop();
+    } catch {
+      discardCommentRecording();
+    }
+  };
+
+  const discardCommentRecording = () => {
+    commentRecordingRequestRef.current += 1;
+    commentRecordingStartRef.current = false;
+    setCommentRecordingPending(false);
+    if (commentAutoStopRef.current) window.clearTimeout(commentAutoStopRef.current);
+    commentAutoStopRef.current = null;
+
+    const recorder = commentRecorderRef.current;
+    commentRecorderRef.current = null;
+    if (recorder) {
+      recorder.onstop = null;
+      recorder.ondataavailable = null;
+      try {
+        if (recorder.state !== "inactive") recorder.stop();
+      } catch {}
+    }
+
+    commentStreamRef.current?.getTracks().forEach((track) => track.stop());
+    commentStreamRef.current = null;
+    commentChunksRef.current = [];
+
+    setCommentRec((previous) => {
+      if (previous.url) URL.revokeObjectURL(previous.url);
+      return EMPTY_REC;
+    });
+  };
+
   const sendComment = async (postId) => {
     if (!activeUserId || sendingCommentsRef.current.has(postId)) return;
     const typed = (newCommentText[postId] || "").trim();
@@ -2027,7 +2156,7 @@ export function FeedTab({
         const up = await uploadExternalMedia(
           new File(
             [audio.blob],
-            `vocal.${audio.blob.type?.includes("mp4") ? "m4a" : "webm"}`,
+            `vocal.${audioFileExtension(audio.blob.type)}`,
             { type: audio.blob.type || "audio/webm" }
           ),
           { folder: "comments", compress: false, maxBytes: MAX_MEDIA_BYTES }
