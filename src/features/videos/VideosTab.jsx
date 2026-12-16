@@ -1466,7 +1466,17 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                     total={commentsState.meta[String(video.id)]?.total || video.comments_count || 0}
                     isPlaying={String(playback.playingId) === String(video.id)}
                     hidden={overlayOpen}
-                    onOpen={() => commentsState.openComments(video.id)}
+                    userId={user?.id || null}
+                    onOpen={(comment, options = {}) => {
+                      void commentsState.openComments(video.id).then(() => {
+                        if (options.reply && comment?.id) {
+                          commentsState.setReplyTo({
+                            id: comment.id,
+                            handle: comment.profiles?.handle?.replace(/^@/, "") || "membre",
+                          });
+                        }
+                      });
+                    }}
                   />
                 )}
               </div>

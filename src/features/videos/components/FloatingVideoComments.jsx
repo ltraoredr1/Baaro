@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Heart, MessageCircle, Reply } from "lucide-react";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
+import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import { baaroLogo } from "../constants.js";
 
-export default function FloatingVideoComments({ comments = [], total = 0, onOpen, isPlaying = true, hidden = false }) {
+export default function FloatingVideoComments({ comments = [], total = 0, onOpen, userId = null, isPlaying = true, hidden = false }) {
   const latest = comments
     .filter((item) => !item.hidden_at && (String(item.content || "").trim() || item.audio_url))
     .slice(-5);
 
+  const likes = useCommentLikes("video", latest, userId);
   const latestKey = latest.map((item) => item.id).join("|");
   const [index, setIndex] = useState(Math.max(0, latest.length - 1));
 
@@ -87,23 +89,65 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
       {current && (
         <div
           key={current.id}
-          className="baaro-floating-comment flex items-center gap-2 rounded-2xl border border-white/10 bg-black/50 px-2.5 py-2 text-white shadow-lg backdrop-blur-md"
+          className="baaro-floating-comment flex items-center gap-2 rounded-2xl border border-white/10 bg-black/65 px-2.5 py-2 text-white shadow-lg backdrop-blur-md"
           style={{ animationPlayState: isPlaying ? "running" : "paused" }}
         >
-          <img
-            src={current.profiles?.avatar_url ? avatarUrl(current.profiles.avatar_url) : baaroLogo}
-            alt=""
-            className="h-8 w-8 shrink-0 rounded-full object-cover"
-            loading="lazy"
-          />
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen?.(current);
+            }}
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            aria-label={`Ouvrir la discussion de @${handle}`}
+          >
+            <img
+              src={current.profiles?.avatar_url ? avatarUrl(current.profiles.avatar_url) : baaroLogo}
+              alt=""
+              className="h-8 w-8 shrink-0 rounded-full object-cover"
+              loading="lazy"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[10px] font-extrabold text-white/80">
+                @{handle}
+              </span>
+              <span className="line-clamp-2 break-words text-xs leading-snug">
+                {content}
+              </span>
+            </span>
+          </button>
 
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] font-extrabold text-white/80">
-              @{handle}
-            </p>
-            <p className="line-clamp-2 break-words text-xs leading-snug">
-              {content}
-            </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpen?.(current, { reply: true });
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+              aria-label={`Répondre à @${handle}`}
+              title="Répondre"
+            >
+              <Reply size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                void likes.toggle(current);
+              }}
+              className={`flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-1.5 active:scale-90 ${
+                likes.isLiked(current) ? "text-rose-400" : "text-white"
+              }`}
+              aria-label={likes.isLiked(current) ? "Retirer mon j'aime" : "Aimer ce commentaire"}
+              aria-pressed={likes.isLiked(current)}
+              title="J'aime"
+            >
+              <Heart size={15} fill={likes.isLiked(current) ? "currentColor" : "none"} />
+              {likes.countOf(current) > 0 && (
+                <span className="text-[10px] font-bold">{likes.countOf(current)}</span>
+              )}
+            </button>
           </div>
         </div>
       )}
