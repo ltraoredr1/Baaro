@@ -350,13 +350,30 @@ export async function saveCloudSettings(userId, settings) {
 
 /** Met à jour profiles.is_private. Lance l'erreur pour que l'appelant puisse réessayer. */
 export async function syncPrivateProfile(userId, isPrivate) {
-  if (!userId) return;
-  const { error } = await supabase
+  if (!userId) throw new Error("PROFILE_OWNER_REQUIRED");
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || authData.user?.id !== userId) {
+    throw new Error("PROFILE_SESSION_CHANGED");
+  }
+
+  const { data, error } = await supabase
     .from("profiles")
     .update({
       is_private: !!isPrivate,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .select("id")
+    .maybeSingle();
+
   if (error) throw error;
+  if (data?.id !== userId) {
+    throw new Error("PROFILE_PRIVACY_NOT_SAVED");
+  }
+
+  const { data: finalAuth, error: finalAuthError } = await supabase.auth.getUser();
+  if (finalAuthError || finalAuth.user?.id !== userId) {
+    throw new Error("PROFILE_SESSION_CHANGED");
+  }
 }
