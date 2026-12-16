@@ -610,20 +610,24 @@ export default function VideoCard({
 
         <button
           type="button"
-          onClick={() => setCaptionOpen(!captionOpen)}
-          className="text-left"
+          onClick={() => setCaptionOpen((open) => !open)}
+          className="block w-full text-left rounded-lg py-0.5"
+          aria-expanded={captionOpen}
+          aria-label={captionOpen ? "Réduire la légende" : "Lire la légende complète"}
         >
           <p
-            className={`text-xs font-medium leading-tight ${
-              captionOpen ? "" : "line-clamp-1"
+            className={`text-sm font-medium leading-relaxed break-words ${
+              captionOpen
+                ? "max-h-[18vh] overflow-y-auto overscroll-contain"
+                : "line-clamp-2"
             }`}
           >
             {caption || "Publication BAARO"}
           </p>
 
           {caption.length > 90 && (
-            <span className="text-[11px] text-white/50">
-              {captionOpen ? "Réduire" : "Plus"}
+            <span className="mt-0.5 inline-block text-[11px] font-semibold text-white/75">
+              {captionOpen ? "Voir moins" : "Voir plus"}
             </span>
           )}
         </button>
