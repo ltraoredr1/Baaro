@@ -1,7 +1,8 @@
 import { userError } from "../../../lib/userError.js";
 import { useState, useRef, useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { answerSticker, sendReply } from '../api/storiesApi.js';
+import { answerSticker, sendReply, uploadStoryAudio } from '../api/storiesApi.js';
+import { discardUploadedMedia } from '../../../lib/externalMedia.js';
 import { API_BASE } from '../../../config.js';
 
 /** Réponses rapides proposées par défaut (le composant peut en fournir d'autres). */
@@ -126,7 +127,7 @@ export function useStoryActions({
     }
   };
 
-  const submitReply = async (story, text, okText) => {
+  const submitReply = async (story, text, okText, audioFile = null, audioSeconds = null) => {
     if (!userId) {
       needLogin('répondre');
       return false;
@@ -134,8 +135,8 @@ export function useStoryActions({
     if (!story?.id) return false;
 
     const clean = String(text || '').trim();
-    if (!clean) {
-      setModalMsg({ type: 'error', text: 'Écris un message avant d’envoyer.' });
+    if (!clean && !audioFile) {
+      setModalMsg({ type: 'error', text: 'Écris un message ou enregistre un vocal avant d’envoyer.' });
       return false;
     }
 
@@ -144,11 +145,17 @@ export function useStoryActions({
     setBusy(true);
     setModalMsg(null);
 
+    let audioAsset = null;
     try {
-      await sendReply(story.id, userId, clean);
+      if (audioFile) audioAsset = await uploadStoryAudio(audioFile, userId);
+      await sendReply(story.id, userId, clean || 'Message vocal',
+        audioAsset?.url || null,
+        audioAsset ? Math.max(1, Math.min(120, Math.round(audioSeconds || 1))) : null);
+      audioAsset = null;
       setModalMsg({ type: 'ok', text: okText });
       return true;
     } catch (e) {
+      if (audioAsset) await discardUploadedMedia(audioAsset.path || audioAsset.object_key).catch(() => {});
       fail('Envoi impossible', e);
       return false;
     } finally {
@@ -157,7 +164,7 @@ export function useStoryActions({
     }
   };
 
-  const reply = (story, text) => submitReply(story, text, 'Message envoyé');
+  const reply = (story, text, audioFile, audioSeconds) => submitReply(story, text, 'Message envoyé', audioFile, audioSeconds);
 
   /** Réponse rapide en un tap (emoji ou phrase courte) : même circuit que `reply`. */
   const quickReply = (story, text) => submitReply(story, text, 'Réponse envoyée');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Plus, X, Image as ImageIcon, Camera, Video, HelpCircle, ShoppingBag,
-  Sticker, Music, CalendarClock,
+  Sticker, Music, CalendarClock, Mic,
 } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
 import { MediaCarousel } from '../../../components/MediaCarousel.jsx';
@@ -14,6 +14,7 @@ import { ScheduleField } from './ScheduleField.jsx';
 import { DraftBanner } from './DraftBanner.jsx';
 import { StickerComposer } from './StickerComposer.jsx';
 import StoryAudioPicker from './StoryAudioPicker.jsx';
+import { StoryVoiceRecorder } from './StoryVoiceRecorder.jsx';
 
 const GOLD = C.gold;
 const ACTIVE_BG = C.goldGlow;
@@ -55,8 +56,9 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
 
   // Musique / programmation : dépliées seulement si demandées ou déjà utilisées
   const [musicOpen, setMusicOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const showMusic = musicOpen || Boolean(c.audio);
+  const showMusic = musicOpen || (Boolean(c.audio) && !c.audio?.isVoiceRecording);
   const showSchedule = scheduleOpen || scheduled;
 
   return (
@@ -186,6 +188,12 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
             onClick={() => setMusicOpen((v) => !v)}
           />
           <Tile
+            icon={Mic}
+            label="Vocal"
+            active={voiceOpen || Boolean(c.audio?.isVoiceRecording)}
+            onClick={() => setVoiceOpen((value) => !value)}
+          />
+          <Tile
             icon={CalendarClock}
             label="Planifier"
             active={showSchedule}
@@ -195,6 +203,16 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
 
         {showMusic && (
           <StoryAudioPicker selectedAudio={c.audio} onSelectAudio={c.setAudio} />
+        )}
+        {(voiceOpen || c.audio?.isVoiceRecording) && (
+          <StoryVoiceRecorder
+            file={c.audio?.isVoiceRecording ? c.audio.file : null}
+            onRecorded={(file) => c.setAudio({
+              file, title: 'Vocal personnel', artist: '',
+              license: 'baaro_original', source_url: '', isVoiceRecording: true,
+            })}
+            onClear={() => c.setAudio(null)}
+          />
         )}
         {showSchedule && <ScheduleField value={c.publishAt} onChange={c.setPublishAt} />}
       </div>

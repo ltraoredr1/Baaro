@@ -296,10 +296,16 @@ export async function clearReaction(storyId, userId) {
   if (error) throw friendlyError(error, 'Réaction impossible.');
 }
 
-export async function sendReply(storyId, userId, body) {
+export async function sendReply(storyId, userId, body, audioUrl = null, audioSeconds = null) {
   const cleanBody = String(body || '').trim();
   if (!storyId || !userId || cleanBody.length < 1 || cleanBody.length > 2000) throw new Error('Réponse invalide.');
-  const { error } = await supabase.from('story_replies').insert({ story_id: storyId, sender_id: userId, body: cleanBody });
+  if (audioUrl && (!/^https:\/\//i.test(audioUrl) || !Number.isInteger(audioSeconds) || audioSeconds < 1 || audioSeconds > 120)) {
+    throw new Error('Vocal invalide.');
+  }
+  const { error } = await supabase.from('story_replies').insert({
+    story_id: storyId, sender_id: userId, body: cleanBody,
+    audio_url: audioUrl, audio_seconds: audioUrl ? audioSeconds : null,
+  });
   if (error) throw friendlyError(error, 'Envoi impossible.');
 }
 

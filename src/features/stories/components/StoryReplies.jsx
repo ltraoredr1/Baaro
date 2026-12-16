@@ -13,7 +13,7 @@ export function StoryReplies({ storyId, onPause, onOpenProfile }) {
     (async () => {
       const { data, error, count } = await supabase
         .from('story_replies')
-        .select('id, sender_id, body, created_at', { count: 'exact' })
+        .select('id, sender_id, body, audio_url, audio_seconds, created_at', { count: 'exact' })
         .eq('story_id', storyId)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -80,7 +80,10 @@ export function StoryReplies({ storyId, onPause, onOpenProfile }) {
               <button type="button" onClick={() => onOpenProfile?.(row.sender_id)} className="text-xs font-bold text-amber-300">
                 {row.profile?.handle ? `@${String(row.profile.handle).replace(/^@/, '')}` : row.profile?.display_name || 'Membre'}
               </button>
-              <p className="whitespace-pre-wrap break-words">{row.body}</p>
+              {row.body && <p className="whitespace-pre-wrap break-words">{row.body}</p>}
+              {row.audio_url && (
+                <audio src={row.audio_url} controls preload="none" className="mt-1 h-9 max-w-full" aria-label="Réponse vocale" />
+              )}
             </div>
           ))}
         </div>
