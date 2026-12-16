@@ -9,9 +9,9 @@ const DISMISS_KEY = "baaro:video-suggestions-dismissed";
 const CACHE_MS = 5 * 60 * 1000;
 let cache = { at: 0, userId: null, rows: [] };
 
-const readDismissed = () => {
+const readDismissed = (userId) => {
   try {
-    return sessionStorage.getItem(DISMISS_KEY) === "1";
+    return sessionStorage.getItem(`${DISMISS_KEY}:${userId || "guest"}`) === "1";
   } catch {
     return false;
   }
@@ -29,7 +29,7 @@ function openVideo(videoId) {
 /** Trois vidéos à découvrir, glissées dans le fil pour amener vers l'onglet Vidéos. */
 export default function VideoSuggestions({ userId = null }) {
   const [rows, setRows] = useState(() => (cache.userId === userId && Date.now() - cache.at < CACHE_MS ? cache.rows : []));
-  const [dismissed, setDismissed] = useState(readDismissed);
+  const [dismissed, setDismissed] = useState(() => readDismissed(userId));
 
   useEffect(() => {
     if (dismissed || (cache.userId === userId && Date.now() - cache.at < CACHE_MS && cache.rows.length)) return undefined;
@@ -60,7 +60,7 @@ export default function VideoSuggestions({ userId = null }) {
 
   const dismiss = () => {
     try {
-      sessionStorage.setItem(DISMISS_KEY, "1");
+      sessionStorage.setItem(`${DISMISS_KEY}:${userId || "guest"}`, "1");
     } catch {
       /* stockage indisponible : la carte revient au prochain chargement */
     }

@@ -3690,6 +3690,10 @@ export function FeedTab({
           </Fragment>
         ))}
 
+        {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && visiblePosts.length === 0 && (
+          <VideoSuggestions userId={activeUserId} />
+        )}
+
         {visiblePosts.length === 0 && !hasMore && (
             <p className="text-center text-xs py-10 !text-baaro-muted" >
               {profilePostsAuthorId ? "Ce membre n’a pas encore de publication visible."
