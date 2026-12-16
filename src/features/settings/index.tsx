@@ -964,7 +964,7 @@ export default function SettingsTab({
     setAccountBusy(true);
     setMessage("");
     try {
-      const { data, error } = await supabase.rpc("export_my_data");
+      const { data, error } = await supabase.rpc("export_my_data_safe");
       if (error) throw error;
 
       const fileName = `baaro-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;

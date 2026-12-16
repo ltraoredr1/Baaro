@@ -3,10 +3,6 @@ import { supabase } from "../../supabaseClient.js";
 import { unblockUser } from "../../lib/blocks.js";
 import { COLORS } from "../../theme.js";
 
-/**
- * Liste des utilisateurs bloqués, avec « Débloquer ».
- * Props : user_id (UUID auth), t (fonction de traduction de SettingsTab).
- */
 export default function BlockedUsersPanel({ user_id, t }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,99 +12,79 @@ export default function BlockedUsersPanel({ user_id, t }) {
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
+    return () => { mountedRef.current = false; };
   }, []);
 
   const load = useCallback(async () => {
-    if (!user_id) return;
+    if (!user_id) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setError("");
 
     try {
-      const { data: blocks, error: blocksError } = await supabase
-        .from("user_blocks")
-        .select("blocked_id, created_at")
-        .eq("blocker_id", user_id)
-        .order("created_at", { ascending: false })
-        .limit(200);
+      const { data, error: rpcError } =
+        await supabase.rpc("list_my_blocked_users");
 
-      if (blocksError) throw blocksError;
-
-      const ids = (blocks || []).map((b) => b.blocked_id);
-      let profilesById = new Map();
-
-      if (ids.length > 0) {
-        const { data: profiles, error: profilesError } = await supabase
-          .from("profiles")
-          .select("id, display_name, handle, avatar_url")
-          .in("id", ids);
-
-        if (profilesError) throw profilesError;
-        profilesById = new Map((profiles || []).map((p) => [p.id, p]));
-      }
-
+      if (rpcError) throw rpcError;
       if (!mountedRef.current) return;
 
-      setItems(
-        (blocks || []).map((b) => ({
-          id: b.blocked_id,
-          created_at: b.created_at,
-          profile: profilesById.get(b.blocked_id) || null,
-        })),
-      );
+      setItems((Array.isArray(data) ? data : []).map(row => ({
+        id: row.blocked_id,
+        created_at: row.created_at,
+        profile: {
+          display_name: row.display_name,
+          handle: row.handle,
+          avatar_url: row.avatar_url,
+        },
+      })));
     } catch (err) {
       console.error("[blocked] chargement :", err);
-      if (mountedRef.current) setError(t("action_error"));
+      if (mountedRef.current) setError(t("blocked_load_error"));
     } finally {
       if (mountedRef.current) setLoading(false);
     }
   }, [user_id, t]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const handleUnblock = async (blockedId) => {
     if (busyId) return;
 
     const previous = items;
     setBusyId(blockedId);
-    setItems((list) => list.filter((item) => item.id !== blockedId));
+    setError("");
+    setItems(list => list.filter(item => item.id !== blockedId));
 
-    const res = await unblockUser(blockedId);
-
-    if (!mountedRef.current) return;
-
-    setBusyId(null);
-
-    if (!res.ok) {
+    try {
+      const result = await unblockUser(blockedId);
+      if (!mountedRef.current) return;
+      if (!result.ok) throw new Error(result.error || "UNBLOCK_FAILED");
+    } catch (err) {
+      console.error("[blocked] déblocage :", err);
+      if (!mountedRef.current) return;
       setItems(previous);
       setError(t("action_error"));
+    } finally {
+      if (mountedRef.current) setBusyId(null);
     }
   };
 
-  if (loading) {
-    return (
-      <p className="text-sm !text-baaro-muted" >
-        …
-      </p>
-    );
-  }
+  if (loading) return <p className="text-sm !text-baaro-muted">…</p>;
 
   if (error && items.length === 0) {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-sm" style={{ color: "var(--baaro-danger-soft)" }}>
-          {t("blocked_load_error")}
+          {error}
         </p>
         <button
           type="button"
           onClick={load}
-          className="self-start rounded-lg border px-3 py-2 text-xs"
-          className="!text-baaro-ivory !border-baaro-border"
+          className="self-start rounded-lg border px-3 py-2 text-xs !text-baaro-ivory !border-baaro-border"
         >
           {t("retry")}
         </button>
@@ -116,13 +92,8 @@ export default function BlockedUsersPanel({ user_id, t }) {
     );
   }
 
-  if (items.length === 0) {
-    return (
-      <p className="text-sm !text-baaro-muted" >
-        {t("blocked_none")}
-      </p>
-    );
-  }
+  if (items.length === 0)
+    return <p className="text-sm !text-baaro-muted">{t("blocked_none")}</p>;
 
   return (
     <div className="flex flex-col">
@@ -132,50 +103,44 @@ export default function BlockedUsersPanel({ user_id, t }) {
         </p>
       )}
 
-      {items.map((item) => {
-        const name =
-          item.profile?.display_name ||
-          (item.profile?.handle ? `@${String(item.profile.handle).replace(/^@/, "")}` : "") ||
-          t("guest");
+      {items.map(item => {
+        const handle = item.profile?.handle
+          ? String(item.profile.handle).replace(/^@/, "")
+          : "";
+        const name = item.profile?.display_name ||
+          (handle ? `@${handle}` : "") || t("guest");
 
         return (
           <div
             key={item.id}
-            className="flex items-center gap-3 py-2.5 border-t first:border-t-0"
-            className="!border-baaro-border"
+            className="flex items-center gap-3 py-2.5 border-t first:border-t-0 !border-baaro-border"
           >
             <img
-              src={
-                item.profile?.avatar_url ||
-                `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=1A2740`
-              }
+              src={item.profile?.avatar_url ||
+                `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=1A2740`}
               alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
               className="h-10 w-10 shrink-0 rounded-full object-cover"
               style={{ border: `1px solid ${COLORS.border}` }}
             />
 
             <div className="min-w-0 flex-1">
-              <p
-                className="truncate text-sm font-semibold"
-                className="!text-baaro-ivory"
-              >
+              <p className="truncate text-sm font-semibold !text-baaro-ivory">
                 {name}
               </p>
-              {item.profile?.handle && (
-                <p className="truncate text-xs !text-baaro-muted" >
-                  @{String(item.profile.handle).replace(/^@/, "")}
-                </p>
+              {handle && (
+                <p className="truncate text-xs !text-baaro-muted">@{handle}</p>
               )}
             </div>
 
             <button
               type="button"
               onClick={() => handleUnblock(item.id)}
-              disabled={busyId === item.id}
-              className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
-              className="!border-baaro-border-gold !text-baaro-gold"
+              disabled={busyId !== null}
+              className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50 !border-baaro-border-gold !text-baaro-gold"
             >
-              {t("unblock")}
+              {busyId === item.id ? "…" : t("unblock")}
             </button>
           </div>
         );
