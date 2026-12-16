@@ -5,6 +5,7 @@ import { ViewerActions } from './ViewerActions.jsx';
 import { ReplyBar } from './ReplyBar.jsx';
 import { QuickReplies } from './QuickReplies.jsx';
 import { StoryReplies } from './StoryReplies.jsx';
+import { ReactionBar } from './ReactionBar.jsx';
 
 /**
  * Visionneuse plein écran.
@@ -12,7 +13,7 @@ import { StoryReplies } from './StoryReplies.jsx';
  */
 export function StoryViewer({
   stories, userId, viewer, actions, cart, counts,
-  readOnly = false, onOpenEngagement, onOpenInsights, onAddHighlight, onOpenProfile, onOpenProduct, onHideAuthor,
+  readOnly = false, reactionsOnly = false, onOpenEngagement, onOpenInsights, onAddHighlight, onOpenProfile, onOpenProduct, onHideAuthor,
 }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
@@ -126,28 +127,38 @@ export function StoryViewer({
 
         {!readOnly && actions && (
           <div className="absolute bottom-0 inset-x-0 z-30 p-4 pt-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-2">
-            {msg && (
-              <div className={`px-3 py-1.5 rounded-lg text-xs ${msg.type === 'error' ? 'bg-red-500/80 text-white' : 'bg-green-500/80 text-white'}`}>
-                {msg.text}
-              </div>
+            {reactionsOnly ? (
+              <ReactionBar
+                current={actions.getReaction(story)}
+                busy={actions.busy || actions.isReacting?.(story)}
+                onReact={(emoji) => actions.react(story, emoji)}
+              />
+            ) : (
+              <>
+                {msg && (
+                  <div className={`px-3 py-1.5 rounded-lg text-xs ${msg.type === 'error' ? 'bg-red-500/80 text-white' : 'bg-green-500/80 text-white'}`}>
+                    {msg.text}
+                  </div>
+                )}
+                {!isMine && (<><QuickReplies story={story} busy={actions.busy} onSend={actions.quickReply} /><ReplyBar key={story.id} story={story} onSend={actions.reply} onPause={viewer.setIsPaused} /></>)}
+                {isMine && <StoryReplies key={story.id} storyId={story.id} onPause={viewer.setIsPaused} onOpenProfile={onOpenProfile} />}
+                <ViewerActions
+                  story={story}
+                  isMine={isMine}
+                  current={actions.getReaction(story)}
+                  busy={actions.busy}
+                  reacting={actions.isReacting?.(story)}
+                  counts={counts[story.id]}
+                  onReact={actions.react}
+                  onShare={actions.share}
+                  onRemove={actions.remove}
+                  onOpenEngagement={(type) => onOpenEngagement(type, story.id)}
+                  onOpenInsights={onOpenInsights}
+                  onAddHighlight={onAddHighlight}
+                  onHideAuthor={onHideAuthor}
+                />
+              </>
             )}
-            {!isMine && (<><QuickReplies story={story} busy={actions.busy} onSend={actions.quickReply} /><ReplyBar key={story.id} story={story} onSend={actions.reply} onPause={viewer.setIsPaused} /></>)}
-            {isMine && <StoryReplies key={story.id} storyId={story.id} onPause={viewer.setIsPaused} onOpenProfile={onOpenProfile} />}
-            <ViewerActions
-              story={story}
-              isMine={isMine}
-              current={actions.getReaction(story)}
-              busy={actions.busy}
-              reacting={actions.isReacting?.(story)}
-              counts={counts[story.id]}
-              onReact={actions.react}
-              onShare={actions.share}
-              onRemove={actions.remove}
-              onOpenEngagement={(type) => onOpenEngagement(type, story.id)}
-              onOpenInsights={onOpenInsights}
-              onAddHighlight={onAddHighlight}
-              onHideAuthor={onHideAuthor}
-            />
           </div>
         )}
       </div>

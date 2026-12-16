@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useStories } from "../stories/hooks/useStories.js";
 import { useStoryViewer } from "../stories/hooks/useStoryViewer.js";
+import { useStoryActions } from "../stories/hooks/useStoryActions.js";
+import { recordStoryView } from "../stories/api/storiesApi.js";
 import { StoryViewer } from "../stories/components/StoryViewer.jsx";
 import { COLORS } from "../../theme.js";
 import { flattenStoryGroups, groupStoriesByAuthor } from "./storyRailUtils.js";
@@ -21,7 +23,15 @@ export function StoriesRail({ id, onOpenProfile }) {
   const stories = data.stories || [];
   const groups = useMemo(() => groupStoriesByAuthor(stories), [stories]);
   const viewerStories = useMemo(() => flattenStoryGroups(groups), [groups]);
-  const viewer = useStoryViewer(viewerStories);
+  const viewer = useStoryViewer(viewerStories, (story) => {
+    if (id && story?.id) recordStoryView(story.id, id);
+  });
+  const actions = useStoryActions({
+    userId: id,
+    toggleReaction: data.toggleReaction,
+    removeStory: data.removeStory,
+    getMyReaction: (story) => data.myReactions?.get(story.id) ?? null,
+  });
   const [expanded, setExpanded] = useState(false);
   const visibleGroups = expanded ? groups : groups.slice(0, VISIBLE_AUTHOR_LIMIT);
 
@@ -126,8 +136,9 @@ export function StoriesRail({ id, onOpenProfile }) {
         stories={viewerStories}
         userId={id}
         viewer={viewer}
-        counts={{}}
-        readOnly
+        counts={data.counts}
+        actions={actions}
+        reactionsOnly
         onOpenProfile={onOpenProfile}
       />
     </section>
