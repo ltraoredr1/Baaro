@@ -30,6 +30,8 @@ export default function UploadModal({
     setUploadTitle,
     uploadDescription,
     setUploadDescription,
+    allowDownload = false,
+    setAllowDownload,
     pendingPoll,
     setPendingPoll,
     pendingProductIds,
@@ -327,6 +329,29 @@ export default function UploadModal({
             className="w-full rounded-2xl bg-white/10 px-4 py-3 outline-none text-sm resize-none"
           />
 
+
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <div className="min-w-0">
+              <div className="text-sm font-bold">Autoriser le téléchargement</div>
+              <p className="mt-1 text-xs text-white/55">
+                Les autres membres pourront enregistrer cette vidéo avec la signature BAARO.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!allowDownload}
+              disabled={busy}
+              onClick={() => setAllowDownload?.(!allowDownload)}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 ${
+                allowDownload ? "bg-yellow-400" : "bg-white/15"
+              }`}
+            >
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                allowDownload ? "left-[22px]" : "left-0.5"
+              }`} />
+            </button>
+          </div>
 
           {studioFeatures.includes("ai") && (
             <section className="space-y-3 rounded-2xl border border-violet-400/25 bg-violet-400/[0.06] p-3">

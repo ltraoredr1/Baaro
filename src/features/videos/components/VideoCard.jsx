@@ -861,7 +861,7 @@ export default function VideoCard({
                     <Radio size={18} /> Diffuser (AirPlay)
                   </button>
                 )}
-                {isOwner && onDownload && (
+                {onDownload && (isOwner || video.allow_download === true) && (
                   <button
                     type="button"
                     role="menuitem"

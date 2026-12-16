@@ -63,6 +63,7 @@ export function useVideoCreator({
   const [previewUrl, setPreviewUrl] = useState("");
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadDescription, setUploadDescription] = useState("");
+  const [allowDownload, setAllowDownload] = useState(false);
   const [pendingPoll, setPendingPoll] = useState(null); // { question, options }
   const [pendingProductIds, setPendingProductIds] = useState([]); // string[]
   const [createMode, setCreateMode] = useState("video");
@@ -333,6 +334,7 @@ export function useVideoCreator({
     setPreviewUrl("");
     setUploadTitle("");
     setUploadDescription("");
+    setAllowDownload(false);
     setPendingPoll(null);
     setPendingProductIds([]);
     setSeriesMode("none");
@@ -537,6 +539,7 @@ export function useVideoCreator({
                 ? `Vidéo BAARO (${done + 1}/${total})`
                 : "Vidéo BAARO"),
             description: uploadDescription.trim() || null,
+            allow_download: !!allowDownload,
             duration,
             views: 0,
             likes: 0,
@@ -698,6 +701,7 @@ export function useVideoCreator({
             .select(`
               id,title,description,video_url,thumbnail_url,duration,views,likes,
               comments_count,saves_count,shares_count,watch_ratio_sum,watch_ratio_count,
+              allow_download,
               is_repost,created_at,author_id,sound_id,playlist_id,
               sound_url,sound_title,mute_original,sound_volume,original_volume,
               profiles:author_id(display_name,handle,flag,avatar_url)
@@ -809,6 +813,8 @@ export function useVideoCreator({
     setUploadTitle,
     uploadDescription,
     setUploadDescription,
+    allowDownload,
+    setAllowDownload,
     pendingPoll,
     setPendingPoll,
     pendingProductIds,

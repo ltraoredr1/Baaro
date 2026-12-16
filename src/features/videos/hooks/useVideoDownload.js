@@ -7,7 +7,7 @@ import {
   renderWatermarkedVideo,
 } from "../utils/watermarkRender.js";
 
-// Téléchargement de ses propres publications, avec la signature BAARO.
+// Téléchargement autorisé par le créateur, avec la signature BAARO.
 export function useVideoDownload({ user }) {
   const { showToast } = useToast();
   const [download, setDownload] = useState(null); // { progress } ou null
@@ -17,8 +17,10 @@ export function useVideoDownload({ user }) {
 
   const startDownload = async (video, { isImage = false, sound = null } = {}) => {
     if (controllerRef.current) return;
-    if (!user?.id || (video?.author_id || video?.user_id) !== user.id) {
-      showToast("Tu peux télécharger uniquement tes publications.", "error");
+    const authorId = video?.author_id || video?.user_id;
+    const isOwner = !!user?.id && String(authorId) === String(user.id);
+    if (!isOwner && video?.allow_download !== true) {
+      showToast("Le créateur n'autorise pas le téléchargement.", "error");
       return;
     }
     const url = isImage
