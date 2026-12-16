@@ -30,10 +30,18 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
     setCoverUrl(profile?.cover_url || null);
   }, [user_id, profile?.id, profile?.avatar_url, profile?.cover_url]);
 
-  async function persist(patch) {
+  async function assertOwner() {
     if (!isProfileUserId(user_id)) {
       throw new Error("Identité invalide : auth.users.id requis");
     }
+    const { data, error } = await supabase.auth.getUser();
+    if (error || data.user?.id !== user_id) {
+      throw new Error("SESSION_CHANGED");
+    }
+  }
+
+  async function persist(patch) {
+    await assertOwner();
     const { data, error } = await supabase
       .from("profiles")
       .update({ ...patch, updated_at: new Date().toISOString() })
@@ -54,7 +62,9 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
     const previous = kind === "avatar" ? avatarUrl : coverUrl;
     setBusy(kind);
     try {
+      await assertOwner();
       const url = await uploadProfileMedia(file, { user_id, kind });
+      await assertOwner();
       if (kind === "avatar") {
         setAvatarUrl(url);
         await persist({ avatar_url: url });
@@ -84,6 +94,7 @@ export default function ProfilePhotosEditor({ user_id, profile, onUpdated }) {
     const previous = kind === "avatar" ? avatarUrl : coverUrl;
     setBusy(kind);
     try {
+      await assertOwner();
       if (kind === "avatar") {
         setAvatarUrl(null);
         await persist({ avatar_url: null });
