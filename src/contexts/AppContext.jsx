@@ -557,14 +557,14 @@ export function AppProvider({ children }) {
     }
 
     const loadUserData = async () => {
-      await loadProfile(id);
-      if (cancelled) return;
-
-      // Enregistrer chaque nouvelle session authentifiée.
+      // Enregistrer la session avant les premières lectures protégées.
       await new Promise((resolve) => setTimeout(resolve, 3000));
       if (cancelled) return;
 
       await registerDevice();
+      if (cancelled) return;
+
+      await loadProfile(id);
     };
     loadUserData().catch(() => {});
 

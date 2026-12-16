@@ -722,7 +722,7 @@ export function getSessionIdFromToken(token) {
   }
 }
 
-export async function requireUser(req, admin) {
+export async function requireUser(req, admin, { allowUnregisteredSession = false } = {}) {
   const token = getBearerToken(req);
   if (!token) {
     const error = new Error("Authentification manquante");
@@ -766,8 +766,7 @@ export async function requireUser(req, admin) {
     .eq("user_id", data.user.id)
     .maybeSingle();
 
-  // Compatibilité pendant l'installation de la migration.
-  if (trackingError && !["42P01", "PGRST205"].includes(trackingError.code)) {
+  if (trackingError) {
     const error = new Error("Vérification de session indisponible");
     error.status = 503;
     throw error;
@@ -777,6 +776,13 @@ export async function requireUser(req, admin) {
     const error = new Error("Cette session a été révoquée.");
     error.status = 401;
     error.code = "SESSION_REVOKED";
+    throw error;
+  }
+
+  if (!tracked && !allowUnregisteredSession) {
+    const error = new Error("Session de cet appareil non enregistrée.");
+    error.status = 401;
+    error.code = "SESSION_NOT_REGISTERED";
     throw error;
   }
 

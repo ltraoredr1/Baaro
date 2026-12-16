@@ -40,7 +40,7 @@ export default async function handler(req, res) {
 
   let user;
   try {
-    user = await requireUser(req, admin);
+    user = await requireUser(req, admin, { allowUnregisteredSession: true });
   } catch (error) {
     return res.status(error.status || 401).json({
       error: error.message || "Utilisateur non authentifié",
@@ -100,29 +100,27 @@ export default async function handler(req, res) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (lookupError && !["42P01", "PGRST205"].includes(lookupError.code)) {
+    if (lookupError) {
       console.error("[register-device] Lecture session impossible:", lookupError);
       return res.status(503).json({ ok: false, error: "Suivi de session indisponible" });
     }
 
-    if (!lookupError) {
-      const { error: sessionError } = await admin
-        .from("baaro_device_sessions")
-        .upsert({
-          session_id: sessionId,
-          user_id: user.id,
-          device_id: normalizedDeviceId,
-          device_label: platform,
-          platform,
-          user_agent: userAgent,
-          first_seen: previous?.first_seen || now,
-          last_seen: now,
-        }, { onConflict: "session_id" });
+    const { error: sessionError } = await admin
+      .from("baaro_device_sessions")
+      .upsert({
+        session_id: sessionId,
+        user_id: user.id,
+        device_id: normalizedDeviceId,
+        device_label: platform,
+        platform,
+        user_agent: userAgent,
+        first_seen: previous?.first_seen || now,
+        last_seen: now,
+      }, { onConflict: "session_id" });
 
-      if (sessionError) {
-        console.error("[register-device] Enregistrement session impossible:", sessionError);
-        return res.status(503).json({ ok: false, error: "Enregistrement de session impossible" });
-      }
+    if (sessionError) {
+      console.error("[register-device] Enregistrement session impossible:", sessionError);
+      return res.status(503).json({ ok: false, error: "Enregistrement de session impossible" });
     }
 
     return res.status(200).json({
@@ -130,7 +128,7 @@ export default async function handler(req, res) {
       allowed: true,
       accountCount,
       maxAccounts: MAX_ACCOUNTS_PER_DEVICE,
-      sessionTracking: !lookupError,
+      sessionTracking: true,
       message: null,
     });
   } catch (e) {
