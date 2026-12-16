@@ -60,6 +60,10 @@ export async function getNotificationPreferences() {
   const userId = await currentUserId();
   try {
     const result = await callSocial("get_preferences");
+    if ((await currentUserId()) !== userId) {
+      const activeUserId = await currentUserId();
+      return { ok: true, data: loadLocal(activeUserId), local: true, cancelled: true };
+    }
     if (!result) {
       return { ok: true, data: loadLocal(userId), local: true };
     }
@@ -72,7 +76,7 @@ export async function getNotificationPreferences() {
 
     const data = { ...DEFAULT_NOTIFICATION_PREFERENCES, ...result.body.data };
     delete data.wallet;
-    saveLocal(data);
+    saveLocal(data, userId);
     return { ok: true, data };
   } catch (e) {
     return { ok: true, data: loadLocal(userId), local: true, error: e.message };
