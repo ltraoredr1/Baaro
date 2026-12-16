@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useVoiceRecorder } from "../hooks/useVoiceRecorder.js";
 import { useToast } from "../../../components/ToastContext.jsx";
-import { Heart, MessageCircle, Reply, Send, X, Loader2, Mic, Square, Trash2 } from "lucide-react";
+import { Heart, Reply, Send, X, Loader2, Mic, Square, Trash2 } from "lucide-react";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import { baaroLogo } from "../constants.js";
@@ -259,18 +259,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
         </form>
       )}
 
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpen?.();
-        }}
-        className="pointer-events-auto mt-2 inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-2 text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md active:scale-95"
-        aria-label={`Voir les ${total} commentaires`}
-      >
-        <MessageCircle size={14} />
-        <span className="truncate">Voir les commentaires · {total}</span>
-      </button>
+
     </div>
   );
 }
