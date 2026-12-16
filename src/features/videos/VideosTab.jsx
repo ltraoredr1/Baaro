@@ -1467,6 +1467,14 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                     isPlaying={String(playback.playingId) === String(video.id)}
                     hidden={overlayOpen}
                     userId={user?.id || null}
+                    sending={commentsState.sending}
+                    onQuickReply={(comment, text) =>
+                      commentsState.sendComment(null, {
+                        videoId: String(video.id),
+                        parentId: comment.id,
+                        text,
+                      })
+                    }
                     onOpen={(comment, options = {}) => {
                       void commentsState.openComments(video.id).then(() => {
                         if (options.reply && comment?.id) {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Heart, MessageCircle, Reply } from "lucide-react";
+import { Heart, MessageCircle, Reply, Send, X, Loader2 } from "lucide-react";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { useCommentLikes } from "../../../lib/useCommentLikes.js";
 import { baaroLogo } from "../constants.js";
 
-export default function FloatingVideoComments({ comments = [], total = 0, onOpen, userId = null, isPlaying = true, hidden = false }) {
+export default function FloatingVideoComments({ comments = [], total = 0, onOpen, onQuickReply, sending = false, userId = null, isPlaying = true, hidden = false }) {
   const latest = comments
     .filter((item) => !item.hidden_at && (String(item.content || "").trim() || item.audio_url))
     .slice(-5);
@@ -12,6 +12,8 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
   const likes = useCommentLikes("video", latest, userId);
   const latestKey = latest.map((item) => item.id).join("|");
   const [index, setIndex] = useState(Math.max(0, latest.length - 1));
+  const [quickReplyOpen, setQuickReplyOpen] = useState(false);
+  const [quickReply, setQuickReply] = useState("");
 
   useEffect(() => {
     setIndex(Math.max(0, latest.length - 1));
@@ -122,7 +124,12 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
               type="button"
               onClick={(event) => {
                 event.stopPropagation();
-                onOpen?.(current, { reply: true });
+                if (!userId) {
+                  onOpen?.(current, { reply: true });
+                  return;
+                }
+                setQuickReplyOpen((value) => !value);
+                setQuickReply("");
               }}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
               aria-label={`Répondre à @${handle}`}
@@ -150,6 +157,53 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
             </button>
           </div>
         </div>
+      )}
+
+      {current && quickReplyOpen && (
+        <form
+          className="pointer-events-auto mt-2 flex items-center gap-2 rounded-2xl border border-white/15 bg-black/80 p-2 text-white shadow-xl backdrop-blur-md"
+          onClick={(event) => event.stopPropagation()}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const text = quickReply.trim();
+            if (!text || sending || !onQuickReply) return;
+            const sent = await onQuickReply(current, text);
+            if (sent) {
+              setQuickReply("");
+              setQuickReplyOpen(false);
+            }
+          }}
+        >
+          <input
+            value={quickReply}
+            onChange={(event) => setQuickReply(event.target.value)}
+            maxLength={2000}
+            enterKeyHint="send"
+            placeholder={`Répondre à @${handle}…`}
+            aria-label={`Répondre à @${handle}`}
+            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs text-white outline-none placeholder:text-white/50"
+            autoFocus
+          />
+          <button
+            type="submit"
+            disabled={!quickReply.trim() || sending}
+            aria-label="Envoyer la réponse"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-300 text-black disabled:opacity-40"
+          >
+            {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setQuickReplyOpen(false);
+              setQuickReply("");
+            }}
+            aria-label="Fermer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <X size={15} />
+          </button>
+        </form>
       )}
 
       <button

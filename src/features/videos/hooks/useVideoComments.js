@@ -157,8 +157,11 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
   };
 
   /** voice : { blob, seconds } facultatif. Renvoie true si le commentaire est parti. */
-  const sendComment = async (voice = null) => {
-    if (!showComments || (!newComment.trim() && !voice) || sendingRef.current) return false;
+  const sendComment = async (voice = null, options = {}) => {
+    const videoId = options.videoId || showComments;
+    const text = options.text !== undefined ? String(options.text || "").trim() : newComment.trim();
+    const parentId = options.parentId || replyTo?.id || null;
+    if (!videoId || (!text && !voice) || sendingRef.current) return false;
     if (!user) {
       showToast("Connecte-toi pour commenter.", "error");
       return false;
@@ -166,9 +169,6 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
     sendingRef.current = true;
     setSending(true);
 
-    const videoId = showComments;
-    const text = newComment.trim();
-    const parentId = replyTo?.id || null;
     let uploadedPath = null;
 
     try {
@@ -220,7 +220,9 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         return false;
       }
 
-      setNewComment((current) => (current.trim() === text ? "" : current));
+      if (options.text === undefined) {
+        setNewComment((current) => (current.trim() === text ? "" : current));
+      }
       setReplyTo((current) => (current?.id === parentId ? null : current));
       onRewardPoints?.("comment_video", "Commentaire", result.comment_id);
       showPointsReward?.(2, "Commentaire");
