@@ -108,8 +108,46 @@ export function useProfile(user_id, showToast) {
       if (!assert_user_id(user_id)) return { ok: false };
       setSaving(true);
       try {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || authData.user?.id !== user_id) {
+          throw new Error("PROFILE_OWNER_REQUIRED");
+        }
+
+        const accountId = authData.user.id;
+        const assertActiveAccount = async () => {
+          const { data, error } = await supabase.auth.getUser();
+          if (error || data.user?.id !== accountId) {
+            throw new Error("PROFILE_SESSION_CHANGED");
+          }
+        };
+
         const payload = { updated_at: new Date().toISOString() };
         const has = (k) => Object.prototype.hasOwnProperty.call(updates, k);
+
+        if (has("birth_date") && updates.birth_date) {
+          const value = String(updates.birth_date);
+          const parsed = new Date(`${value}T00:00:00`);
+          if (
+            !/^\\d{4}-\\d{2}-\\d{2}$/.test(value) ||
+            Number.isNaN(parsed.getTime()) ||
+            parsed.toISOString().slice(0, 10) !== value ||
+            parsed.getTime() > Date.now()
+          ) {
+            throw new Error("INVALID_BIRTH_DATE");
+          }
+
+          const minimumDate = new Date();
+          minimumDate.setFullYear(minimumDate.getFullYear() - 13);
+          if (parsed > minimumDate) throw new Error("BIRTH_DATE_AGE_LIMIT");
+        }
+
+        if (has("phone")) {
+          const requestedPhone = String(updates.phone ?? "").trim();
+          const verifiedPhone = String(authData.user.phone ?? "").trim();
+          if (!requestedPhone || requestedPhone !== verifiedPhone) {
+            throw new Error("PHONE_NOT_VERIFIED");
+          }
+        }
 
         if (has("display_name")) payload.display_name = updates.display_name?.trim() || "Nouveau membre";
         if (has("handle")) {
@@ -129,6 +167,7 @@ export function useProfile(user_id, showToast) {
         if (has("last_name")) privatePayload.p_last_name = String(updates.last_name ?? "").trim();
         if (has("birth_date")) privatePayload.p_birth_date = updates.birth_date || null;
         if (Object.keys(privatePayload).length) {
+          await assertActiveAccount();
           const { error: privateError } = await supabase.rpc("update_my_private_profile", privatePayload);
           if (privateError) throw privateError;
         }
@@ -137,6 +176,7 @@ export function useProfile(user_id, showToast) {
           if (clearBirthDateError) throw clearBirthDateError;
         }
 
+        await assertActiveAccount();
         const { data, error } = await supabase
           .from("profiles")
           .update(payload)
