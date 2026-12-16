@@ -104,7 +104,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
               event.stopPropagation();
               onOpen?.(current);
             }}
-            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 text-left"
             aria-label={`Ouvrir la discussion de @${handle}`}
           >
             <img
@@ -123,7 +123,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
             </span>
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={(event) => {
