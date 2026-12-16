@@ -1,6 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation, Navigate } from "react-router-dom";
 import { useApp } from "../contexts/AppContext.jsx";
+import { supabase } from "../supabaseClient.js";
 import { LoadingScreen } from "./TabFallback.jsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.jsx";
 import { callSocial } from "../lib/notifyInteraction.js";
@@ -93,6 +94,142 @@ function AdminSchemaRoute() {
         <p className="mt-2 text-sm text-white/60">Accès administrateur vérifié.</p>
       </div>
     </AdminSchemaGuard>
+  );
+}
+
+
+function PasswordRecoveryRoute() {
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+  const [valid, setValid] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const flow = new URLSearchParams(window.location.search).get("flow");
+
+    if (flow !== "recovery") {
+      setReady(true);
+      return () => { active = false; };
+    }
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setValid(!error && Boolean(data?.session?.user?.id));
+      setReady(true);
+    }).catch(() => {
+      if (active) {
+        setValid(false);
+        setReady(true);
+      }
+    });
+
+    return () => { active = false; };
+  }, []);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (busy || !valid || done) return;
+
+    if (password.length < 8) {
+      setMessage("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (password !== confirmation) {
+      setMessage("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+
+      setPassword("");
+      setConfirmation("");
+
+      const { error: logoutError } =
+        await supabase.auth.signOut({ scope: "global" });
+
+      if (logoutError) {
+        setMessage(
+          "Mot de passe modifié. La fermeture des autres sessions n'a pas pu être confirmée. Déconnecte-toi et reconnecte-toi."
+        );
+      } else {
+        setMessage("Mot de passe modifié. Toutes les sessions ont été déconnectées. Reconnecte-toi.");
+      }
+      setDone(true);
+    } catch (error) {
+      console.error("[auth] Password recovery:", error);
+      setMessage("Modification impossible. Le lien a peut-être expiré. Demande un nouveau lien.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!ready) {
+    return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Chargement…</div>;
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-5">
+      <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 space-y-5">
+        <div className="text-4xl text-center">🔐</div>
+        <h1 className="text-2xl font-bold text-center">Nouveau mot de passe</h1>
+
+        {!valid ? (
+          <p role="alert" className="text-rose-300 text-center">
+            Lien invalide ou expiré. Demande une nouvelle récupération.
+          </p>
+        ) : done ? (
+          <p role="status" className="text-center text-teal-300">{message}</p>
+        ) : (
+          <form onSubmit={submit} className="space-y-4">
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Nouveau mot de passe"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-4"
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+              placeholder="Confirmer le mot de passe"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-4"
+            />
+            {message && <p role="alert" className="text-rose-300">{message}</p>}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-12 rounded-xl bg-teal-400 font-bold text-slate-950 disabled:opacity-50"
+            >
+              {busy ? "Modification…" : "Modifier le mot de passe"}
+            </button>
+          </form>
+        )}
+
+        <button
+          type="button"
+          onClick={() => navigate("/", { replace: true })}
+          className="w-full min-h-12 underline text-slate-300"
+        >
+          Retour à la connexion
+        </button>
+      </section>
+    </main>
   );
 }
 
@@ -361,6 +498,7 @@ export default function App() {
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           <Route path="/invite/:code" element={<InviteRouteGate />} />
+          <Route path="/reset-password" element={<PasswordRecoveryRoute />} />
           <Route path="/privacy" element={<PrivacyRoute />} />
           <Route path="/help" element={<HelpRoute />} />
           <Route path="/terms" element={<LegalRoute type="terms" />} />

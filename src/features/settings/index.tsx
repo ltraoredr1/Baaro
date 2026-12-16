@@ -790,7 +790,7 @@ export default function SettingsTab({
     setSecureMessage("");
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(secureEmail, {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/reset-password?flow=recovery`,
       });
       if (error) throw error;
       setSecureMessage(t("reset_sent"));
@@ -1038,24 +1038,19 @@ export default function SettingsTab({
 
   const handleLogoutAll = async () => {
     if (!window.confirm(t("logout_all_confirm"))) return;
-    try { sessionStorage.removeItem("baaro_bio_ok"); } catch { /* ignore */ }
     setAccountBusy(true);
+    setMessage("");
     try {
-      await supabase.auth.signOut({ scope: "global" });
+      const { error } = await supabase.auth.signOut({ scope: "global" });
+      if (error) throw error;
+
+      try { sessionStorage.removeItem("baaro_bio_ok"); } catch {}
+      await clearLocalAuthData();
       setMessage(t("logout_all_done"));
-      await clearLocalAuthData();
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 600);
-    } catch (err) {
-      console.error(err);
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        /* ignore */
-      }
-      await clearLocalAuthData();
       window.location.href = "/";
+    } catch (err) {
+      console.error("[settings] Déconnexion globale non confirmée:", err);
+      setMessage("❌ Déconnexion globale impossible. Ta session actuelle est conservée. Réessaie.");
     } finally {
       setAccountBusy(false);
     }
