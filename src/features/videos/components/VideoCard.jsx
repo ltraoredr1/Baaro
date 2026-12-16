@@ -102,6 +102,7 @@ export default function VideoCard({
   const handleLike = actions.handleLike || actions.toggleLike;
 
   const [captionOpen, setCaptionOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [translationOpen, setTranslationOpen] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -556,7 +557,7 @@ export default function VideoCard({
 
       {/* Infos auteur + légende + son */}
       <div
-        className="absolute left-3 right-20 bottom-16 z-20 max-h-[38vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
+        className="absolute left-3 right-20 bottom-16 z-20 max-h-[24vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -595,6 +596,17 @@ export default function VideoCard({
           </span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setDetailsOpen((open) => !open)}
+          className="mt-1 inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white/85 border border-white/15 active:bg-white/20"
+          aria-expanded={detailsOpen}
+        >
+          {detailsOpen ? "Moins d’infos −" : "Plus d’infos +"}
+        </button>
+
+        {detailsOpen && (
+          <div className="mt-2 space-y-2 rounded-xl bg-black/35 p-2">
         {series && (
           <button
             type="button"
@@ -653,7 +665,9 @@ export default function VideoCard({
                   userMuted={muted}
                   muteOriginal={!!video.mute_original}
                 />
-              </div>
+                  </div>
+        )}
+      </div>
             )}
           </div>
         )}
