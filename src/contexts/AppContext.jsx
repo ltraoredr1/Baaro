@@ -25,8 +25,6 @@ import {
 export const AppContext = createContext(null);
 
 const PROFILE_CACHE_KEY = "baaro_profile_cache_v1";
-const DEVICE_REG_PREFIX = "baaro_device_reg_v2:";
-const DEVICE_REG_EVERY_MS = 5 * 60 * 1000; // 5 min
 const SESSION_RECOVERY_TIMEOUT_MS = 4000;
 
 // Champs que le client a le droit d'envoyer. Les champs sensibles
@@ -562,17 +560,11 @@ export function AppProvider({ children }) {
       await loadProfile(id);
       if (cancelled) return;
 
-      // 2. Enregistrement de l'appareil : différé de 3 s et au plus une fois
-      //    toutes les 12 h (ne ralentit plus chaque ouverture de l'app).
-      const regKey = `${DEVICE_REG_PREFIX}${id}`;
-      const last = Number(safeGet(regKey) || 0);
-      if (Date.now() - last < DEVICE_REG_EVERY_MS) return;
-
+      // Enregistrer chaque nouvelle session authentifiée.
       await new Promise((resolve) => setTimeout(resolve, 3000));
       if (cancelled) return;
 
-      const ok = await registerDevice();
-      if (ok) safeSet(regKey, String(Date.now()));
+      await registerDevice();
     };
     loadUserData().catch(() => {});
 
