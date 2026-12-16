@@ -555,19 +555,19 @@ export default function VideoCard({
         </div>
       )}
 
-      {/* Infos auteur + légende + son */}
+      {/* Profil et légende : panneau compact et adaptatif */}
       <div
-        className="absolute left-3 right-20 bottom-16 z-20 max-h-[24vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)]"
+        className="absolute left-3 right-20 bottom-16 z-20 max-h-[30dvh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [text-shadow:0_1px_3px_rgb(0_0_0/90%)] max-[380px]:left-2 max-[380px]:right-[4.25rem] max-[380px]:bottom-14 max-[380px]:max-h-[28dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
-          className="flex items-center gap-2 mb-2 text-left rounded-xl p-1 -ml-1 translate-y-1 hover:bg-white/10 active:scale-[.98] transition"
+          className="flex max-w-full items-center gap-2 mb-1.5 text-left rounded-xl p-1 -ml-1 hover:bg-white/10 active:scale-[.98] transition"
           onClick={() => authorId && onOpenProfile?.(authorId)}
           disabled={!authorId}
           aria-label={`Voir le profil de ${profile.display_name || handleClean}`}
         >
-          <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-white bg-zinc-800 shrink-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-full overflow-hidden border-2 border-white bg-zinc-800 shrink-0">
             {profile.avatar_url ? (
               <img
                 src={avatarUrl(profile.avatar_url, 160)}
@@ -578,47 +578,18 @@ export default function VideoCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <img
-                src={baaroLogo}
-                alt="BAARO"
-                className="h-full w-full object-cover"
-              />
+              <img src={baaroLogo} alt="BAARO" className="h-full w-full object-cover" />
             )}
           </div>
-
           <span className="min-w-0">
-            <span className="font-black text-sm truncate block">
+            <span className="font-black text-xs sm:text-sm truncate block">
               @{handleClean} {profile.flag || ""}
             </span>
-            <span className="text-[11px] text-white/50 truncate block">
+            <span className="text-[10px] text-white/65 truncate block">
               {profile.display_name || "Membre BAARO"}
             </span>
           </span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => setDetailsOpen((open) => !open)}
-          className="mt-1 inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white/85 border border-white/15 active:bg-white/20"
-          aria-expanded={detailsOpen}
-        >
-          {detailsOpen ? "Moins d’infos −" : "Plus d’infos +"}
-        </button>
-
-        {detailsOpen && (
-          <div className="mt-2 space-y-2 rounded-xl bg-black/35 p-2">
-        {series && (
-          <button
-            type="button"
-            onClick={() => onOpenSeries?.()}
-            className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-[12px] font-black text-white active:scale-95"
-            aria-label="Voir toutes les parties de la série"
-          >
-            <span className="truncate">
-              {series.title} · Partie {series.number}/{series.total}
-            </span>
-          </button>
-        )}
 
         <button
           type="button"
@@ -627,76 +598,94 @@ export default function VideoCard({
           aria-expanded={captionOpen}
           aria-label={captionOpen ? "Réduire la légende" : "Lire la légende complète"}
         >
-          <p
-            className={`text-sm font-medium leading-relaxed break-words ${
-              captionOpen
-                ? "max-h-[18vh] overflow-y-auto overscroll-contain"
-                : "line-clamp-2"
-            }`}
-          >
+          <p className={`text-xs sm:text-sm font-medium leading-snug break-words ${
+            captionOpen
+              ? "max-h-[16dvh] overflow-y-auto overscroll-contain"
+              : "line-clamp-2"
+          }`}>
             {caption || "Publication BAARO"}
           </p>
-
           {caption.length > 90 && (
-            <span className="mt-0.5 inline-block text-[11px] font-semibold text-white/75">
+            <span className="mt-0.5 inline-block text-[10px] font-semibold text-white/75">
               {captionOpen ? "Voir moins" : "Voir plus"}
             </span>
           )}
         </button>
 
-        {!isImage && isActive && (
-          <div className="mt-1.5">
-            <button
-              type="button"
-              onClick={() => setTranslationOpen((open) => !open)}
-              className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white/85 border border-white/15"
-              aria-expanded={translationOpen}
-            >
-              Traduire {translationOpen ? "−" : "+"}
-            </button>
-            {translationOpen && (
-              <div className="mt-2 rounded-xl bg-black/55 p-2">
-                <VideoTranslateControls
-                  mediaUrl={video.media_url || video.video_url}
-                  videoId={video.id}
-                  videoRef={{ current: videoRefs.current[video.id] }}
-                  audioRefs={audioRefs}
-                  audioId={video.id}
-                  userMuted={muted}
-                  muteOriginal={!!video.mute_original}
-                />
-                  </div>
-        )}
-      </div>
+        <button
+          type="button"
+          onClick={() => setDetailsOpen((open) => !open)}
+          className="mt-1 inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-white/90 border border-white/20"
+          aria-expanded={detailsOpen}
+        >
+          {detailsOpen ? "Moins d’infos −" : "Plus d’infos +"}
+        </button>
+
+        {detailsOpen && (
+          <div className="mt-2 space-y-2 rounded-xl bg-black/45 p-2">
+            {series && (
+              <button
+                type="button"
+                onClick={() => onOpenSeries?.()}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-[11px] font-bold text-white"
+              >
+                <span className="truncate">
+                  {series.title} · Partie {series.number}/{series.total}
+                </span>
+              </button>
             )}
+
+            {!isImage && isActive && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setTranslationOpen((open) => !open)}
+                  className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white border border-white/15"
+                  aria-expanded={translationOpen}
+                >
+                  Traduire {translationOpen ? "−" : "+"}
+                </button>
+                {translationOpen && (
+                  <div className="mt-2 rounded-xl bg-black/55 p-2">
+                    <VideoTranslateControls
+                      mediaUrl={video.media_url || video.video_url}
+                      videoId={video.id}
+                      videoRef={{ current: videoRefs.current[video.id] }}
+                      audioRefs={audioRefs}
+                      audioId={video.id}
+                      userMuted={muted}
+                      muteOriginal={!!video.mute_original}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-white/75">
+              <Music2 size={13} className="shrink-0" />
+              <span className="truncate">
+                {sound
+                  ? `${sound.title}${sound.artist ? ` · ${sound.artist}` : ""}`
+                  : "Son original"}
+              </span>
+            </div>
+
+            <VideoPollWidget
+              video={video}
+              user={user}
+              isOwner={isOwner}
+              openCreateRequest={videoWidgetRequest?.type === "poll" ? videoWidgetRequest.requestId : null}
+              onCreateRequestHandled={onVideoWidgetRequestHandled}
+            />
+            <VideoProductWidget
+              video={video}
+              user={user}
+              isOwner={isOwner}
+              openCreateRequest={videoWidgetRequest?.type === "product" ? videoWidgetRequest.requestId : null}
+              onCreateRequestHandled={onVideoWidgetRequestHandled}
+            />
           </div>
         )}
-
-        <div className="mt-1 flex items-center gap-1.5 min-w-0">
-          <div className="flex items-center gap-1 text-[11px] text-white/60 min-w-0 flex-1">
-            <Music2 size={13} className="shrink-0" />
-            <span className="truncate">
-              {sound
-                ? `${sound.title}${sound.artist ? ` · ${sound.artist}` : ""}`
-                : "Son original"}
-            </span>
-          </div>
-
-        </div>
-        <VideoPollWidget
-          video={video}
-          user={user}
-          isOwner={isOwner}
-          openCreateRequest={videoWidgetRequest?.type === "poll" ? videoWidgetRequest.requestId : null}
-          onCreateRequestHandled={onVideoWidgetRequestHandled}
-        />
-        <VideoProductWidget
-          video={video}
-          user={user}
-          isOwner={isOwner}
-          openCreateRequest={videoWidgetRequest?.type === "product" ? videoWidgetRequest.requestId : null}
-          onCreateRequestHandled={onVideoWidgetRequestHandled}
-        />
       </div>
 
       {/* Colonne d'actions (droite) */}
