@@ -14,16 +14,20 @@ export async function listKeys() {
   };
 }
 
-/** En cas d'erreur on ne bloque pas ici : le serveur reste le gardien. */
+/**
+ * Vérifie la nécessité de la seconde clé.
+ * Les erreurs réseau/API remontent à l'appelant : ne jamais désactiver
+ * silencieusement une protection MFA en cas d'échec de vérification.
+ */
 export async function needsSecondKey() {
-  try {
-    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || !data?.currentLevel || data.currentLevel === "aal2") return false;
-    // Liste fraîche : la protection a pu être activée sur un autre appareil.
-    return (await listKeys()).verified.length > 0;
-  } catch {
-    return false;
-  }
+  const { data, error } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
+  if (!data?.currentLevel) throw new Error("MFA_ASSURANCE_LEVEL_UNAVAILABLE");
+  if (data.currentLevel === "aal2") return false;
+
+  // Liste fraîche : la protection peut avoir été activée sur un autre appareil.
+  return (await listKeys()).verified.length > 0;
 }
 
 let waiting = 0;

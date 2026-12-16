@@ -7,7 +7,6 @@ import { MFA_TEXT } from "../../content/mfaContent.js";
 import { CodeInput } from "./CodeInput.jsx";
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL;
-// Ces pages restent lisibles même sans code.
 const OPEN_PATHS = ["/help", "/privacy", "/terms", "/community-guidelines", "/cookies"];
 
 export function MfaGate() {
@@ -16,41 +15,88 @@ export function MfaGate() {
   const lang = String(i18n.language || "fr").split("-")[0];
   const c = MFA_TEXT[lang] || MFA_TEXT.fr;
   const [factors, setFactors] = useState(null);
+  const [gateState, setGateState] = useState("checking");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
+    setGateState("checking");
+    setError("");
     try {
-      if (!(await needsSecondKey())) return setFactors(null);
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+
+      if (!data?.session?.user?.id) {
+        setFactors(null);
+        setGateState("clear");
+        return;
+      }
+
+      const required = await needsSecondKey();
+      if (!required) {
+        setFactors(null);
+        setGateState("clear");
+        return;
+      }
+
       const { verified } = await listKeys();
-      setFactors(verified.length ? verified : null);
-    } catch {
+      if (!verified.length) {
+        throw new Error("MFA_FACTOR_UNAVAILABLE");
+      }
+
+      setFactors(verified);
+      setGateState("required");
+    } catch (err) {
+      console.error("[mfa] Vérification de sécurité impossible:", err);
       setFactors(null);
+      setGateState("error");
+      setError("Impossible de vérifier la double authentification. Réessaie ou reconnecte-toi.");
     }
   }, []);
 
   useEffect(() => {
     void refresh();
-    // setTimeout : ne pas appeler Supabase à l'intérieur de ce rappel (blocage).
-    const { data } = supabase.auth.onAuthStateChange(() => setTimeout(refresh, 0));
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      setTimeout(() => { void refresh(); }, 0);
+    });
     return () => data.subscription.unsubscribe();
   }, [refresh]);
 
-  if (!factors || OPEN_PATHS.includes(pathname)) return null;
+  if (OPEN_PATHS.includes(pathname)) return null;
+  if (gateState === "clear") return null;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy || gateState !== "required" || !factors?.length) return;
+
     setBusy(true);
     setError("");
     try {
       await checkCode(factors, code);
       setCode("");
       setFactors(null);
-      // Recharge les données refusées avant le code (sauf si une connexion est en cours).
+      setGateState("clear");
       if (!isWaitingForKey()) window.location.reload();
-    } catch {
+    } catch (err) {
+      console.error("[mfa] Code refusé:", err);
       setError(c.wrong);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    setBusy(true);
+    try {
+      const { error: signOutError } =
+        await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) throw signOutError;
+      setFactors(null);
+      setGateState("clear");
+    } catch (err) {
+      console.error("[mfa] Déconnexion impossible:", err);
+      setError("Déconnexion impossible. Réessaie.");
     } finally {
       setBusy(false);
     }
@@ -61,20 +107,42 @@ export function MfaGate() {
       className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950 text-slate-100 p-6">
       <form onSubmit={submit} className="max-w-sm mx-auto mt-10 space-y-4 text-center">
         <div className="text-6xl" aria-hidden="true">🔐</div>
-        <h1 className="text-2xl font-bold">{c.title}</h1>
-        <p>{c.ask}</p>
-        <CodeInput value={code} onChange={setCode} />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy || code.length !== 6}
-          className="w-full min-h-14 rounded-2xl bg-teal-400 text-slate-950 font-extrabold text-lg disabled:opacity-50">
-          {c.ok}
-        </button>
-        <p className="text-sm pt-4">{c.lost}</p>
-        {SUPPORT_EMAIL && (
-          <a className="block underline break-all" href={`mailto:${SUPPORT_EMAIL}?subject=BAARO%20-%202FA`}>{SUPPORT_EMAIL}</a>
+        <h1 className="text-2xl font-bold">
+          {gateState === "required" ? c.title : "Vérification de sécurité"}
+        </h1>
+
+        {gateState === "checking" ? (
+          <p role="status">Vérification de la sécurité du compte…</p>
+        ) : gateState === "error" ? (
+          <>
+            <p role="alert" className="text-amber-300">{error}</p>
+            <button type="button" disabled={busy} onClick={() => void refresh()}
+              className="w-full min-h-14 rounded-2xl bg-teal-400 text-slate-950 font-extrabold disabled:opacity-50">
+              Réessayer
+            </button>
+          </>
+        ) : (
+          <>
+            <p>{c.ask}</p>
+            <CodeInput value={code} onChange={setCode} />
+            {error && <p role="alert">{error}</p>}
+            <button type="submit" disabled={busy || code.length !== 6}
+              className="w-full min-h-14 rounded-2xl bg-teal-400 text-slate-950 font-extrabold text-lg disabled:opacity-50">
+              {busy ? "Vérification…" : c.ok}
+            </button>
+            <p className="text-sm pt-4">{c.lost}</p>
+            {SUPPORT_EMAIL && (
+              <a className="block underline break-all"
+                href={`mailto:${SUPPORT_EMAIL}?subject=BAARO%20-%202FA`}>
+                {SUPPORT_EMAIL}
+              </a>
+            )}
+            <a className="block min-h-12 py-3 underline" href="/help">{c.help}</a>
+          </>
         )}
-        <a className="block min-h-12 py-3 underline" href="/help">{c.help}</a>
-        <button type="button" className="min-h-12 underline" onClick={() => supabase.auth.signOut({ scope: "local" })}>
+
+        <button type="button" disabled={busy} className="min-h-12 underline"
+          onClick={() => void signOut()}>
           {c.out}
         </button>
       </form>
