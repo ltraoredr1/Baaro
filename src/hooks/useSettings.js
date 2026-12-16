@@ -70,6 +70,7 @@ export function useSettings() {
 
   const settingsRef = useRef(settings);
   const activeUserIdRef = useRef(null);
+  const identityVersionRef = useRef(0);
   const dirtyKeysRef = useRef(new Set());
   const saveQueueRef = useRef(Promise.resolve());
   const privateDirtyRef = useRef(false);
@@ -97,7 +98,7 @@ export function useSettings() {
     return () => window.removeEventListener(SETTINGS_EVENT, onChange);
   }, []);
 
-  const syncToCloud = useCallback(async (settingsSnapshot, expectedUserId) => {
+  const syncToCloud = useCallback(async (settingsSnapshot, expectedUserId, expectedVersion) => {
     try {
       const {
         data: { session },
@@ -111,6 +112,13 @@ export function useSettings() {
       // Pas connecté : réglages locaux uniquement (ce n'est pas une erreur).
       if (!session?.user || session.user.id !== expectedUserId) {
         return { ok: true, localOnly: true };
+      }
+
+      if (
+        identityVersionRef.current !== expectedVersion ||
+        activeUserIdRef.current !== expectedUserId
+      ) {
+        return { ok: true, localOnly: true, cancelled: true };
       }
 
       const userId = session.user.id;
@@ -129,6 +137,13 @@ export function useSettings() {
           }
           throw e;
         }
+      }
+
+      if (
+        identityVersionRef.current !== expectedVersion ||
+        activeUserIdRef.current !== userId
+      ) {
+        return { ok: true, localOnly: true, cancelled: true };
       }
 
       const result = await saveCloudSettings(userId, current);
@@ -172,6 +187,7 @@ export function useSettings() {
     const waiters = waitersRef.current;
     waitersRef.current = [];
     const userIdSnapshot = activeUserIdRef.current;
+    const versionSnapshot = identityVersionRef.current;
     const keysSnapshot = [...dirtyKeysRef.current];
     const settingsSnapshot = { ...settingsRef.current };
 
@@ -185,9 +201,12 @@ export function useSettings() {
     setSyncStatus("saving");
 
     const task = saveQueueRef.current
-      .then(() => syncToCloud(settingsSnapshot, userIdSnapshot))
+      .then(() => syncToCloud(settingsSnapshot, userIdSnapshot, versionSnapshot))
       .then((res) => {
-      if (activeUserIdRef.current !== userIdSnapshot) {
+      if (
+        activeUserIdRef.current !== userIdSnapshot ||
+        identityVersionRef.current !== versionSnapshot
+      ) {
         return { ok: true, localOnly: true };
       }
 
@@ -258,8 +277,12 @@ export function useSettings() {
   useEffect(() => {
     let active = true;
 
-    async function loadCloud(userId) {
-      if (!active || activeUserIdRef.current !== userId) return;
+    async function loadCloud(userId, expectedVersion) {
+      if (
+        !active ||
+        activeUserIdRef.current !== userId ||
+        identityVersionRef.current !== expectedVersion
+      ) return;
 
       const result = await loadCloudSettings(userId);
 
@@ -267,6 +290,7 @@ export function useSettings() {
       if (
         !active ||
         activeUserIdRef.current !== userId ||
+        identityVersionRef.current !== expectedVersion ||
         !result.ok ||
         !result.data
       ) return;
@@ -297,6 +321,8 @@ export function useSettings() {
 
         if (session?.user && active) {
           const userId = session.user.id;
+          identityVersionRef.current += 1;
+          const version = identityVersionRef.current;
           activeUserIdRef.current = userId;
           setActiveSettingsUser(userId);
 
@@ -306,9 +332,14 @@ export function useSettings() {
 
           dirtyKeysRef.current = new Set(readDirty(userId));
           setSyncStatus(dirtyKeysRef.current.size > 0 ? "pending" : "synced");
-          await loadCloud(userId);
-          // Rejoue ce qui était resté en attente avant la fermeture de l'app.
-          if (active && dirtyKeysRef.current.size > 0) void flushRef.current();
+          await loadCloud(userId, version);
+          // Rejoue uniquement les changements du compte toujours actif.
+          if (
+            active &&
+            activeUserIdRef.current === userId &&
+            identityVersionRef.current === version &&
+            dirtyKeysRef.current.size > 0
+          ) void flushRef.current();
         }
       } catch (error) {
         console.warn("[useSettings] Chargement des réglages :", error);
@@ -322,11 +353,15 @@ export function useSettings() {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (event === "SIGNED_OUT") {
+          identityVersionRef.current += 1;
+          const cancelled = { ok: false, localOnly: true, cancelled: true };
+          waitersRef.current.splice(0).forEach((resolve) => resolve(cancelled));
           activeUserIdRef.current = null;
           setActiveSettingsUser(null);
           dirtyKeysRef.current = new Set();
           privateDirtyRef.current = false;
           privateDirtyUserIdRef.current = null;
+          attemptRef.current = 0;
 
           window.clearTimeout(timerRef.current);
           window.clearTimeout(retryTimerRef.current);
@@ -344,6 +379,21 @@ export function useSettings() {
         if (event !== "SIGNED_IN" || !session?.user) return;
 
         const userId = session.user.id;
+        if (activeUserIdRef.current !== userId) {
+          identityVersionRef.current += 1;
+          const cancelled = { ok: false, localOnly: true, cancelled: true };
+          waitersRef.current.splice(0).forEach((resolve) => resolve(cancelled));
+          window.clearTimeout(timerRef.current);
+          window.clearTimeout(retryTimerRef.current);
+          timerRef.current = null;
+          retryTimerRef.current = null;
+          attemptRef.current = 0;
+          privateDirtyRef.current = false;
+          privateDirtyUserIdRef.current = null;
+          dirtyKeysRef.current = new Set();
+          saveQueueRef.current = Promise.resolve();
+        }
+        const version = identityVersionRef.current;
         activeUserIdRef.current = userId;
         setActiveSettingsUser(userId);
 
@@ -356,9 +406,13 @@ export function useSettings() {
 
         setTimeout(() => {
           if (!active) return;
-          loadCloud(userId)
+          loadCloud(userId, version)
             .then(() => {
-              if (dirtyKeysRef.current.size > 0) void flushRef.current();
+              if (
+                activeUserIdRef.current === userId &&
+                identityVersionRef.current === version &&
+                dirtyKeysRef.current.size > 0
+              ) void flushRef.current();
             })
             .catch((error) =>
               console.warn("[useSettings] Rechargement :", error),
@@ -403,7 +457,7 @@ export function useSettings() {
     }
 
     setSettings(next);
-    saveLocalSettings(next);
+    saveLocalSettings(next, userId);
     broadcastSettings(next);
 
     if (cloudKeys.length === 0 || !userId) {

@@ -1,4 +1,5 @@
 import { callSocial } from "./notifyInteraction.js";
+import { supabase } from "../supabaseClient.js";
 
 /**
  * Préférences push BAARO.
@@ -19,9 +20,22 @@ export const DEFAULT_NOTIFICATION_PREFERENCES = {
 
 const LOCAL_KEY = "baaro:notif_prefs";
 
-function loadLocal() {
+async function currentUserId() {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const { data, error } = await supabase.auth.getUser();
+    return error ? null : data?.user?.id || null;
+  } catch {
+    return null;
+  }
+}
+
+function storageKey(userId) {
+  return userId ? `${LOCAL_KEY}:${userId}` : `${LOCAL_KEY}:guest`;
+}
+
+function loadLocal(userId) {
+  try {
+    const raw = localStorage.getItem(storageKey(userId));
     if (!raw) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
     const parsed = JSON.parse(raw);
     if ("wallet" in parsed && !("earnings" in parsed)) {
@@ -34,25 +48,26 @@ function loadLocal() {
   }
 }
 
-function saveLocal(prefs) {
+function saveLocal(prefs, userId) {
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(prefs));
+    localStorage.setItem(storageKey(userId), JSON.stringify(prefs));
   } catch {
     /* ignore */
   }
 }
 
 export async function getNotificationPreferences() {
+  const userId = await currentUserId();
   try {
     const result = await callSocial("get_preferences");
     if (!result) {
-      return { ok: true, data: loadLocal(), local: true };
+      return { ok: true, data: loadLocal(userId), local: true };
     }
 
     if (!result.ok) {
       const message = result.body?.error || `HTTP ${result.status}`;
       console.error("getNotificationPreferences:", message);
-      return { ok: true, data: loadLocal(), local: true, error: message };
+      return { ok: true, data: loadLocal(userId), local: true, error: message };
     }
 
     const data = { ...DEFAULT_NOTIFICATION_PREFERENCES, ...result.body.data };
@@ -60,11 +75,12 @@ export async function getNotificationPreferences() {
     saveLocal(data);
     return { ok: true, data };
   } catch (e) {
-    return { ok: true, data: loadLocal(), local: true, error: e.message };
+    return { ok: true, data: loadLocal(userId), local: true, error: e.message };
   }
 }
 
 export async function saveNotificationPreferences(patch) {
+  const userId = await currentUserId();
   try {
     const safe = {};
     const keys = Object.keys(DEFAULT_NOTIFICATION_PREFERENCES);
@@ -78,11 +94,11 @@ export async function saveNotificationPreferences(patch) {
       return { ok: false, error: "Aucune preference valide" };
     }
 
-    const previous = loadLocal();
+    const previous = loadLocal(userId);
     const merged = { ...previous, ...safe };
     if ("push_enabled" in safe) merged.push_enabled = previous.push_enabled;
     delete merged.wallet;
-    saveLocal(merged);
+    saveLocal(merged, userId);
 
     const result = await callSocial("save_preferences", { preferences: safe });
     if (!result) {
@@ -105,7 +121,9 @@ export async function saveNotificationPreferences(patch) {
       return { ok: true, local: true, error: message };
     }
     if ("push_enabled" in safe) {
-      saveLocal({ ...loadLocal(), push_enabled: safe.push_enabled });
+      if ((await currentUserId()) === userId) {
+        saveLocal({ ...loadLocal(userId), push_enabled: safe.push_enabled }, userId);
+      }
     }
     return { ok: true };
   } catch (e) {
