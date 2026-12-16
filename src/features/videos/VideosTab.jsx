@@ -392,7 +392,10 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     }
   };
 
+  const [activeCardMenuOpen, setActiveCardMenuOpen] = useState(false);
+
   const overlayOpen =
+    activeCardMenuOpen ||
     historyOpen ||
     insightsOpen ||
     !!creator.showUpload ||
@@ -1454,12 +1457,15 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                         : null
                     }
                     onVideoWidgetRequestHandled={clearVideoWidgetRequest}
+                    onMenuOpenChange={setActiveCardMenuOpen}
                   />
                 )}
                 {String(video.id) === String(activeId) && !isImageVideo(video) && (
                   <FloatingVideoComments
                     comments={commentsState.comments[String(video.id)] || []}
                     total={commentsState.meta[String(video.id)]?.total || video.comments_count || 0}
+                    isPlaying={String(playback.playingId) === String(video.id)}
+                    hidden={overlayOpen}
                     onOpen={() => commentsState.openComments(video.id)}
                   />
                 )}

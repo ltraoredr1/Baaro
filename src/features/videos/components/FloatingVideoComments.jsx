@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { avatarUrl } from "../../../lib/mediaUrl.js";
 import { baaroLogo } from "../constants.js";
 
-export default function FloatingVideoComments({ comments = [], total = 0, onOpen }) {
+export default function FloatingVideoComments({ comments = [], total = 0, onOpen, isPlaying = true, hidden = false }) {
   const latest = comments
     .filter((item) => !item.hidden_at && (String(item.content || "").trim() || item.audio_url))
     .slice(-5);
@@ -16,20 +16,20 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
   }, [latestKey]);
 
   useEffect(() => {
-    if (latest.length < 2) return undefined;
+    if (hidden || !isPlaying || latest.length < 2) return undefined;
 
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % latest.length);
     }, 3800);
 
     return () => window.clearInterval(timer);
-  }, [latestKey]);
+  }, [latestKey, latest.length, isPlaying, hidden]);
 
   const current = latest.length
     ? latest[((index % latest.length) + latest.length) % latest.length]
     : null;
 
-  if (!total && !current) return null;
+  if (hidden || (!total && !current)) return null;
 
   const handle = current?.profiles?.handle?.replace(/^@/, "") || "membre";
   const content = String(current?.content || "").trim()
@@ -88,6 +88,7 @@ export default function FloatingVideoComments({ comments = [], total = 0, onOpen
         <div
           key={current.id}
           className="baaro-floating-comment flex items-center gap-2 rounded-2xl border border-white/10 bg-black/50 px-2.5 py-2 text-white shadow-lg backdrop-blur-md"
+          style={{ animationPlayState: isPlaying ? "running" : "paused" }}
         >
           <img
             src={current.profiles?.avatar_url ? avatarUrl(current.profiles.avatar_url) : baaroLogo}

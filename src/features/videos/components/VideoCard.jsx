@@ -66,6 +66,7 @@ export default function VideoCard({
   onOpenSeries,
   videoWidgetRequest = null,
   onVideoWidgetRequestHandled,
+  onMenuOpenChange,
 }) {
   const {
     videoRefs,
@@ -111,6 +112,13 @@ export default function VideoCard({
       setShareMenuOpen(false);
     }
   }, [isActive]);
+
+  useEffect(() => {
+    onMenuOpenChange?.(isActive && (moreOpen || shareMenuOpen));
+    return () => {
+      if (isActive) onMenuOpenChange?.(false);
+    };
+  }, [isActive, moreOpen, shareMenuOpen, onMenuOpenChange]);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [dragging, setDragging] = useState(false);
   // Progression locale : seule cette carte se redessine pendant la lecture.
