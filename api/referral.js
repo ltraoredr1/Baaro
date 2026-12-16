@@ -261,8 +261,8 @@ async function redirectToAndroidApk(res) {
 }
 
 const SHARE_KINDS = {
-  p: { noun: "Publication", ogType: "article", query: (id) => `posts?id=eq.${id}&select=*,profiles:author_id(display_name,is_private)` },
-  v: { noun: "Vidéo", ogType: "video.other", query: (id) => `videos?id=eq.${id}&select=id,title,description,thumbnail_url,visibility,profiles:author_id(display_name,is_private)` },
+  p: { noun: "Publication", ogType: "article", query: (id) => `posts?id=eq.${id}&select=*,profiles:author_id(display_name,is_private,restricted)` },
+  v: { noun: "Vidéo", ogType: "video.other", query: (id) => `videos?id=eq.${id}&select=id,title,description,thumbnail_url,visibility,profiles:author_id(display_name,is_private,restricted)` },
   s: { noun: "Story", ogType: "article", query: (id) => `stories?id=eq.${id}&select=id,author_id,caption,media_type,media_url,visibility,publish_at,expires_at` },
 };
 
@@ -293,9 +293,9 @@ async function loadSharePreview(kind, id, site, supabaseUrl, anonKey) {
     const live = (!row.expires_at || Date.parse(row.expires_at) > now) &&
       (!row.publish_at || Date.parse(row.publish_at) <= now);
     if (!live || (row.visibility && row.visibility !== "public")) return out;
-    author = await get(`profiles?id=eq.${row.author_id}&select=display_name,is_private`);
+    author = await get(`profiles?id=eq.${row.author_id}&select=display_name,is_private,restricted`);
   }
-  if (author?.is_private === true) return out;
+  if (author?.is_private === true || author?.restricted === true) return out;
 
   if (kind === "p") {
     if ((row.audience || "public") !== "public") return out;
