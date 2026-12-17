@@ -1175,6 +1175,25 @@ export function FeedTab({
   const [feedTab, setFeedTab] = useState("foryou");
   const [followingIds, setFollowingIds] = useState(null);
 
+  // La barre se colle exactement sous l'en-tête (sa hauteur varie : bandeau, encoche Android)
+  const [headerH, setHeaderH] = useState(64);
+  useEffect(() => {
+    const header = document.querySelector("header.sticky");
+    if (!header) return undefined;
+    const measure = () => setHeaderH(Math.max(0, Math.round(header.getBoundingClientRect().height)));
+    measure();
+    window.addEventListener("resize", measure);
+    let observer;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measure);
+      observer.observe(header);
+    }
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, []);
+
   const followLoadRef = useRef(0);
   const loadFollowing = useCallback(async () => {
     const requestId = ++followLoadRef.current;
@@ -2943,7 +2962,8 @@ export function FeedTab({
       )}
 
       {!profilePostsAuthorId && <div
-        className="sticky top-16 z-30 flex gap-1 p-1 rounded-xl border backdrop-blur !border-baaro-border !bg-baaro-surface"
+        className="sticky z-30 flex gap-1 p-1 rounded-xl border backdrop-blur !border-baaro-border !bg-baaro-surface"
+        style={{ top: headerH }}
       >
         {FEED_TABS.map(([key, label]) => (
           <button
