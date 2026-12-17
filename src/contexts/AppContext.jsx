@@ -186,6 +186,7 @@ export function AppProvider({ children }) {
   const signedOutThisRunRef = useRef(false);
   const authUserIdRef = useRef(null);
   const privateWipePromiseRef = useRef(Promise.resolve());
+  const deviceVerificationInFlightRef = useRef(false);
 
   const id = user?.id || null;
 
@@ -212,7 +213,8 @@ export function AppProvider({ children }) {
       setIsGuest(false);
       setIsAnonymous(false);
       setLoading(true);
-      void (async () => {
+      setTimeout(() => {
+        void (async () => {
         try {
           // Le mode invité neutralise la session sans détruire les files chiffrées
           // par UUID : elles ne seront chargées qu’après authentification.
@@ -239,7 +241,8 @@ export function AppProvider({ children }) {
         setIsGuest(true);
         setIsAnonymous(false);
         setLoading(false);
-      })();
+        })();
+      }, 0);
     },
     [resetUserData]
   );
@@ -322,11 +325,15 @@ export function AppProvider({ children }) {
 
   // Renvoie true si le serveur a bien enregistré l'appareil.
   const registerDevice = useCallback(async () => {
-    const {
-      data: { session: currentSession },
-    } = await supabase.auth.getSession();
-    if (!currentSession?.access_token) return false;
+    let timeoutId;
     try {
+      const {
+        data: { session: currentSession },
+      } = await supabase.auth.getSession();
+      if (!currentSession?.access_token) return false;
+
+      const controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(`${API_BASE}/api/register-device`, {
         method: "POST",
         headers: {
@@ -334,14 +341,19 @@ export function AppProvider({ children }) {
           Authorization: `Bearer ${currentSession.access_token}`,
         },
         body: JSON.stringify({ deviceId: getDeviceId() }),
+        signal: controller.signal,
       });
       return Boolean(res?.ok);
     } catch {
       return false;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }, []);
 
   const verifyDeviceSession = useCallback(async () => {
+    if (deviceVerificationInFlightRef.current) return;
+    deviceVerificationInFlightRef.current = true;
     try {
       const { data: { session: currentSession } } =
         await supabase.auth.getSession();
@@ -361,6 +373,8 @@ export function AppProvider({ children }) {
       }
     } catch {
       // Une panne réseau ne déconnecte pas un utilisateur légitime.
+    } finally {
+      deviceVerificationInFlightRef.current = false;
     }
   }, []);
 
@@ -556,14 +570,10 @@ export function AppProvider({ children }) {
       setUserProfile((previous) => ({ ...previous, ...cached }));
     }
 
+    // L'enregistrement appareil est indépendant : il ne bloque plus le profil.
+    void registerDevice();
+
     const loadUserData = async () => {
-      // Enregistrer la session avant les premières lectures protégées.
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      if (cancelled) return;
-
-      await registerDevice();
-      if (cancelled) return;
-
       await loadProfile(id);
     };
     loadUserData().catch(() => {});
@@ -625,34 +635,10 @@ export function AppProvider({ children }) {
         return { ok: false, error: "Session modifiée" };
       }
       if (saved.error) {
-        const retry = await supabase
-          .from("profiles")
-          .upsert(payload, { onConflict: "id" })
-          .select(PROFILE_SELECT)
-          .single();
-
-        if (authUserIdRef.current !== id) {
-          return { ok: false, error: "Session modifiée" };
+        if (import.meta.env.DEV) {
+          console.error("[BAARO] Persistance profil échouée:", saved.error);
         }
-        if (retry.error) {
-          if (import.meta.env.DEV) {
-            console.error(
-              "[BAARO] Persistance profil échouée:",
-              saved.error,
-              retry.error
-            );
-          }
-          return { ok: false, error: retry.error };
-        }
-
-        const mappedRetry = toUserProfile(retry.data);
-        setProfile(retry.data);
-        setUserProfile((previous) => ({
-          ...previous,
-          ...mappedRetry,
-        }));
-        writeProfileCache(id, mappedRetry);
-        return { ok: true, profile: retry.data };
+        return { ok: false, error: saved.error };
       }
 
       const mapped = toUserProfile(saved.data);

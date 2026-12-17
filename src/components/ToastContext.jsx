@@ -1,5 +1,5 @@
 import { randomId } from "../lib/id.js";
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { Sparkles, Coins, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { COLORS } from "../theme.js";
 import { isSimpleMode, canSpeak, speak } from "../lib/simpleMode.js";
@@ -11,8 +11,19 @@ const ToastContext = createContext({
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timersRef = useRef(new Map());
+
+  useEffect(() => {
+    return () => {
+      for (const timer of timersRef.current.values()) clearTimeout(timer);
+      timersRef.current.clear();
+    };
+  }, []);
 
   const removeToast = useCallback((id) => {
+    const timer = timersRef.current.get(id);
+    if (timer) clearTimeout(timer);
+    timersRef.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -24,8 +35,12 @@ export function ToastProvider({ children }) {
       15000,
       Math.max(duration, type === "error" ? 9000 : 6000, text.length * 70)
     );
-    setToasts((prev) => [...prev, { id, message, type, duration: shown }]);
-    setTimeout(() => removeToast(id), shown);
+    setToasts((prev) => [...prev, { id, message, type, duration: shown }].slice(-5));
+    const timer = setTimeout(() => {
+      timersRef.current.delete(id);
+      removeToast(id);
+    }, shown);
+    timersRef.current.set(id, timer);
     // Mode simple : le message est aussi lu à voix haute (sauf les points).
     try {
       const lang = document.documentElement.lang || "fr";
