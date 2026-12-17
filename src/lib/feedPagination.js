@@ -85,7 +85,6 @@ async function getFollowingIds() {
 function isAuthRaceError(error) {
   const text = `${error?.message || ""} ${error?.details || ""}`.toLowerCase();
   return (
-    error?.code === "42501" ||
     error?.code === "PGRST301" ||
     error?.status === 401 ||
     /jwt|permission denied|not authenticated|non authentifi/.test(text)
@@ -160,7 +159,9 @@ export async function fetchFeedPage({
   pageSize = PAGE_SIZE,
   authorId = null,
 } = {}) {
-  await waitForSession();
+  // Laisse davantage de temps à Supabase pour restaurer la session
+  // persistée, notamment au premier chargement sur Android et navigateur mobile.
+  await waitForSession(8000);
   let sessionRefreshed = false;
   return withRetry(
     async () => {
