@@ -91,7 +91,7 @@ export default defineConfig(({ mode }) => ({
         ],
 
         navigateFallback: 'index.html',
-        navigateFallbackAllowlist: [/^\/(?!api).*/],
+        navigateFallbackAllowlist: [/^\/(?!api|\.well-known).*/],
 
         // Ajoute les gestionnaires "push" et "notificationclick" au
         // service worker généré (/sw.js). Sans cela, les notifications
