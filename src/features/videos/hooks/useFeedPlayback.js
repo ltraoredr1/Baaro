@@ -35,7 +35,13 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     const key = String(id);
     if (viewedRef.current.has(key)) return;
     viewedRef.current.add(key);
-    supabase.rpc("register_video_view", { p_video_id: key }).then(({ error }) => {
+    supabase.rpc("register_video_view", { p_video_id: key }).then(({ data, error }) => {
+      // Le compteur affiché suit la réponse du serveur (une seule vue par jour et par personne)
+      if (!error && data && Number.isFinite(Number(data.views))) {
+        window.dispatchEvent(new CustomEvent("baaro:video-views", {
+          detail: { id: key, views: Number(data.views) },
+        }));
+      }
       if (error) {
         // Trois essais au plus : pas d'appels en boucle (invité, vidéo retirée).
         failuresRef.current[key] = (failuresRef.current[key] || 0) + 1;

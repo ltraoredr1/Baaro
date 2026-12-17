@@ -1,8 +1,14 @@
 export const formatCount = (value = 0) => {
-  const n = Number(value) || 0;
+  const n = Math.max(0, Math.floor(Number(value) || 0));
+  if (n >= 999950) return `${(n / 1000000).toFixed(1).replace(".0", "")}M`;
   if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(".0", "")}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(".0", "")}K`;
   return String(n);
+};
+
+export const formatViews = (value = 0) => {
+  const n = Math.max(0, Math.floor(Number(value) || 0));
+  return `${formatCount(n)} ${n === 1 ? "vue" : "vues"}`;
 };
 
 // Date de publication : relative (« il y a 3 h ») jusqu'à une semaine, puis « 12 oct. 2026 ».

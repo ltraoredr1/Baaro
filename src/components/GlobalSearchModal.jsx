@@ -174,7 +174,7 @@ function ResultRow({ type, data, query }) {
               </span>
             )}
             <span className="truncate text-xs !text-baaro-muted" >
-              {[data.author_name, `${formatCount(data.views)} vues`].filter(Boolean).join(' · ')}
+              {[data.author_name, `${formatCount(data.views)} ${Number(data.views) === 1 ? "vue" : "vues"}`].filter(Boolean).join(' · ')}
             </span>
           </span>
         </>

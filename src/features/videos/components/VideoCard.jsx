@@ -36,7 +36,7 @@ import {
   startGoogleCast,
   stopCastSync,
 } from "../lib/videoCasting.js";
-import { formatCount, formatPublished, formatPublishedFull } from "../utils/format.js";
+import { formatCount, formatViews, formatPublished, formatPublishedFull } from "../utils/format.js";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i;
 
@@ -101,6 +101,16 @@ export default function VideoCard({
   // Tolère les deux noms possibles selon la version du hook
   const handleLike = actions.handleLike || actions.toggleLike;
 
+  const [liveViews, setLiveViews] = useState(null);
+  useEffect(() => {
+    setLiveViews(null);
+    const onViews = (event) => {
+      const { id, views } = event.detail || {};
+      if (String(id) === String(video.id)) setLiveViews((current) => Math.max(Number(current) || 0, views));
+    };
+    window.addEventListener("baaro:video-views", onViews);
+    return () => window.removeEventListener("baaro:video-views", onViews);
+  }, [video.id]);
   const [captionOpen, setCaptionOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [translationOpen, setTranslationOpen] = useState(false);
@@ -933,7 +943,7 @@ export default function VideoCard({
 
         <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span>
-            {formatCount(video.views)} vues
+            {formatViews(Math.max(Number(video.views) || 0, liveViews || 0))}
             {video.created_at && (
               <span title={formatPublishedFull(video.created_at)}>
                 {" · "}{formatPublished(video.created_at)}
