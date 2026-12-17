@@ -87,7 +87,7 @@ function isAuthRaceError(error) {
   return (
     error?.code === "PGRST301" ||
     error?.status === 401 ||
-    /jwt|permission denied|not authenticated|non authentifi/.test(text)
+    /jwt|not authenticated|non authentifi/.test(text)
   );
 }
 
@@ -114,6 +114,9 @@ async function waitForSession(timeoutMs = 3000) {
         if (session) finish(true);
       });
       subscription = data?.subscription;
+      if (done) {
+        try { subscription?.unsubscribe(); } catch { /* déjà fermé */ }
+      }
     } catch {
       finish(false);
     }
@@ -159,9 +162,29 @@ export async function fetchFeedPage({
   pageSize = PAGE_SIZE,
   authorId = null,
 } = {}) {
-  // Laisse davantage de temps à Supabase pour restaurer la session
-  // persistée, notamment au premier chargement sur Android et navigateur mobile.
-  await waitForSession(8000);
+  // Attend la restauration de la session avant toute requête protégée.
+  let sessionReady = await waitForSession(8000);
+
+  if (!sessionReady) {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      sessionReady = !error && Boolean(data?.session);
+    } catch {
+      sessionReady = false;
+    }
+  }
+
+  if (!sessionReady) {
+    const { data } = await supabase.auth.getSession();
+    sessionReady = Boolean(data?.session);
+  }
+
+  if (!sessionReady) {
+    const error = new Error("Session non restaurée. Reconnectez-vous puis réessayez.");
+    error.code = "BAARO_SESSION_NOT_READY";
+    throw error;
+  }
+
   let sessionRefreshed = false;
   return withRetry(
     async () => {
