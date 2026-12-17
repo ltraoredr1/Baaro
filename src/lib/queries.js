@@ -80,6 +80,16 @@ export async function followUser(current_user_id, targetUserId, opts = {}) {
     if (opts.showToast) handleDbError(err, opts.showToast);
     return { data: null, error: err };
   }
+  // toggle_follow BASCULE : on ne l'appelle que si on ne suit pas déjà
+  const { data: existing } = await supabase
+    .from("follows")
+    .select("status,is_friend")
+    .eq("follower_id", current_user_id)
+    .eq("followed_id", targetUserId)
+    .maybeSingle();
+  if (existing && existing.status === "accepted" && !existing.is_friend) {
+    return { data: true, error: null };
+  }
   return run(
     supabase.rpc("toggle_follow", { p_target: targetUserId }),
     { ...opts, fallback: "Erreur de suivi" }

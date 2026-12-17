@@ -134,10 +134,19 @@ const FollowButton = ({ targetId, compact = false }) => {
       const shown = relation?.status === "accepted";
       const actual = fresh?.status === "accepted";
       if (shown === actual && !fresh?.is_friend && fresh?.status !== "pending") {
-        const { error } = await supabase.rpc("toggle_follow", {
+        const { data: nowFollowing, error } = await supabase.rpc("toggle_follow", {
           p_target: targetId,
         });
         if (error) throw error;
+        // Affichage immédiat avec la réponse du serveur (pas de nouvelle lecture)
+        if (
+          typeof nowFollowing === "boolean" &&
+          mutationVersion === mutationVersionRef.current &&
+          mutationIdentity === identityRef.current
+        ) {
+          setRelation(nowFollowing ? { status: "accepted", is_friend: false } : null);
+          return;
+        }
       }
       if (
         mutationVersion === mutationVersionRef.current &&
@@ -174,6 +183,8 @@ const FollowButton = ({ targetId, compact = false }) => {
       type="button"
       onClick={toggle}
       disabled={loading || !id || isFriend || isPending}
+      aria-pressed={isFollowing}
+      aria-busy={loading}
       aria-label={
         failed ? "État du suivi indisponible" :
         isFriend ? "Déjà ami" :
