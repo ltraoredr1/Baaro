@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.baaro.app",
+      "sha256_cert_fingerprints": [
+        "48:39:3A:72:5E:98:01:08:8D:62:BF:99:B6:12:08:2E:85:2D:76:46:81:78:9F:18:F6:FE:ED:F2:93:99:F3:F9"
+      ]
+    }
+  }
+]
