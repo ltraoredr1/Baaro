@@ -30,10 +30,12 @@ public class BaaroUpdaterPlugin extends Plugin {
     private static final String REPOSITORY = "ltraoredr1/Baaro";
     private static final long MAX_APK_BYTES = 300L * 1024L * 1024L;
     private static final int CONNECT_TIMEOUT_MS = 20_000;
-    private static final int READ_TIMEOUT_MS = 45_000;
-    private static final int BUFFER_BYTES = 32 * 1024;
+    private static final int READ_TIMEOUT_MS = 60_000;
+    private static final int BUFFER_BYTES = 64 * 1024;
+    private static final int MAX_NETWORK_RETRIES = 1;
     private static final int MAX_REDIRECTS = 5;
     private static final AtomicBoolean DOWNLOAD_IN_PROGRESS = new AtomicBoolean(false);
+    private static final AtomicBoolean CANCEL_REQUESTED = new AtomicBoolean(false);
 
     @PluginMethod
     public void canInstallPackages(PluginCall call) {
@@ -63,6 +65,12 @@ public class BaaroUpdaterPlugin extends Plugin {
      * Aucune charge APK n'est renvoyée à JavaScript : ni ArrayBuffer ni Base64.
      */
     @PluginMethod
+    public void cancelDownload(PluginCall call) {
+        CANCEL_REQUESTED.set(true);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void downloadApk(PluginCall call) {
         String version = call.getString("version");
         String expectedSha256 = call.getString("sha256");
@@ -79,6 +87,7 @@ public class BaaroUpdaterPlugin extends Plugin {
             call.reject("Un téléchargement APK est déjà en cours.");
             return;
         }
+        CANCEL_REQUESTED.set(false);
 
         Thread downloadThread = new Thread(() -> {
             try {
@@ -95,9 +104,16 @@ public class BaaroUpdaterPlugin extends Plugin {
                 );
             } finally {
                 DOWNLOAD_IN_PROGRESS.set(false);
+                CANCEL_REQUESTED.set(false);
             }
         }, "baaro-apk-download");
         downloadThread.start();
+    }
+
+    private void checkCancelled() throws IOException {
+        if (CANCEL_REQUESTED.get()) {
+            throw new IOException("Téléchargement annulé.");
+        }
     }
 
     private String streamVerifiedApk(String version, String expectedSha256) throws Exception {
@@ -174,7 +190,7 @@ public class BaaroUpdaterPlugin extends Plugin {
                 connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 connection.setReadTimeout(READ_TIMEOUT_MS);
                 connection.setRequestProperty("Accept", "application/vnd.android.package-archive");
-                connection.setRequestProperty("User-Agent", "BAARO-Android-Updater");
+                connection.setRequestProperty("User-Agent", "BAARO-Android-Updater/1.1");
                 if (offset > 0) connection.setRequestProperty("Range", "bytes=" + offset + "-");
 
                 int status = connection.getResponseCode();
@@ -291,6 +307,7 @@ public class BaaroUpdaterPlugin extends Plugin {
                  FileOutputStream output = new FileOutputStream(partial, offset > 0)) {
                 int count;
                 while ((count = input.read(buffer)) != -1) {
+                    checkCancelled();
                     receivedThisRequest += count;
                     receivedTotal += count;
                     if (receivedTotal > MAX_APK_BYTES) {
@@ -439,7 +456,7 @@ public class BaaroUpdaterPlugin extends Plugin {
             );
         }
 
-        if (currentInfo == null || archiveInfo == null) return true;
+        if (currentInfo == null || archiveInfo == null) return false;
 
         android.content.pm.Signature[] currentSigs;
         android.content.pm.Signature[] archiveSigs;
@@ -447,7 +464,7 @@ public class BaaroUpdaterPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= 28) {
             android.content.pm.SigningInfo currentSigning = currentInfo.signingInfo;
             android.content.pm.SigningInfo archiveSigning = archiveInfo.signingInfo;
-            if (currentSigning == null || archiveSigning == null) return true;
+            if (currentSigning == null || archiveSigning == null) return false;
             currentSigs = currentSigning.getApkContentsSigners();
             archiveSigs = archiveSigning.getApkContentsSigners();
         } else {
@@ -457,7 +474,7 @@ public class BaaroUpdaterPlugin extends Plugin {
 
         if (currentSigs == null || archiveSigs == null
             || currentSigs.length == 0 || archiveSigs.length == 0) {
-            return true;
+            return false;
         }
 
         // Au moins un certificat en commun.
@@ -557,8 +574,9 @@ public class BaaroUpdaterPlugin extends Plugin {
                     return;
                 }
             } catch (Exception sigErr) {
-                // Ne bloque pas si l'API de signature n'est pas disponible.
-                android.util.Log.w("BaaroUpdater", "Vérification de signature ignorée", sigErr);
+                android.util.Log.w("BaaroUpdater", "Vérification de signature impossible", sigErr);
+                call.reject("Impossible de vérifier la signature de l'APK.");
+                return;
             }
 
             MessageDigest installDigest = MessageDigest.getInstance("SHA-256");

@@ -220,61 +220,45 @@ function validateManifest(manifest, tagName) {
   return manifest;
 }
 
-async function getLatestManifest() {
+async function fetchWithTimeout(url, options = {}, ms = 10000) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  const id = setTimeout(() => controller.abort(), ms);
   try {
-    // 1) Sans l'API GitHub : pas de limite de requêtes.
-    try {
-      const direct = await fetch(LATEST_MANIFEST_URL, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (direct.status === 404) return null;
-      if (direct.ok) return validateManifest(await direct.json());
-    } catch (error) {
-      if (controller.signal.aborted) throw error;
-      console.warn("[BAARO Updater] Manifeste direct indisponible, essai via l'API.", error);
-    }
-
-    // 2) Repli : API GitHub.
-    const response = await fetch(RELEASE_API, {
-      cache: "no-store",
-      headers: { Accept: "application/vnd.github+json" },
-      signal: controller.signal,
-    });
-
-    if (response.status === 404) return null;
-    if (response.status === 403) {
-      throw new Error("Limite GitHub API atteinte. Réessayez plus tard.");
-    }
-    if (!response.ok) throw new Error("Impossible de consulter la Release BAARO.");
-
-    const release = await response.json();
-
-    if (release.draft || release.prerelease) return null;
-
-    const asset = release.assets?.find(
-      (item) => item.name === "manifest.json"
-    );
-
-    if (!asset?.browser_download_url) {
-      throw new Error("Manifeste officiel absent de la Release.");
-    }
-
-    const manifestResponse = await fetch(asset.browser_download_url, {
-      cache: "no-store",
-      signal: controller.signal,
-    });
-
-    if (!manifestResponse.ok) {
-      throw new Error("Téléchargement du manifeste impossible.");
-    }
-
-    return validateManifest(await manifestResponse.json(), release.tag_name);
+    return await fetch(url, { ...options, signal: controller.signal });
   } finally {
-    clearTimeout(timeoutId);
+    clearTimeout(id);
   }
+}
+
+async function getLatestManifest() {
+  try {
+    const direct = await fetchWithTimeout(LATEST_MANIFEST_URL, { cache: "no-store" }, 8000);
+    if (direct.status === 404) return null;
+    if (direct.ok) return validateManifest(await direct.json());
+  } catch (error) {
+    console.warn("[BAARO Updater] Manifeste direct indisponible, essai via l'API.", error);
+  }
+
+  const response = await fetchWithTimeout(
+    RELEASE_API,
+    { cache: "no-store", headers: { Accept: "application/vnd.github+json" } },
+    10000
+  );
+
+  if (response.status === 404) return null;
+  if (response.status === 403) throw new Error("Limite GitHub API atteinte. Réessayez plus tard.");
+  if (!response.ok) throw new Error("Impossible de consulter la Release BAARO.");
+
+  const release = await response.json();
+  if (release.draft || release.prerelease) return null;
+
+  const asset = release.assets?.find((item) => item.name === "manifest.json");
+  if (!asset?.browser_download_url) throw new Error("Manifeste officiel absent de la Release.");
+
+  const manifestResponse = await fetchWithTimeout(asset.browser_download_url, { cache: "no-store" }, 10000);
+  if (!manifestResponse.ok) throw new Error("Téléchargement du manifeste impossible.");
+
+  return validateManifest(await manifestResponse.json(), release.tag_name);
 }
 
 const SKIPPED_VERSION_KEY = "baaro.update.skipped.version.v1";
@@ -303,6 +287,15 @@ function writeSkippedVersion(version) {
  *   force=true : ignore le refus (ou manifest.mandatory)
  *   confirmText : texte i18n
  */
+export async function cancelNativeDownload() {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+  try {
+    await BaaroUpdater.cancelDownload();
+  } catch (e) {
+    console.warn("[BAARO Updater] Annulation impossible.", e);
+  }
+}
+
 export async function checkUpdateNative(options = {}) {
   const prompt = options.prompt !== false;
   const forceOpt = options.force === true;
