@@ -76,6 +76,52 @@ async function getFollowingIds() {
 }
 
 /* =========================================================
+   SESSION AU DÉMARRAGE
+   À l'ouverture de l'app, le fil peut partir avant que la
+   connexion soit prête : le serveur répond alors « action non
+   autorisée ». On attend la session (3 s max) et on réessaie.
+   ========================================================= */
+
+function isAuthRaceError(error) {
+  const text = `${error?.message || ""} ${error?.details || ""}`.toLowerCase();
+  return (
+    error?.code === "42501" ||
+    error?.code === "PGRST301" ||
+    error?.status === 401 ||
+    /jwt|permission denied|not authenticated|non authentifi/.test(text)
+  );
+}
+
+async function waitForSession(timeoutMs = 3000) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session) return true;
+  } catch {
+    /* on attend l'événement de connexion */
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    let subscription = null;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { subscription?.unsubscribe(); } catch { /* déjà fermé */ }
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    try {
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session) finish(true);
+      });
+      subscription = data?.subscription;
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+/* =========================================================
    PAGINATION
    Le curseur reste chronologique (created_at, id) : aucune
    publication n'est sautée ni répétée entre deux pages.
@@ -114,6 +160,8 @@ export async function fetchFeedPage({
   pageSize = PAGE_SIZE,
   authorId = null,
 } = {}) {
+  await waitForSession();
+  let sessionRefreshed = false;
   return withRetry(
     async () => {
       const { data: secureRows, error: secureError } = await supabase.rpc("get_visible_feed_posts", {
@@ -136,7 +184,13 @@ export async function fetchFeedPage({
           ({ data, error } = await buildQuery(feedColumns(), cursor, pageSize, authorId));
         }
       }
-      if (error) throw error;
+      if (error) {
+        if (isAuthRaceError(error) && !sessionRefreshed) {
+          sessionRefreshed = true;
+          try { await supabase.auth.refreshSession(); } catch { /* le retry suivant tranchera */ }
+        }
+        throw error;
+      }
 
       const chronological = data || [];
 
