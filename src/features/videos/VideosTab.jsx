@@ -562,6 +562,16 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     commentsState.watchVideo(activeId);
   }, [activeId]);
 
+  // Une photo n'a pas de lecture : elle compte comme vue après 2 s à l'écran
+  const activeIsImage = Boolean(activeVideo && isImageVideo(activeVideo));
+  useEffect(() => {
+    if (activeId == null || !activeIsImage) return undefined;
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") playback.registerView?.(activeId);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [activeId, activeIsImage]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Série (parties) de la vidéo active : « Partie N/M » + enchaînement.
   const seriesData = useSeriesParts(activeVideo?.playlist_id || null);
   const seriesPosition = seriesData
