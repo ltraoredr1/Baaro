@@ -76,6 +76,14 @@ html[data-baaro-theme] #root {
   background-color: transparent;
 }
 
+html[data-baaro-theme="aurore"] {
+  background-color: #130C2B;
+  background-image:
+    radial-gradient(120% 60% at 15% -10%, rgba(139,92,246,.32), transparent 60%),
+    radial-gradient(90% 50% at 100% 0%, rgba(45,226,192,.16), transparent 55%),
+    radial-gradient(100% 60% at 50% 110%, rgba(236,72,153,.14), transparent 60%);
+  background-attachment: fixed;
+}
 html[data-baaro-theme="midnight"] { background-color: #0B1220; }
 html[data-baaro-theme="oled"]     { background-color: #000000; }
 html[data-baaro-theme="emerald"]  { background-color: #061a14; }
@@ -714,6 +722,17 @@ html[data-baaro-theme="light"] .baaro-feed-post {
 /* BAARO_UNIFIED_THEME_TOKENS_V1 */
 
 
+html[data-baaro-theme="aurore"] {
+  --baaro-bg:#130C2B; --baaro-panel:#1C1340;
+  --baaro-surface:#1F1647; --baaro-surface-2:#2A1E5C;
+  --baaro-surface-3:#3A2A78; --baaro-surface-hover:#33256B;
+  --baaro-accent:#F5C86B; --baaro-accent-light:#FFDA85;
+  --baaro-teal:#2DE2C0; --baaro-teal-light:#7BF2DC;
+  --baaro-purple:#A78BFA; --baaro-rose:#F472B6;
+  --baaro-text-primary:#F8F4FF; --baaro-text-muted:#B7ACD9;
+  --baaro-border:rgba(200,180,255,.14);
+}
+
 html[data-baaro-theme="midnight"] {
   --baaro-bg:#0B1220; --baaro-panel:#111A2C;
   --baaro-surface:#111A2C; --baaro-surface-2:#1A2740;
@@ -992,6 +1011,13 @@ html[data-baaro-theme] select {
 
 
 /* BAARO_THEME_ACCENT_CONSISTENCY_V1 */
+html[data-baaro-theme="aurore"] {
+  --baaro-accent-glow: rgba(245,200,107,.28);
+  --baaro-teal-glow: rgba(45,226,192,.26);
+  --baaro-border-accent: rgba(245,200,107,.34);
+  --baaro-border-teal: rgba(45,226,192,.32);
+  --baaro-text-muted-light: #CFC6EC;
+}
 html[data-baaro-theme="midnight"] {
   --baaro-accent-glow: rgba(217,174,82,.25);
   --baaro-teal-glow: rgba(45,191,166,.25);
@@ -1438,6 +1464,7 @@ html[data-baaro-theme="light"] .baaro-feed-post {
 
 
 /* Les thèmes sombres partagent les mêmes statuts lisibles. */
+html[data-baaro-theme="aurore"],
 html[data-baaro-theme="midnight"],
 html[data-baaro-theme="oled"],
 html[data-baaro-theme="emerald"],

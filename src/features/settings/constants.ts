@@ -7,6 +7,7 @@ export const APP_VERSION =
   typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
 export const THEMES = [
+  { id: "aurore", labelKey: "theme_aurore", bg: "linear-gradient(135deg,#3B1F85,#130C2B 60%,#0E3A40)" },
   { id: "midnight", labelKey: "theme_midnight", bg: "#0B1220" },
   { id: "oled", labelKey: "theme_oled", bg: "#000000" },
   { id: "emerald", labelKey: "theme_emerald", bg: "#061A14" },

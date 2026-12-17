@@ -29,7 +29,7 @@ function getUserStorageKey(userId = activeSettingsUserId) {
 export const SETTINGS_EVENT = "baaro:settings";
 
 export const DEFAULT_SETTINGS = {
-  theme: "midnight",
+  theme: "aurore",
   lang: "fr",
   country: "ML",
   currency: "XOF",
@@ -170,7 +170,7 @@ export function applySettingsToDom(settings) {
     root.dataset.baaroCurrency = s.currency || "";
     root.dataset.baaroAiRegion = s.ai_region || "auto";
     root.dataset.baaroAiSuggest = flag(s.ai_suggest);
-    root.dataset.baaroTheme = s.theme || "midnight";
+    root.dataset.baaroTheme = s.theme || "aurore";
     try {
       const meta = document.querySelector('meta[name="color-scheme"]');
       if (meta) meta.setAttribute("content", s.theme === "light" ? "light" : "dark");

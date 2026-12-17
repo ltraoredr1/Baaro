@@ -1099,6 +1099,7 @@ export default function SettingsTab({
     `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&backgroundColor=1A2740`;
   const activeTheme = settings.theme;
   const themeAccents: Record<string, string> = {
+    aurore: "#F5C86B",
     midnight: "#D9AE52",
     oled: "#F5C86B",
     emerald: "#75D6A2",
