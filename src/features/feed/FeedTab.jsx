@@ -2,6 +2,7 @@ import { userError } from "../../lib/userError.js";
 import SponsoredPosts from "../economy/SponsoredPosts.jsx";
 import { payCheckout } from "../../lib/payCheckout.js";
 import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
+import { useRelationChange } from "../friends/relationEvents.js";
 import {
   X,
   Trash2,
@@ -1174,30 +1175,36 @@ export function FeedTab({
   const [feedTab, setFeedTab] = useState("foryou");
   const [followingIds, setFollowingIds] = useState(null);
 
-  useEffect(() => {
+  const followLoadRef = useRef(0);
+  const loadFollowing = useCallback(async () => {
+    const requestId = ++followLoadRef.current;
     if (!activeUserId) {
       setFollowingIds(new Set());
       return;
     }
-    let cancelled = false;
-    supabase
-      .from("follows")
-      .select("followed_id,status")
-      .eq("follower_id", activeUserId)
-      .then(({ data, error }) => {
-        if (cancelled || error) return;
-        setFollowingIds(
-          new Set(
-            (data || [])
-              .filter((r) => !r.status || r.status === "accepted")
-              .map((r) => r.followed_id)
-          )
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeUserId, feedTab]);
+    try {
+      const { data, error } = await supabase
+        .from("follows")
+        .select("followed_id,status")
+        .eq("follower_id", activeUserId)
+        .eq("status", "accepted")
+        .limit(5000);
+      if (requestId !== followLoadRef.current || error) return;
+      setFollowingIds(new Set((data || []).map((r) => r.followed_id)));
+    } catch {
+      /* on garde la liste actuelle, une nouvelle tentative suivra */
+    }
+  }, [activeUserId]);
+
+  useEffect(() => { setFollowingIds(null); }, [activeUserId]);
+
+  useEffect(() => {
+    loadFollowing();
+    return () => { followLoadRef.current += 1; };
+  }, [loadFollowing, feedTab]);
+
+  // Un abonnement fait ailleurs (profil, recherche, vidéos) met « Suivis » à jour
+  useRelationChange(loadFollowing);
 
   const handleFollowChange = useCallback((authorId, isFollowing) => {
     if (!authorId) return;
@@ -2942,6 +2949,8 @@ export function FeedTab({
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={feedTab === key}
             onClick={() => {
               autoLoadsRef.current = 0;
               setFeedTab(key);
@@ -3701,6 +3710,8 @@ export function FeedTab({
                 : tagFilter ? `Aucune publication avec #${tagFilter} pour l'instant.`
                 : countryFilter ? `Aucune publication chargée pour ${COUNTRY_BY_FLAG.get(countryFilter)?.label || "ce pays"}.`
                   : languageFilter ? `Aucune publication chargée correspondant à la langue ${POST_LANGUAGE_OPTIONS.find(([code]) => code === languageFilter)?.[1] || "choisie"}.`
+                    : feedTab === "following" && !followingIds ? "Chargement de vos abonnements…"
+                    : feedTab === "following" && followingIds.size === 0 ? "Vous ne suivez encore personne. Appuyez sur « Suivre » sur un profil pour remplir cet onglet."
                     : feedTab === "following" ? "Aucune publication des comptes que vous suivez pour l'instant."
                       : "Aucune publication disponible pour le moment."}
             </p>
