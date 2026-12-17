@@ -1109,6 +1109,10 @@ export default function SettingsTab({
     desert: "#E6BD73",
     light: "#94620B",
   };
+  const previewAccent =
+    activeTheme === "custom"
+      ? customTheme.accent
+      : themeAccents[activeTheme] || "#D9AE52";
   const countryMeta =
     COUNTRIES.find((c) => c.code === settings.country) ||
     COUNTRIES[COUNTRIES.length - 1];
