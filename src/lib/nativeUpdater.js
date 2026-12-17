@@ -196,6 +196,7 @@ function validateManifest(manifest, tagName) {
     !manifest ||
     typeof manifest.version !== "string" ||
     !/^\d+\.\d+\.\d+$/.test(manifest.version) ||
+    manifest.version.split(".").some((part) => !Number.isSafeInteger(Number(part))) ||
     typeof manifest.apkUrl !== "string" ||
     !/^[a-f0-9]{64}$/i.test(manifest.sha256 || "") ||
     manifest.appId !== "com.baaro.app" ||
@@ -212,6 +213,11 @@ function validateManifest(manifest, tagName) {
   if (
     apkUrl.protocol !== "https:" ||
     apkUrl.hostname !== "github.com" ||
+    (apkUrl.port && apkUrl.port !== "443") ||
+    apkUrl.username ||
+    apkUrl.password ||
+    apkUrl.search ||
+    apkUrl.hash ||
     apkUrl.pathname !== expectedPath
   ) {
     throw new Error("Adresse APK non autorisée.");
@@ -233,8 +239,12 @@ async function fetchWithTimeout(url, options = {}, ms = 10000) {
 async function getLatestManifest() {
   try {
     const direct = await fetchWithTimeout(LATEST_MANIFEST_URL, { cache: "no-store" }, 8000);
-    if (direct.status === 404) return null;
     if (direct.ok) return validateManifest(await direct.json());
+    // Un 404 du lien direct peut signifier que l’asset du manifeste manque,
+    // pas qu’il n’existe aucune Release. L’API vérifie ce cas avant de conclure.
+    if (direct.status !== 404) {
+      console.warn("[BAARO Updater] Manifeste direct HTTP " + direct.status + ", essai via l'API.");
+    }
   } catch (error) {
     console.warn("[BAARO Updater] Manifeste direct indisponible, essai via l'API.", error);
   }

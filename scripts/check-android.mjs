@@ -99,6 +99,16 @@ if (
   process.exit(1);
 }
 
+if (
+  /if\s*\(direct\.status\s*===\s*404\)\s*return\s+null/.test(updaterJs) ||
+  !updaterJs.includes("apkUrl.username") ||
+  !updaterJs.includes("apkUrl.search") ||
+  !updaterJs.includes("essai via l'API")
+) {
+  console.error("Le fallback OTA ou la validation de l’URL APK est incomplet.");
+  process.exit(1);
+}
+
 for (const marker of [
   "BufferedInputStream",
   "FileOutputStream",
