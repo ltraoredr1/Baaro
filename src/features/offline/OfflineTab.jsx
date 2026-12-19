@@ -44,7 +44,7 @@ import {
 
 
 // Dernière version publiée de l'application Android (APK dans la Release).
-const APP_DOWNLOAD_URL = "https://github.com/ltraoredr1/Baaro/releases/latest";
+const APP_DOWNLOAD_URL = "/api/android-download";
 
 const ATTACH_OPTIONS = [
   { kind: "image", label: "Photo", Icon: ImageIcon },
@@ -270,8 +270,6 @@ export function OfflineTab() {
         {!isNative && (
           <a
             href={APP_DOWNLOAD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold !bg-baaro-teal !text-baaro-bg"
           >
             <Download size={18} />
