@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Mic,
   Phone,
+  Download,
 } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { useToast } from "../../components/ToastContext.jsx";
@@ -41,6 +42,9 @@ import {
   NEARBY_MAX_VOICE_MS,
 } from "../../lib/nearby.js";
 
+
+// Dernière version publiée de l'application Android (APK dans la Release).
+const APP_DOWNLOAD_URL = "https://github.com/ltraoredr1/Baaro/releases/latest";
 
 const ATTACH_OPTIONS = [
   { kind: "image", label: "Photo", Icon: ImageIcon },
@@ -163,10 +167,14 @@ export function OfflineTab() {
       } catch { /* les données restent en file; l’interface réessaiera */ }
     };
     void refresh();
+    const onVisible = () => { if (!document.hidden) void refresh(); };
     window.addEventListener("online", refresh);
-    const id = setInterval(() => void refresh(), 5000);
+    document.addEventListener("visibilitychange", onVisible);
+    // Pas de lecture ni de déchiffrement des files quand l'écran est en veille.
+    const id = setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
     return () => {
       window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
       clearInterval(id);
     };
   }, [user?.id]);
@@ -236,31 +244,39 @@ export function OfflineTab() {
   const offlineFallback = (
     <div className="flex flex-col gap-4 max-w-4xl mx-auto w-full pb-20 p-4">
       <OfflineSyncDashboard userId={user?.id} />
-      <div
-        className="rounded-3xl border p-6 space-y-3"
-        className="!border-baaro-border !bg-baaro-surface"
-      >
-        {isNative && (
-          <div className="flex items-center gap-3">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center"
-              style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger)" }}
-            >
-              <WifiOff size={28} />
-            </div>
-            <div>
-              <h2
-                className="text-xl font-bold"
-                style={{ color: COLORS.ivory || "#fff" }}
-              >
-                P2P : plugin Nearby manquant
-              </h2>
-              <p className="text-sm mt-1 !text-baaro-muted" >
-                Installe le plugin Nearby, puis npx cap sync android et rebuild
-                l’APK.
-              </p>
-            </div>
+      <div className="rounded-3xl border p-6 space-y-3 !border-baaro-border !bg-baaro-surface">
+        <div className="flex items-center gap-3">
+          <div
+            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+            style={{ background: "rgba(239,68,68,0.12)", color: "var(--baaro-danger)" }}
+          >
+            <WifiOff size={28} />
           </div>
+          <div>
+            <h2
+              className="text-xl font-bold"
+              style={{ color: COLORS.ivory || "#fff" }}
+            >
+              Chat sans internet indisponible
+            </h2>
+            <p className="text-sm mt-1 !text-baaro-muted">
+              {isNative
+                ? "Ce mode n’est pas disponible sur cet appareil. Mets à jour l’application BAARO puis réessaie."
+                : "Le chat sans internet avec les appareils proches fonctionne uniquement dans l’application Android BAARO. Ici, tes j’aime et tes abonnements sont quand même conservés et envoyés dès que le réseau revient."}
+            </p>
+          </div>
+        </div>
+
+        {!isNative && (
+          <a
+            href={APP_DOWNLOAD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold !bg-baaro-teal !text-baaro-bg"
+          >
+            <Download size={18} />
+            Télécharger l’application Android
+          </a>
         )}
 
         {import.meta.env.DEV && (
