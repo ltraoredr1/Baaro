@@ -52,6 +52,7 @@
   },
   "nav": {
     "feed": "Feed",
+    "stories": "Stories",
     "videos": "Videos",
     "messages": "Chat",
     "debates": "Lives",
@@ -65,6 +66,9 @@
     "offline": "Offline",
     "assistant": "AI Assistant",
     "settings": "Settings",
+    "economy": "Earnings",
+    "saved": "Saved",
+    "innovation": "Innovation",
     "more": "More",
     "others": "Others"
   },

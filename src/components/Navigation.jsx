@@ -16,6 +16,8 @@ import {
   X,
   Menu,
   Bookmark,
+  ShoppingBag,
+  Bot,
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import { useFeedTabPulse } from "../lib/feedTabRefresh.jsx";
@@ -40,7 +42,7 @@ const MAIN_ITEMS = [
   { id: "videos", label: "Vidéos", icon: Video },
   { id: "messages", label: "Chat", icon: MessageSquare },
   { id: "debates", label: "Débats", icon: TrendingUp },
-  { id: "shop", label: "Shop", icon: Building2 },
+  { id: "shop", label: "Shop", icon: ShoppingBag },
 ];
 
 const MORE_ITEMS = [
@@ -50,7 +52,7 @@ const MORE_ITEMS = [
   { id: "saved", label: "Favoris", icon: Bookmark },
   { id: "companies", label: "Entreprises", icon: Building2 },
   { id: "offline", label: "Sans internet", icon: WifiOff },
-  { id: "assistant", label: "Assistant", icon: Sparkles },
+  { id: "assistant", label: "Assistant", icon: Bot },
   { id: "innovation", label: "Innovation", icon: Lightbulb, badge: "NEW" },
   { id: "settings", label: "Réglages", icon: Settings },
 ];
