@@ -7,18 +7,21 @@ import { Megaphone, X } from "lucide-react";
  * Emplacement publicitaire du fil (Adsterra).
  * - Web : la pub est chargée dans un iframe isolé (sandbox, sans accès à la session BAARO),
  *   uniquement quand elle approche de l'écran.
- * - Application Android, économie de données, pub vide ou bloquée : carte "Votre commerce ici ?".
+ * - Économie de données, pub vide ou bloquée : carte "Votre commerce ici ?".
  * Pages publicitaires : public/ad-banner.html et public/ad-native.html.
  */
 const FRAMES = {
   banner: { src: "/ad-banner.html", height: 250 },
   native: { src: "/ad-native.html", height: 280 },
 };
+// En app Android, la page publicitaire est chargée depuis le vrai site (adresse reconnue par Adsterra).
+const AD_ORIGIN = (() => {
+  try {
+    return Capacitor.isNativePlatform() ? new URL(String(import.meta.env.VITE_API_BASE_URL || "https://baaro-xi.vercel.app")).origin : "";
+  } catch { return ""; }
+})();
 const HOUSE_DISMISS_KEY = "baaro:house-ad-dismissed";
 
-const isNative = () => {
-  try { return Capacitor.isNativePlatform(); } catch { return false; }
-};
 const saveData = () => {
   try { return navigator.connection?.saveData === true; } catch { return false; }
 };
@@ -106,7 +109,7 @@ function AdFrame({ variant, onEmpty }) {
       {load ? (
         <iframe
           ref={frameRef}
-          src={frame.src}
+          src={AD_ORIGIN + frame.src}
           title={t("ads.label", "Publicité")}
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           scrolling="no"
@@ -123,6 +126,6 @@ export default function AdSlot({ variant = "banner" }) {
   const [empty, setEmpty] = useState(false);
   const markEmpty = useCallback(() => setEmpty(true), []);
   if (saveData()) return null;
-  if (!isNative() && !empty) return <AdFrame variant={variant} onEmpty={markEmpty} />;
+  if (!empty) return <AdFrame variant={variant} onEmpty={markEmpty} />;
   return <HouseAd />;
 }
