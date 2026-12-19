@@ -281,8 +281,7 @@ export function OfflineTab() {
 
         {import.meta.env.DEV && (
           <pre
-            className="text-[11px] font-mono p-3 rounded-xl overflow-auto"
-            className="!text-baaro-muted" style={{ background: COLORS.surface2 || COLORS.surface }}
+            className="text-[11px] font-mono p-3 rounded-xl overflow-auto !text-baaro-muted" style={{ background: COLORS.surface2 || COLORS.surface }}
           >
             DEBUG: {JSON.stringify(debug, null, 2)}
           </pre>
@@ -447,14 +446,12 @@ export function OfflineTab() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2
-                  className="text-xl font-bold"
-                  className="!text-baaro-ivory"
+                  className="text-xl font-bold !text-baaro-ivory"
                 >
                   Réseau Maillé P2P Hors-Ligne
                 </h2>
                 <span
-                  className="text-[11px] px-2 py-0.5 rounded-full font-bold uppercase"
-                  className="!bg-baaro-teal !text-baaro-bg"
+                  className="text-[11px] px-2 py-0.5 rounded-full font-bold uppercase !bg-baaro-teal !text-baaro-bg"
                 >
                   Bluetooth & Wi‑Fi Direct
                 </span>
@@ -471,8 +468,7 @@ export function OfflineTab() {
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Votre nom visible"
               maxLength={40}
-              className="w-full sm:w-48 bg-transparent border rounded-xl px-3 py-2 text-xs outline-none"
-              className="!border-baaro-border-teal !text-baaro-ivory"
+              className="w-full sm:w-48 bg-transparent border rounded-xl px-3 py-2 text-xs outline-none !border-baaro-border-teal !text-baaro-ivory"
             />
             <button
               type="button"
@@ -522,8 +518,7 @@ export function OfflineTab() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div
-          className="glass-card rounded-2xl p-4 border flex flex-col gap-3 md:col-span-1"
-          className="!border-baaro-border"
+          className="glass-card rounded-2xl p-4 border flex flex-col gap-3 md:col-span-1 !border-baaro-border"
         >
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-bold !text-baaro-ivory" >
@@ -542,8 +537,7 @@ export function OfflineTab() {
               {devices.map((d) => (
                 <li
                   key={d.endpointId}
-                  className="flex items-center justify-between gap-2 text-xs rounded-lg px-2 py-1.5 border"
-                  className="!border-baaro-border !text-baaro-ivory"
+                  className="flex items-center justify-between gap-2 text-xs rounded-lg px-2 py-1.5 border !border-baaro-border !text-baaro-ivory"
                 >
                   <span>{d.name || d.endpointId}</span>
                   {d.status === "connected" ? (
@@ -552,8 +546,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleCall(d.endpointId, "audio")}
-                        className="rounded-lg p-1.5"
-                        className="!bg-baaro-teal !text-baaro-bg"
+                        className="rounded-lg p-1.5 !bg-baaro-teal !text-baaro-bg"
                         aria-label={`Appel vocal avec ${d.name || "cet appareil"}`}
                       >
                         <Phone size={12} />
@@ -561,8 +554,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleCall(d.endpointId, "video")}
-                        className="rounded-lg p-1.5"
-                        className="!bg-baaro-teal !text-baaro-bg"
+                        className="rounded-lg p-1.5 !bg-baaro-teal !text-baaro-bg"
                         aria-label={`Appel vidéo avec ${d.name || "cet appareil"}`}
                       >
                         <Video size={12} />
@@ -573,8 +565,7 @@ export function OfflineTab() {
                   ) : (
                     <button
                       type="button"
-                      className="rounded-lg px-2 py-1 text-[11px] font-bold"
-                      className="!bg-baaro-teal !text-baaro-bg"
+                      className="rounded-lg px-2 py-1 text-[11px] font-bold !bg-baaro-teal !text-baaro-bg"
                       onClick={() => requestConnection(d.endpointId).catch(() => {})}
                     >
                       Demander connexion
@@ -587,8 +578,7 @@ export function OfflineTab() {
         </div>
 
         <div
-          className="glass-card rounded-2xl p-4 border flex flex-col gap-3 md:col-span-2"
-          className="!border-baaro-border"
+          className="glass-card rounded-2xl p-4 border flex flex-col gap-3 md:col-span-2 !border-baaro-border"
         >
           <h3 className="text-sm font-bold !text-baaro-ivory" >
             Messages de proximité
@@ -669,8 +659,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleOpenFile(m)}
-                        className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold"
-                        className="!bg-baaro-teal !text-baaro-bg"
+                        className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold !bg-baaro-teal !text-baaro-bg"
                         aria-label={`Ouvrir ${m.fileName}`}
                       >
                         <ExternalLink size={12} />
@@ -689,8 +678,7 @@ export function OfflineTab() {
                 return (
                   <li
                     key={t.payloadId}
-                    className="rounded-lg border px-2 py-1.5 text-xs"
-                    className="!border-baaro-border !text-baaro-ivory"
+                    className="rounded-lg border px-2 py-1.5 text-xs !border-baaro-border !text-baaro-ivory"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate">
@@ -702,8 +690,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         onClick={() => handleCancelTransfer(t.payloadId)}
-                        className="shrink-0 rounded-lg border px-2 py-1 text-[11px] flex items-center gap-1"
-                        className="!border-baaro-border !text-baaro-ivory"
+                        className="shrink-0 rounded-lg border px-2 py-1 text-[11px] flex items-center gap-1 !border-baaro-border !text-baaro-ivory"
                         aria-label="Annuler le transfert"
                       >
                         <X size={12} />
@@ -733,8 +720,7 @@ export function OfflineTab() {
               value={effectiveTarget}
               onChange={(e) => setTargetEndpointId(e.target.value)}
               aria-label="Destinataire du fichier"
-              className="bg-transparent border rounded-xl px-3 py-2 text-xs outline-none"
-              className="!border-baaro-border !text-baaro-ivory"
+              className="bg-transparent border rounded-xl px-3 py-2 text-xs outline-none !border-baaro-border !text-baaro-ivory"
             >
               <option value="" style={{ color: "#000" }}>
                 Destinataire du fichier…
@@ -748,8 +734,7 @@ export function OfflineTab() {
           )}
           {recording && (
             <div
-              className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
-              className="!text-baaro-ivory" style={{ borderColor: "var(--baaro-danger)" }}
+              className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs !text-baaro-ivory" style={{ borderColor: "var(--baaro-danger)" }}
               role="status"
             >
               <span className="flex items-center gap-2">
@@ -760,16 +745,14 @@ export function OfflineTab() {
                 <button
                   type="button"
                   onClick={() => finishVoice(false)}
-                  className="rounded-lg border px-2 py-1 text-[11px]"
-                  className="!border-baaro-border !text-baaro-ivory"
+                  className="rounded-lg border px-2 py-1 text-[11px] !border-baaro-border !text-baaro-ivory"
                 >
                   Annuler
                 </button>
                 <button
                   type="button"
                   onClick={() => finishVoice(true)}
-                  className="rounded-lg px-2 py-1 text-[11px] font-bold"
-                  className="!bg-baaro-teal !text-baaro-bg"
+                  className="rounded-lg px-2 py-1 text-[11px] font-bold !bg-baaro-teal !text-baaro-bg"
                 >
                   Envoyer
                 </button>
@@ -785,16 +768,14 @@ export function OfflineTab() {
                 aria-haspopup="menu"
                 aria-expanded={attachMenuOpen}
                 aria-label="Joindre un fichier"
-                className="px-3 py-2 rounded-xl border disabled:opacity-50"
-                className="!border-baaro-border !text-baaro-ivory"
+                className="px-3 py-2 rounded-xl border disabled:opacity-50 !border-baaro-border !text-baaro-ivory"
               >
                 <Paperclip size={16} />
               </button>
               {attachMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute bottom-full left-0 mb-2 z-10 w-44 rounded-xl border p-1 shadow-2xl"
-                  className="!border-baaro-border-teal !bg-baaro-surface"
+                  className="absolute bottom-full left-0 mb-2 z-10 w-44 rounded-xl border p-1 shadow-2xl !border-baaro-border-teal !bg-baaro-surface"
                 >
                   {ATTACH_OPTIONS.map(({ kind, label, Icon }) => (
                     <button
@@ -802,8 +783,7 @@ export function OfflineTab() {
                       type="button"
                       role="menuitem"
                       onClick={() => handleAttach(kind)}
-                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-left"
-                      className="!text-baaro-ivory"
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-left !text-baaro-ivory"
                     >
                       <Icon size={14} className="!text-baaro-teal" />
                       {label}
@@ -820,8 +800,7 @@ export function OfflineTab() {
               onClick={handleVoiceStart}
               disabled={isOperating || sendingFile || recording || !isScanning}
               aria-label="Enregistrer un message vocal"
-              className="px-3 py-2 rounded-xl border disabled:opacity-50"
-              className="!border-baaro-border !text-baaro-ivory"
+              className="px-3 py-2 rounded-xl border disabled:opacity-50 !border-baaro-border !text-baaro-ivory"
             >
               <Mic size={16} />
             </button>
@@ -831,14 +810,12 @@ export function OfflineTab() {
               disabled={isOperating}
               placeholder="Message de proximité…"
               maxLength={500}
-              className="flex-1 bg-transparent border rounded-xl px-3 py-2 text-xs outline-none"
-              className="!border-baaro-border !text-baaro-ivory"
+              className="flex-1 bg-transparent border rounded-xl px-3 py-2 text-xs outline-none !border-baaro-border !text-baaro-ivory"
             />
             <button
               type="submit"
               disabled={isOperating}
-              className="px-3 py-2 rounded-xl"
-              className="!bg-baaro-teal !text-baaro-bg"
+              className="px-3 py-2 rounded-xl !bg-baaro-teal !text-baaro-bg"
               aria-label="Envoyer"
             >
               <Send size={16} />
@@ -855,8 +832,7 @@ export function OfflineTab() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="nearby-auth-title"
-            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl"
-            className="!border-baaro-border-teal !bg-baaro-surface"
+            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl !border-baaro-border-teal !bg-baaro-surface"
           >
             <h3 id="nearby-auth-title" className="text-lg font-bold !text-baaro-ivory" >
               Confirmer la connexion Nearby
@@ -893,8 +869,7 @@ export function OfflineTab() {
                     <div className="mt-3 flex justify-end gap-2">
                       <button
                         type="button"
-                        className="rounded-lg border px-3 py-2 text-xs"
-                        className="!border-baaro-border !text-baaro-ivory"
+                        className="rounded-lg border px-3 py-2 text-xs !border-baaro-border !text-baaro-ivory"
                         onClick={() => {
                           setVerifiedConnectionIds((previous) => {
                             const next = new Set(previous);
@@ -909,8 +884,7 @@ export function OfflineTab() {
                       <button
                         type="button"
                         disabled={!verified}
-                        className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-40"
-                        className="!bg-baaro-teal !text-baaro-bg"
+                        className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-40 !bg-baaro-teal !text-baaro-bg"
                         onClick={() => acceptConnection(request.endpointId, true).catch(() => {})}
                       >
                         Accepter le code vérifié
@@ -926,8 +900,7 @@ export function OfflineTab() {
 
       {import.meta.env.DEV && (
         <pre
-          className="text-[11px] font-mono p-3 rounded-xl overflow-auto"
-          className="!bg-baaro-surface !text-baaro-muted"
+          className="text-[11px] font-mono p-3 rounded-xl overflow-auto !bg-baaro-surface !text-baaro-muted"
         >
           DEBUG: {JSON.stringify(debug, null, 2)}
         </pre>
