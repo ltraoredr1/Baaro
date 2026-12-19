@@ -1,5 +1,6 @@
 import { userError } from "../../lib/userError.js";
 import SponsoredPosts from "../economy/SponsoredPosts.jsx";
+import AdSlot from "../economy/AdSlot.jsx";
 import { payCheckout } from "../../lib/payCheckout.js";
 import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { useRelationChange } from "../friends/relationEvents.js";
@@ -3697,6 +3698,9 @@ export function FeedTab({
           </article>
           {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && index === Math.min(2, visiblePosts.length - 1) && (
             <VideoSuggestions userId={activeUserId} />
+          )}
+          {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && (index + 1) % 6 === 0 && (
+            <AdSlot variant={Math.floor((index + 1) / 6) % 2 ? "banner" : "native"} />
           )}
           </Fragment>
         ))}

@@ -378,7 +378,7 @@ export function MainShell() {
     };
     const onOpenTab = (event) => {
       const tab = event.detail?.tab;
-      if (tab === "debates" || tab === "shop") setActiveTab(tab);
+      if (tab === "debates" || tab === "shop" || tab === "economy") setActiveTab(tab);
     };
     const onPushOpen = (event) => {
       const url = event.detail?.url;

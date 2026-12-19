@@ -139,7 +139,32 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/(ad-banner|ad-native).html",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src https: data: blob:; media-src https: data: blob:; font-src https: data:; connect-src https:; frame-src https: data: blob:; child-src https: data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action https:; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        }
+      ]
+    },
+    {
+      "source": "/((?!ad-banner\\.html|ad-native\\.html).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
