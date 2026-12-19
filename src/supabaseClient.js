@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
+import { API_BASE } from "./config.js";
+import { getDeviceId } from "./device.js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -10,7 +12,49 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 const isNative = Capacitor.isNativePlatform();
 
+// Si la base répond SESSION_NOT_REGISTERED (appareil pas encore enregistré),
+// on enregistre l'appareil puis on rejoue la requête une seule fois.
+let registeringSession = null;
+const registerSessionNow = () => {
+  if (registeringSession) return registeringSession;
+  registeringSession = (async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return false;
+      const res = await fetch(`${API_BASE}/api/register-device`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ deviceId: getDeviceId() }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  })();
+  setTimeout(() => { registeringSession = null; }, 3000);
+  return registeringSession;
+};
+
+const guardedFetch = async (input, init) => {
+  const res = await fetch(input, init);
+  try {
+    if (res.status !== 401 && res.status !== 403) return res;
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : "";
+    if (!url.startsWith(`${supabaseUrl}/rest/v1`)) return res;
+    const body = init?.body;
+    if (body != null && typeof body !== "string" && !(body instanceof Blob) && !(body instanceof FormData)) return res;
+    const text = await res.clone().text();
+    if (!text.includes("SESSION_NOT_REGISTERED")) return res;
+    if (!(await registerSessionNow())) return res;
+    return await fetch(input, init);
+  } catch {
+    return res;
+  }
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: guardedFetch },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
