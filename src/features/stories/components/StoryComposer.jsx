@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Plus, X, Image as ImageIcon, Camera, Video, HelpCircle, ShoppingBag,
   Sticker, Music, CalendarClock, Mic,
@@ -50,9 +51,28 @@ function Tile({ icon: Icon, label, active = false, badge = 0, onClick, as = 'but
   );
 }
 
+/** Hauteur masquée par le clavier du téléphone, pour garder le bouton Publier visible. */
+function useKeyboardInset() {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return undefined;
+    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+  return inset;
+}
+
 /** `composer` = valeur retournée par useStoryComposer. */
 export function StoryComposer({ composer: c, products, cart, embedded = false }) {
   const scheduled = c.publishAt !== '';
+  const keyboardInset = useKeyboardInset();
 
   // Musique / programmation : dépliées seulement si demandées ou déjà utilisées
   const [musicOpen, setMusicOpen] = useState(false);
@@ -61,12 +81,12 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
   const showMusic = musicOpen || (Boolean(c.audio) && !c.audio?.isVoiceRecording);
   const showSchedule = scheduleOpen || scheduled;
 
-  return (
+  const body = (
     <div
       className={
         embedded
           ? 'flex flex-col flex-1 min-h-0 overflow-hidden'
-          : 'rounded-2xl border shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-3 duration-200 flex flex-col h-[100dvh] max-h-[100dvh] sm:h-auto sm:max-h-[min(90dvh,720px)] overflow-hidden'
+          : 'w-full max-w-lg rounded-none sm:rounded-2xl border shadow-xl animate-in fade-in duration-200 flex flex-col h-[100dvh] max-h-[100dvh] sm:h-auto sm:max-h-[min(90dvh,720px)] overflow-hidden'
       }
       style={embedded ? undefined : { background: C.surface, borderColor: C.border }}
     >
@@ -219,7 +239,10 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       </div>
 
       {/* Pied fixe : bouton de publication */}
-      <div className="sticky bottom-0 z-10 shrink-0 bg-inherit px-3 py-2.5 border-t !border-baaro-border pb-[max(0.625rem,env(safe-area-inset-bottom))]" >
+      <div
+        className="sticky bottom-0 z-10 shrink-0 bg-inherit px-3 pt-2.5 border-t !border-baaro-border"
+        style={{ paddingBottom: `calc(0.625rem + env(safe-area-inset-bottom) + ${keyboardInset}px)` }}
+      >
         <button
           disabled={c.creating || c.isEmpty}
           onClick={c.submit}
@@ -237,5 +260,12 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
         </button>
       </div>
     </div>
+  );
+  if (embedded) return body;
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4">
+      {body}
+    </div>,
+    document.body
   );
 }
