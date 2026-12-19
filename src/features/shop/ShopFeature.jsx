@@ -1,6 +1,7 @@
 import { userError } from "../../lib/userError.js";
 import ShopCard from "./components/ShopCard.jsx";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
+import AdSlot from "../economy/AdSlot.jsx";
 import { Search, MapPin, Store, Plus, Package, Edit3, Trash2, Loader2, AlertCircle, Eye, EyeOff, Tag, BadgeCheck } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
@@ -75,8 +76,15 @@ export function LocalShopDirectory({ onSelectShop }) {
         <div className="flex flex-col items-center justify-center py-12 gap-3 text-center"><Store size={48} style={{ color: COLORS.muted, opacity: 0.3 }} /><p className="text-sm font-semibold" style={{ color: COLORS.ivory }}>Aucune boutique trouvée</p></div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {shops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} hasPromo={promoIds.has(shop.id)} onSelect={onSelectShop} />
+          {shops.map((shop, index) => (
+            <Fragment key={shop.id}>
+              <ShopCard shop={shop} hasPromo={promoIds.has(shop.id)} onSelect={onSelectShop} />
+              {(index + 1) % 6 === 0 && (
+                <div className="sm:col-span-2">
+                  <AdSlot variant={Math.floor((index + 1) / 6) % 2 ? "banner" : "native"} />
+                </div>
+              )}
+            </Fragment>
           ))}
         </div>
       )}
