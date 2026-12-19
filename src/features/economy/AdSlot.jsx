@@ -7,7 +7,7 @@ import { Megaphone, X } from "lucide-react";
  * Emplacement publicitaire du fil (Adsterra).
  * - Web : la pub est chargée dans un iframe isolé (sandbox, sans accès à la session BAARO),
  *   uniquement quand elle approche de l'écran.
- * - Économie de données, pub vide ou bloquée : carte "Votre commerce ici ?".
+ * - Économie de données, pub vide ou bloquée : carte "Développez votre activité avec BAARO".
  * Pages publicitaires : public/ad-banner.html et public/ad-native.html.
  */
 const FRAMES = {
@@ -43,10 +43,10 @@ function HouseAd() {
       <Megaphone size={20} className="mt-0.5 shrink-0 !text-baaro-gold" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-[11px] font-bold !text-baaro-gold">{t("ads.label", "Publicité")}</p>
-        <p className="text-sm font-bold">{t("ads.houseTitle", "Votre commerce ici ?")}</p>
-        <p className="text-xs !text-baaro-muted">{t("ads.houseText", "Faites connaître votre boutique ou votre service aux membres de BAARO.")}</p>
+        <p className="text-sm font-bold">{t("ads.houseTitle", "Développez votre activité avec BAARO")}</p>
+        <p className="text-xs !text-baaro-muted">{t("ads.houseText", "Présentez votre commerce ou votre service à toute la communauté BAARO.")}</p>
         <button type="button" onClick={openEconomy} className="mt-1 rounded-xl px-3 py-1.5 text-xs font-bold !bg-baaro-gold !text-black">
-          {t("ads.houseCta", "Créer une publicité")}
+          {t("ads.houseCta", "Lancer ma publicité")}
         </button>
       </div>
       <button type="button" onClick={dismiss} className="p-1 rounded-lg hover:bg-white/10 !text-baaro-muted" aria-label={t("ads.close", "Fermer")}>
