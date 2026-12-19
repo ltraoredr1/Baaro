@@ -248,7 +248,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
-        <div className="flex items-center justify-around px-1 py-1">
+        <div className="flex items-center justify-around px-1 py-0.5">
           {mainItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -261,7 +261,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => goTo(item.id)}
                 {...warm(item.id)}
-                className={`flex ${simple ? "min-h-12 flex-1" : "min-h-11"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] bg-transparent ${
+                className={`flex ${simple ? "min-h-12 flex-1 gap-0.5" : "min-h-9 gap-px"} min-w-11 flex-col items-center justify-center px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] bg-transparent ${
                   isActive ? "scale-105" : simple ? "opacity-90" : "hover:opacity-100 opacity-70"
                 }`}
                 style={{
@@ -269,7 +269,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                 }}
               >
                 <div
-                  className="relative p-1 rounded-xl transition-all"
+                  className={`relative ${simple ? "p-1" : "p-0"} rounded-xl transition-all`}
                   style={{ background: "transparent" }}
                 >
                   <span className={pulsing ? "baaro-tab-pulse" : "inline-flex"}>
@@ -281,7 +281,7 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
                     </span>
                   )}
                 </div>
-                <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
+                <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold leading-none"} tracking-tight`}>
                   {t(`nav.${item.id}`, item.label)}
                 </span>
               </button>
@@ -298,15 +298,15 @@ export function Navigation({ activeTab, setActiveTab, unreadMessages = 0, varian
               e.stopPropagation();
               setMoreOpen(true);
             }}
-            className={`flex ${simple ? "min-h-12 flex-1" : "min-h-11"} min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] cursor-pointer bg-transparent ${
+            className={`flex ${simple ? "min-h-12 flex-1 gap-0.5" : "min-h-9 gap-px"} min-w-11 flex-col items-center justify-center px-1 py-0.5 rounded-lg transition-all duration-300 ease-out hover:scale-[1.03] active:scale-[0.96] cursor-pointer bg-transparent ${
               moreItems.some((m) => m.id === activeTab) || moreOpen ? "scale-105" : "opacity-70 hover:opacity-100"
             }`}
             style={{ color: moreItems.some((m) => m.id === activeTab) || moreOpen ? C.gold : C.muted }}
           >
-            <div className="p-1 rounded-lg" style={{ background: "transparent" }}>
+            <div className={`${simple ? "p-1" : "p-0"} rounded-lg`} style={{ background: "transparent" }}>
               <Menu size={simple ? 24 : 18} />
             </div>
-            <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold"} tracking-tight`}>
+            <span className={`${simple ? "text-xs font-extrabold" : "text-[11px] font-semibold leading-none"} tracking-tight`}>
               {moreLabel}
             </span>
           </button>
