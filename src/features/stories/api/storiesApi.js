@@ -399,17 +399,17 @@ export async function deleteStory(storyId, authorId) {
   if (!data?.length) throw new Error('Story introuvable ou déjà supprimée.');
 }
 
-export async function uploadStoryMedia(file, userId, verifiedMime) {
+export async function uploadStoryMedia(file, userId, verifiedMime, onProgress) {
   const uploadFile = verifiedMime && (!file.type || file.type === 'application/octet-stream')
     ? new File([file], file.name || 'story-media', { type: verifiedMime, lastModified: file.lastModified })
     : file;
   return uploadExternalMedia(uploadFile, {
     folder: 'stories', user_id: userId, maxBytes: MAX_UPLOAD_BYTES,
-    compress: true, maxImageSide: 1080, imageQuality: 0.82,
+    compress: true, maxImageSide: 1080, imageQuality: 0.82, onProgress,
   });
 }
 
-export async function uploadStoryAudio(file, userId) {
+export async function uploadStoryAudio(file, userId, onProgress) {
   if (!file || !String(file.type || '').toLowerCase().startsWith('audio/')) {
     throw new Error('Fichier audio invalide.');
   }
@@ -417,7 +417,7 @@ export async function uploadStoryAudio(file, userId) {
     throw new Error(`Le fichier audio doit faire au maximum ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} Mo.`);
   }
   return uploadExternalMedia(file, {
-    folder: 'stories', user_id: userId, maxBytes: MAX_AUDIO_BYTES, compress: false,
+    folder: 'stories', user_id: userId, maxBytes: MAX_AUDIO_BYTES, compress: false, onProgress,
   });
 }
 

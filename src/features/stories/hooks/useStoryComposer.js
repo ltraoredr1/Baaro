@@ -35,6 +35,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   const [showStickers, setShowStickers] = useState(false);
   const [publishAt, setPublishAt] = useState('');
   const [creating, setCreating] = useState(false);
+  const [progress, setProgress] = useState('');
   const previewUrls = useRef(new Set());
   const submitLock = useRef(false);
   const ownerRef = useRef(userId);
@@ -172,6 +173,9 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     setError('');
     if (isEmpty) return setError('Ajoute du texte, un média, un sondage, un produit, un sticker ou une musique');
     if (!userId) return setError('Tu dois être connecté');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return setError('Pas de connexion internet. Réessaie quand tu es en ligne.');
+    }
 
     const publishDate = publishAt ? new Date(publishAt) : new Date();
     const publishTime = publishDate.getTime();
@@ -214,7 +218,9 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       // Un lot multi-fichier → une story par média (schéma media_url unique).
       for (let i = 0; i < mediaItems.length; i += 1) {
         const kind = mediaKinds[i] || {};
-        const asset = await uploadStoryMedia(mediaItems[i].file, userId, kind.mime);
+        const label = mediaItems.length > 1 ? `Envoi ${i + 1}/${mediaItems.length}` : 'Envoi';
+        setProgress(`${label}…`);
+        const asset = await uploadStoryMedia(mediaItems[i].file, userId, kind.mime, (pct) => setProgress(`${label} · ${pct} %`));
         uploaded.push(asset);
         uploadedAssets.push(asset);
       }
@@ -224,7 +230,8 @@ export function useStoryComposer({ userId, setError, onCreated }) {
         if (audio.file.size > MAX_AUDIO_BYTES) {
           throw new Error(`Le fichier audio doit faire au maximum ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} Mo.`);
         }
-        const audioAsset = await uploadStoryAudio(audio.file, userId);
+        setProgress('Envoi du son…');
+        const audioAsset = await uploadStoryAudio(audio.file, userId, (pct) => setProgress(`Envoi du son · ${pct} %`));
         uploaded.push(audioAsset);
         resolvedAudio = { ...audio, audio_url: audioAsset.url };
       }
@@ -234,6 +241,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
         mediaAssets: uploadedAssets, mediaKinds, publishAt: publishIso,
       });
 
+      setProgress('Publication…');
       insertStarted = true;
       const { storyIds, mediaUrls, audioUrls } = await insertStories(rows, requestId);
       const retainedUrls = new Set([...(mediaUrls || []), ...(audioUrls || [])]);
@@ -260,6 +268,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       setError('Erreur : ' + (userError(e, 'Impossible de créer la story')));
     } finally {
       submitLock.current = false;
+      setProgress('');
       setCreating(false);
     }
   };
@@ -272,6 +281,6 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     stickers, addSticker, removeSticker, showStickers, setShowStickers,
     publishAt, setPublishAt,
     hasDraft: draft.hasPending, restoreDraft, discardDraft: draft.discard,
-    creating, isEmpty, submit,
+    creating, progress, isEmpty, submit,
   };
 }

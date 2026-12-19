@@ -92,6 +92,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
           value={c.caption}
           onChange={c.setCaption}
           placeholder="Écris quelque chose..."
+          maxLength={500}
           rows={2}
           collapsibleTools
           enablePoll={false}
@@ -226,7 +227,7 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
           style={{ background: GOLD, color: C.bg }}
         >
           {c.creating ? (
-            'Publication...'
+            c.progress || 'Publication...'
           ) : (
             <>
               <Plus size={16} />
