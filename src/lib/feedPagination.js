@@ -46,6 +46,26 @@ function feedColumns() {
 const FOLLOWING_TTL_MS = 5 * 60 * 1000;
 let followingCache = { userId: null, at: 0, ids: new Set() };
 
+let affinityCache = { userId: null, at: 0, map: new Map() };
+
+async function getAffinity() {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData?.session?.user?.id;
+    if (!userId) return new Map();
+    if (affinityCache.userId === userId && Date.now() - affinityCache.at < FOLLOWING_TTL_MS) {
+      return affinityCache.map;
+    }
+    const { data, error } = await supabase.rpc("get_feed_affinity");
+    // Migration absente ou panne : on mémorise aussi l'échec pour ne pas insister.
+    const map = new Map(error ? [] : (data || []).map((row) => [row.author_id, Number(row.weight)]));
+    affinityCache = { userId, at: Date.now(), map };
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
 async function getFollowingIds() {
   try {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -225,22 +245,23 @@ export async function fetchFeedPage({
           ? { created_at: last.created_at, id: last.id }
           : null;
 
-      let rowsForRanking = chronological;
       const postIds = chronological.map((row) => row.id).filter(Boolean);
-      if (postIds.length) {
-        const { data: repostCounts, error: repostError } = await supabase.rpc(
-          "get_post_repost_counts",
-          { p_post_ids: postIds }
-        );
-        if (repostError) {
-          console.warn("[feed] Impossible de charger les compteurs de reposts :", repostError);
-        } else {
-          rowsForRanking = attachRepostCounts(chronological, repostCounts || []);
-        }
+      const [repostResult, followingResult, affinity] = await Promise.all([
+        postIds.length
+          ? supabase.rpc("get_post_repost_counts", { p_post_ids: postIds })
+          : Promise.resolve({ data: [], error: null }),
+        getFollowingIds(),
+        getAffinity(),
+      ]);
+      let rowsForRanking = chronological;
+      if (repostResult.error) {
+        console.warn("[feed] Impossible de charger les compteurs de reposts :", repostResult.error);
+      } else if (postIds.length) {
+        rowsForRanking = attachRepostCounts(chronological, repostResult.data || []);
       }
 
-      const { userId, ids } = await getFollowingIds();
-      const rankingContext = { userId, following: ids, now: Date.now() };
+      const { userId, ids } = followingResult;
+      const rankingContext = { userId, following: ids, affinity, now: Date.now() };
       const rows = rankRows(rowsForRanking, rankingContext);
 
       return { rows, nextCursor, rankingContext };

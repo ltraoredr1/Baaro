@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useLayoutEffect } from "react";
 import { fetchFeedPage } from "../lib/feedPagination.js";
+import { readFeedCache, writeFeedCache } from "../lib/feedCache.js";
 import { rankRows } from "../lib/feedRanking.js";
 import { dedupeFeedRows, mergeFeedRows, mergeLatestFeedRows } from "../lib/feedState.js";
 
@@ -60,6 +61,17 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
     if (reset && !silent) setLoading(true);
     if (!reset) setLoadingMore(true);
 
+    // Premier affichage : le dernier fil connu apparaît pendant le chargement réseau.
+    const owner = scopeRef.current;
+    let settled = false;
+    if (reset && !silent && !authorId) {
+      void readFeedCache(owner).then((cached) => {
+        if (settled || !cached.length || generation !== generationRef.current) return;
+        setPosts((previous) => (previous.length ? previous : cached));
+        setLoading(false);
+      });
+    }
+
     try {
       const { rows = [], nextCursor = null, rankingContext } = await fetchFeedPage({
         cursor: requestedCursor,
@@ -69,8 +81,10 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
       // undefined = réponse périmée ; null = échec réel.
       if (generation !== generationRef.current) return undefined;
       if (!reset && cursorRef.current !== requestedCursor) return null;
+      settled = true;
 
       if (reset) {
+        if (!authorId) writeFeedCache(owner, rows);
         const page = dedupeFeedRows(rows);
         setPosts(rankingContext ? rankRows(page, rankingContext) : page);
       } else {

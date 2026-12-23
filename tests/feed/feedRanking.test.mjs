@@ -51,3 +51,16 @@ test("reste stable avec une date ou des compteurs invalides et un contexte incom
   assert.ok(Number.isFinite(scorePost(malformed)));
   assert.deepEqual(rankRows([malformed, null]).length, 2);
 });
+
+test("l’affinité favorise un auteur apprécié et pénalise un auteur masqué", () => {
+  const row = post("p", "2026-11-30T10:00:00.000Z", { author_id: "a" });
+  const base = scorePost(row, context);
+  assert.ok(scorePost(row, { ...context, affinity: new Map([["a", 20]]) }) > base);
+  assert.ok(scorePost(row, { ...context, affinity: new Map([["a", -40]]) }) < base);
+});
+
+test("alterne les auteurs sans perdre de publication", () => {
+  const date = "2026-11-30T10:00:00.000Z";
+  const rows = [post("1", date, { author_id: "a" }), post("2", date, { author_id: "a" }), post("3", date, { author_id: "b" })];
+  assert.deepEqual(rankRows(rows, context).map(({ id }) => id), ["1", "3", "2"]);
+});

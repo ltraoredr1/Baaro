@@ -16,6 +16,8 @@ import {
   MessageCircle,
   Quote,
   Eye,
+  EyeOff,
+  UserX,
   Repeat2,
   Mic,
   Square,
@@ -46,6 +48,8 @@ import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
 import { postShareUrl } from "@/lib/shareLinks.js";
 import { useCursorFeed } from "@/hooks/useCursorFeed.js";
 import { useFeedInteractions } from "@/lib/feedInteractions.js";
+import { useFeedHidden } from "@/lib/useFeedHidden.js";
+import { recordFeedEvent } from "@/lib/feedEvents.js";
 import { getCachedSavedPublications, releaseCachedSavedPublicationUrls, resumeOfflinePhotoDownloads } from "@/lib/offlineContentCache.js";
 import { getSecureItem, setSecureItem } from "@/lib/messageOutbox.js";
 
@@ -685,7 +689,7 @@ function FeedAudioPlayer({ media }) {
 }
 
 /** Galerie (carrousel à swipe pour plusieurs médias) + viewer plein écran */
-function MediaGallery({ items }) {
+function MediaGallery({ items, onOpen }) {
   const [viewerIndex, setViewerIndex] = useState(null);
   const [slide, setSlide] = useState(0);
 
@@ -694,7 +698,7 @@ function MediaGallery({ items }) {
   const visuals = items.filter((m) => m.type !== "audio");
   const audios = items.filter((m) => m.type === "audio");
 
-  const openViewer = (idx) => setViewerIndex(idx);
+  const openViewer = (idx) => { onOpen?.(); setViewerIndex(idx); };
 
   const renderVisual = (m, single, idx) => {
     const cls = single
@@ -789,7 +793,7 @@ function MediaGallery({ items }) {
 const COLLAPSED_HEIGHT = 150; // ≈ 6 lignes
 
 /** Texte d'une publication : « Voir plus » si long, mis en valeur si court, #/@ cliquables */
-function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick }) {
+function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick, onOpen }) {
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const boxRef = useRef(null);
@@ -859,7 +863,7 @@ function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick }
       {(overflowing || expanded) && (
         <button
           type="button"
-          onClick={() => setExpanded((v) => !v)}
+          onClick={() => { if (!expanded) onOpen?.(); setExpanded((v) => !v); }}
           className="mt-1.5 text-xs font-semibold active:opacity-70 !text-baaro-gold"
         >
           {expanded ? "Voir moins" : "Voir plus"}
@@ -974,6 +978,7 @@ export function FeedTab({
   const [engagement, setEngagement] = useState(null);
   const [performancePost, setPerformancePost] = useState(null);
   const [quotePost, setQuotePost] = useState(null);
+  const [insights, setInsights] = useState(null);
   const [quoteText, setQuoteText] = useState("");
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const quoteDialogRef = useRef(null);
@@ -1034,6 +1039,8 @@ export function FeedTab({
   const seenOwnerRef = useRef(null);
   const pendingViewsRef = useRef(new Set());
   const repostInFlightRef = useRef(new Set());
+  const readingRef = useRef(new Map());
+  const watchedRef = useRef(new Set());
   const sentinelRef = useRef(null);
   const autoLoadsRef = useRef(0);
 
@@ -1285,8 +1292,44 @@ export function FeedTab({
     return COUNTRIES.filter((country) => flags.has(country.flag));
   }, [posts]);
 
+  const [hidden, setHiddenState] = useFeedHidden(activeUserId);
+  const [undoHide, setUndoHide] = useState(null);
+  useEffect(() => { setUndoHide(null); }, [activeUserId]);
+  useEffect(() => {
+    if (!undoHide) return undefined;
+    const timer = window.setTimeout(() => setUndoHide(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [undoHide]);
+
+  const hideFromFeed = async (type, post) => {
+    if (!activeUserId) {
+      showToast("Connectez-vous pour personnaliser votre fil", "info");
+      return;
+    }
+    const id = type === "post" ? post.id : post.author_id;
+    const ok = await setHiddenState(type, [id], true);
+    if (!ok) {
+      showToast("Impossible de masquer pour le moment", "error");
+      return;
+    }
+    setUndoHide({ type, id });
+  };
+
+  const openedRef = useRef(new Set());
+  const trackOpen = (post) => {
+    const key = `${activeUserId}:${post.id}`;
+    if (!activeUserId || post.author_id === activeUserId || openedRef.current.has(key) || navigator.onLine === false) return;
+    openedRef.current.add(key);
+    void recordFeedEvent(post.id, "open").catch(() => {});
+  };
+
   const visiblePosts = useMemo(() => {
     let list = posts;
+
+    // Sur le profil d'un membre, rien n'est masqué : la visite est volontaire.
+    if (!profilePostsAuthorId) {
+      list = list.filter((post) => !hidden.post.has(post.id) && !hidden.author.has(post.author_id));
+    }
 
     if (profilePostsAuthorId) {
       list = list.filter((post) => post.author_id === profilePostsAuthorId);
@@ -1297,6 +1340,8 @@ export function FeedTab({
       list = list.filter(
         (p) => p.author_id === activeUserId || followingIds.has(p.author_id)
       );
+      // « Suivis » reste strictement chronologique.
+      list = [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     }
 
     if (tagFilter) {
@@ -1311,7 +1356,7 @@ export function FeedTab({
     if (languageFilter) list = list.filter((post) => detectPostLanguage(post.text) === languageFilter);
 
     return list;
-  }, [feedTab, posts, followingIds, activeUserId, tagFilter, countryFilter, languageFilter, profilePostsAuthorId]);
+  }, [feedTab, posts, followingIds, activeUserId, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, hidden]);
 
   const [interactionMap, patchInteraction] = useFeedInteractions(
     visiblePosts.map((post) => post.id),
@@ -1648,13 +1693,30 @@ export function FeedTab({
       seenRef.current.clear();
     }
     const timers = new Map();
+    // Temps de lecture : mesuré entre l'entrée et la sortie de l'écran.
+    const endReading = (postId) => {
+      const started = readingRef.current.get(postId);
+      if (started === undefined) return;
+      readingRef.current.delete(postId);
+      const seconds = Math.min(120, Math.round((Date.now() - started) / 1000));
+      const key = `${activeUserId}:${postId}`;
+      if (seconds < 3 || watchedRef.current.has(key) || navigator.onLine === false) return;
+      watchedRef.current.add(key);
+      void recordFeedEvent(postId, "watch", seconds).catch(() => {});
+    };
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           const { postId, authorId } = entry.target.dataset;
+          if (!postId || authorId === activeUserId) return;
+          const onScreen = entry.isIntersecting && !document.hidden && (
+            entry.intersectionRatio >= 0.6 ||
+            entry.intersectionRect.height >= window.innerHeight * 0.5
+          );
+          if (!onScreen) endReading(postId);
+          else if (!readingRef.current.has(postId)) readingRef.current.set(postId, Date.now());
+
           if (
-            !postId ||
-            authorId === activeUserId ||
             seenRef.current.has(postId) ||
             pendingViewsRef.current.has(postId)
           ) return;
@@ -1698,7 +1760,10 @@ export function FeedTab({
     nodes.forEach((el) => io.observe(el));
     // Au retour dans l'application, on réexamine les publications affichées.
     const onVisible = () => {
-      if (document.hidden) return;
+      if (document.hidden) {
+        [...readingRef.current.keys()].forEach(endReading);
+        return;
+      }
       nodes.forEach((el) => {
         io.unobserve(el);
         io.observe(el);
@@ -1721,7 +1786,7 @@ export function FeedTab({
       (entries) => {
         if (!entries[0].isIntersecting || loadingMore) return;
 
-        const filtered = Boolean(profilePostsAuthorId) || feedTab === "following" || Boolean(tagFilter || countryFilter || languageFilter);
+        const filtered = Boolean(profilePostsAuthorId) || hidden.post.size > 0 || hidden.author.size > 0 || feedTab === "following" || Boolean(tagFilter || countryFilter || languageFilter);
         if (filtered && visiblePosts.length < 5) {
           if (autoLoadsRef.current >= 10) return;
           autoLoadsRef.current += 1;
@@ -1735,7 +1800,7 @@ export function FeedTab({
 
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, visiblePosts.length, feedError]);
+  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, visiblePosts.length, feedError, hidden]);
 
   const handleDeletePost = async (postId) => {
     if (!window.confirm("Voulez-vous vraiment supprimer cette publication ?")) return;
@@ -1872,6 +1937,16 @@ export function FeedTab({
       repostInFlightRef.current.delete(postId);
     }
   };
+
+  useEffect(() => {
+    let active = true;
+    setInsights(null);
+    if (!performancePost) return undefined;
+    supabase.rpc("get_post_insights", { p_post_id: performancePost.id }).then(({ data, error }) => {
+      if (active) setInsights(error ? { failed: true } : data);
+    }, () => { if (active) setInsights({ failed: true }); });
+    return () => { active = false; };
+  }, [performancePost]);
 
   const openQuoteComposer = (post, event) => {
     if (!activeUserId) {
@@ -3119,6 +3194,19 @@ export function FeedTab({
         </div>
       )}
 
+      {!profilePostsAuthorId && hidden.author.size > 0 && (
+        <button type="button" onClick={() => void setHiddenState("author", [...hidden.author], false)} className="self-start text-[11px] underline !text-baaro-muted">
+          {hidden.author.size} auteur{hidden.author.size > 1 ? "s" : ""} masqué{hidden.author.size > 1 ? "s" : ""} · Tout réafficher
+        </button>
+      )}
+
+      {undoHide && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs shadow-xl !border-baaro-border !bg-baaro-surface !text-baaro-ivory">
+          <span>{undoHide.type === "post" ? "Publication masquée" : "Auteur masqué"}</span>
+          <button type="button" onClick={() => { void setHiddenState(undoHide.type, [undoHide.id], false); setUndoHide(null); }} className="font-bold !text-baaro-gold">Annuler</button>
+        </div>
+      )}
+
       <div className="flex flex-col gap-4">
         {!profilePostsAuthorId && feedTab === "foryou" && !tagFilter && (
           <SponsoredPosts onOpenProfile={onOpenProfile} />
@@ -3295,6 +3383,25 @@ export function FeedTab({
                         </button>
                       </>
                     ) : (
+                      <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setMenuOpenId(null); void hideFromFeed("post", post); }}
+                        className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
+                      >
+                        <EyeOff size={14} /> Pas intéressé
+                      </button>
+                      {post.author_id && !post.is_shadow && !profilePostsAuthorId && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setMenuOpenId(null); void hideFromFeed("author", post); }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
+                        >
+                          <UserX size={14} /> Masquer cet auteur
+                        </button>
+                      )}
                       <button
                         type="button"
                         role="menuitem"
@@ -3307,6 +3414,7 @@ export function FeedTab({
                       >
                         <Flag size={14} /> Signaler
                       </button>
+                      </>
                     )}
                   </div>
                 )}
@@ -3347,6 +3455,7 @@ export function FeedTab({
             ) : (
               <>
                 <PostText
+                  onOpen={() => trackOpen(post)}
                   text={post.text}
                   translated={translatedMap[post.id]}
                   hasMedia={getPostMedia(post).length > 0}
@@ -3371,7 +3480,7 @@ export function FeedTab({
               </p>
             )}
 
-            <MediaGallery items={getPostMedia(post)} />
+            <MediaGallery items={getPostMedia(post)} onOpen={() => trackOpen(post)} />
 
             <PollCard postId={post.id} user_id={activeUserId} />
             <SocialPostEnhancements
@@ -3920,6 +4029,13 @@ export function FeedTab({
                 ["J’aime", performancePost.likes_count ?? 0],
                 ["Reposts", performancePost.reposts_count ?? 0],
                 ["Commentaires", performancePost.comments_count ?? 0],
+                ...(insights && !insights.failed ? [
+                  ["Personnes atteintes", insights.reach],
+                  ["Ouvertures", insights.opens],
+                  ["Lecture moyenne (s)", insights.read_seconds],
+                  ["Favoris", insights.saves],
+                  ["Partages", insights.shares],
+                ] : []),
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl p-3 !bg-baaro-surface2" >
                   <p className="text-[11px] !text-baaro-muted" >{label}</p>
@@ -3927,6 +4043,8 @@ export function FeedTab({
                 </div>
               ))}
             </div>
+            {!insights && <p role="status" className="mt-3 text-[11px] !text-baaro-muted">Chargement des statistiques détaillées…</p>}
+            {insights?.failed && <p role="alert" className="mt-3 text-[11px] !text-baaro-muted">Statistiques détaillées indisponibles pour le moment.</p>}
             <p className="mt-3 text-[11px] !text-baaro-muted" >Statistiques visibles uniquement par l’auteur de cette publication.</p>
           </div>
         </div>
