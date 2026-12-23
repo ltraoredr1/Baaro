@@ -256,7 +256,43 @@ export async function fetchProductStats() {
   return data || [];
 }
 
+/** Abonnés (et amis proches déjà choisis) avec leur état. */
+export async function fetchCloseFriendCandidates(userId) {
+  const [close, followers] = await Promise.all([
+    supabase.from('story_close_friends').select('member_id').eq('owner_id', userId),
+    supabase.from(FOLLOWS.table).select(FOLLOWS.follower)
+      .eq(FOLLOWS.following, userId).eq(FOLLOWS.statusColumn, FOLLOWS.accepted).limit(1000),
+  ]);
+  if (close.error) throw close.error;
+  if (followers.error) throw followers.error;
+  const chosen = new Set((close.data || []).map((r) => r.member_id));
+  const ids = [...new Set([...chosen, ...(followers.data || []).map((r) => r[FOLLOWS.follower])])]
+    .filter((id) => id && id !== userId);
+  const profiles = await selectInChunks(ids, (chunk) => supabase
+    .from('profiles').select('id, display_name, handle').in('id', chunk));
+  return profiles
+    .map((p) => ({ ...p, selected: chosen.has(p.id) }))
+    .sort((a, b) => Number(b.selected) - Number(a.selected)
+      || String(a.display_name || a.handle || '').localeCompare(String(b.display_name || b.handle || '')));
+}
+
+/** Parmi ces stories, celles que l'utilisateur a déjà vues. */
+export async function fetchSeenStoryIds(userId, storyIds) {
+  if (!userId || !storyIds?.length) return [];
+  const rows = await selectInChunks(storyIds, (chunk) => supabase
+    .from('story_views').select('story_id').eq('viewer_id', userId).in('story_id', chunk));
+  return rows.map((r) => r.story_id);
+}
+
 // ---------- Écriture ----------
+export async function setCloseFriend(userId, memberId, selected) {
+  const table = supabase.from('story_close_friends');
+  const { error } = selected
+    ? await table.upsert({ owner_id: userId, member_id: memberId }, { onConflict: 'owner_id,member_id', ignoreDuplicates: true })
+    : await table.delete().eq('owner_id', userId).eq('member_id', memberId);
+  if (error) throw friendlyError(error, 'Modification impossible.');
+}
+
 /**
  * Enregistre une vue dédupliquée (RPC serveur + cache local par utilisateur).
  * @param {string} storyId

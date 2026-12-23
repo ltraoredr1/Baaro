@@ -60,6 +60,38 @@ export function useStoryViewer(stories, onOpen) {
     if (index !== null && index > 0) show(stories[index - 1]);
   }, [index, stories]);
 
+  // Glisser : auteur suivant / précédent (ou fermeture après le dernier).
+  const nextAuthor = useCallback(() => {
+    if (index === null) return;
+    const author = stories[index]?.author_id;
+    const target = stories.findIndex((s, i) => i > index && s.author_id !== author);
+    if (target >= 0) show(stories[target]);
+    else close();
+  }, [index, stories, close]);
+
+  const previousAuthor = useCallback(() => {
+    if (index === null) return;
+    const author = stories[index]?.author_id;
+    let i = index - 1;
+    while (i >= 0 && stories[i].author_id === author) i -= 1;
+    if (i < 0) return;
+    const previousId = stories[i].author_id;
+    while (i > 0 && stories[i - 1].author_id === previousId) i -= 1;
+    show(stories[i]);
+  }, [index, stories]);
+
+  // Précharge le média suivant pour un passage sans attente.
+  const upcoming = index !== null ? stories[index + 1] : null;
+  useEffect(() => {
+    if (!upcoming?.media_url || typeof document === 'undefined') return undefined;
+    if (upcoming.media_type === 'image') { new Image().src = upcoming.media_url; return undefined; }
+    if (upcoming.media_type !== 'video') return undefined;
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.src = upcoming.media_url;
+    return () => { video.removeAttribute('src'); video.load(); };
+  }, [upcoming?.id]);
+
   // Story supprimée ou expirée pendant la lecture : passer à la suivante.
   useEffect(() => {
     if (currentId === null || found >= 0) return;
@@ -131,6 +163,6 @@ export function useStoryViewer(stories, onOpen) {
   return {
     index, currentStory, isPaused, setIsPaused, progress, setProgress,
     mediaLoading, setMediaLoading, translatedCaption, setTranslatedCaption,
-    open, close, next, previous,
+    open, close, next, previous, nextAuthor, previousAuthor,
   };
 }

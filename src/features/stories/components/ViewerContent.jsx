@@ -97,7 +97,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, videoMute
 
   return (
     <div
-      className="absolute inset-0 flex items-center justify-center bg-black overflow-hidden"
+      className="touch-none absolute inset-0 flex items-center justify-center bg-black overflow-hidden"
       style={hasBackground ? { background: story.background } : undefined}
     >
       {mediaLoading && (
@@ -148,6 +148,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, videoMute
               loading="eager"
               decoding="async"
               fetchPriority="high"
+              draggable={false}
               className="relative max-w-full max-h-full w-auto h-auto object-contain"
               onLoad={() => setMediaLoading(false)}
               onError={() => { setMediaLoading(false); next(); }}

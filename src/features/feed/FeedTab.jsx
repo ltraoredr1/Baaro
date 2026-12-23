@@ -2927,6 +2927,7 @@ export function FeedTab({
             story: (
               <StoryComposer
                 composer={storyComposer}
+                userId={activeUserId}
                 products={storyProducts}
                 cart={storyCart}
                 embedded

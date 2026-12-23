@@ -18,6 +18,7 @@ export function useStories(userId, setError) {
   const [loading, setLoading] = useState(true);
   const [counts, setCounts] = useState({});
   const [myReactions, setMyReactions] = useState(() => new Map());
+  const [seenIds, setSeenIds] = useState(() => new Set());
   const requestVersion = useRef(0);
   const countRequests = useRef(new Map());
 
@@ -33,6 +34,10 @@ export function useStories(userId, setError) {
         ? await api.fetchMyReactions(userId, list.map((s) => s.id))
         : new Map();
       if (version !== requestVersion.current) return;
+      // Les vues sont secondaires : leur échec ne bloque pas le fil.
+      api.fetchSeenStoryIds(userId, list.map((s) => s.id))
+        .then((ids) => { if (version === requestVersion.current) setSeenIds((prev) => new Set([...prev, ...ids])); })
+        .catch((e) => console.warn('[Stories] vues lues:', e?.message || e));
       setStories(sortStories(list, following, userId));
       setMyReactions(reactions);
       setCounts((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => list.some((s) => s.id === id))));
@@ -63,6 +68,7 @@ export function useStories(userId, setError) {
     setStories([]);
     setCounts({});
     setMyReactions(new Map());
+    setSeenIds(new Set());
     setLoading(true);
     // Debounce le realtime : un INSERT batch multi-médias ne doit pas
     // déclencher N rechargements complets en rafale.
@@ -132,6 +138,10 @@ export function useStories(userId, setError) {
     return () => { active = false; };
   }, [stories, userId]);
 
+  const markSeen = useCallback((storyId) => {
+    setSeenIds((prev) => (prev.has(storyId) ? prev : new Set(prev).add(storyId)));
+  }, []);
+
   // Lancent une exception en cas d'échec (gérée par useStoryActions)
   const toggleReaction = async (story, emoji) => {
     if (!userId) throw new Error('Connecte-toi pour réagir.');
@@ -152,5 +162,5 @@ export function useStories(userId, setError) {
     setCounts((prev) => { const next = { ...prev }; delete next[story.id]; return next; });
   };
 
-  return { stories, loading, counts, myReactions, reload: load, loadCounts, toggleReaction, removeStory };
+  return { stories, seenIds, markSeen, loading, counts, myReactions, reload: load, loadCounts, toggleReaction, removeStory };
 }

@@ -16,6 +16,7 @@ import { DraftBanner } from './DraftBanner.jsx';
 import { StickerComposer } from './StickerComposer.jsx';
 import StoryAudioPicker from './StoryAudioPicker.jsx';
 import { StoryVoiceRecorder } from './StoryVoiceRecorder.jsx';
+import { AudiencePicker } from './AudiencePicker.jsx';
 
 const GOLD = C.gold;
 const ACTIVE_BG = C.goldGlow;
@@ -70,7 +71,7 @@ function useKeyboardInset() {
 }
 
 /** `composer` = valeur retournée par useStoryComposer. */
-export function StoryComposer({ composer: c, products, cart, embedded = false }) {
+export function StoryComposer({ composer: c, userId, products, cart, embedded = false }) {
   const scheduled = c.publishAt !== '';
   const keyboardInset = useKeyboardInset();
 
@@ -106,6 +107,8 @@ export function StoryComposer({ composer: c, products, cart, embedded = false })
       {/* Contenu défilant */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-3">
         {c.hasDraft && <DraftBanner onRestore={c.restoreDraft} onDiscard={c.discardDraft} />}
+
+        <AudiencePicker userId={userId} value={c.visibility} onChange={c.setVisibility} />
 
         {/* Texte : outils repliés par défaut (bouton « Outils de texte ») */}
         <RichTextComposer

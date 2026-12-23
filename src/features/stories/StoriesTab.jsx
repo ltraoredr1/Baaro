@@ -21,6 +21,7 @@ import { useScheduledStories } from './hooks/useScheduledStories.js';
 import { useProductStats } from './hooks/useProductStats.js';
 import { useMutedStoryAuthors } from './hooks/useMutedStoryAuthors.js';
 import { filterStoriesByMutedAuthors } from './lib/mutedStories.js';
+import { flattenStoryGroups, groupStoriesByAuthor, orderForViewing } from '../feed/storyRailUtils.js';
 
 import { CreateFab } from './components/CreateFab.jsx';
 import { ErrorBanner } from './components/ErrorBanner.jsx';
@@ -77,7 +78,9 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   }, []);
   const mutedAuthors = useMutedStoryAuthors(id);
   const visibleStories = useMemo(
-    () => filterStoriesByMutedAuthors(data.stories, mutedAuthors.ids, id),
+    () => flattenStoryGroups(orderForViewing(groupStoriesByAuthor(
+      filterStoriesByMutedAuthors(data.stories, mutedAuthors.ids, id)
+    ))),
     [data.stories, mutedAuthors.ids, id]
   );
   const products = useMyProducts(id);
@@ -120,6 +123,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
     if (s.author_id === id) {
       data.loadCounts(s.id);
     } else if (id) {
+      data.markSeen(s.id);
       await recordStoryView(s.id, id);
     }
   });
@@ -301,6 +305,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
       {composer.isOpen && (
         <StoryComposer
           composer={composer}
+          userId={id}
           products={products}
           cart={cart}
         />
@@ -333,6 +338,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         loading={data.loading}
         userId={id}
         counts={data.counts}
+        seenIds={data.seenIds}
         onOpen={(i) => {
           setPastViewerStories(null);
           viewer.open(visibleStories[i]);

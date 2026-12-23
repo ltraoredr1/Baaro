@@ -92,7 +92,7 @@ export function ViewerActions({
           </button>
         )}
 
-        {isMine && (
+        {isMine && onAddHighlight && (story.visibility || 'public') === 'public' && (
           <button
             type="button"
             onClick={() => onAddHighlight(story)}

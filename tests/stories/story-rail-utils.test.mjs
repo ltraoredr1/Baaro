@@ -26,3 +26,13 @@ test("les stories sans auteur sont isolées et les lignes sans identifiant ignor
   ]);
   assert.deepEqual(groups.map((group) => group.preview.id), ["s1", "s2"]);
 });
+
+test('ordre de lecture chronologique et reprise à la première non vue', async () => {
+  const { firstUnseenIndex, orderForViewing } = await import('../../src/features/feed/storyRailUtils.js');
+  const groups = orderForViewing([{ authorId: 'a', stories: [
+    { id: '2', publish_at: '2026-01-02T00:00:00Z' }, { id: '1', publish_at: '2026-01-01T00:00:00Z' },
+  ] }]);
+  assert.deepEqual(groups[0].stories.map((s) => s.id), ['1', '2']);
+  assert.equal(firstUnseenIndex(groups[0], new Set(['1'])), 1);
+  assert.equal(firstUnseenIndex(groups[0], new Set(['1', '2'])), 0);
+});

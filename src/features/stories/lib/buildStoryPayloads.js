@@ -19,6 +19,7 @@ export function buildStoryPayloads({
   mediaKinds = [],
   publishAt,
   expiresAt,
+  visibility = 'public',
 }) {
   const normalizedPublishAt = new Date(publishAt).toISOString();
   const normalizedExpiresAt = expiresAt
@@ -39,7 +40,7 @@ export function buildStoryPayloads({
       media_url: asset?.url || null,
       caption: String(caption || '').trim() || null,
       background: mediaType === 'text' ? background : null,
-      visibility: 'public',
+      visibility,
       audio_url: isPrimary ? audio?.audio_url || null : null,
       audio_title: isPrimary ? audio?.title || null : null,
       audio_artist: isPrimary ? String(audio?.artist || '').trim().slice(0, 160) || null : null,

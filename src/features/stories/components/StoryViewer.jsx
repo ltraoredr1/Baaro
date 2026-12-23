@@ -23,19 +23,29 @@ export function StoryViewer({
   const pressedAt = useRef(0);
   const longPress = useRef(false);
 
-  const isControl = (target) => target.closest?.('input, textarea, select, button, a, audio, [contenteditable="true"]');
+  const isControl = (target) => target.closest?.('input, textarea, select, button, a, audio, [contenteditable="true"], [data-nohold]');
+  const origin = useRef(null);
+  // Événements « pointer » : un seul flux au doigt comme à la souris.
   const holdStart = (event) => {
-    if (isControl(event.target)) return;
+    if (isControl(event.target) || event.isPrimary === false) return;
+    origin.current = { x: event.clientX, y: event.clientY };
     pressedAt.current = Date.now();
     longPress.current = false;
     viewer.setIsPaused(true);
   };
   const holdEnd = (event) => {
-    if (isControl(event.target)) return;
-    if (pressedAt.current) longPress.current = Date.now() - pressedAt.current > 350;
-    pressedAt.current = 0;
-    if (document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) return;
-    viewer.setIsPaused(false);
+    const start = origin.current;
+    origin.current = null;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const swipe = event.type === 'pointerup' && Math.max(Math.abs(dx), Math.abs(dy)) > 60;
+    // Un glissement ou un appui long ne compte pas comme un « tap ».
+    longPress.current = swipe || Date.now() - pressedAt.current > 350;
+    if (!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) viewer.setIsPaused(false);
+    if (!swipe) return;
+    if (Math.abs(dx) > Math.abs(dy)) (dx < 0 ? viewer.nextAuthor : viewer.previousAuthor)?.();
+    else if (dy > 0) viewer.close();
   };
   // Relâcher un appui long ne doit pas changer de story.
   const tap = (go) => () => {
@@ -68,6 +78,10 @@ export function StoryViewer({
   }, [story?.id, story?.audio_url, viewer.isPaused]);
 
   if (!story) return null;
+  let first = viewer.index;
+  let last = viewer.index;
+  while (first > 0 && stories[first - 1].author_id === story.author_id) first -= 1;
+  while (last < stories.length - 1 && stories[last + 1].author_id === story.author_id) last += 1;
   const isMine = story.author_id === userId;
   const msg = actions?.modalMsg;
 
@@ -82,11 +96,9 @@ export function StoryViewer({
       <div
         className="relative w-full h-full sm:w-[420px] sm:h-[85vh] sm:rounded-2xl overflow-hidden bg-zinc-950 shadow-2xl flex flex-col justify-between border border-zinc-800/50"
         onClick={(e) => e.stopPropagation()}
-        onMouseDown={holdStart}
-        onMouseUp={holdEnd}
-        onTouchStart={holdStart}
-        onTouchEnd={holdEnd}
-        onTouchCancel={holdEnd}
+        onPointerDown={holdStart}
+        onPointerUp={holdEnd}
+        onPointerCancel={holdEnd}
       >
         {story.audio_url && (
           <>
@@ -115,7 +127,7 @@ export function StoryViewer({
           </>
         )}
 
-        <ViewerHeader stories={stories} index={viewer.index} progress={viewer.progress} story={story} videoRef={videoRef} videoMuted={videoMuted} onToggleVideoSound={toggleVideoSound} onClose={viewer.close} />
+        <ViewerHeader stories={stories.slice(first, last + 1)} index={viewer.index - first} progress={viewer.progress} story={story} videoRef={videoRef} videoMuted={videoMuted} onToggleVideoSound={toggleVideoSound} onClose={viewer.close} />
         {actions?.reactionBurst?.storyId === story.id && (
           <div
             key={actions.reactionBurst.id}
@@ -141,11 +153,11 @@ export function StoryViewer({
           onOpenProduct={onOpenProduct}
         />
 
-        <div role="button" tabIndex={0} aria-label="Précédent" className="absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.previous)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") { e.preventDefault(); viewer.previous(); } }} />
-        <div role="button" tabIndex={0} aria-label="Suivant" className="absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.next)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); viewer.next(); } }} />
+        <div role="button" tabIndex={0} aria-label="Précédent" className="touch-none absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.previous)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") { e.preventDefault(); viewer.previous(); } }} />
+        <div role="button" tabIndex={0} aria-label="Suivant" className="touch-none absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.next)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); viewer.next(); } }} />
 
         {!readOnly && actions && (
-          <div className="absolute bottom-0 inset-x-0 z-30 p-4 pt-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-2">
+          <div data-nohold className="absolute bottom-0 inset-x-0 z-30 p-4 pt-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-2">
             {reactionsOnly ? (
               <ReactionBar
                 current={actions.getReaction(story)}

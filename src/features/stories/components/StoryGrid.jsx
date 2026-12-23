@@ -12,6 +12,7 @@ export function StoryGrid({
   loading,
   userId,
   counts,
+  seenIds,
   onOpen,
   onCreate,
   composerOpen = false,
@@ -91,6 +92,7 @@ export function StoryGrid({
           story={s}
           isMine={s.author_id === userId}
           counts={counts[s.id]}
+          unseen={Boolean(userId) && s.author_id !== userId && !seenIds?.has(s.id)}
           onOpen={() => onOpen(i)}
         />
       ))}

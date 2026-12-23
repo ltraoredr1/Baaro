@@ -6,7 +6,7 @@ import { useStoryActions } from "../stories/hooks/useStoryActions.js";
 import { recordStoryView } from "../stories/api/storiesApi.js";
 import { StoryViewer } from "../stories/components/StoryViewer.jsx";
 import { COLORS } from "../../theme.js";
-import { flattenStoryGroups, groupStoriesByAuthor } from "./storyRailUtils.js";
+import { firstUnseenIndex, flattenStoryGroups, groupStoriesByAuthor, orderForViewing } from "./storyRailUtils.js";
 
 const VISIBLE_AUTHOR_LIMIT = 8;
 
@@ -21,10 +21,13 @@ export function StoriesRail({ id, onOpenProfile }) {
   const setStoryError = useCallback((message) => setError(message || ""), []);
   const data = useStories(id, setStoryError);
   const stories = data.stories || [];
-  const groups = useMemo(() => groupStoriesByAuthor(stories), [stories]);
+  const groups = useMemo(() => orderForViewing(groupStoriesByAuthor(stories)), [stories]);
   const viewerStories = useMemo(() => flattenStoryGroups(groups), [groups]);
   const viewer = useStoryViewer(viewerStories, (story) => {
-    if (id && story?.id) recordStoryView(story.id, id);
+    if (id && story?.id && story.author_id !== id) {
+      data.markSeen(story.id);
+      recordStoryView(story.id, id);
+    }
   });
   const actions = useStoryActions({
     userId: id,
@@ -97,6 +100,8 @@ export function StoriesRail({ id, onOpenProfile }) {
 
         {visibleGroups.map((group) => {
           const story = group.preview;
+          const unseen = story.author_id !== id && group.stories.some((s) => !data.seenIds.has(s.id));
+          const ring = { outline: `2px solid ${unseen ? COLORS.gold : "transparent"}`, outlineOffset: "2px" };
           const label = storyAuthorLabel(story, id);
           const authorStories = group.stories.length;
           return (
@@ -104,9 +109,10 @@ export function StoriesRail({ id, onOpenProfile }) {
               type="button"
               key={group.authorId || story.id}
               className="stories-rail-item shrink-0"
-              onClick={() => viewer.open(group.startIndex)}
+              onClick={() => viewer.open(firstUnseenIndex(group, data.seenIds))}
               aria-label={`Ouvrir les stories de ${label}${authorStories > 1 ? `, ${authorStories} stories` : ""}`}
             >
+              <span className="rounded-full" style={ring}>
               {story.media_url ? (
                 story.media_type === "video" ? (
                   <video
@@ -125,6 +131,7 @@ export function StoriesRail({ id, onOpenProfile }) {
                   {story.caption?.slice(0, 1) || "✦"}
                 </span>
               )}
+              </span>
               <span>{label}</span>
               {authorStories > 1 && <span className="sr-only">{authorStories} stories</span>}
             </button>

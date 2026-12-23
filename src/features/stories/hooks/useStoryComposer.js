@@ -34,6 +34,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
   const [stickers, setStickers] = useState([]);
   const [showStickers, setShowStickers] = useState(false);
   const [publishAt, setPublishAt] = useState('');
+  const [visibility, setVisibility] = useState('public');
   const [creating, setCreating] = useState(false);
   const [progress, setProgress] = useState('');
   const previewUrls = useRef(new Set());
@@ -53,8 +54,9 @@ export function useStoryComposer({ userId, setError, onCreated }) {
       product,
       audio,
       publishAt,
+      visibility,
     }),
-    [caption, background, stickers, pollData, hasPoll, product, audio, publishAt]
+    [caption, background, stickers, pollData, hasPoll, product, audio, publishAt, visibility]
   );
   const draft = useStoryDraft(userId, snapshot, isOpen);
 
@@ -74,6 +76,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     setProduct(d.product || null);
     setAudio(d.audio || null);
     setPublishAt(d.publishAt || '');
+    setVisibility(d.visibility || 'public');
   };
 
   const addFiles = (e) => {
@@ -133,7 +136,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     for (const url of previewUrls.current) URL.revokeObjectURL(url);
     previewUrls.current.clear();
     setCaption(''); setBackground(null); setMediaItems([]); setSelectedMediaIndex(0); setAudio(null);
-    setPollData(null); setProduct(null); setStickers([]); setPublishAt('');
+    setPollData(null); setProduct(null); setStickers([]); setPublishAt(''); setVisibility('public');
     setShowPoll(false); setShowProductPicker(false); setShowStickers(false); setIsOpen(false);
   };
 
@@ -210,6 +213,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
           file: audio.file ? [audio.file.name, audio.file.type, audio.file.size, audio.file.lastModified] : null,
         } : null,
         publishAt: publishAt || 'immediate',
+        visibility,
         media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
       });
       const requestId = getRequestId(signature);
@@ -238,7 +242,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
 
       const rows = buildStoryPayloads({
         userId, caption, background, audio: resolvedAudio, hasPoll, pollData, product, stickers,
-        mediaAssets: uploadedAssets, mediaKinds, publishAt: publishIso,
+        mediaAssets: uploadedAssets, mediaKinds, publishAt: publishIso, visibility,
       });
 
       setProgress('Publication…');
@@ -279,7 +283,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
     audio, setAudio, showPoll, setShowPoll, pollData, setPollData, closePoll,
     showProductPicker, setShowProductPicker, product, setProduct,
     stickers, addSticker, removeSticker, showStickers, setShowStickers,
-    publishAt, setPublishAt,
+    publishAt, setPublishAt, visibility, setVisibility,
     hasDraft: draft.hasPending, restoreDraft, discardDraft: draft.discard,
     creating, progress, isEmpty, submit,
   };

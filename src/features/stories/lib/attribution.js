@@ -1,5 +1,4 @@
 import { ATTRIBUTION_DAYS } from '../constants.js';
-import { recordProductEvent } from '../api/storiesApi.js';
 
 const KEY = 'baaro_story_attribution';
 const MAX_AGE_MS = ATTRIBUTION_DAYS * 86_400_000;
@@ -26,17 +25,4 @@ export function getStoryAttribution(productId) {
     if (!Number.isFinite(age) || age < 0 || age > MAX_AGE_MS) return null;
     return a;
   } catch { return null; }
-}
-
-/** À appeler seulement après confirmation serveur d'une commande. */
-export async function recordStoryPurchase({ productId, quantity = 1, orderId }) {
-  const attribution = getStoryAttribution(productId);
-  if (!attribution || !orderId || !Number.isSafeInteger(quantity) || quantity < 1) return false;
-  return recordProductEvent({
-    storyId: attribution.storyId,
-    productId,
-    type: 'purchase',
-    quantity,
-    orderId,
-  });
 }

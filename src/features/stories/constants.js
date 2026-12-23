@@ -37,3 +37,10 @@ export const productRoute = (productId, { storyId, buy } = {}) => {
 
 // --- Abonnements >>> ADAPTER aux noms de ta table ---
 export const FOLLOWS = { table: 'follows', follower: 'follower_id', following: 'followed_id', statusColumn: 'status', accepted: 'accepted' };
+
+// --- Audience ---
+export const AUDIENCES = [
+  { id: 'public', label: 'Tout le monde' },
+  { id: 'followers', label: 'Abonnés' },
+  { id: 'close_friends', label: 'Amis proches' },
+];
