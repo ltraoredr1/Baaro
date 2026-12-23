@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { useStories } from "../stories/hooks/useStories.js";
 import { useStoryViewer } from "../stories/hooks/useStoryViewer.js";
@@ -139,15 +140,18 @@ export function StoriesRail({ id, onOpenProfile }) {
         })}
       </div>
 
-      <StoryViewer
-        stories={viewerStories}
-        userId={id}
-        viewer={viewer}
-        counts={data.counts}
-        actions={actions}
-        reactionsOnly
-        onOpenProfile={onOpenProfile}
-      />
+      {createPortal(
+        <StoryViewer
+          stories={viewerStories}
+          userId={id}
+          viewer={viewer}
+          counts={data.counts}
+          actions={actions}
+          reactionsOnly
+          onOpenProfile={onOpenProfile}
+        />,
+        document.body
+      )}
     </section>
   );
 }

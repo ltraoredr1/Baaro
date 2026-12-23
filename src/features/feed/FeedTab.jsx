@@ -28,6 +28,7 @@ import {
   Volume2,
   Heart,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import { API_BASE } from "@/config.js";
@@ -38,6 +39,7 @@ import { supabase } from "@/supabaseClient.js";
 import { handleDbError } from "@/lib/dbErrors.js";
 import { discardUploadedMedia, uploadExternalMedia } from "@/lib/externalMedia.js";
 import { avatarUrl } from "@/lib/mediaUrl.js";
+import { baaroLogo } from "@/features/videos/constants.js";
 import { insertStory } from "@/features/stories/api/storiesApi.js";
 import { callSocial } from "@/lib/notifyInteraction.js";
 import { FEED_REFRESH_EVENT } from "@/lib/feedTabRefresh.jsx";
@@ -231,6 +233,14 @@ function formatPost(post) {
   };
 }
 
+function hasDraftContent(draft) {
+  return Boolean(draft.text?.trim() || draft.mood || draft.isShadow || draft.shadowVillage || draft.pollData?.question);
+}
+
+function draftSignature(draft) {
+  return JSON.stringify([draft.text || "", draft.mood || "", Boolean(draft.isShadow), draft.shadowVillage || "", draft.pollData || null]);
+}
+
 function parseComment(text) {
   const raw = typeof text === "string" ? text : "";
   if (!raw.startsWith(VOICE_PREFIX)) return { voiceUrl: null, caption: raw };
@@ -374,7 +384,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
 
   if (!current) return null;
 
-  return (
+  return createPortal(
     <div role="presentation" className="fixed inset-0 z-[100] bg-black/95 flex flex-col" onClick={onClose}>
       <div role="presentation" className="flex items-center justify-between p-3 shrink-0" onClick={(e) => e.stopPropagation()}>
         <span className="text-white/80 text-sm font-medium">
@@ -466,7 +476,8 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
           ))}
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -654,7 +665,7 @@ function FeedAudioPlayer({ media }) {
       </button>
       <div className="min-w-0 flex-1">
         <p className="text-[12px] font-semibold text-white/80 mb-1">Note vocale</p>
-        <div tabIndex={0} aria-label="Position audio" aria-valuemin={0} aria-valuemax={Math.round(duration || 0)} aria-valuenow={Math.round(current || 0)} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
+        <div tabIndex={0} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
           if (!duration || !audioRef.current) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
@@ -1041,67 +1052,81 @@ export function FeedTab({
       .then(({ data }) => setCanRestrict(Boolean(data?.enabled)));
   }, [activeUserId]);
   const feedDraftKey = activeUserId ? `baaro:draft:feed-post:${activeUserId}` : null;
+  const draftSignatureRef = useRef("");
+  const draftOwnerRef = useRef(null);
+  const composerTextRef = useRef("");
+  composerTextRef.current = newText;
   useEffect(() => {
     let active = true;
     setDraftReady(false);
     setDraftAvailable(false);
-    if (!feedDraftKey) {
-      setDraftReady(true);
-      return () => { active = false; };
+    // Changement de compte : ne jamais reporter le brouillon du compte précédent.
+    if (draftOwnerRef.current && draftOwnerRef.current !== activeUserId) {
+      setNewText("");
+      setMood("");
+      setIsShadow(false);
+      setShadowVillage("");
+      setPollData(null);
+      composerTextRef.current = "";
     }
-    getSecureItem(feedDraftKey).then((saved) => {
+    draftOwnerRef.current = activeUserId;
+    draftSignatureRef.current = draftSignature({});
+    if (!feedDraftKey) return undefined;
+    (async () => {
+      const [localResult, remoteResult] = await Promise.allSettled([
+        getSecureItem(feedDraftKey),
+        supabase.from("post_drafts").select("text,mood,is_shadow,shadow_village,poll_data,updated_at").eq("user_id", activeUserId).maybeSingle(),
+      ]);
       if (!active) return;
-      if (saved) {
-        try {
-          const draft = JSON.parse(saved);
-          setNewText(draft.text || "");
-          setMood(draft.mood || "");
-          setIsShadow(Boolean(draft.isShadow));
-          setShadowVillage(draft.shadowVillage || "");
-          setPollData(draft.pollData || null);
-          setDraftAvailable(true);
-        } catch {
-          void setSecureItem(feedDraftKey, "");
-        }
+      let local = null;
+      try { local = JSON.parse(localResult.value || "null"); } catch { /* brouillon illisible ignoré */ }
+      const row = remoteResult.value?.data;
+      const remote = row ? {
+        text: row.text,
+        mood: row.mood,
+        isShadow: row.is_shadow,
+        shadowVillage: row.shadow_village,
+        pollData: row.poll_data,
+        updatedAt: Date.parse(row.updated_at) || 0,
+      } : null;
+      // Le plus récent gagne, sans écraser une saisie déjà commencée.
+      const draft = remote && (!local || remote.updatedAt > (local.updatedAt || 0)) ? remote : local;
+      if (draft && !composerTextRef.current) {
+        setNewText(draft.text || "");
+        setMood(draft.mood || "");
+        setIsShadow(Boolean(draft.isShadow));
+        setShadowVillage(draft.shadowVillage || "");
+        setPollData(draft.pollData || null);
+        draftSignatureRef.current = draftSignature(draft);
+        setDraftAvailable(hasDraftContent(draft));
       }
       setDraftReady(true);
-    }).catch(() => { if (active) setDraftReady(true); });
+    })();
     return () => { active = false; };
-  }, [feedDraftKey]);
-  useEffect(() => {
-    if (!activeUserId) return undefined;
-    let active = true;
-    supabase.from("post_drafts").select("text,mood,is_shadow,shadow_village,poll_data,updated_at").eq("user_id", activeUserId).maybeSingle()
-      .then(({ data }) => {
-        if (!active || !data || !data.updated_at) return;
-        setNewText(data.text || "");
-        setMood(data.mood || "");
-        setIsShadow(Boolean(data.is_shadow));
-        setShadowVillage(data.shadow_village || "");
-        setPollData(data.poll_data || null);
-        setDraftAvailable(Boolean(data.text?.trim() || data.mood || data.is_shadow || data.shadow_village || data.poll_data?.question));
-      }).catch(() => {});
-    return () => { active = false; };
-  }, [activeUserId]);
+  }, [activeUserId, feedDraftKey]);
   useEffect(() => {
     if (!feedDraftKey || !draftReady) return undefined;
     const draft = { text: newText, mood, isShadow, shadowVillage, pollData };
-    const hasDraft = Boolean(newText.trim() || mood || isShadow || shadowVillage || pollData?.question);
+    const signature = draftSignature(draft);
+    if (signature === draftSignatureRef.current) return undefined;
     const timer = window.setTimeout(() => {
-      void setSecureItem(feedDraftKey, hasDraft ? JSON.stringify(draft) : "");
-      if (activeUserId) {
-        void supabase.from("post_drafts").upsert({
-          user_id: activeUserId,
-          text: newText,
-          mood: mood || null,
-          is_shadow: Boolean(isShadow),
-          shadow_village: shadowVillage || null,
-          poll_data: pollData || null,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "user_id" });
-      }
-      setDraftAvailable(hasDraft);
-    }, 500);
+      draftSignatureRef.current = signature;
+      const now = Date.now();
+      void setSecureItem(feedDraftKey, JSON.stringify({ ...draft, updatedAt: now })).catch(() => {});
+      // Les requêtes Supabase ne partent qu'à l'appel de then().
+      supabase.from("post_drafts").upsert({
+        user_id: activeUserId,
+        text: newText,
+        mood: mood || null,
+        is_shadow: Boolean(isShadow),
+        shadow_village: shadowVillage || null,
+        poll_data: pollData || null,
+        updated_at: new Date(now).toISOString(),
+      }, { onConflict: "user_id" }).then(({ error }) => {
+        if (error) console.warn("[feed] brouillon non synchronisé :", error.message);
+      }, () => {});
+      setDraftAvailable(hasDraftContent(draft));
+    }, 800);
     return () => window.clearTimeout(timer);
   }, [feedDraftKey, activeUserId, draftReady, newText, mood, isShadow, shadowVillage, pollData]);
   const offlinePostObjectUrlsRef = useRef([]);
@@ -1112,6 +1137,7 @@ export function FeedTab({
   const loadPosts = useCallback(async (opts) => {
     setOfflineFallback(false);
     const rows = await reload(opts);
+    if (rows === undefined) return rows;
     if (rows !== null) {
       releaseOfflinePostUrls();
       return rows;
@@ -1132,6 +1158,9 @@ export function FeedTab({
       return rows;
     }
   }, [activeUserId, profilePostsAuthorId, reload, releaseOfflinePostUrls, setPosts]);
+
+  const feedStateRef = useRef({ count: 0, offline: false });
+  feedStateRef.current = { count: rawPosts.length, offline: offlineFallback };
 
   const checkForNewPosts = useCallback(async () => {
     if (profilePostsAuthorId) {
@@ -1157,7 +1186,7 @@ export function FeedTab({
 
   const showNewPosts = useCallback(async () => {
     const freshRows = await refreshLatest(newestPostCreatedAt);
-    if (freshRows === null) return;
+    if (!freshRows) return;
     setNewPostsCount(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [newestPostCreatedAt, refreshLatest]);
@@ -1475,12 +1504,15 @@ export function FeedTab({
     let cancelled = false;
     (async () => {
       const postIds = postIdsKey.split(",");
-      const { data: reposts } = await supabase
+      const chunks = [];
+      for (let i = 0; i < postIds.length; i += 100) chunks.push(postIds.slice(i, i + 100));
+      const results = await Promise.all(chunks.map((chunk) => supabase
         .from("post_reposts")
         .select("post_id")
         .eq("user_id", activeUserId)
-        .in("post_id", postIds);
-      if (!cancelled && reposts) {
+        .in("post_id", chunk)));
+      const reposts = results.flatMap((result) => result.data || []);
+      if (!cancelled && results.every((result) => !result.error)) {
         setRepostedPosts(Object.fromEntries(reposts.map((r) => [r.post_id, true])));
       }
     })();
@@ -1503,7 +1535,9 @@ export function FeedTab({
     };
     const onOnline = () => {
       resume();
-      void loadPosts({ silent: true }).catch((error) => {
+      const { count, offline } = feedStateRef.current;
+      const refresh = !count || offline ? loadPosts({ silent: true }) : checkForNewPosts();
+      void refresh.catch((error) => {
         console.warn("[offline-content] Reprise du fil impossible :", error);
       });
     };
@@ -1519,7 +1553,7 @@ export function FeedTab({
       window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [activeUserId, loadPosts]);
+  }, [activeUserId, loadPosts, checkForNewPosts]);
 
   useEffect(() => {
     loadPosts();
@@ -1681,7 +1715,7 @@ export function FeedTab({
   /* ---------- Défilement infini ---------- */
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return undefined;
+    if (!el || !hasMore || feedError || typeof IntersectionObserver === "undefined") return undefined;
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -1701,7 +1735,7 @@ export function FeedTab({
 
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, visiblePosts.length]);
+  }, [hasMore, loading, loadingMore, loadMore, feedTab, tagFilter, countryFilter, languageFilter, profilePostsAuthorId, visiblePosts.length, feedError]);
 
   const handleDeletePost = async (postId) => {
     if (!window.confirm("Voulez-vous vraiment supprimer cette publication ?")) return;
@@ -1810,6 +1844,13 @@ export function FeedTab({
           .insert({ post_id: postId, user_id: activeUserId })
           .select("id")
           .single();
+        if (error?.code === "23505") {
+          // Déjà républié ailleurs : on garde l'état actif sans compter deux fois.
+          setPosts((prev) => prev.map((p) => p.id === postId
+            ? { ...p, reposts_count: Math.max(0, (p.reposts_count || 0) - delta) }
+            : p));
+          return;
+        }
         if (error) throw error;
         void notifyPost(post, activeUserId, "repost", repost?.id);
 
@@ -1885,15 +1926,15 @@ export function FeedTab({
           .insert({ post_id: quotePost.id, user_id: activeUserId })
           .select("id")
           .single();
-        if (repostError) {
+        if (repostError && repostError.code !== "23505") {
           await supabase.from("posts").delete().eq("id", data.id).eq("author_id", activeUserId);
           throw repostError;
         }
         setRepostedPosts((previous) => ({ ...previous, [quotePost.id]: true }));
         setPosts((previous) => previous.map((post) => post.id === quotePost.id
-          ? { ...post, reposts_count: (post.reposts_count || 0) + 1 }
+          ? { ...post, reposts_count: (post.reposts_count || 0) + (repostError ? 0 : 1) }
           : post));
-        void notifyPost(quotePost, activeUserId, "repost", repost?.id);
+        if (!repostError) void notifyPost(quotePost, activeUserId, "repost", repost?.id);
       }
       setQuotePost(null);
       setQuoteText("");
@@ -2447,7 +2488,7 @@ export function FeedTab({
     let audioWaveform = null;
     if (audioBlob) {
       audioWaveform = await buildAudioWaveform(audioBlob).catch(() => null);
-      const audioExt = (audioBlob.type || "").includes("mp4") ? "m4a" : "webm";
+      const audioExt = audioFileExtension(audioBlob.type);
       const audioFile = new File([audioBlob], `voice-note.${audioExt}`, {
         type: audioBlob.type || "audio/webm",
       });
@@ -3089,8 +3130,10 @@ export function FeedTab({
             data-author-id={post.author_id}
             className="glass-card baaro-feed-post rounded-2xl p-3 sm:p-5 shadow-xl border flex flex-col gap-3 relative !border-baaro-border"
             style={{ contentVisibility: "auto", containIntrinsicSize: "720px" }}
-            onDoubleClick={() => {
+            onDoubleClick={(event) => {
               if (!activeUserId || post.is_shadow) return;
+              if (!event.currentTarget.contains(event.target)) return;
+              if (event.target.closest?.("button,a,input,textarea,select,label,audio,video,[role=button],[role=menu],[role=slider]")) return;
               window.dispatchEvent(new CustomEvent("baaro:double-like", { detail: { postId: post.id } }));
               showDoubleTapHeart(post.id);
             }}
@@ -3192,7 +3235,7 @@ export function FeedTab({
                       borderColor: COLORS.border,
                     }}
                   >
-                    {post.author_id === activeUserId ? (
+                    {activeUserId && post.author_id === activeUserId ? (
                       <>
                         <button
                           type="button"
@@ -3376,7 +3419,7 @@ export function FeedTab({
                   <Quote size={14} /> Citer
                 </button>
 
-                {post.author_id === activeUserId && (
+                {activeUserId && post.author_id === activeUserId && (
                   <div className="flex shrink-0 items-center gap-1.5 ml-1">
                     <button
                       type="button"
@@ -3530,7 +3573,7 @@ export function FeedTab({
                     >
                       <button type="button" onClick={openAuthor} aria-label={`Voir le profil de ${c.author}`} className="h-7 w-7 shrink-0 rounded-full overflow-hidden bg-zinc-800">
                         <img
-                          src={c.avatar_url ? avatarUrl(c.avatar_url) : (typeof baaroLogo !== "undefined" ? baaroLogo : "")}
+                          src={c.avatar_url ? avatarUrl(c.avatar_url) : baaroLogo}
                           alt=""
                           className="h-full w-full object-cover"
                           loading="lazy"
@@ -3548,7 +3591,7 @@ export function FeedTab({
                             <span className="text-[10px] px-1.5 rounded-full bg-white/10 font-bold">Auteur</span>
                           )}
                           <span className="text-[10px] opacity-50">
-                            {typeof formatPublished === "function" ? formatPublished(c.created_at) : (c.created_at || "").slice(0, 16)}
+                            {formatDate(c.created_at)}
                           </span>
                           {c.updated_at && c.updated_at !== c.created_at && (
                             <span className="text-[10px] opacity-40">(modifié)</span>
@@ -3751,7 +3794,7 @@ export function FeedTab({
               }}
               className="rounded-full border px-4 py-2 text-xs font-semibold !border-baaro-border !text-baaro-ivory"
             >
-              Charger plus de publications
+              {feedError ? "Échec du chargement. Réessayer" : "Charger plus de publications"}
             </button>
           )}
         </div>

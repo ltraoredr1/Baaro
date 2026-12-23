@@ -3,6 +3,7 @@ import { postShareUrl } from "../../lib/shareLinks.js";
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
 import { Bookmark, Check, Share2, UserPlus, X, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { COLORS } from "../../theme.js";
 import { supabase } from "../../supabaseClient.js";
@@ -95,6 +96,37 @@ async function applyFollow(followerId, targetId, wantFollow) {
   throw error;
 }
 
+// Une seule requête « polls » pour toutes les cartes montées ensemble.
+let pollQueue = new Map();
+
+function fetchPollForPost(postId) {
+  return new Promise((resolve, reject) => {
+    if (!pollQueue.size) queueMicrotask(flushPollQueue);
+    pollQueue.set(postId, [...(pollQueue.get(postId) || []), { resolve, reject }]);
+  });
+}
+
+async function flushPollQueue() {
+  const batch = pollQueue;
+  pollQueue = new Map();
+  const ids = [...batch.keys()];
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    let result;
+    try {
+      result = await supabase.from("polls").select("id,question,post_id").in("post_id", chunk);
+    } catch (error) {
+      result = { error };
+    }
+    for (const id of chunk) {
+      for (const waiter of batch.get(id)) {
+        if (result.error) waiter.reject(result.error);
+        else waiter.resolve(result.data?.find((poll) => poll.post_id === id) || null);
+      }
+    }
+  }
+}
+
 /* =========================================================
    1. POLL CARD (Sondages)
    ========================================================= */
@@ -119,13 +151,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
     }
 
     try {
-      const { data: pollRow, error: pollError } = await supabase
-        .from("polls")
-        .select("id,question")
-        .eq("post_id", postId)
-        .maybeSingle();
-
-      if (pollError) throw pollError;
+      const pollRow = await fetchPollForPost(postId);
 
       if (!pollRow) {
         setPoll(null);
@@ -345,7 +371,7 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
         </div>
       </div>
 
-      {showVoters && (
+      {showVoters && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setShowVoters(false)}
@@ -464,7 +490,8 @@ export const PollCard = memo(function PollCard({ postId, user_id }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -533,7 +560,9 @@ export const SocialPostEnhancements = memo(
       if (interactionSaved && isValidAuthUserId(user_id)) {
         void cacheSavedPublication(user_id, post).catch(() => {});
       }
-    }, [interactionSaved, post, user_id]);
+      // Recopie seulement si le contenu change, pas à chaque compteur.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [interactionSaved, post?.id, post?.text, post?.updated_at, user_id]);
 
     const current = useMemo(
       () => REACTIONS.find((item) => item.id === reaction),
@@ -611,6 +640,13 @@ export const SocialPostEnhancements = memo(
 
       if (!post?.id || busy) return;
 
+      let collection = null;
+      if (!saved) {
+        const answer = window.prompt("Classer dans un thème (optionnel)", "");
+        if (answer === null) return; // « Annuler » n'enregistre rien
+        collection = answer.trim().slice(0, 60) || null;
+      }
+
       setBusy(true);
 
       try {
@@ -627,7 +663,6 @@ export const SocialPostEnhancements = memo(
           onInteraction?.(post.id, { saved: false }, 0, user_id);
           void removeCachedPublication(user_id, post.id).catch(() => {});
         } else {
-          const collection = window.prompt("Classer dans un thème (optionnel)", "")?.trim().slice(0, 60) || null;
           const { error } = await supabase
             .from("post_bookmarks")
             .upsert(

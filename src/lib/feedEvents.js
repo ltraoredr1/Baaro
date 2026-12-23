@@ -93,7 +93,9 @@ async function enqueue(userId, payload) {
   if (!syncEnabled()) throw new Error("La synchronisation hors ligne est désactivée.");
   if (!userId) throw new Error("Connectez-vous pour conserver cet événement.");
   await withOfflineQueueLock(`offline-feed-events:${userId}`, async () => {
-    const queue = await loadQueue(userId);
+    let queue = await loadQueue(userId);
+    // Les événements abandonnés ne doivent pas bloquer la file.
+    if (queue.length >= MAX_QUEUE) queue = queue.filter((item) => item?.status !== "dead");
     if (queue.length >= MAX_QUEUE) throw new Error("File des événements offline pleine : synchronisez-la avant de continuer.");
     const eventId = UUID_RE.test(payload.event_id || "") ? payload.event_id : createEventId();
     queue.push({

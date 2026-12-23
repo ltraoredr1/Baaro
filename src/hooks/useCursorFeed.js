@@ -66,7 +66,8 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
         authorId,
       });
 
-      if (generation !== generationRef.current) return null;
+      // undefined = réponse périmée ; null = échec réel.
+      if (generation !== generationRef.current) return undefined;
       if (!reset && cursorRef.current !== requestedCursor) return null;
 
       if (reset) {
@@ -87,7 +88,7 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
         setError(e);
       }
       // En cas d'échec du reset, conserver le fil et son curseur précédents.
-      return null;
+      return generation === generationRef.current ? null : undefined;
     } finally {
       if (!reset && generation === generationRef.current) {
         loadMoreBusyRef.current = false;
