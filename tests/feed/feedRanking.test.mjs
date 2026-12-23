@@ -39,3 +39,15 @@ test("conserve l’ordre d’entrée lorsque deux publications ont le même scor
 
   assert.deepEqual(rankRows(rows, context).map(({ id }) => id), ["first", "second"]);
 });
+
+test("reste stable avec une date ou des compteurs invalides et un contexte incomplet", () => {
+  const malformed = post("malformed", "date-invalide", {
+    likes_count: "NaN",
+    comments_count: -4,
+    reposts_count: Infinity,
+    views_count: null,
+  });
+
+  assert.ok(Number.isFinite(scorePost(malformed)));
+  assert.deepEqual(rankRows([malformed, null]).length, 2);
+});

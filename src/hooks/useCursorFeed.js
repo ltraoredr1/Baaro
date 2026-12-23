@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useLayoutEffect } from "react";
 import { fetchFeedPage } from "../lib/feedPagination.js";
 import { rankRows } from "../lib/feedRanking.js";
 import { dedupeFeedRows, mergeFeedRows, mergeLatestFeedRows } from "../lib/feedState.js";
@@ -11,7 +11,7 @@ import { dedupeFeedRows, mergeFeedRows, mergeLatestFeedRows } from "../lib/feedS
  * - refreshLatest() : ajoute les nouveautés sans perdre les pages chargées
  * - loadMore() : charge la page suivante
  */
-export function useCursorFeed({ onError, authorId = null } = {}) {
+export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}) {
   const [posts, setPosts] = useState([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -22,8 +22,25 @@ export function useCursorFeed({ onError, authorId = null } = {}) {
   const generationRef = useRef(0);
   const refreshVersionRef = useRef(0);
   const loadMoreBusyRef = useRef(false);
+  const scopeRef = useRef(scopeKey);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+
+  // Les droits de visibilité changent avec le compte : vider l'ancien fil et
+  // invalider ses requêtes avant le prochain chargement.
+  useLayoutEffect(() => {
+    if (Object.is(scopeRef.current, scopeKey)) return;
+    scopeRef.current = scopeKey;
+    generationRef.current += 1;
+    refreshVersionRef.current += 1;
+    cursorRef.current = null;
+    loadMoreBusyRef.current = false;
+    setPosts([]);
+    setHasMore(true);
+    setError(null);
+    setLoading(true);
+    setLoadingMore(false);
+  }, [scopeKey]);
 
   const load = useCallback(async ({ reset = false, silent = false } = {}) => {
     // Un reset invalide les anciennes requêtes de pagination. Leur réponse

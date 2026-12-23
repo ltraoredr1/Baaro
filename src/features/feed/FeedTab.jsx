@@ -872,6 +872,7 @@ export function FeedTab({
 }) {
   const propUserId = id || user_id || null;
   const { showToast, showPointsReward } = useToast();
+  const [currentUserId, setCurrentUserId] = useState(propUserId);
 
   const {
     posts: rawPosts,
@@ -885,6 +886,7 @@ export function FeedTab({
     loadMore,
   } = useCursorFeed({
     authorId: profilePostsAuthorId,
+    scopeKey: currentUserId || propUserId || null,
     onError: (error) => handleDbError(error, showToast, "Erreur lors du chargement du fil"),
   });
 
@@ -954,7 +956,6 @@ export function FeedTab({
   const commentChunksRef = useRef([]);
   const commentAutoStopRef = useRef(null);
 
-  const [currentUserId, setCurrentUserId] = useState(propUserId);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const menuTriggerRef = useRef(null);
   const menuPanelRef = useRef(null);

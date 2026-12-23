@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { supabase } from "../supabaseClient.js";
 import { buildInteractionMap } from "./feedInteractionState.js";
 
@@ -52,10 +52,10 @@ export async function fetchFeedInteractions(postIds, userId) {
 export function useFeedInteractions(postIds, userId) {
   const [interactions, setInteractions] = useState(() => new Map());
   const key = [...new Set((postIds || []).filter(Boolean))].join(",");
-  useEffect(() => {
+  useLayoutEffect(() => {
     let cancelled = false;
+    setInteractions(new Map());
     if (!key) {
-      setInteractions(new Map());
       return () => { cancelled = true; };
     }
     fetchFeedInteractions(key.split(","), userId)
