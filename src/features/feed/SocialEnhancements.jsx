@@ -568,7 +568,7 @@ export const SocialPostEnhancements = memo(
           }
           setReaction(null);
           setReactionCount((count) => Math.max(0, count - 1));
-          onInteraction?.(post.id, { reaction: null }, -1);
+          onInteraction?.(post.id, { reaction: null }, -1, user_id);
           return;
         }
 
@@ -583,7 +583,7 @@ export const SocialPostEnhancements = memo(
         setReaction("like");
         setReactionCount((count) => count + 1);
         onLiked?.(post.id);
-        onInteraction?.(post.id, { reaction: "like" }, 1);
+        onInteraction?.(post.id, { reaction: "like" }, 1, user_id);
       } catch (error) {
         console.error("[BAARO] Erreur enregistrement like :", error);
         showToast("Impossible d’enregistrer la réaction", "error");
@@ -624,7 +624,7 @@ export const SocialPostEnhancements = memo(
           if (error) throw error;
 
           setSaved(false);
-          onInteraction?.(post.id, { saved: false });
+          onInteraction?.(post.id, { saved: false }, 0, user_id);
           void removeCachedPublication(user_id, post.id).catch(() => {});
         } else {
           const collection = window.prompt("Classer dans un thème (optionnel)", "")?.trim().slice(0, 60) || null;
@@ -638,7 +638,7 @@ export const SocialPostEnhancements = memo(
           if (error) throw error;
 
           setSaved(true);
-          onInteraction?.(post.id, { saved: true });
+          onInteraction?.(post.id, { saved: true }, 0, user_id);
           onSaved?.(post.id);
           showToast("Favori enregistré. Préparation de sa copie hors ligne…", "info");
           void cacheSavedPublication(user_id, post)
@@ -732,7 +732,7 @@ export const SocialPostEnhancements = memo(
             console.warn("[BAARO] Suivi du partage impossible :", error);
           } else if (share?.id) {
             setShareCount((count) => count + 1);
-            onInteraction?.(post.id, { shareCount: shareCount + 1 });
+            onInteraction?.(post.id, { shareCount: shareCount + 1 }, 0, user_id);
             onShared?.(post.id);
             await sendNotification("share", share.id);
           }

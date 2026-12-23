@@ -1027,6 +1027,8 @@ export function FeedTab({
   const autoLoadsRef = useRef(0);
 
   const activeUserId = currentUserId || propUserId || null;
+  const activeUserIdRef = useRef(activeUserId);
+  activeUserIdRef.current = activeUserId;
 
   const showDoubleTapHeart = useCallback((postId) => {
     setDoubleTapPostId(postId);
@@ -1287,7 +1289,8 @@ export function FeedTab({
     activeUserId
   );
 
-  const handleInteraction = useCallback((postId, changes, likeDelta = 0) => {
+  const handleInteraction = useCallback((postId, changes, likeDelta = 0, mutationUserId = null) => {
+    if (!Object.is(mutationUserId, activeUserIdRef.current)) return;
     patchInteraction(postId, changes);
     if (!likeDelta) return;
     setPosts((previous) => previous.map((p) => p.id === postId
