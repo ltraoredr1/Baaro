@@ -16,6 +16,7 @@ function resized(url, width, quality = 75) {
   const clean = cleanUrl(url);
   if (!RESIZE_ENABLED || typeof clean !== "string") return clean;
   if (!/^https?:\/\//i.test(clean)) return clean;
+  if (clean.includes("X-Amz-Signature=")) return clean; // lien privé signé : ne pas réécrire
   if (/\.(gif|svg|mp4|webm|mov|m4v)(\?|#|$)/i.test(clean)) return clean;
 
   try {

@@ -7,6 +7,8 @@ import {
   isCompatibleMediaMime,
   isCompatibleStoryMime,
 } from "./_lib/story-media-signature.js";
+import { PRIVATE_PREFIX, isPrivateStoryKey, signableKey } from "./_lib/story-private-media.js";
+import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 
 const MAX_BYTES = 500 * 1024 * 1024;
@@ -46,6 +48,49 @@ function getR2() {
       responseChecksumValidation: "WHEN_REQUIRED",
     }),
   };
+}
+
+/** Bucket du fichier : les stories réservées utilisent le bucket privé (celui des Espaces). */
+function getStorage(objectKey) {
+  const r2 = getR2();
+  if (!isPrivateStoryKey(objectKey)) {
+    return { ...r2, urlFor: (key) => (r2.publicBase ? `${r2.publicBase}/${key}` : null) };
+  }
+  const bucket = process.env.R2_SPACE_FILES_BUCKET_NAME;
+  if (!bucket || bucket === r2.bucket) throw new Error("R2_SPACE_FILES_BUCKET_NAME manquant");
+  return { ...r2, bucket, publicBase: PRIVATE_PREFIX, urlFor: (key) => `${PRIVATE_PREFIX}${key}` };
+}
+
+const SIGNED_TTL = 6 * 3600;
+
+/**
+ * Liens temporaires pour les médias privés. L'autorisation vient de la RLS :
+ * la lecture se fait avec le jeton du membre, pas avec la clé serveur.
+ */
+async function signStoryMedia(req, body) {
+  const ids = [...new Set(Array.isArray(body.story_ids) ? body.story_ids.map(String) : [])]
+    .filter((id) => /^[0-9a-f-]{36}$/i.test(id))
+    .slice(0, 100);
+  if (!ids.length) return {};
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anon = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) throw new Error("Clé publique Supabase manquante");
+  const asUser = createClient(url, anon, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: String(req.headers.authorization || "") } },
+  });
+  const { data, error } = await asUser.from("stories").select("author_id, media_url, audio_url").in("id", ids);
+  if (error) throw error;
+  const urls = {};
+  for (const row of data || []) {
+    for (const ref of [row.media_url, row.audio_url]) {
+      const key = signableKey(ref, row.author_id);
+      if (!key) continue;
+      const r2 = getStorage(key);
+      urls[ref] = await getSignedUrl(r2.client, new GetObjectCommand({ Bucket: r2.bucket, Key: key }), { expiresIn: SIGNED_TTL });
+    }
+  }
+  return urls;
 }
 
 function safeExt(value) {
@@ -167,7 +212,8 @@ export default async function handler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Méthode non autorisée" });
 
-  const limiter = await rateLimitAsync(req, { key: "media", max: 30, windowMs: 60_000 });
+  const signing = req.body?.action === "sign_story_media";
+  const limiter = await rateLimitAsync(req, { key: signing ? "media-sign" : "media", max: signing ? 120 : 30, windowMs: 60_000 });
   if (!limiter.ok) {
     Object.entries(limiter.headers || {}).forEach(([k, v]) => res.setHeader(k, v));
     return res.status(limiter.status).json(limiter.body);
@@ -181,6 +227,15 @@ export default async function handler(req, res) {
   catch (e) { return res.status(e.status || 401).json({ ok: false, error: e.message || "Non authentifié" }); }
 
   const body = req.body || {};
+
+  if (signing) {
+    try {
+      return res.status(200).json({ ok: true, urls: await signStoryMedia(req, body), expiresIn: SIGNED_TTL });
+    } catch (e) {
+      console.error("[media:sign_story_media]", e);
+      return res.status(500).json({ ok: false, error: "Média indisponible" });
+    }
+  }
 
   if (body.action === "moderate_comment") {
     try {
@@ -363,8 +418,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: "Chemin média invalide" });
     }
     try {
-      const r2 = getR2();
-      const publicUrl = r2.publicBase ? `${r2.publicBase}/${objectKey}` : null;
+      const r2 = getStorage(objectKey);
+      const publicUrl = r2.urlFor(objectKey);
 
       // Garde-fou : on ne supprime jamais un fichier déjà référencé par une
       // vidéo, une story ou un highlight (réponse réseau ambiguë après une
@@ -418,9 +473,9 @@ export default async function handler(req, res) {
     }
     let r2;
     try {
-      r2 = getR2();
+      r2 = getStorage(objectKey);
       if (!r2.publicBase) throw new Error("R2_PUBLIC_BASE_URL manquante");
-      const expectedUrl = `${r2.publicBase}/${objectKey}`;
+      const expectedUrl = r2.urlFor(objectKey);
       if (publicUrl !== expectedUrl) return res.status(400).json({ ok: false, error: "URL média invalide" });
 
       // La taille réelle R2 est autoritaire : ne pas se fier au poids déclaré par le client.
@@ -516,10 +571,11 @@ export default async function handler(req, res) {
 
   try {
     const contentType = String(body.contentType || "application/octet-stream").trim().slice(0, 150);
-    const r2 = getR2();
-    if (!r2.publicBase) throw new Error("R2_PUBLIC_BASE_URL manquante");
     const ext = safeExt(body.extension);
-    const key = `${folder}/${user.id}/${crypto.randomUUID()}.${ext}`;
+    const prefix = body.private === true && folder === "stories" ? "private-" : "";
+    const key = `${folder}/${user.id}/${prefix}${crypto.randomUUID()}.${ext}`;
+    const r2 = getStorage(key);
+    if (!r2.publicBase) throw new Error("R2_PUBLIC_BASE_URL manquante");
     const command = new PutObjectCommand({
       Bucket: r2.bucket,
       Key: key,
@@ -533,10 +589,11 @@ export default async function handler(req, res) {
       ok: true,
       uploadUrl,
       path: key,
-      publicUrl: `${r2.publicBase}/${key}`,
+      publicUrl: r2.urlFor(key),
     });
   } catch (e) {
     console.error("[media]", e);
-    return res.status(500).json({ ok: false, error: "Service média indisponible" });
+    const missingPrivate = String(e?.message || "").startsWith("R2_SPACE_FILES_BUCKET_NAME");
+    return res.status(500).json({ ok: false, error: missingPrivate ? "Stockage privé non configuré : publie en « Tout le monde »." : "Service média indisponible" });
   }
 }

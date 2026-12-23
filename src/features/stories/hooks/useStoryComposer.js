@@ -224,7 +224,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
         const kind = mediaKinds[i] || {};
         const label = mediaItems.length > 1 ? `Envoi ${i + 1}/${mediaItems.length}` : 'Envoi';
         setProgress(`${label}…`);
-        const asset = await uploadStoryMedia(mediaItems[i].file, userId, kind.mime, (pct) => setProgress(`${label} · ${pct} %`));
+        const asset = await uploadStoryMedia(mediaItems[i].file, userId, kind.mime, (pct) => setProgress(`${label} · ${pct} %`), visibility !== 'public');
         uploaded.push(asset);
         uploadedAssets.push(asset);
       }
@@ -235,7 +235,7 @@ export function useStoryComposer({ userId, setError, onCreated }) {
           throw new Error(`Le fichier audio doit faire au maximum ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} Mo.`);
         }
         setProgress('Envoi du son…');
-        const audioAsset = await uploadStoryAudio(audio.file, userId, (pct) => setProgress(`Envoi du son · ${pct} %`));
+        const audioAsset = await uploadStoryAudio(audio.file, userId, (pct) => setProgress(`Envoi du son · ${pct} %`), visibility !== 'public');
         uploaded.push(audioAsset);
         resolvedAudio = { ...audio, audio_url: audioAsset.url };
       }

@@ -121,6 +121,7 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
   let imageQuality = DEFAULT_QUALITY;
   let maxBytes = null;
   let signal = null;
+  let isPrivate = false;
 
   if (typeof folderOrOptions === "string") {
     folder = folderOrOptions;
@@ -131,6 +132,7 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
         ? folderOrOptions.onProgress
         : null;
     signal = folderOrOptions.signal || null;
+    isPrivate = folderOrOptions.private === true;
     if (folderOrOptions.compress === false) compress = false;
     if (folderOrOptions.maxImageSide) maxImageSide = folderOrOptions.maxImageSide;
     if (folderOrOptions.imageQuality) imageQuality = folderOrOptions.imageQuality;
@@ -181,7 +183,7 @@ export async function uploadExternalMedia(inputFile, folderOrOptions = "posts") 
     let currentPrep = null;
     try {
       currentPrep = await callMediaApi(
-        { action: "prepare", folder, extension: ext, size, contentType, fileName },
+        { action: "prepare", folder, extension: ext, size, contentType, fileName, private: isPrivate },
         token
       );
       if (!currentPrep.ok) throw new Error(currentPrep.error || "prepare failed");
@@ -251,6 +253,7 @@ function resized(url, width, quality = 75) {
   const clean = cleanUrl(url);
   if (!RESIZE_ENABLED || typeof clean !== "string") return clean;
   if (!/^https?:\/\//i.test(clean)) return clean;
+  if (clean.includes("X-Amz-Signature=")) return clean; // lien privé signé : ne pas réécrire
   if (/\.(gif|svg|mp4|webm|mov|m4v)(\?|#|$)/i.test(clean)) return clean;
   try {
     const { origin, pathname, search } = new URL(clean);
@@ -294,4 +297,13 @@ export function feedImageUrl(url) {
 
 export function fullImageUrl(url) {
   return resized(url, 1600, 80);
+}
+
+/** Liens temporaires des médias privés d'un lot de stories : { référence: url }. */
+export async function signStoryMedia(storyIds) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) return { urls: {}, expiresIn: 0 };
+  const data = await callMediaApi({ action: "sign_story_media", story_ids: storyIds }, session.access_token);
+  if (!data?.ok) throw new Error(data?.error || "Média indisponible");
+  return { urls: data.urls || {}, expiresIn: Number(data.expiresIn) || 0 };
 }
