@@ -5,6 +5,7 @@ import { payCheckout } from "../../lib/payCheckout.js";
 import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { useRelationChange } from "../friends/relationEvents.js";
 import {
+  Bell,
   X,
   Trash2,
   MoreHorizontal,
@@ -70,6 +71,8 @@ import { VideoTranslateControls } from "@/components/VideoTranslateControls.jsx"
 import { GuestBanner } from "@/components/GuestBanner.jsx";
 import StoriesRail from "./StoriesRail.jsx";
 import VideoSuggestions from "./VideoSuggestions.jsx";
+import FeedSearch from "./FeedSearch.jsx";
+import PostQueue, { toLocalInput } from "./PostQueue.jsx";
 import { FloatingCreateButton } from "@/components/FloatingCreateButton.jsx";
 import { LazyImage, LazyVideo } from "@/components/LazyMedia.jsx";
 import CreateHub from "@/features/create/CreateHub.jsx";
@@ -1271,20 +1274,6 @@ export function FeedTab({
     setNewPostsCount(0);
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [profilePostsAuthorId]);
-  const weeklyTrends = useMemo(() => {
-    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const counts = new Map();
-    for (const post of posts) {
-      const createdAt = Date.parse(post.created_at || "");
-      if (!Number.isFinite(createdAt) || createdAt < cutoff) continue;
-      const tags = new Set((String(post.text || "").match(/#[\p{L}_][\p{L}\p{N}_]*/gu) || [])
-        .map((tag) => tag.slice(1).toLocaleLowerCase("fr")));
-      for (const tag of tags) counts.set(tag, (counts.get(tag) || 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"))
-      .slice(0, 6);
-  }, [posts]);
   const availableCountries = useMemo(() => {
     const flags = new Set(posts.map((post) => post.flag).filter(Boolean));
     COUNTRIES.filter((country) => PRIORITY_COUNTRIES.includes(country.code))
@@ -1313,6 +1302,15 @@ export function FeedTab({
       return;
     }
     setUndoHide({ type, id });
+  };
+
+  const toggleAlert = async (authorId) => {
+    const add = !hidden.alert.has(authorId);
+    const ok = await setHiddenState("alert", [authorId], add);
+    showToast(
+      ok ? (add ? "Vous serez alerté de ses publications" : "Alertes coupées") : "Impossible de modifier les alertes",
+      ok ? "success" : "error"
+    );
   };
 
   const openedRef = useRef(new Set());
@@ -2529,36 +2527,7 @@ export function FeedTab({
     setIsCreateOpen?.(true);
   };
 
-  const publishPost = async () => {
-    const village = shadowVillage.trim().slice(0, 80);
-
-    if (isShadow && village.length < 2) {
-      throw new Error("Indique ton village ou ta ville pour publier en Ombre.");
-    }
-
-    if (audioBlob && audioBlob.size > MAX_MEDIA_BYTES) {
-      throw new Error(`Note vocale trop lourde (max ${Math.round(MAX_MEDIA_BYTES / 1024 / 1024)} Mo)`);
-    }
-
-    const requestSignature = postRequestFingerprint({
-      userId: activeUserId, text: newText, mood, isShadow, shadowVillage: isShadow ? shadowVillage.trim() : "",
-      subscribersOnly: subscribersOnly && !isShadow, alsoStory, pollData,
-      media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
-      audio: audioBlob ? [audioBlob.type, audioBlob.size] : null,
-    });
-    const requestStorageKey = `baaro:post-publish:v1:${activeUserId}`;
-    let requestId = postRequestRef.current?.signature === requestSignature
-      ? postRequestRef.current.id : null;
-    if (!requestId) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(requestStorageKey) || "null");
-        if (saved?.signature === requestSignature && saved?.id) requestId = saved.id;
-      } catch { /* stockage indisponible : reprise en mémoire */ }
-    }
-    if (!requestId) requestId = newPostRequestId();
-    postRequestRef.current = { signature: requestSignature, id: requestId };
-    try { localStorage.setItem(requestStorageKey, JSON.stringify({ signature: requestSignature, id: requestId })); } catch { /* stockage optionnel */ }
-
+  const uploadComposerMedia = async () => {
     const uploadItems = mediaItems.map((item) => ({ id: item.id, file: item.file, type: item.kind || "image" }));
     let audioWaveform = null;
     if (audioBlob) {
@@ -2606,6 +2575,40 @@ export function FeedTab({
       await Promise.all(uploaded.map((asset) => discardUploadedMedia(asset.path)));
       throw failedUpload.reason;
     }
+    return uploaded;
+  };
+
+  const publishPost = async () => {
+    const village = shadowVillage.trim().slice(0, 80);
+
+    if (isShadow && village.length < 2) {
+      throw new Error("Indique ton village ou ta ville pour publier en Ombre.");
+    }
+
+    if (audioBlob && audioBlob.size > MAX_MEDIA_BYTES) {
+      throw new Error(`Note vocale trop lourde (max ${Math.round(MAX_MEDIA_BYTES / 1024 / 1024)} Mo)`);
+    }
+
+    const requestSignature = postRequestFingerprint({
+      userId: activeUserId, text: newText, mood, isShadow, shadowVillage: isShadow ? shadowVillage.trim() : "",
+      subscribersOnly: subscribersOnly && !isShadow, alsoStory, pollData,
+      media: mediaItems.map(({ file }) => [file.name, file.type, file.size, file.lastModified]),
+      audio: audioBlob ? [audioBlob.type, audioBlob.size] : null,
+    });
+    const requestStorageKey = `baaro:post-publish:v1:${activeUserId}`;
+    let requestId = postRequestRef.current?.signature === requestSignature
+      ? postRequestRef.current.id : null;
+    if (!requestId) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(requestStorageKey) || "null");
+        if (saved?.signature === requestSignature && saved?.id) requestId = saved.id;
+      } catch { /* stockage indisponible : reprise en mémoire */ }
+    }
+    if (!requestId) requestId = newPostRequestId();
+    postRequestRef.current = { signature: requestSignature, id: requestId };
+    try { localStorage.setItem(requestStorageKey, JSON.stringify({ signature: requestSignature, id: requestId })); } catch { /* stockage optionnel */ }
+
+    const uploaded = await uploadComposerMedia();
     const first = uploaded[0] || null;
     const cleanText = String(newText || "").trim() + (mood ? ` (Humeur: ${mood})` : "");
 
@@ -2726,6 +2729,68 @@ export function FeedTab({
     loadPosts({ silent: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const [queueVersion, setQueueVersion] = useState(0);
+  const [scheduleAt, setScheduleAt] = useState("");
+
+  /** Enregistre un brouillon (sans date) ou programme la publication. */
+  const handleQueue = async (publishAt) => {
+    if (publishLockRef.current || submitting || !activeUserId) return;
+    if (isShadow || pollData?.question?.trim() || alsoStory) {
+      showToast("Ombre, sondage et story ne sont pas disponibles en brouillon ou programmation", "info");
+      return;
+    }
+    if (!newText.trim() && !mediaItems.length && !audioBlob) return;
+    if (publishAt && !(publishAt.getTime() > Date.now())) {
+      showToast("Choisissez une date à venir", "info");
+      return;
+    }
+    publishLockRef.current = true;
+    setSubmitting(true);
+    let uploaded = [];
+    try {
+      uploaded = await uploadComposerMedia();
+      const { error } = await supabase.from("post_queue").insert({
+        user_id: activeUserId,
+        text: newText.trim() + (mood ? ` (Humeur: ${mood})` : ""),
+        media_urls: uploaded,
+        audience: subscribersOnly ? "subscribers" : "public",
+        publish_at: publishAt?.toISOString() || null,
+      });
+      if (error) {
+        // Échec SQL confirmé : on retire les médias envoyés.
+        if (/^[0-9A-Z]{5}$/.test(String(error.code || ""))) {
+          await Promise.all(uploaded.map((asset) => discardUploadedMedia(asset.path)));
+        }
+        throw error;
+      }
+      resetComposer();
+      setScheduleAt("");
+      setQueueVersion((value) => value + 1);
+      showToast(publishAt ? "Publication programmée" : "Brouillon enregistré", "success");
+    } catch (error) {
+      handleDbError(error, showToast, "Enregistrement impossible");
+    } finally {
+      setUploadProgress(null);
+      publishLockRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  // Publie les programmations échues (utile si pg_cron n'est pas actif).
+  useEffect(() => {
+    if (!activeUserId) return undefined;
+    let active = true;
+    supabase.rpc("publish_my_due_posts").then(({ data, error }) => {
+      if (active && !error && data > 0) {
+        setQueueVersion((value) => value + 1);
+        void loadPosts({ silent: true });
+      }
+    }, () => {});
+    return () => { active = false; };
+    // Une fois par compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeUserId]);
 
   const handlePublish = async () => {
     const hasText = Boolean(newText.trim());
@@ -2905,6 +2970,29 @@ export function FeedTab({
                   {mediaItems.length === 0 ? " (ajoutez une photo ou une vidéo)" : ""}
                 </span>
               </label>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <button type="button" disabled={submitting || !canPublish} onClick={() => void handleQueue(null)} className="underline disabled:opacity-50 !text-baaro-muted">
+                  Enregistrer en brouillon
+                </button>
+                <input
+                  type="datetime-local"
+                  aria-label="Date de programmation"
+                  value={scheduleAt}
+                  min={toLocalInput(Date.now())}
+                  onChange={(event) => setScheduleAt(event.target.value)}
+                  className="rounded border bg-transparent px-1 py-0.5 !border-baaro-border !text-baaro-ivory"
+                />
+                <button type="button" disabled={submitting || !canPublish || !scheduleAt} onClick={() => void handleQueue(new Date(scheduleAt))} className="font-bold disabled:opacity-50 !text-baaro-gold">
+                  Programmer
+                </button>
+              </div>
+              <PostQueue
+                userId={activeUserId}
+                version={`${queueVersion}:${Boolean(isCreateOpen)}`}
+                showToast={showToast}
+                onPublished={() => { showToast("Publication créée !", "success"); void loadPosts({ silent: true }); }}
+              />
 
               {mediaItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
@@ -3099,25 +3187,7 @@ export function FeedTab({
         ))}
       </div>}
 
-      {!profilePostsAuthorId && weeklyTrends.length > 0 && (
-        <section className="rounded-xl border p-3 !border-baaro-border !bg-baaro-surface"  aria-label="Tendances de la semaine">
-          <div className="text-[11px] uppercase tracking-wide font-bold mb-2 !text-baaro-muted" >Tendances de la semaine · posts chargés</div>
-          <div className="flex gap-2 overflow-x-auto">
-            {weeklyTrends.map(([tag, count]) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => { autoLoadsRef.current = 0; setTagFilter(tag); }}
-                className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:bg-white/5"
-                style={{ borderColor: tagFilter === tag ? COLORS.teal : COLORS.border, color: tagFilter === tag ? COLORS.teal : COLORS.ivory }}
-                aria-label={`Filtrer par hashtag ${tag}, ${count} publications`}
-              >
-                #{tag} <span className="opacity-60">{count}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {!profilePostsAuthorId && <FeedSearch hiddenAuthors={hidden.author} hiddenPosts={hidden.post} />}
 
       {!profilePostsAuthorId && <div className="grid grid-cols-2 gap-2">
         <select
@@ -3392,6 +3462,16 @@ export function FeedTab({
                       >
                         <EyeOff size={14} /> Pas intéressé
                       </button>
+                      {activeUserId && post.author_id && !post.is_shadow && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setMenuOpenId(null); void toggleAlert(post.author_id); }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
+                        >
+                          <Bell size={14} /> {hidden.alert.has(post.author_id) ? "Couper les alertes" : "M’alerter s’il publie"}
+                        </button>
+                      )}
                       {post.author_id && !post.is_shadow && !profilePostsAuthorId && (
                         <button
                           type="button"

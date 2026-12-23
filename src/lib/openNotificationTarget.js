@@ -61,7 +61,7 @@ export function notificationTargetUrl({ type, source_id: source, actor_id: actor
   ) {
     return `/?story=${encodeURIComponent(source)}`;
   }
-  if (["like", "reaction", "comment", "comment_reply", "comment_like", "comment_mention", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
+  if (["new_post", "like", "reaction", "comment", "comment_reply", "comment_like", "comment_mention", "share", "repost", "post_share", "post_repost", "poll_vote"].includes(kind) && source) {
     return `/?post=${source}${openComments}`;
   }
   if (kind === "message" || kind === "missed_call") return `/?open_message=1&conversation=${source || ""}`;

@@ -50,6 +50,9 @@ function messageForNotification(notification, profile) {
   const label = actorLabel(profile);
 
   switch (String(notification.type || "").toLowerCase()) {
+    case "new_post":
+      return `${label} a publié`;
+
     case "follow":
       return `${label} a commencé à vous suivre`;
 

@@ -4,10 +4,11 @@ import { supabase } from "../supabaseClient.js";
 const TARGETS = {
   post: { table: "post_hidden", column: "post_id" },
   author: { table: "feed_muted_authors", column: "author_id" },
+  alert: { table: "author_post_alerts", column: "author_id" },
 };
-const empty = () => ({ post: new Set(), author: new Set() });
+const empty = () => ({ post: new Set(), author: new Set(), alert: new Set() });
 
-/** Publications et auteurs masqués du compte actif. */
+/** Préférences du fil : publications masquées, auteurs masqués, alertes. */
 export function useFeedHidden(userId) {
   const [hidden, setHidden] = useState(empty);
   const userRef = useRef(userId);
