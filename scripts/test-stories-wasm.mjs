@@ -14,9 +14,9 @@ const [{ instance: policy }, { instance: media }] = await Promise.all([
 const validate = policy.exports.story_validate;
 assert.equal(typeof validate, 'function', 'export Rust story_validate');
 assert.equal(validate(0, 0n, 0n), 0, 'story texte immédiate');
-assert.equal(validate(10, 104857600n, 2592000000n), 0, 'limites inclusives');
+assert.equal(validate(10, 524288000n, 2592000000n), 0, 'limites inclusives');
 assert.equal(validate(11, 0n, 0n), 1, 'trop de médias');
-assert.equal(validate(1, 104857601n, 0n), 2, 'média trop volumineux');
+assert.equal(validate(1, 524288001n, 0n), 2, 'média trop volumineux');
 assert.equal(validate(1, 0n, 59999n), 3, 'date trop proche');
 assert.equal(validate(1, 0n, 2592000001n), 3, 'date trop éloignée');
 
