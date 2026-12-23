@@ -49,7 +49,12 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
     if (!reset && (loadMoreBusyRef.current || !cursorRef.current)) return null;
 
     const requestedCursor = reset ? null : cursorRef.current;
-    if (!reset) loadMoreBusyRef.current = true;
+    if (reset) {
+      loadMoreBusyRef.current = false;
+      setLoadingMore(false);
+    } else {
+      loadMoreBusyRef.current = true;
+    }
 
     setError(null);
     if (reset && !silent) setLoading(true);
@@ -84,7 +89,7 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
       // En cas d'échec du reset, conserver le fil et son curseur précédents.
       return null;
     } finally {
-      if (!reset) {
+      if (!reset && generation === generationRef.current) {
         loadMoreBusyRef.current = false;
         setLoadingMore(false);
       }

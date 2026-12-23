@@ -64,10 +64,25 @@ function createEventId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 async function insertFeedEvent(userId, item, eventId) {
-  const { error } = await supabase.from("feed_events").upsert(
-    { id: eventId, post_id: item.p_post_id, user_id: userId, event_type: item.p_event_type },
-    { onConflict: "id", ignoreDuplicates: true }
-  );
+  const duration = Number(item?.p_duration_seconds);
+  const row = {
+    id: eventId,
+    post_id: item.p_post_id,
+    user_id: userId,
+    event_type: item.p_event_type,
+    duration_seconds: Number.isFinite(duration) ? Math.max(0, Math.min(Math.trunc(duration), 86400)) : 0,
+  };
+  let { error } = await supabase.from("feed_events").upsert(row, {
+    onConflict: "id",
+    ignoreDuplicates: true,
+  });
+  if (error && (error.code === "42703" || /duration_seconds.*(column|schema cache)|column.*duration_seconds/i.test(error.message || ""))) {
+    // Continue à enregistrer le reste de l’événement sur une base non migrée.
+    ({ error } = await supabase.from("feed_events").upsert(
+      Object.fromEntries(Object.entries(row).filter(([column]) => column !== "duration_seconds")),
+      { onConflict: "id", ignoreDuplicates: true }
+    ));
+  }
   if (error) throw error;
 }
 function schedule(delay) {
@@ -180,7 +195,7 @@ export async function recordFeedEvent(postId, eventType, durationSeconds = 0) {
   const payload = {
     p_post_id: postId,
     p_event_type: eventType,
-    p_duration_seconds: Math.max(0, Math.min(Number(durationSeconds) || 0, 86400)),
+    p_duration_seconds: Math.max(0, Math.min(Math.trunc(Number(durationSeconds) || 0), 86400)),
     event_id: createEventId(),
   };
   let userId;

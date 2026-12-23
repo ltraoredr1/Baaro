@@ -873,6 +873,7 @@ export function FeedTab({
   const propUserId = id || user_id || null;
   const { showToast, showPointsReward } = useToast();
   const [currentUserId, setCurrentUserId] = useState(propUserId);
+  const authHydrationRef = useRef(0);
 
   const {
     posts: rawPosts,
@@ -1327,13 +1328,19 @@ export function FeedTab({
 
   useEffect(() => {
     let mounted = true;
+    const hydrationVersion = authHydrationRef.current;
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted && session?.user?.id) setCurrentUserId(session.user.id);
-    });
+      if (mounted && authHydrationRef.current === hydrationVersion) {
+        setCurrentUserId(session?.user?.id || null);
+      }
+    }).catch(() => {});
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setCurrentUserId(session?.user?.id || null);
+      if (mounted) {
+        authHydrationRef.current += 1;
+        setCurrentUserId(session?.user?.id || null);
+      }
     });
     return () => {
       mounted = false;
@@ -3321,6 +3328,7 @@ export function FeedTab({
 
             <PollCard postId={post.id} user_id={activeUserId} />
             <SocialPostEnhancements
+              key={`${activeUserId || "guest"}:${post.id}`}
               post={post}
               user_id={activeUserId}
               interaction={{

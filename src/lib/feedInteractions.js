@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient.js";
 import { buildInteractionMap } from "./feedInteractionState.js";
 
@@ -51,20 +51,38 @@ export async function fetchFeedInteractions(postIds, userId) {
 
 export function useFeedInteractions(postIds, userId) {
   const [interactions, setInteractions] = useState(() => new Map());
+  const patchVersionRef = useRef(0);
+  const patchesRef = useRef(new Map());
   const key = [...new Set((postIds || []).filter(Boolean))].join(",");
   useLayoutEffect(() => {
     let cancelled = false;
     setInteractions(new Map());
+    patchesRef.current = new Map();
     if (!key) {
       return () => { cancelled = true; };
     }
+    const requestVersion = patchVersionRef.current;
     fetchFeedInteractions(key.split(","), userId)
-      .then((next) => { if (!cancelled) setInteractions(next); })
+      .then((next) => {
+        if (cancelled) return;
+        for (const [postId, patch] of patchesRef.current) {
+          if (patch.version > requestVersion) {
+            next.set(postId, { ...next.get(postId), ...patch.changes });
+          }
+        }
+        setInteractions(next);
+      })
       .catch((error) => { console.warn("[feed] interactions", error); });
     return () => { cancelled = true; };
   }, [key, userId]);
   // Mise à jour locale pour que l'état survive aux changements d'onglet
   const patch = useCallback((postId, changes) => {
+    const version = ++patchVersionRef.current;
+    const previousPatch = patchesRef.current.get(postId);
+    patchesRef.current.set(postId, {
+      version,
+      changes: { ...previousPatch?.changes, ...changes },
+    });
     setInteractions((previous) => new Map(previous).set(postId, {
       reactionCount: 0, reaction: null, shareCount: 0, saved: false,
       ...previous.get(postId), ...changes,
