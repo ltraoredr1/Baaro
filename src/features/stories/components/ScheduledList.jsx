@@ -3,6 +3,10 @@ import { COLORS as C } from '../../../theme.js';
 
 export function ScheduledList({ items, onCancel }) {
   if (!items.length) return null;
+  const cancel = async (story) => {
+    if (!window.confirm('Annuler cette programmation ?')) return;
+    try { await onCancel(story); } catch (e) { window.alert(`Annulation impossible : ${e?.message || 'réessaie.'}`); }
+  };
   return (
     <div className="rounded-2xl p-3 border space-y-2 !bg-baaro-surface !border-baaro-border" >
       <div className="flex items-center gap-2 text-xs font-bold !text-baaro-gold" >
@@ -15,7 +19,7 @@ export function ScheduledList({ items, onCancel }) {
             {' · '}
             {s.caption?.trim() ? s.caption.slice(0, 30) : s.media_type === 'text' ? 'Story' : s.media_type}
           </span>
-          <button onClick={() => window.confirm('Annuler cette programmation ?') && onCancel(s)} className="text-red-300 underline shrink-0">
+          <button onClick={() => cancel(s)} className="text-red-300 underline shrink-0">
             Annuler
           </button>
         </div>

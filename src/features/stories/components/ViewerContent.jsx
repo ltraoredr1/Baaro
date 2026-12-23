@@ -110,6 +110,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, videoMute
         story.media_type === 'video' ? (
 <>
           <video
+            key={story.id}
             ref={videoRef}
             src={story.media_url}
             className="w-full h-full object-contain"
@@ -141,6 +142,7 @@ export function ViewerContent({ story, userId, viewer, cart, videoRef, videoMute
         ) : (
           <>
             <img
+              key={story.id}
               src={story.media_url}
               alt="story content"
               loading="eager"

@@ -52,7 +52,7 @@ export function StoryCard({ story: s, isMine, counts, onOpen }) {
       )}
 
       <div className="text-[11px] opacity-60 flex items-center justify-between gap-2 z-10">
-        <span>{new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        <span>{new Date(s.publish_at || s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         {isMine && <span>👁 {counts ? counts.views : '—'} · ❤️ {counts ? counts.likes : '—'}</span>}
       </div>
     </button>

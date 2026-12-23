@@ -20,6 +20,28 @@ export function StoryViewer({
   const [audioNeedsTap, setAudioNeedsTap] = useState(false);
   const [videoMuted, setVideoMuted] = useState(true);
   const story = viewer.currentStory;
+  const pressedAt = useRef(0);
+  const longPress = useRef(false);
+
+  const isControl = (target) => target.closest?.('input, textarea, select, button, a, audio, [contenteditable="true"]');
+  const holdStart = (event) => {
+    if (isControl(event.target)) return;
+    pressedAt.current = Date.now();
+    longPress.current = false;
+    viewer.setIsPaused(true);
+  };
+  const holdEnd = (event) => {
+    if (isControl(event.target)) return;
+    if (pressedAt.current) longPress.current = Date.now() - pressedAt.current > 350;
+    pressedAt.current = 0;
+    if (document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) return;
+    viewer.setIsPaused(false);
+  };
+  // Relâcher un appui long ne doit pas changer de story.
+  const tap = (go) => () => {
+    if (longPress.current) { longPress.current = false; return; }
+    go();
+  };
 
   const toggleVideoSound = () => {
     const video = videoRef.current;
@@ -60,14 +82,11 @@ export function StoryViewer({
       <div
         className="relative w-full h-full sm:w-[420px] sm:h-[85vh] sm:rounded-2xl overflow-hidden bg-zinc-950 shadow-2xl flex flex-col justify-between border border-zinc-800/50"
         onClick={(e) => e.stopPropagation()}
-        onMouseDown={() => viewer.setIsPaused(true)}
-        onMouseUp={() => viewer.setIsPaused(false)}
-        onTouchStart={() => viewer.setIsPaused(true)}
-        onTouchEnd={(event) => {
-          const typing = 'input, textarea, [contenteditable="true"]';
-          if (event.target.closest?.(typing) || document.activeElement?.matches?.(typing)) return;
-          viewer.setIsPaused(false);
-        }}
+        onMouseDown={holdStart}
+        onMouseUp={holdEnd}
+        onTouchStart={holdStart}
+        onTouchEnd={holdEnd}
+        onTouchCancel={holdEnd}
       >
         {story.audio_url && (
           <>
@@ -122,8 +141,8 @@ export function StoryViewer({
           onOpenProduct={onOpenProduct}
         />
 
-        <div role="button" tabIndex={0} aria-label="Précédent" className="absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={viewer.previous} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") { e.preventDefault(); viewer.previous(); } }} />
-        <div role="button" tabIndex={0} aria-label="Suivant" className="absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={viewer.next} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); viewer.next(); } }} />
+        <div role="button" tabIndex={0} aria-label="Précédent" className="absolute inset-y-0 left-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.previous)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") { e.preventDefault(); viewer.previous(); } }} />
+        <div role="button" tabIndex={0} aria-label="Suivant" className="absolute inset-y-0 right-0 w-1/3 z-20 cursor-pointer" onClick={tap(viewer.next)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); viewer.next(); } }} />
 
         {!readOnly && actions && (
           <div className="absolute bottom-0 inset-x-0 z-30 p-4 pt-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-2">

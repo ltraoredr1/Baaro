@@ -95,6 +95,17 @@ export function useStories(userId, setError) {
     };
   }, [load]);
 
+  // Retire les stories arrivées à expiration pendant que l'écran reste ouvert.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setStories((prev) => {
+        const live = prev.filter((s) => !(Date.parse(s.expires_at) <= Date.now()));
+        return live.length === prev.length ? prev : live;
+      });
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     const ids = stories
       .filter((s) => s.author_id === userId)

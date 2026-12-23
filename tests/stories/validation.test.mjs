@@ -19,12 +19,12 @@ function fakeFile(name, type, bytes, size = bytes.length) {
 
 test('metadata accepts text, single item and exact limits', () => {
   assert.equal(validateStoryMetadataJs({ fileCount: 0, maxFileBytes: 0, publishDelayMs: 0 }), 0);
-  assert.equal(validateStoryMetadataJs({ fileCount: 10, maxFileBytes: 100 * MiB, publishDelayMs: 30 * 86_400_000 }), 0);
+  assert.equal(validateStoryMetadataJs({ fileCount: 10, maxFileBytes: 500 * MiB, publishDelayMs: 30 * 86_400_000 }), 0);
 });
 
 test('metadata rejects overflow count, size and scheduling', () => {
   assert.equal(validateStoryMetadataJs({ fileCount: 11, maxFileBytes: 0, publishDelayMs: 0 }), 1);
-  assert.equal(validateStoryMetadataJs({ fileCount: 1, maxFileBytes: 100 * MiB + 1, publishDelayMs: 0 }), 2);
+  assert.equal(validateStoryMetadataJs({ fileCount: 1, maxFileBytes: 500 * MiB + 1, publishDelayMs: 0 }), 2);
   assert.equal(validateStoryMetadataJs({ fileCount: 1, maxFileBytes: 0, publishDelayMs: 59_999 }), 3);
   assert.equal(validateStoryMetadataJs({ fileCount: 1, maxFileBytes: 0, publishDelayMs: 30 * 86_400_000 + 1 }), 3);
 });

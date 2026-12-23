@@ -119,7 +119,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
 
     if (s.author_id === id) {
       data.loadCounts(s.id);
-    } else if (id && !pastViewerStories) {
+    } else if (id) {
       await recordStoryView(s.id, id);
     }
   });
@@ -154,6 +154,12 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
     mutedAuthors.hide(story.author_id);
     setNotice(`Les stories de ${authorName} sont masquées. Tu peux les réafficher dans « Auteurs masqués ».`);
   }, [id, closeViewer, mutedAuthors.hide]);
+
+  // Pause tant qu'une fenêtre est ouverte par-dessus la visionneuse.
+  const overlayOpen = !!(highlightTarget || insights || engagement || actions.pendingRemoval);
+  useEffect(() => {
+    viewer.setIsPaused(overlayOpen);
+  }, [overlayOpen]);
 
   // Ouvre le viewer dès que la liste « past » est posée
   useEffect(() => {
@@ -329,7 +335,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
         counts={data.counts}
         onOpen={(i) => {
           setPastViewerStories(null);
-          viewer.open(i);
+          viewer.open(visibleStories[i]);
         }}
         onCreate={id ? toggleComposer : undefined}
         composerOpen={composer.isOpen}

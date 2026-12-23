@@ -380,6 +380,10 @@ export default async function handler(req, res) {
             : []),
           admin.from("stories").select("id").eq("media_url", publicUrl).limit(1),
           admin.from("story_highlight_items").select("id").eq("media_url", publicUrl).limit(1),
+          ...(folder === "stories"
+            ? ["stories", "story_highlight_items", "story_replies"].map((table) =>
+                admin.from(table).select("id").eq("audio_url", publicUrl).limit(1))
+            : []),
         ]);
         const failedCheck = checks.find(({ error }) => error);
         if (failedCheck) throw failedCheck.error;
@@ -447,10 +451,11 @@ export default async function handler(req, res) {
         const prefix = prefixResult.Body
           ? Buffer.from(await prefixResult.Body.transformToByteArray())
           : Buffer.alloc(0);
-        const detectedType = folder === "stories"
+        const storyVisual = folder === "stories" && !mime.trim().toLowerCase().startsWith("audio/");
+        const detectedType = storyVisual
           ? detectStoryMediaType(prefix)
           : detectMediaContentType(prefix);
-        const compatible = folder === "stories"
+        const compatible = storyVisual
           ? isCompatibleStoryMime(detectedType, mime)
           : isCompatibleMediaMime(detectedType, mime);
         if (!compatible) {

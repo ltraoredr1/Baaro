@@ -45,6 +45,15 @@ function friendlyError(error, fallback) {
   return wrapped;
 }
 
+/** Découpe les filtres .in() : une URL trop longue fait échouer PostgREST. */
+async function selectInChunks(ids, run, size = 100) {
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += size) chunks.push(ids.slice(i, i + size));
+  const results = await Promise.all(chunks.map(run));
+  for (const result of results) if (result.error) throw result.error;
+  return results.flatMap((result) => result.data || []);
+}
+
 // ---------- Lecture ----------
 export async function fetchActiveStories(userId, followingIds = []) {
   const now = new Date().toISOString();
@@ -80,15 +89,10 @@ export async function fetchActiveStories(userId, followingIds = []) {
   const data = [...unique.values()];
 
   const ids = [...new Set(data.map((s) => s.author_id).filter(Boolean))];
-  let profiles = [];
-  if (ids.length) {
-    const { data: p, error: pe } = await supabase
-      .from('profiles')
-      .select('id, display_name, handle, avatar_url, flag')
-      .in('id', ids);
-    if (pe) throw pe;
-    profiles = p || [];
-  }
+  const profiles = await selectInChunks(ids, (chunk) => supabase
+    .from('profiles')
+    .select('id, display_name, handle, avatar_url, flag')
+    .in('id', chunk));
   const map = new Map(profiles.map((p) => [p.id, p]));
   return data.map((s) => ({ ...s, profiles: map.get(s.author_id) || null }));
 }
@@ -170,13 +174,12 @@ export async function fetchStoryCountsBatch(storyIds) {
 /** Map storyId -> emoji choisi par l'utilisateur. */
 export async function fetchMyReactions(userId, storyIds) {
   if (!userId || !storyIds?.length) return new Map();
-  const { data, error } = await supabase
+  const data = await selectInChunks(storyIds, (chunk) => supabase
     .from('story_reactions')
     .select('story_id, reaction')
     .eq('user_id', userId)
-    .in('story_id', storyIds);
-  if (error) throw error;
-  return new Map((data || []).map((r) => [r.story_id, r.reaction]));
+    .in('story_id', chunk));
+  return new Map(data.map((r) => [r.story_id, r.reaction]));
 }
 
 export async function fetchStoryCounts(storyId) {
