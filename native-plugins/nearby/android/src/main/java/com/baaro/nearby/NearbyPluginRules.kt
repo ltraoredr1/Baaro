@@ -111,15 +111,29 @@ internal object NearbyPluginRules {
         val base = (rawName ?: "")
             .substringAfterLast('/')
             .substringAfterLast('\\')
-            .filter { it.code >= 32 && it !in "<>:\"|?*" }
+            // Les caractères de contrôle et d'inversion du sens peuvent maquiller une extension.
+            .filter { !it.isISOControl() && it !in "<>:\"|?*" && it !in BIDI_CONTROLS }
             .trim()
             .trimStart('.')
         if (base.isEmpty()) return "fichier"
-        if (base.length <= 120) return base
+        if (base.length <= 120 && utf8Size(base) <= MAX_FILE_NAME_BYTES) return base
         val dot = base.lastIndexOf('.')
         val ext = if (dot > 0 && base.length - dot <= 10) base.substring(dot) else ""
-        return base.take(120 - ext.length) + ext
+        // Android limite un nom à 255 octets : on coupe aussi en octets (accents, N'Ko, emojis).
+        var stem = base.dropLast(ext.length).take(120 - ext.length)
+        while (stem.isNotEmpty() &&
+            (stem.last().isHighSurrogate() || utf8Size(stem + ext) > MAX_FILE_NAME_BYTES)
+        ) {
+            stem = stem.dropLast(1)
+        }
+        return stem + ext
     }
+
+    private const val MAX_FILE_NAME_BYTES = 200
+    private const val BIDI_CONTROLS =
+        "\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
+
+    private fun utf8Size(value: String): Int = value.toByteArray(Charsets.UTF_8).size
 
     /** Ajoute un suffixe numérique tant que le nom existe déjà : photo.jpg → photo (1).jpg. */
     fun uniqueFileName(name: String, exists: (String) -> Boolean): String {

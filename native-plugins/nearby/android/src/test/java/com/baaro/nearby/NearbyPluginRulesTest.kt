@@ -171,6 +171,14 @@ class NearbyPluginRulesTest {
     }
 
     @Test
+    fun sanitizesBidiControlsAndLongUnicodeNames() {
+        assertEquals("photogpj.apk", NearbyPluginRules.sanitizeFileName("photo\u202Egpj.apk"))
+        val long = NearbyPluginRules.sanitizeFileName("\u4E2D".repeat(100) + ".pdf")
+        assertTrue(long.toByteArray(Charsets.UTF_8).size <= 200)
+        assertTrue(long.endsWith(".pdf"))
+    }
+
+    @Test
     fun addsSuffixWhenFileNameExists() {
         val existing = setOf("photo.jpg", "photo (1).jpg")
         assertEquals("video.mp4", NearbyPluginRules.uniqueFileName("video.mp4") { it in existing })

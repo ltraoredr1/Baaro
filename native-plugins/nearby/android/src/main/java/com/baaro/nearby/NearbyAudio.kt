@@ -3,6 +3,8 @@ package com.baaro.nearby
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
@@ -118,6 +120,7 @@ internal class CallAudio(private val context: Context) {
     private var playThread: Thread? = null
     @Volatile private var playbackInput: InputStream? = null
     private var previousMode = AudioManager.MODE_NORMAL
+    private var focusRequest: AudioFocusRequest? = null
 
     private val audioManager: AudioManager
         get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -161,6 +164,7 @@ internal class CallAudio(private val context: Context) {
             throw error
         }
 
+        requestFocus()
         val writeEnd = pipe[1]
         captureThread = Thread({
             val output = ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)
@@ -260,9 +264,41 @@ internal class CallAudio(private val context: Context) {
         }
     }
 
-    @Suppress("DEPRECATION")
     fun setSpeaker(enabled: Boolean) {
-        audioManager.isSpeakerphoneOn = enabled
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (!enabled) {
+                audioManager.clearCommunicationDevice()
+                return
+            }
+            audioManager.availableCommunicationDevices
+                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                ?.let { audioManager.setCommunicationDevice(it) }
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = enabled
+        }
+    }
+
+    /** Met en pause la musique des autres applications pendant l'appel. */
+    private fun requestFocus() {
+        if (Build.VERSION.SDK_INT < 26) return
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .build()
+        audioManager.requestAudioFocus(request)
+        focusRequest = request
+    }
+
+    private fun abandonFocus() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        }
+        focusRequest = null
     }
 
     fun stop() {
@@ -280,9 +316,9 @@ internal class CallAudio(private val context: Context) {
         playThread?.let { try { it.join(300) } catch (_: InterruptedException) {} }
         playThread = null
         try {
-            @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = false
+            setSpeaker(false)
             audioManager.mode = previousMode
+            abandonFocus()
         } catch (_: Exception) {}
     }
 }

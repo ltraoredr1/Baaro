@@ -106,7 +106,6 @@ class NearbyChatPlugin : Plugin() {
     private val lostDuringDiscovery = mutableSetOf<String>()
     private val rejectedByUser = mutableSetOf<String>()
     private val connectedEndpoints = mutableMapOf<String, String>()
-    private val cancelingPayloads = mutableSetOf<Long>()
 
     private class FileMeta(val name: String, val mime: String, val size: Long)
     private class PickedFile(val name: String, val mime: String, val size: Long)
@@ -231,6 +230,12 @@ class NearbyChatPlugin : Plugin() {
         }
     }
 
+    private fun queueRetry(outgoing: OutgoingFile) {
+        if (!pickedFiles.containsKey(outgoing.uriString)) return
+        pendingFileRetries.getOrPut(outgoing.endpointId) { LinkedHashMap() }[outgoing.uriString] =
+            PendingFileRetry(outgoing.uriString, outgoing.meta)
+    }
+
     private fun closeOutgoing(payloadId: Long) {
         outgoingFiles.remove(payloadId)?.let {
             retryingFileKeys.remove(retryKey(it.endpointId, it.uriString))
@@ -275,8 +280,10 @@ class NearbyChatPlugin : Plugin() {
             return
         }
         // Écarte les métadonnées orphelines (fichier annulé avant l'arrivée de ses métadonnées).
+        // Les métadonnées d'un fichier déjà en cours de réception ne sont jamais évincées.
         while (incomingMeta.size >= MAX_INCOMING_FILES) {
-            incomingMeta.remove(incomingMeta.keys.first())
+            val orphan = incomingMeta.keys.firstOrNull { it !in incomingFiles } ?: break
+            incomingMeta.remove(orphan)
         }
 
         incomingMeta[payloadId] = FileMeta(
@@ -607,14 +614,7 @@ class NearbyChatPlugin : Plugin() {
             val id = update.payloadId
             // Les messages texte (BYTES) ne sont pas des transferts de fichiers.
             val isFile = id in outgoingFiles || id in incomingFiles || id in incomingMeta
-            if (!isFile) {
-                cancelingPayloads.remove(id)
-                return
-            }
-
-            if (update.status != PayloadTransferUpdate.Status.IN_PROGRESS) {
-                cancelingPayloads.remove(id)
-            }
+            if (!isFile) return
 
             val status = when (update.status) {
                 PayloadTransferUpdate.Status.SUCCESS -> "SUCCESS"
@@ -626,6 +626,21 @@ class NearbyChatPlugin : Plugin() {
 
             val outgoing = outgoingFiles[id]
             val meta = outgoing?.meta ?: incomingMeta[id]
+
+            // Un appareil distant ne doit pas pouvoir dépasser la taille qu'il a annoncée.
+            if (outgoing == null && meta != null && update.bytesTransferred > meta.size) {
+                client().cancelPayload(id)
+                discardIncoming(id)
+                emit("TRANSFER_UPDATE", endpointId) {
+                    put("payloadId", id.toString())
+                    put("status", "FAILURE")
+                    put("direction", "incoming")
+                    put("fileName", meta.name)
+                    put("mimeType", meta.mime)
+                }
+                return
+            }
+
             emit("TRANSFER_UPDATE", endpointId) {
                 put("payloadId", id.toString())
                 put("status", status)
@@ -649,7 +664,13 @@ class NearbyChatPlugin : Plugin() {
                 }
                 "IN_PROGRESS" -> Unit
                 else -> {
-                    if (outgoing != null) closeOutgoing(id) else discardIncoming(id)
+                    if (outgoing != null) {
+                        // L'échec arrive souvent avant onDisconnected : on prépare la reprise ici.
+                        if (status == "FAILURE") queueRetry(outgoing)
+                        closeOutgoing(id)
+                    } else {
+                        discardIncoming(id)
+                    }
                 }
             }
         }
@@ -699,8 +720,11 @@ class NearbyChatPlugin : Plugin() {
                         put("message", "La connexion avec ${endpointNames[endpointId] ?: "l'appareil distant"} a échoué.")
                     }
                 }
-                endpointNames.remove(endpointId)
-                if (wasLostDuringDiscovery) emit("DEVICE_LOST", endpointId)
+                // Un appareil toujours visible reste joignable pour un nouvel essai.
+                if (wasLostDuringDiscovery) {
+                    endpointNames.remove(endpointId)
+                    emit("DEVICE_LOST", endpointId)
+                }
             }
         }
 
@@ -714,10 +738,7 @@ class NearbyChatPlugin : Plugin() {
                 try { client().cancelPayload(payloadId) } catch (_: Exception) {}
                 val outgoing = outgoingFiles[payloadId]
                 val meta = outgoing?.meta
-                if (outgoing != null && pickedFiles.containsKey(outgoing.uriString)) {
-                    pendingFileRetries.getOrPut(endpointId) { LinkedHashMap() }[outgoing.uriString] =
-                        PendingFileRetry(outgoing.uriString, outgoing.meta)
-                }
+                if (outgoing != null) queueRetry(outgoing)
                 closeOutgoing(payloadId)
                 emit("TRANSFER_UPDATE", endpointId) {
                     put("payloadId", payloadId.toString())
@@ -961,9 +982,8 @@ class NearbyChatPlugin : Plugin() {
         if (targets.isEmpty()) { call.reject("Aucun appareil Nearby n'est connecté."); return }
 
         val messageId = call.getString("messageId")?.trim()?.takeIf { it.isNotEmpty() }
-        val protocolVersion = call.getInt("protocolVersion") ?: MESSAGE_PROTOCOL_VERSION
         val payloadText = JSONObject()
-            .put("v", protocolVersion)
+            .put("v", MESSAGE_PROTOCOL_VERSION)
             .put("id", messageId ?: "")
             .put("type", "message")
             .put("text", text)
@@ -1052,7 +1072,6 @@ class NearbyChatPlugin : Plugin() {
                         pendingEndpoints.remove(endpointId)
                         connectedEndpoints.remove(endpointId)
                         pendingConnectionActions.remove(endpointId)
-                        endpointNames.remove(endpointId)
                     }
                     call.resolve(JSObject().apply { put("success", true) })
                 }
@@ -1510,6 +1529,10 @@ class NearbyChatPlugin : Plugin() {
         }
         sendControl(state.endpointId, callEnvelope("accept", state))
         activateCall(state)
+        if (currentCall?.id != state.id) {
+            call.reject("Impossible de démarrer l'appel.")
+            return
+        }
         call.resolve(JSObject().apply { put("success", true) })
     }
 
@@ -1566,9 +1589,18 @@ class NearbyChatPlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
-        super.handleOnDestroy()
-        teardownCallAndVoice()
+        // Sans cet arrêt, la diffusion et la découverte survivent à l'écran.
+        sessionGeneration += 1
+        isStarting = false
+        isStarted = false
+        if (::connectionsClient.isInitialized) {
+            try { connectionsClient.stopAdvertising() } catch (_: Exception) {}
+            try { connectionsClient.stopDiscovery() } catch (_: Exception) {}
+            try { connectionsClient.stopAllEndpoints() } catch (_: Exception) {}
+        }
+        clearConnectionState()
         ioExecutor.shutdownNow()
+        super.handleOnDestroy()
     }
 
     @PluginMethod
