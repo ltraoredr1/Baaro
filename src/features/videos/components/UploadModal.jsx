@@ -613,11 +613,13 @@ export default function UploadModal({
               La musique est déjà dans la vidéo. Pour la changer, touche « Modifier ».
             </p>
           ) : (
-            <SoundPicker
-              soundPicker={soundPicker}
-              hasFile={!!selectedFile}
-              bakedAudio={bakedAudio}
-            />
+            <fieldset disabled={creator.generating} className="min-w-0 space-y-4 disabled:opacity-40">
+              <SoundPicker
+                soundPicker={soundPicker}
+                hasFile={!!selectedFile}
+                bakedAudio={bakedAudio}
+              />
+            </fieldset>
           )}
 
           {uploading && (

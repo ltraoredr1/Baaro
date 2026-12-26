@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RotateCw, X } from "lucide-react";
 import {
   CAPTION_MAX,
   MAX_PHOTOS,
   PHOTO_FITS,
+  PHOTO_MOTIONS,
   PHOTO_SECONDS,
   PHOTO_TRANSITIONS,
 } from "../constants.js";
@@ -31,6 +32,9 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     setPhotoTransition,
     photoFit,
     setPhotoFit,
+    photoMotion,
+    setPhotoMotion,
+    rotatePhoto,
   } = creator;
   const [selectedId, setSelectedId] = useState(null);
   const selectedIndex = Math.max(0, photoFiles.findIndex((item) => item.id === selectedId));
@@ -39,7 +43,8 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
   // Images réduites pour l'aperçu, chargées une seule fois chacune.
   const cacheRef = useRef(new Map());
   const [images, setImages] = useState([]);
-  const ids = photoFiles.map((item) => item.id).join("|");
+  const keyOf = (item) => `${item.id}:${item.rotation || 0}`;
+  const ids = photoFiles.map(keyOf).join("|");
 
   useEffect(() => {
     let alive = true;
@@ -47,17 +52,18 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       const cache = cacheRef.current;
       const next = [];
       for (const item of photoFiles) {
-        if (!cache.has(item.id)) {
+        const key = keyOf(item);
+        if (!cache.has(key)) {
           try {
-            cache.set(item.id, await preparePhoto(item.url, 1280));
+            cache.set(key, await preparePhoto(item.url, 1280, item.rotation));
           } catch {
             continue; // photo illisible : signalée à la création
           }
         }
         if (!alive) return;
-        next.push({ id: item.id, image: cache.get(item.id) });
+        next.push({ id: key, image: cache.get(key) });
       }
-      const kept = new Set(photoFiles.map((item) => item.id));
+      const kept = new Set(photoFiles.map(keyOf));
       cache.forEach((_, id) => { if (!kept.has(id)) cache.delete(id); });
       setImages(next);
     })();
@@ -73,10 +79,11 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     const base = makePhotoDrawer(images.map((entry) => entry.image), photoSeconds, {
       transition: photoTransition,
       fit: photoFit,
+      motion: photoMotion,
       captions: photoFiles.map((item) => item.caption),
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, photoSeconds, photoTransition, photoFit, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, photoSeconds, photoTransition, photoFit, photoMotion, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
@@ -131,7 +138,12 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
                   selected?.id === item.id ? "border-yellow-400" : "border-transparent"
                 }`}
               >
-                <img src={item.url} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={item.url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ transform: `rotate(${item.rotation || 0}deg)` }}
+                />
               </button>
               <span className="absolute left-1 top-1 rounded-full bg-black/70 px-1.5 text-[11px] font-bold">
                 {index + 1}
@@ -171,17 +183,29 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       )}
 
       {selected && (
-        <input
-          value={selected.caption || ""}
-          onChange={(event) => setPhotoCaption(selected.id, event.target.value)}
-          maxLength={CAPTION_MAX}
-          disabled={generating}
-          placeholder={`Texte sur la photo ${selectedIndex + 1} (facultatif)`}
-          className="w-full rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
-        />
+        <div className="flex gap-2">
+          <input
+            value={selected.caption || ""}
+            onChange={(event) => setPhotoCaption(selected.id, event.target.value)}
+            maxLength={CAPTION_MAX}
+            disabled={generating}
+            placeholder={`Texte sur la photo ${selectedIndex + 1} (facultatif)`}
+            className="min-w-0 flex-1 rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => rotatePhoto(selected.id)}
+            disabled={generating}
+            className="flex w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 disabled:opacity-40"
+            aria-label={`Pivoter la photo ${selectedIndex + 1}`}
+          >
+            <RotateCw size={18} />
+          </button>
+        </div>
       )}
 
       <ChipRow label="Transition" options={PHOTO_TRANSITIONS} value={photoTransition} onChange={setPhotoTransition} disabled={generating} />
+      <ChipRow label="Mouvement" options={PHOTO_MOTIONS} value={photoMotion} onChange={setPhotoMotion} disabled={generating} />
       <ChipRow label="Cadrage" options={PHOTO_FITS} value={photoFit} onChange={setPhotoFit} disabled={generating} />
 
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">

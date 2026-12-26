@@ -164,25 +164,31 @@ export const makeScrollDrawer = (text, themeIndex, totalMs, { font: fontKey, ima
   };
 };
 
-export const drawCover = (ctx, img, zoom = 1) => {
+export const drawCover = (ctx, img, zoom = 1, shift = 0) => {
   const scale = Math.max(CANVAS_W / img.width, CANVAS_H / img.height) * zoom;
   const w = img.width * scale;
   const h = img.height * scale;
-  ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
+  ctx.drawImage(img, (CANVAS_W - w) / 2 + shift, (CANVAS_H - h) / 2, w, h);
 };
 
 const MAX_PHOTO_SIDE = 1920;
 
 // Photo réduite avant le montage : dix photos de 12 Mpx en pleine taille
 // suffisent à faire planter un petit téléphone.
-export const preparePhoto = async (url, maxSide = MAX_PHOTO_SIDE) => {
+export const preparePhoto = async (url, maxSide = MAX_PHOTO_SIDE, rotation = 0) => {
   const img = await loadImage(url);
-  const scale = maxSide / Math.max(img.width, img.height);
-  if (scale >= 1) return img;
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  if (scale === 1 && !rotation) return img;
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const sideways = rotation % 180 !== 0;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.width * scale);
-  canvas.height = Math.round(img.height * scale);
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  canvas.width = sideways ? h : w;
+  canvas.height = sideways ? w : h;
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
   img.src = "";
   return canvas;
 };
@@ -223,25 +229,31 @@ const drawCaption = (ctx, caption, alpha) => {
 export const makePhotoDrawer = (
   images,
   secondsEach,
-  { transition = "fade", fit = "auto", captions = [] } = {},
+  { transition = "fade", fit = "auto", motion = "cinema", captions = [] } = {},
 ) => {
-  const fade = transition === "cut" ? 0 : 0.5;
+  const fade = transition === "cut" ? 0 : transition === "black" ? 0.7 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
   const backgrounds = new Map();
 
   // Auto : photo proche du 9:16 en plein écran, sinon entière sur fond flou.
-  const drawPhoto = (ctx, img, progress) => {
+  const drawPhoto = (ctx, img, progress, index) => {
+    // Cinéma : zoom avant puis arrière, avec un léger panoramique alterné.
+    const back = motion === "cinema" && index % 2 === 1;
+    const step = motion === "none" ? 0 : back ? 1 - progress : progress;
     const ratio = img.width / img.height;
     const close = Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85;
     if (fit === "fill" || (fit === "auto" && close)) {
-      drawCover(ctx, img, 1 + 0.08 * progress);
+      // Le zoom minimal couvre le panoramique : aucun bord noir.
+      const zoom = motion === "cinema" ? 1.07 + 0.07 * step : 1 + 0.08 * step;
+      const shift = motion === "cinema" ? (progress - 0.5) * CANVAS_W * 0.06 * (back ? -1 : 1) : 0;
+      drawCover(ctx, img, zoom, shift);
       return;
     }
     if (!backgrounds.has(img)) backgrounds.set(img, blurredBackground(img));
     ctx.drawImage(backgrounds.get(img), 0, 0, CANVAS_W, CANVAS_H);
     ctx.fillStyle = "rgba(0,0,0,0.4)";
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height) * (1 + 0.04 * progress);
+    const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height) * (1 + 0.04 * step);
     const w = img.width * scale;
     const h = img.height * scale;
     ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
@@ -253,7 +265,7 @@ export const makePhotoDrawer = (
     ctx.translate(CANVAS_W / 2 + x, CANVAS_H / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
-    drawPhoto(ctx, images[index], progress);
+    drawPhoto(ctx, images[index], progress, index);
     drawCaption(ctx, captions[index], alpha);
     ctx.restore();
   };
@@ -271,6 +283,11 @@ export const makePhotoDrawer = (
       return;
     }
     const k = local / fade;
+    if (transition === "black") {
+      if (k < 0.5) drawSlide(ctx, idx - 1, 1, 0, 1 - 2 * k);
+      else drawSlide(ctx, idx, progress, 0, 2 * k - 1);
+      return;
+    }
     if (transition === "slide") {
       const eased = 1 - (1 - k) ** 3;
       drawSlide(ctx, idx - 1, 1, -CANVAS_W * eased);
@@ -351,6 +368,30 @@ const recorderFailure = (cause) => {
   return error;
 };
 
+const MIN_AUDIO_BYTES = 3 * 1024 * 1024;
+const AUDIO_BYTES_PER_SECOND = 40000; // 320 kb/s
+
+// Une récitation peut durer des heures : on ne télécharge que le début utile,
+// sinon le décodage sature la mémoire du téléphone.
+const readAudio = async (url, totalMs, signal) => {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("HTTP audio invalide");
+  // Audio importé ou mélodie créée sur place : fichier entier.
+  if (url.startsWith("blob:") || !response.body) return response.arrayBuffer();
+  const limit = Math.max(MIN_AUDIO_BYTES, Math.ceil(totalMs / 1000) * AUDIO_BYTES_PER_SECOND);
+  const reader = response.body.getReader();
+  const parts = [];
+  let size = 0;
+  while (size < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.byteLength;
+  }
+  reader.cancel().catch(() => {});
+  return new Blob(parts).arrayBuffer();
+};
+
 // Certains téléphones annoncent le MP4 puis échouent à l'encoder : on refait alors en WebM.
 export const renderToFile = async (options) => {
   try {
@@ -405,12 +446,12 @@ const renderOnce = async ({
     if (audioUrl && audioCtx) {
       let buffer;
       try {
-        const response = await fetch(audioUrl);
-        if (!response.ok) throw new Error("HTTP audio invalide");
-        buffer = await audioCtx.decodeAudioData(await response.arrayBuffer());
+        buffer = await audioCtx.decodeAudioData(await readAudio(audioUrl, totalMs, signal));
       } catch {
+        if (signal?.aborted) throw renderCancelled();
         throw new Error("Impossible de charger le son choisi.");
       }
+      if (signal?.aborted) throw renderCancelled();
       const dest = audioCtx.createMediaStreamDestination();
       const gain = audioCtx.createGain();
       source = audioCtx.createBufferSource();
@@ -464,6 +505,8 @@ const renderOnce = async ({
         signal?.removeEventListener("abort", onAbort);
       };
       if (signal?.aborted) return onAbort();
+      // Application déjà en arrière-plan : aucun événement ne viendrait.
+      if (document.hidden) return onHidden();
       // Encodeur en panne : inutile d'attendre la fin du montage.
       stopped.catch(reject);
       const tick = () => {

@@ -79,6 +79,7 @@ export function useVideoCreator({
   const [textPhoto, setTextPhoto] = useState(null); // { url }
   const [photoTransition, setPhotoTransition] = useState("fade");
   const [photoFit, setPhotoFit] = useState("auto");
+  const [photoMotion, setPhotoMotion] = useState("cinema");
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -183,7 +184,12 @@ export function useVideoCreator({
     if (unreadable.length) {
       showToast(`Format non lisible : ${unreadable.join(", ")}. Utilise JPG ou PNG.`, "error");
     }
-    setPhotoFiles((prev) => [...prev, ...added].slice(0, MAX_PHOTOS));
+    setPhotoFiles((prev) => {
+      const all = [...prev, ...added];
+      // Deux sélections rapprochées : libérer ce qui dépasse.
+      all.slice(MAX_PHOTOS).forEach((item) => URL.revokeObjectURL(item.url));
+      return all.slice(0, MAX_PHOTOS);
+    });
   };
 
   const removePhoto = (id) => {
@@ -205,6 +211,13 @@ export function useVideoCreator({
 
   const setPhotoCaption = (id, caption) =>
     setPhotoFiles((prev) => prev.map((item) => (item.id === id ? { ...item, caption } : item)));
+
+  const rotatePhoto = (id) =>
+    setPhotoFiles((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, rotation: ((item.rotation || 0) + 90) % 360 } : item,
+      ),
+    );
 
   // Photo de fond derrière le texte (null = retour au dégradé).
   const chooseTextPhoto = (file) => {
@@ -239,7 +252,7 @@ export function useVideoCreator({
       const controller = new AbortController();
       generateAbortRef.current = controller;
       setGenerating(true);
-      setGenerateProgress(0.1);
+      setGenerateProgress(0);
 
       let drawFrame;
       let totalMs;
@@ -254,13 +267,15 @@ export function useVideoCreator({
         // Une par une, pour ne pas saturer la mémoire.
         const images = [];
         for (const item of photoFiles) {
-          images.push(await preparePhoto(item.url));
+          images.push(await preparePhoto(item.url, undefined, item.rotation));
           if (controller.signal.aborted) return;
+          setGenerateProgress((images.length / photoFiles.length) * 0.15);
         }
         totalMs = images.length * photoSeconds * 1000;
         drawFrame = makePhotoDrawer(images, photoSeconds, {
           transition: photoTransition,
           fit: photoFit,
+          motion: photoMotion,
           captions: photoFiles.map((item) => item.caption),
         });
       } else {
@@ -293,7 +308,7 @@ export function useVideoCreator({
         totalMs,
         audioUrl: wantSound ? selectedSound.audio_url : null,
         audioCtx,
-        onProgress: (p) => setGenerateProgress(0.5 + p * 0.5),
+        onProgress: (p) => setGenerateProgress(0.15 + p * 0.85),
         signal: controller.signal,
         videoBitsPerSecond,
       });
@@ -345,6 +360,7 @@ export function useVideoCreator({
     setTextPhoto(null);
     setPhotoTransition("fade");
     setPhotoFit("auto");
+    setPhotoMotion("cinema");
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -851,6 +867,9 @@ export function useVideoCreator({
     setPhotoTransition,
     photoFit,
     setPhotoFit,
+    photoMotion,
+    setPhotoMotion,
+    rotatePhoto,
     textFont,
     setTextFont,
     textAnimation,

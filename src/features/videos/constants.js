@@ -42,7 +42,13 @@ export const PHOTO_TRANSITIONS = [
   ["fade", "Fondu"],
   ["slide", "Glissement"],
   ["zoom", "Zoom"],
+  ["black", "Fondu noir"],
   ["cut", "Coupe nette"],
+];
+export const PHOTO_MOTIONS = [
+  ["cinema", "Cinéma"],
+  ["zoom", "Zoom avant"],
+  ["none", "Fixe"],
 ];
 export const PHOTO_FITS = [
   ["auto", "Cadrage auto"],

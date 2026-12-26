@@ -17,8 +17,10 @@ export default function CreatorPanel({ creator, camera, filter, soundUrl, onPrev
         ].map(([key, label]) => (
           <button
             key={key}
+            type="button"
+            disabled={creator.generating}
             onClick={() => setCreateMode(key)}
-            className={`py-2 rounded-xl text-xs font-bold ${
+            className={`py-2 rounded-xl text-xs font-bold disabled:opacity-40 ${
               createMode === key ? "bg-white text-black" : "text-white/60"
             }`}
           >
