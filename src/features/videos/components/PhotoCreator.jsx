@@ -12,7 +12,7 @@ import {
   SOUND_STARTS,
 } from "../constants.js";
 import { withFilter } from "../filters/index.js";
-import { makePhotoDrawer, photoSecondsFor, preparePhoto } from "../utils/videoRenderer.js";
+import { makePhotoDrawer, photoSecondsFor, photoTotalSeconds, preparePhoto } from "../utils/videoRenderer.js";
 import { MAX_VOICE_SECONDS } from "../hooks/useVoiceRecorder.js";
 import { formatTime } from "../utils/format.js";
 import CanvasPreview from "./CanvasPreview.jsx";
