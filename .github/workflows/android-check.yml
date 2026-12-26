@@ -1,0 +1,46 @@
+name: BAARO - Vérifier Android
+
+# Compile Java/Kotlin et lance les tests Nearby à chaque envoi, sans clé de signature.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'native-plugins/**'
+      - '.github/workflows/android-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+      # L'interface web n'est pas testée ici : une page vide suffit à Capacitor.
+      - run: mkdir -p dist && echo '<!doctype html><title>BAARO</title>' > dist/index.html
+      - run: npx cap sync android
+      - name: Compiler et tester
+        working-directory: android
+        run: bash ./gradlew :nearby-chat:testDebugUnitTest :app:compileDebugJavaWithJavac --no-daemon
