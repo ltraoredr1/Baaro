@@ -41,10 +41,10 @@ android {
         versionCode calculatedVersionCode
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
 
-        aaptOptions {
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
-        }
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
 
     signingConfigs {
@@ -96,13 +96,11 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found")
+def servicesJson = file('google-services.json')
+if (servicesJson.isFile() && servicesJson.length() > 0) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn("google-services.json absent : les notifications push ne fonctionneront pas.")
 }
 
 gradle.taskGraph.whenReady { graph ->
