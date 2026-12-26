@@ -11,19 +11,25 @@ export function usePresence(userId) {
 
   useEffect(() => {
     if (!userId) return;
-    const ch = supabase.channel("baaro-presence", { config: { presence: { key: userId } } });
-    const sync = () => setOnline(new Set(Object.keys(ch.presenceState())));
-    ch.on("presence", { event: "sync" }, sync).subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        try {
-          await ch.track({ at: new Date().toISOString() });
-        } catch {
-          /* présence indisponible : on ignore */
+    let ch;
+    try {
+      ch = supabase.channel("baaro-presence", { config: { presence: { key: userId } } });
+      const sync = () => setOnline(new Set(Object.keys(ch.presenceState())));
+      ch.on("presence", { event: "sync" }, sync).subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          try {
+            await ch.track({ at: new Date().toISOString() });
+          } catch {
+            /* présence indisponible : on ignore */
+          }
         }
-      }
-    });
+      });
+    } catch (e) {
+      console.warn("[usePresence]", e);
+    }
     return () => {
-      supabase.removeChannel(ch);
+      setOnline(new Set());
+      if (ch) supabase.removeChannel(ch);
     };
   }, [userId]);
 

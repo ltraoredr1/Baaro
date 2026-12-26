@@ -3,12 +3,15 @@
  */
 import { userError } from "../../../lib/userError.js";
 import { useMessaging } from "../hooks/useMessaging.js";
+import { useChatPrefs } from "../hooks/useChatPrefs.js";
+import { usePresence } from "../hooks/usePresence.js";
+import { getSecureItem } from "../../../lib/messageOutbox.js";
 import { useMessageExtras } from "../hooks/useMessageExtras.js";
 import { useTranslation } from "react-i18next";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import {
   ArrowLeft, MessageCircle, Plus, X, Search,
-  Loader2, ChevronDown, Pin, PinOff, Wrench, Lock, Copy, Check, Eye, EyeOff
+  Loader2, ChevronDown, Pin, PinOff, Wrench, Archive, ArchiveRestore, CheckCheck, MoreVertical, Lock, Copy, Check, Eye, EyeOff
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -723,9 +726,13 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [listFilter, setListFilter] = useState("");
-  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [view, setView] = useState("all"); // "all" | "unread" | "archived"
+  const [menuFor, setMenuFor] = useState(null);
+  const [drafts, setDrafts] = useState({});
+  const [showOnline, setShowOnline] = useState(false);
+  const { prefs, savePref } = useChatPrefs(id);
+  const online = usePresence(showOnline ? id : null);
   const [listError, setListError] = useState(false);
-  const [pinnedChats, setPinnedChats] = useState(() => new Set());
   const [chatRequest, setChatRequest] = useState(0);
   const fetchRef = useRef(0);
   const { friends } = useSocial(showNewChat ? id : null);
@@ -1146,22 +1153,52 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     });
   }, [id, chatRequest]);
 
-  // Discussions épinglées (mémorisées sur cet appareil)
+  // « En ligne » : choix de l'utilisateur, désactivé par défaut
   useEffect(() => {
     try {
-      setPinnedChats(new Set(JSON.parse(localStorage.getItem(`baaro:pinned_chats:${id}`) || "[]")));
+      setShowOnline(localStorage.getItem(`baaro:show_online:${id}`) === "1");
     } catch {
-      setPinnedChats(new Set());
+      setShowOnline(false);
     }
   }, [id]);
 
-  const togglePinChat = (convId) => {
-    const next = new Set(pinnedChats);
-    if (!next.delete(convId)) next.add(convId);
-    setPinnedChats(next);
+  const toggleOnline = () => {
+    const next = !showOnline;
+    setShowOnline(next);
     try {
-      localStorage.setItem(`baaro:pinned_chats:${id}`, JSON.stringify([...next]));
+      localStorage.setItem(`baaro:show_online:${id}`, next ? "1" : "0");
     } catch {}
+  };
+
+  // Brouillons (chiffrés sur l'appareil) affichés dans la liste
+  useEffect(() => {
+    if (!id || activeChat) return undefined;
+    let alive = true;
+    const t = setTimeout(async () => {
+      const found = {};
+      await Promise.all(
+        conversations.slice(0, 100).map(async (c) => {
+          const text = await getSecureItem(`baaro:draft:${id}:${c.id}`);
+          if (text?.trim()) found[c.id] = text.trim().slice(0, 80);
+        })
+      );
+      if (alive) setDrafts(found);
+    }, 150);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [id, activeChat, conversations]);
+
+  const changePref = async (convId, patch) => {
+    setMenuFor(null);
+    if (!(await savePref(convId, patch))) notify("Modification non enregistrée. Vérifiez votre connexion.");
+  };
+
+  const markRead = async (convId) => {
+    setMenuFor(null);
+    await messageService.markAsRead(convId, id);
+    fetchConversations(true);
   };
 
   // Envoi texte OPTIMISTE : le message s'affiche aussitôt ; en cas d'échec il reste visible avec "réessayer"
@@ -1424,17 +1461,23 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     };
   }, [searchQuery, showNewChat, id, notify]);
 
-  const unreadTotal = conversations.filter((c) => c.unread).length;
+  // Archivée tant qu'aucun message plus récent n'arrive
+  const isArchived = (c) => {
+    const at = prefs[c.id]?.archived_at;
+    return !!at && new Date(c.lastMsg?.created_at || c.created_at) <= new Date(at);
+  };
+  const archivedCount = conversations.filter(isArchived).length;
+  const unreadTotal = conversations.filter((c) => c.unread && !isArchived(c)).length;
 
-  const filteredConversations = useMemo(() => {
-    const list = conversations.filter(
+  const filteredConversations = conversations
+    .filter(
       (c) =>
-        (!onlyUnread || c.unread) &&
+        isArchived(c) === (view === "archived") &&
+        (view !== "unread" || c.unread) &&
         matches(listFilter, c.otherUserName, c.handle, previews[c.lastMsg?.id])
-    );
-    // Le tri est stable : les épinglées montent, l'ordre par date est conservé
-    return list.sort((x, y) => Number(pinnedChats.has(y.id)) - Number(pinnedChats.has(x.id)));
-  }, [conversations, listFilter, onlyUnread, pinnedChats, previews]);
+    )
+    // Tri stable : les épinglées montent, l'ordre par date est conservé
+    .sort((x, y) => Number(!!prefs[y.id]?.pinned) - Number(!!prefs[x.id]?.pinned));
 
   // Nouvelle conversation : mes amis d'abord, puis les autres membres trouvés
   const friendResults = friends.filter((f) => matches(searchQuery, f.display_name, f.handle));
@@ -1621,7 +1664,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
               <div className="min-w-0">
                 <p className="font-bold text-sm truncate" style={{ color: C.ivory }}>{activeChat.otherUserName}</p>
                 <p className="text-[12px]" style={{ color: messaging.otherTyping ? C.teal : C.muted }}>
-                  {messaging.otherTyping ? "écrit…" : "Sécurisé 🔒"}
+                  {messaging.otherTyping ? "écrit…" : online.has(activeChat.otherUserId) ? "En ligne" : "Sécurisé 🔒"}
                 </p>
               </div>
             </button>
@@ -1900,22 +1943,38 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       )}
 
       {conversations.length > 0 && (
-        <div className="flex gap-2 mb-3">
-          {[[false, "Toutes"], [true, unreadTotal ? `Non lues (${unreadTotal})` : "Non lues"]].map(([value, label]) => (
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          {[
+            ["all", "Toutes"],
+            ["unread", unreadTotal ? `Non lues (${unreadTotal})` : "Non lues"],
+            ["archived", archivedCount ? `Archivées (${archivedCount})` : "Archivées"],
+          ].map(([value, label]) => (
             <button
-              key={label}
+              key={value}
               type="button"
-              aria-pressed={onlyUnread === value}
-              onClick={() => setOnlyUnread(value)}
+              aria-pressed={view === value}
+              onClick={() => {
+                setView(value);
+                setMenuFor(null);
+              }}
               className="px-3 py-1.5 rounded-full text-xs font-semibold border"
               style={{
-                borderColor: onlyUnread === value ? C.borderGold : C.border,
-                color: onlyUnread === value ? C.gold : C.muted,
+                borderColor: view === value ? C.borderGold : C.border,
+                color: view === value ? C.gold : C.muted,
               }}
             >
               {label}
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={showOnline}
+            onClick={toggleOnline}
+            className="ml-auto text-xs font-semibold"
+            style={{ color: showOnline ? C.teal : C.muted }}
+          >
+            {showOnline ? "● En ligne visible" : "○ Masqué"}
+          </button>
         </div>
       )}
 
@@ -1944,18 +2003,29 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       ) : (
         <div className="space-y-1">
           {filteredConversations.map((c) => (
-            <div key={c.id} className="flex items-center gap-1">
+            <div key={c.id}>
+            <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setActiveChat(c)}
               className="flex-1 min-w-0 p-3.5 rounded-2xl border text-left flex items-center gap-3.5 transition hover:scale-[1.01]"
               style={{ background: C.surface, borderColor: c.unread ? C.borderGold : C.border }}
             >
-              <Avatar src={c.otherUserAvatar} flag={c.otherUserFlag} size={52} bg={C.surface2} />
+              <div className="relative flex-shrink-0">
+                <Avatar src={c.otherUserAvatar} flag={c.otherUserFlag} size={52} bg={C.surface2} />
+                {online.has(c.otherUserId) && (
+                  <span
+                    className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2"
+                    style={{ background: C.teal, borderColor: C.surface }}
+                    aria-label="En ligne"
+                  />
+                )}
+              </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
+                  {prefs[c.id]?.pinned && <Pin size={12} className="flex-shrink-0" style={{ color: C.gold }} />}
                   <p
-                    className={`text-sm truncate ${c.unread ? "font-bold" : "font-semibold"}`}
+                    className={`flex-1 text-sm truncate ${c.unread ? "font-bold" : "font-semibold"}`}
                     style={{ color: C.ivory }}
                   >
                     {c.otherUserName}
@@ -1969,7 +2039,14 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                     className="text-xs truncate"
                     style={{ color: c.unread ? C.ivory : C.muted, fontWeight: c.unread ? 600 : 400 }}
                   >
-                    {lastMessagePreview(c.lastMsg, id, previews[c.lastMsg?.id])}
+                    {drafts[c.id] ? (
+                      <>
+                        <span style={{ color: C.gold }}>Brouillon : </span>
+                        {drafts[c.id]}
+                      </>
+                    ) : (
+                      lastMessagePreview(c.lastMsg, id, previews[c.lastMsg?.id])
+                    )}
                   </p>
                   {c.unread && (
                     <span
@@ -1985,13 +2062,48 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             </button>
             <button
               type="button"
-              onClick={() => togglePinChat(c.id)}
-              aria-label={pinnedChats.has(c.id) ? "Désépingler" : "Épingler"}
+              onClick={() => setMenuFor((v) => (v === c.id ? null : c.id))}
+              aria-label="Options de la conversation"
+              aria-expanded={menuFor === c.id}
               className="p-2 rounded-full flex-shrink-0"
-              style={{ color: pinnedChats.has(c.id) ? C.gold : C.muted }}
+              style={{ color: C.muted }}
             >
-              {pinnedChats.has(c.id) ? <PinOff size={16} /> : <Pin size={16} />}
+              <MoreVertical size={18} />
             </button>
+            </div>
+            {menuFor === c.id && (
+              <div className="flex flex-wrap justify-end gap-2 py-2">
+                {[
+                  {
+                    label: prefs[c.id]?.pinned ? "Désépingler" : "Épingler",
+                    Icon: prefs[c.id]?.pinned ? PinOff : Pin,
+                    run: () => changePref(c.id, { pinned: !prefs[c.id]?.pinned }),
+                  },
+                  {
+                    label: isArchived(c) ? "Désarchiver" : "Archiver",
+                    Icon: isArchived(c) ? ArchiveRestore : Archive,
+                    // Date du dernier message (heure du serveur), pas celle du téléphone
+                    run: () =>
+                      changePref(c.id, {
+                        archived_at: isArchived(c) ? null : c.lastMsg?.created_at || c.created_at,
+                      }),
+                  },
+                  c.unread && { label: "Marquer comme lu", Icon: CheckCheck, run: () => markRead(c.id) },
+                ]
+                  .filter(Boolean)
+                  .map(({ label, Icon, run }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={run}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border"
+                      style={{ borderColor: C.border, color: C.ivory, background: C.surface }}
+                    >
+                      <Icon size={14} /> {label}
+                    </button>
+                  ))}
+              </div>
+            )}
             </div>
           ))}
         </div>
