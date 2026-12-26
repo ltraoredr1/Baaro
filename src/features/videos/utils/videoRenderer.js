@@ -98,16 +98,6 @@ const paintBackground = (ctx, themeIndex, image, veil = 0) => {
   }
 };
 
-const drawSignature = (ctx) => {
-  ctx.globalAlpha = 0.6;
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "700 28px system-ui, -apple-system, sans-serif";
-  ctx.fillText("BAARO", CANVAS_W / 2, CANVAS_H - 80);
-  ctx.globalAlpha = 1;
-};
-
 /** Durée d'un texte court : choisie, sinon selon sa longueur (5 à 15 s). */
 export const textDurationMs = (text, chosenSeconds = 0) => {
   if (chosenSeconds > 0) return chosenSeconds * 1000;
@@ -159,8 +149,6 @@ export const makeScrollDrawer = (text, themeIndex, totalMs, { font: fontKey, ima
       ctx.globalAlpha = Math.min(1, (y - top) / 90, (bottom - y) / 90);
       ctx.fillText(line, CANVAS_W / 2, y);
     });
-
-    drawSignature(ctx);
   };
 };
 
@@ -351,8 +339,6 @@ export const makeTextDrawer = (
       ctx.fillText(chars.slice(0, left).join(""), CANVAS_W / 2, top + i * layout.lh);
       left -= chars.length;
     });
-
-    drawSignature(ctx);
   };
 };
 

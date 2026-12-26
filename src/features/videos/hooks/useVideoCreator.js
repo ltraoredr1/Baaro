@@ -41,6 +41,7 @@ import {
   renderToFile,
   makeCover,
 } from "../utils/videoRenderer.js";
+import { withSignature } from "../utils/watermarkRender.js";
 
 /**
  * Composeur vidéo + collab (stitch / duo / reply) + hashtags.
@@ -350,7 +351,26 @@ export function useVideoCreator({
         }
       }
 
-      const finalDraw = filter?.spec ? withFilter(drawFrame, filter.spec) : drawFrame;
+      // Pseudo de l'auteur : sans réseau, la signature reste « BAARO » seule.
+      let handle = "";
+      if (user?.id) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("handle")
+          .eq("id", user.id)
+          .abortSignal(AbortSignal.any
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(4000)])
+            : controller.signal)
+          .maybeSingle();
+        const clean = data?.handle?.replace(/^@/, "");
+        if (clean) handle = `@${clean}`;
+      }
+      if (controller.signal.aborted) return;
+      // La signature passe après le filtre : ses couleurs restent nettes.
+      const finalDraw = await withSignature(
+        filter?.spec ? withFilter(drawFrame, filter.spec) : drawFrame,
+        handle,
+      );
       const file = await renderToFile({
         drawFrame: finalDraw,
         totalMs,

@@ -91,6 +91,16 @@ function drawSignature(ctx, logo, handle) {
   ctx.restore();
 }
 
+// Ajoute la même signature (même place) dès la création d'une vidéo photos ou texte :
+// le fichier enregistré ou partagé est signé sans seconde conversion.
+export async function withSignature(drawFrame, handle) {
+  const logo = await loadImage(baaroLogo).catch(() => null);
+  return (ctx, ms) => {
+    drawFrame(ctx, ms);
+    drawSignature(ctx, logo, handle);
+  };
+}
+
 export async function renderWatermarkedImage({ url, handle }) {
   const logo = await loadImage(baaroLogo).catch(() => null);
   const image = await loadImage(url, "anonymous");
