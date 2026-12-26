@@ -174,7 +174,7 @@ function maxSideForDevice() {
 
 // Photo réduite avant le montage : dix photos de 12 Mpx en pleine taille
 // suffisent à faire planter un petit téléphone.
-export const preparePhoto = async (url, maxSide, rotation = 0) => {
+export const preparePhoto = async (url, maxSide, rotation = 0, flip = false) => {
   const side = maxSide ?? maxSideForDevice();
   let bitmap = null;
   try {
@@ -192,16 +192,6 @@ export const preparePhoto = async (url, maxSide, rotation = 0) => {
     bitmap = null;
   }
 
-  if (bitmap && !rotation) {
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d", { alpha: false });
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close?.();
-    return canvas;
-  }
-
   const img = bitmap
     ? (() => {
         const c = document.createElement("canvas");
@@ -214,11 +204,11 @@ export const preparePhoto = async (url, maxSide, rotation = 0) => {
     : await loadImage(url);
 
   const scale = Math.min(1, side / Math.max(img.width, img.height));
-  if (scale === 1 && !rotation) return img;
+  const rot = ((rotation % 360) + 360) % 360;
+  if (scale === 1 && !rot && !flip) return img;
 
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
-  const rot = ((rotation % 360) + 360) % 360;
   const sideways = rot === 90 || rot === 270;
   const canvas = document.createElement("canvas");
   canvas.width = sideways ? h : w;
@@ -226,6 +216,7 @@ export const preparePhoto = async (url, maxSide, rotation = 0) => {
   const ctx = canvas.getContext("2d", { alpha: false });
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rot * Math.PI) / 180);
+  if (flip) ctx.scale(-1, 1);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   if (img.src) img.src = "";
   return canvas;
@@ -287,9 +278,16 @@ export const makePhotoDrawer = (
   }
 
   // Auto : photo proche du 9:16 en plein écran, sinon entière sur fond flou.
+  // Ease in-out cubique : mouvement cinéma plus naturel.
+  const ease = (t) => {
+    const x = Math.min(1, Math.max(0, t));
+    return x < 0.5 ? 4 * x * x * x : 1 - ((-2 * x + 2) ** 3) / 2;
+  };
+
   const drawPhoto = (ctx, img, progress, index) => {
     const back = (motion === "cinema" || motion === "pan") && index % 2 === 1;
-    const step = motion === "none" ? 0 : back ? 1 - progress : progress;
+    const p = ease(progress);
+    const step = motion === "none" ? 0 : back ? 1 - p : p;
     const ratio = img.width / img.height;
     const close = Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85;
     if (fit === "fill" || (fit === "auto" && close)) {
@@ -297,12 +295,12 @@ export const makePhotoDrawer = (
       let shift = 0;
       if (motion === "cinema") {
         zoom = 1.07 + 0.07 * step;
-        shift = (progress - 0.5) * CANVAS_W * 0.06 * (back ? -1 : 1);
+        shift = (p - 0.5) * CANVAS_W * 0.06 * (back ? -1 : 1);
       } else if (motion === "zoom") {
         zoom = 1 + 0.1 * step;
       } else if (motion === "pan") {
         zoom = 1.12;
-        shift = (progress - 0.5) * CANVAS_W * 0.14 * (back ? -1 : 1);
+        shift = (p - 0.5) * CANVAS_W * 0.14 * (back ? -1 : 1);
       }
       drawCover(ctx, img, zoom, shift);
       return;
@@ -314,7 +312,7 @@ export const makePhotoDrawer = (
     const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height) * (1 + 0.04 * step);
     const w = img.width * scale;
     const h = img.height * scale;
-    const panX = motion === "pan" ? (progress - 0.5) * CANVAS_W * 0.08 * (back ? -1 : 1) : 0;
+    const panX = motion === "pan" ? (p - 0.5) * CANVAS_W * 0.08 * (back ? -1 : 1) : 0;
     ctx.drawImage(img, (CANVAS_W - w) / 2 + panX, (CANVAS_H - h) / 2, w, h);
   };
 

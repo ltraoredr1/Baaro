@@ -188,8 +188,8 @@ export function useVideoCreator({
     if (!showUpload || !user || !photoFiles.length) return undefined;
     const timer = setTimeout(() => {
       savePhotoDraft(user.id, {
-        photos: photoFiles.map(({ id, file, caption, rotation, seconds }) => ({
-          id, file, caption, rotation, seconds,
+        photos: photoFiles.map(({ id, file, caption, rotation, seconds, flip }) => ({
+          id, file, caption, rotation, seconds, flip: !!flip,
         })),
         seconds: photoSeconds,
         transition: photoTransition,
@@ -293,6 +293,23 @@ export function useVideoCreator({
       ),
     );
 
+  const flipPhoto = (id) =>
+    setPhotoFiles((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, flip: !item.flip } : item)),
+    );
+
+  const shufflePhotos = () =>
+    setPhotoFiles((prev) => {
+      if (prev.length < 2) return prev;
+      const next = [...prev];
+      for (let i = next.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+      return next;
+    });
+
+
   // Photo de fond derrière le texte (null = retour au dégradé).
   const chooseTextPhoto = (file) => {
     if (file && file.size > MAX_PHOTO_BYTES) {
@@ -348,7 +365,7 @@ export function useVideoCreator({
         // Une par une, pour ne pas saturer la mémoire.
         const images = [];
         for (const item of photoFiles) {
-          images.push(await preparePhoto(item.url, undefined, item.rotation));
+          images.push(await preparePhoto(item.url, undefined, item.rotation, !!item.flip));
           if (controller.signal.aborted) return;
           setGenerateProgress((images.length / photoFiles.length) * 0.15);
         }
@@ -1036,6 +1053,8 @@ export function useVideoCreator({
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    flipPhoto,
+    shufflePhotos,
     voice,
     shareToStory,
     setShareToStory,

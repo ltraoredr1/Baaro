@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Mic, Plus, RotateCw, Square, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FlipHorizontal, Mic, Plus, RotateCw, Shuffle, Square, Trash2, X } from "lucide-react";
 import {
   CAPTION_MAX,
   CAPTION_POSITIONS,
@@ -44,6 +44,8 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    flipPhoto,
+    shufflePhotos,
     soundStart,
     setSoundStart,
     voice,
@@ -55,7 +57,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
   // Images réduites pour l'aperçu, chargées une seule fois chacune.
   const cacheRef = useRef(new Map());
   const [images, setImages] = useState([]);
-  const keyOf = (item) => `${item.id}:${item.rotation || 0}`;
+  const keyOf = (item) => `${item.id}:${item.rotation || 0}:${item.flip ? 1 : 0}`;
   const ids = photoFiles.map(keyOf).join("|");
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         const key = keyOf(item);
         if (!cache.has(key)) {
           try {
-            cache.set(key, await preparePhoto(item.url, 1280, item.rotation));
+            cache.set(key, await preparePhoto(item.url, 1280, item.rotation, !!item.flip));
           } catch {
             continue; // photo illisible : signalée à la création
           }
@@ -210,7 +212,19 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         </div>
       )}
 
-      {selected && (
+            {photoFiles.length > 1 && (
+        <button
+          type="button"
+          onClick={shufflePhotos}
+          disabled={generating}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-2.5 text-sm font-bold disabled:opacity-40"
+        >
+          <Shuffle size={16} />
+          Mélanger les photos
+        </button>
+      )}
+
+{selected && (
         <div className="space-y-2">
         <div className="flex gap-2">
           <input
@@ -229,6 +243,18 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
             aria-label={`Pivoter la photo ${selectedIndex + 1}`}
           >
             <RotateCw size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => flipPhoto(selected.id)}
+            disabled={generating}
+            className={`flex w-12 shrink-0 items-center justify-center rounded-2xl disabled:opacity-40 ${
+              selected.flip ? "bg-yellow-400 text-black" : "bg-white/10"
+            }`}
+            aria-label={`Miroir photo ${selectedIndex + 1}`}
+            aria-pressed={!!selected.flip}
+          >
+            <FlipHorizontal size={18} />
           </button>
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
