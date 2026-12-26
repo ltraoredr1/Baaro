@@ -52,8 +52,9 @@ fn starts_with_ci(haystack: &[u8], needle: &[u8]) -> bool {
     haystack.len() >= needle.len() && haystack[..needle.len()].eq_ignore_ascii_case(needle)
 }
 
-/// Texte HTML ou script déguisé : on ignore les espaces de tête.
+/// Texte HTML ou script déguisé : on ignore le BOM UTF-8 et les espaces de tête.
 fn looks_like_html(head: &[u8]) -> bool {
+    let head = head.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(head);
     let start = head
         .iter()
         .position(|b| !b.is_ascii_whitespace())
@@ -74,6 +75,8 @@ pub fn sniff(head: &[u8]) -> Sniffed {
     // Conteneur ISO (MP4, M4A, MOV) : taille (4 octets) puis "ftyp" puis marque.
     if head.len() >= 12 && &head[4..8] == b"ftyp" {
         return match &head[8..12] {
+            // Photos HEIC/AVIF : même conteneur qu'un MP4, mais ce ne sont pas des vidéos.
+            b"avif" | b"avis" | b"heic" | b"heix" | b"mif1" | b"msf1" => UNKNOWN,
             b"M4A " | b"M4B " => media("m4a", "audio/mp4"),
             b"qt  " => media("mov", "video/quicktime"),
             _ => media("mp4", "video/mp4"),
@@ -97,7 +100,10 @@ pub fn sniff(head: &[u8]) -> Sniffed {
     if head.len() >= 12 && &head[0..4] == b"RIFF" && &head[8..12] == b"WAVE" {
         return media("wav", "audio/wav");
     }
-    if head.starts_with(b"ID3") || (head.len() >= 2 && head[0] == 0xFF && head[1] & 0xE0 == 0xE0) {
+    // FF FE est le BOM d'un texte UTF-16, pas une trame audio.
+    if head.starts_with(b"ID3")
+        || (head.len() >= 2 && head[0] == 0xFF && head[1] & 0xE0 == 0xE0 && head[1] != 0xFE)
+    {
         return media("mp3", "audio/mpeg");
     }
 
@@ -211,6 +217,14 @@ mod tests {
             assert_eq!(s.kind, k);
             assert!(s.danger && !s.media);
         }
+    }
+
+    #[test]
+    fn disguised_and_photo_containers_are_not_media() {
+        assert_eq!(kind(b"\xEF\xBB\xBF<html>"), "html");
+        assert!(!sniff(b"\xFF\xFE<\0h\0").media);
+        assert!(!sniff(b"\0\0\0\x18ftypheic\0\0\0\0").media);
+        assert!(!sniff(b"\0\0\0\x18ftypavif\0\0\0\0").media);
     }
 
     #[test]

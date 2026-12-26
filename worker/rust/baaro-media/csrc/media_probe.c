@@ -40,7 +40,12 @@ int baaro_probe_media(const char *path, BaaroProbeInfo *out) {
     format->probesize = 1024 * 1024;
     format->max_analyze_duration = 3 * AV_TIME_BASE;
 
-    if (avformat_open_input(&format, path, NULL, NULL) < 0) {
+    /* Un fichier piégé ne doit pas faire ouvrir d'URL réseau. */
+    AVDictionary *options = NULL;
+    av_dict_set(&options, "protocol_whitelist", "file", 0);
+    int opened = avformat_open_input(&format, path, NULL, &options);
+    av_dict_free(&options);
+    if (opened < 0) {
         status = BAARO_PROBE_OPEN_FAILED;
         goto cleanup;
     }
@@ -51,7 +56,9 @@ int baaro_probe_media(const char *path, BaaroProbeInfo *out) {
 
     for (unsigned int i = 0; i < format->nb_streams; i++) {
         const AVCodecParameters *codec = format->streams[i]->codecpar;
+        /* La pochette d'un MP3/M4A n'est pas une piste vidéo. */
         if (codec->codec_type == AVMEDIA_TYPE_VIDEO &&
+            !(format->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC) &&
             codec->width > 0 && codec->height > 0) {
             out->has_video = 1;
             if (out->width == 0) {
