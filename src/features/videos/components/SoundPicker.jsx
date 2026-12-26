@@ -66,6 +66,16 @@ export default function SoundPicker({ soundPicker, hasFile, bakedAudio }) {
     return () => { cancelled = true; };
   }, [commonsSearch]);
 
+  // La musique est déjà dans le fichier créé : en choisir une autre n'aurait aucun effet.
+  if (hasFile && bakedAudio) {
+    return (
+      <p className="rounded-2xl bg-white/10 px-4 py-3 text-sm">
+        🎵 {selectedSound?.title || "Musique"} est intégrée à la vidéo. Pour la changer, reviens à la
+        création.
+      </p>
+    );
+  }
+
   return (
     <>
       <button

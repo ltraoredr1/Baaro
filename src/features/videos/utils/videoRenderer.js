@@ -1,5 +1,6 @@
 import { CANVAS_H, CANVAS_W, TEXT_FONTS, TEXT_THEMES } from "../constants.js";
 import { formatTime } from "./format.js";
+import { createRecorderWithFallback, getSupportedRecorderTypes } from "./mediaRecorderFallback.js";
 
 // Rendu photo/texte vers un fichier vidéo, enregistré directement dans le navigateur.
 
@@ -15,6 +16,16 @@ export const pickRecorderMime = () => {
     ""
   );
 };
+
+// Vidéos créées (photos, texte) : MP4 H.264 d'abord, lisible partout, y compris sur iPhone.
+const EXPORT_TYPES = [
+  "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+  "video/mp4;codecs=avc1.4D401F,mp4a.40.2",
+  "video/webm;codecs=vp9,opus",
+  "video/webm;codecs=vp8,opus",
+  "video/webm",
+  "video/mp4",
+];
 
 export const loadImage = (url) =>
   new Promise((resolve, reject) => {
@@ -396,11 +407,15 @@ export const renderToFile = async ({
       dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
     }
 
-    const mimeType = pickRecorderMime();
-    recorder = new MediaRecorder(
-      stream,
-      mimeType ? { mimeType, videoBitsPerSecond } : undefined,
-    );
+    const types = getSupportedRecorderTypes(window.MediaRecorder, EXPORT_TYPES);
+    let mimeType = "";
+    if (types.length) {
+      ({ recorder, mimeType } = createRecorderWithFallback(stream, window.MediaRecorder, types, {
+        videoBitsPerSecond,
+      }));
+    } else {
+      recorder = new MediaRecorder(stream);
+    }
     const chunks = [];
     recorder.ondataavailable = (event) => {
       if (event.data?.size) chunks.push(event.data);

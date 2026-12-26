@@ -142,7 +142,7 @@ export function useVideoCreator({
     // Uniquement à l'arrivée de la collab : le titre doit rester effaçable.
   }, [collab]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePhotosSelected = (fileList) => {
+  const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
     const incoming = Array.from(fileList || []).filter(
       (f) =>
@@ -159,11 +159,22 @@ export function useVideoCreator({
     }
     const room = Math.max(0, MAX_PHOTOS - photoFiles.length);
     if (usable.length > room) showToast(`${MAX_PHOTOS} photos maximum.`, "error");
-    const added = usable.slice(0, room).map((file) => ({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      file,
-      url: URL.createObjectURL(file),
-    }));
+    // Une photo illisible (certains HEIC) est écartée tout de suite, avec son nom.
+    const added = [];
+    const unreadable = [];
+    for (const file of usable.slice(0, room)) {
+      const url = URL.createObjectURL(file);
+      try {
+        await preparePhoto(url, 64);
+        added.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, url });
+      } catch {
+        URL.revokeObjectURL(url);
+        unreadable.push(file.name || "photo");
+      }
+    }
+    if (unreadable.length) {
+      showToast(`Format non lisible : ${unreadable.join(", ")}. Utilise JPG ou PNG.`, "error");
+    }
     setPhotoFiles((prev) => [...prev, ...added].slice(0, MAX_PHOTOS));
   };
 
@@ -282,7 +293,7 @@ export function useVideoCreator({
 
       handleFileSelected(file);
       setGenerated(true);
-      setBakedAudio(wantSound);
+      setBakedAudio(wantSound && !!audioCtx);
       setGeneratedSeconds(Math.round(totalMs / 1000));
       showToast("Génération réussie !", "success");
     } catch (error) {
