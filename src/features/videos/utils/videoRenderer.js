@@ -373,12 +373,16 @@ const AUDIO_BYTES_PER_SECOND = 40000; // 320 kb/s
 
 // Une récitation peut durer des heures : on ne télécharge que le début utile,
 // sinon le décodage sature la mémoire du téléphone.
-const readAudio = async (url, totalMs, signal) => {
+const readAudio = async (url, seconds, duration, signal) => {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error("HTTP audio invalide");
   // Audio importé ou mélodie créée sur place : fichier entier.
   if (url.startsWith("blob:") || !response.body) return response.arrayBuffer();
-  const limit = Math.max(MIN_AUDIO_BYTES, Math.ceil(totalMs / 1000) * AUDIO_BYTES_PER_SECOND);
+  // Durée connue : débit réel du fichier, donc juste ce qu'il faut.
+  const length = Number(response.headers.get("content-length")) || 0;
+  const limit = duration > 0 && length > 0
+    ? Math.ceil((seconds + 5) * (length / duration)) + 1024 * 1024
+    : Math.max(MIN_AUDIO_BYTES, Math.ceil(seconds) * AUDIO_BYTES_PER_SECOND);
   const reader = response.body.getReader();
   const parts = [];
   let size = 0;
@@ -391,6 +395,20 @@ const readAudio = async (url, totalMs, signal) => {
   reader.cancel().catch(() => {});
   return new Blob(parts).arrayBuffer();
 };
+
+// Image de couverture (vignette du fil et des liens partagés).
+export const makeCover = (drawFrame, ms) =>
+  new Promise((resolve) => {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = CANVAS_W;
+      canvas.height = CANVAS_H;
+      drawFrame(canvas.getContext("2d"), ms);
+      canvas.toBlob(resolve, "image/jpeg", 0.8);
+    } catch {
+      resolve(null); // sans couverture, la vidéo reste publiable
+    }
+  });
 
 // Certains téléphones annoncent le MP4 puis échouent à l'encoder : on refait alors en WebM.
 export const renderToFile = async (options) => {
@@ -409,6 +427,8 @@ const renderOnce = async ({
   drawFrame,
   totalMs,
   audioUrl,
+  audioStart = 0,
+  audioDuration = 0,
   audioCtx,
   onProgress,
   signal,
@@ -446,7 +466,7 @@ const renderOnce = async ({
     if (audioUrl && audioCtx) {
       let buffer;
       try {
-        buffer = await audioCtx.decodeAudioData(await readAudio(audioUrl, totalMs, signal));
+        buffer = await audioCtx.decodeAudioData(await readAudio(audioUrl, audioStart + totalMs / 1000, audioDuration, signal));
       } catch {
         if (signal?.aborted) throw renderCancelled();
         throw new Error("Impossible de charger le son choisi.");
@@ -462,7 +482,12 @@ const renderOnce = async ({
       const endAt = audioCtx.currentTime + totalMs / 1000;
       gain.gain.setValueAtTime(1, Math.max(audioCtx.currentTime, endAt - 0.6));
       gain.gain.linearRampToValueAtTime(0, endAt);
-      source.start();
+      // Petit fondu d'entrée : un départ au milieu d'un morceau ne claque pas.
+      if (audioStart > 0) {
+        gain.gain.setValueAtTime(0, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 0.4);
+      }
+      source.start(0, audioStart % buffer.duration);
       dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
     }
 

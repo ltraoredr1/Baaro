@@ -35,6 +35,7 @@ import {
   textDurationMs,
   readDuration,
   renderToFile,
+  makeCover,
 } from "../utils/videoRenderer.js";
 
 /**
@@ -80,6 +81,7 @@ export function useVideoCreator({
   const [photoTransition, setPhotoTransition] = useState("fade");
   const [photoFit, setPhotoFit] = useState("auto");
   const [photoMotion, setPhotoMotion] = useState("cinema");
+  const [soundStart, setSoundStart] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -303,15 +305,23 @@ export function useVideoCreator({
         }
       }
 
+      const finalDraw = filter?.spec ? withFilter(drawFrame, filter.spec) : drawFrame;
       const file = await renderToFile({
-        drawFrame: filter?.spec ? withFilter(drawFrame, filter.spec) : drawFrame,
+        drawFrame: finalDraw,
         totalMs,
         audioUrl: wantSound ? selectedSound.audio_url : null,
+        audioStart: createMode === "photo" ? soundStart : 0,
+        audioDuration: Number(selectedSound?.duration) || 0,
         audioCtx,
         onProgress: (p) => setGenerateProgress(0.15 + p * 0.85),
         signal: controller.signal,
         videoBitsPerSecond,
       });
+      // Photos : milieu de la première ; texte : texte entièrement écrit.
+      file._cover = await makeCover(
+        finalDraw,
+        createMode === "photo" ? photoSeconds * 500 : totalMs - 1,
+      );
       if (controller.signal.aborted) return;
 
       handleFileSelected(file);
@@ -361,6 +371,7 @@ export function useVideoCreator({
     setPhotoTransition("fade");
     setPhotoFit("auto");
     setPhotoMotion("cinema");
+    setSoundStart(0);
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -560,6 +571,22 @@ export function useVideoCreator({
           }
         }
 
+        // Couverture : facultative, son échec n'empêche pas de publier.
+        let thumbnailUrl = null;
+        if (file._cover) {
+          try {
+            const cover = await uploadExternalMedia(
+              new File([file._cover], `couverture-${Date.now()}.jpg`, { type: "image/jpeg" }),
+              { folder: "posts", signal: controller.signal },
+            );
+            const coverPath = cover.path || cover.object_key;
+            if (coverPath) orphans.push(coverPath);
+            thumbnailUrl = cover.publicUrl || cover.url || null;
+          } catch (coverError) {
+            console.warn("BAARO couverture non envoyée:", coverError);
+          }
+        }
+
         if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
         // Étape 2 : création de la publication.
         setPublishStage("creating");
@@ -569,6 +596,7 @@ export function useVideoCreator({
           {
             author_id: user.id,
             video_url: publicUrl,
+            ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
             title:
               uploadTitle.trim() ||
               (seriesPlaylistId
@@ -870,6 +898,8 @@ export function useVideoCreator({
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    soundStart,
+    setSoundStart,
     textFont,
     setTextFont,
     textAnimation,

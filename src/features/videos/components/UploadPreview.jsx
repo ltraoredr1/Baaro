@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Download, Share2 } from "lucide-react";
+import { useToast } from "../../../components/ToastContext.jsx";
+import { saveFile } from "../utils/saveFile.js";
 import { cssFilterString } from "../filters/index.js";
 import FilterOverlayCanvas from "./FilterOverlayCanvas.jsx";
 import EffectsPanel from "./EffectsPanel.jsx";
@@ -26,6 +29,27 @@ export default function UploadPreview({ creator, soundPicker, filter }) {
     muteOriginal, selectedSound, stopSoundPreview,
     soundVolume, originalVolume,
   } = soundPicker;
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const canShare =
+    !!generated && !!selectedFile && !!navigator.canShare?.({ files: [selectedFile] });
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      showToast(await saveFile(selectedFile, selectedFile.name), "success");
+    } catch (error) {
+      console.error(error);
+      showToast("Impossible d'enregistrer la vidéo.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const share = () =>
+    navigator.share({ files: [selectedFile] }).catch((error) => {
+      if (error?.name !== "AbortError") showToast("Partage impossible. Enregistre la vidéo.", "error");
+    });
 
   useEffect(() => {
     if (previewVideoRef.current) {
@@ -86,6 +110,20 @@ export default function UploadPreview({ creator, soundPicker, filter }) {
         {generated ? "Modifier" : "Changer"}
       </button>
     </div>
+    {generated && selectedFile && (
+      <div className="flex gap-2">
+        <button type="button" onClick={save} disabled={saving}
+          className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-sm font-bold disabled:opacity-40">
+          <Download size={16} /> {saving ? "Enregistrement…" : "Enregistrer"}
+        </button>
+        {canShare && (
+          <button type="button" onClick={share}
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-sm font-bold">
+            <Share2 size={16} /> Partager
+          </button>
+        )}
+      </div>
+    )}
     {selectedSound?.audio_url && !bakedAudio && (
       <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 space-y-3">
         <div className="text-xs font-bold text-white/80">Mixage audio</div>

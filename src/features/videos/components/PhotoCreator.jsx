@@ -7,6 +7,7 @@ import {
   PHOTO_MOTIONS,
   PHOTO_SECONDS,
   PHOTO_TRANSITIONS,
+  SOUND_STARTS,
 } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { makePhotoDrawer, preparePhoto } from "../utils/videoRenderer.js";
@@ -35,6 +36,8 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    soundStart,
+    setSoundStart,
   } = creator;
   const [selectedId, setSelectedId] = useState(null);
   const selectedIndex = Math.max(0, photoFiles.findIndex((item) => item.id === selectedId));
@@ -95,6 +98,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
           stillMs={(selectedIndex * photoSeconds + Math.min(1, photoSeconds / 2)) * 1000}
           resetKey={`${ids}|${photoSeconds}|${selected?.id}`}
           soundUrl={soundUrl}
+          soundStart={soundStart}
           onPreview={onPreview}
           disabled={generating}
         />
@@ -207,6 +211,10 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       <ChipRow label="Transition" options={PHOTO_TRANSITIONS} value={photoTransition} onChange={setPhotoTransition} disabled={generating} />
       <ChipRow label="Mouvement" options={PHOTO_MOTIONS} value={photoMotion} onChange={setPhotoMotion} disabled={generating} />
       <ChipRow label="Cadrage" options={PHOTO_FITS} value={photoFit} onChange={setPhotoFit} disabled={generating} />
+
+      {soundUrl && (
+        <ChipRow label="Musique à partir de" options={SOUND_STARTS} value={soundStart} onChange={setSoundStart} disabled={generating} />
+      )}
 
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
         <span>

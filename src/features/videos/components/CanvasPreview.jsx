@@ -5,7 +5,7 @@ import { formatTime } from "../utils/format.js";
 
 // Aperçu animé avec le son, dessiné comme la vidéo finale.
 // stillMs : image montrée tant qu'on n'a pas lancé la lecture.
-export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, onPreview, disabled = false }) {
+export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, soundStart = 0, onPreview, disabled = false }) {
   const canvasRef = useRef(null);
   const audioRef = useRef(null);
   const positionRef = useRef(null); // null = pas encore lancé
@@ -22,7 +22,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     setPlaying(false);
     positionRef.current = null;
     setPosition(0);
-  }, [resetKey, soundUrl]);
+  }, [resetKey, soundUrl, soundStart]);
 
   useEffect(() => {
     if (!playing) paint(positionRef.current ?? stillMs);
@@ -41,7 +41,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     if (audio) {
       audio.loop = true;
       audio.addEventListener("loadedmetadata", () => {
-        if (audio.duration > 0) audio.currentTime = ((positionRef.current || 0) / 1000) % audio.duration;
+        if (audio.duration > 0) audio.currentTime = (soundStart + (positionRef.current || 0) / 1000) % audio.duration;
       }, { once: true });
       audio.play().catch(() => {});
     }
@@ -65,7 +65,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
       audio?.pause();
       audioRef.current = null;
     };
-  }, [playing, draw, soundUrl, totalMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [playing, draw, soundUrl, soundStart, totalMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     if (!playing) onPreview?.(); // coupe l'écoute du sélecteur de son
@@ -77,7 +77,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     setPosition(ms);
     paint(ms);
     const audio = audioRef.current;
-    if (audio?.duration > 0) audio.currentTime = (ms / 1000) % audio.duration;
+    if (audio?.duration > 0) audio.currentTime = (soundStart + ms / 1000) % audio.duration;
     // En lecture : on repart de la nouvelle position.
     if (playing) {
       setPlaying(false);

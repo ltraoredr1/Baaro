@@ -56,3 +56,10 @@ export const PHOTO_FITS = [
   ["fit", "Photo entière"],
 ];
 export const CAPTION_MAX = 90;
+export const SOUND_STARTS = [
+  [0, "Début"],
+  [15, "15 s"],
+  [30, "30 s"],
+  [60, "1 min"],
+  [120, "2 min"],
+];
