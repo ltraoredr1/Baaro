@@ -29,6 +29,7 @@ import { ChatInput, MAX_FILE_MB } from "./ChatInput.jsx";
 import { MessageBubble, messagePreviewText } from "./MessageBubble.jsx";
 import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
 import { ChatSearch } from "./ChatSearch.jsx";
+import { EphemeralSetting, ephemeralLabel, useEphemeral } from "./EphemeralSetting.jsx";
 import { messageService } from "../lib/messageService.js";
 import { isValidAuthUserId } from "../../../lib/currentUserId.js";
 import { matches } from "../../../lib/listUtils.js";
@@ -713,7 +714,20 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     />
   ) : null;
   const { privateKey } = messaging;
-  const messages = messaging.messages || [];
+  // Les messages éphémères disparaissent aussi d'une discussion restée ouverte
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const messages = useMemo(
+    () =>
+      (messaging.messages || []).filter(
+        (m) => !m.expires_at || new Date(m.expires_at).getTime() > clock
+      ),
+    [messaging.messages, clock]
+  );
+  const [ephemeral, saveEphemeral] = useEphemeral(activeChat?.id, messages[messages.length - 1]?.id);
   const extras = useMessageExtras(activeChat?.id, id, messages);
   const [previews, setPreviews] = useState({}); // id du dernier message -> texte déchiffré
   const previewsRef = useRef({});
@@ -1506,6 +1520,19 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     };
   };
 
+  const changeEphemeral = async (seconds) => {
+    try {
+      await saveEphemeral(seconds);
+      notify(
+        seconds
+          ? `Les nouveaux messages disparaîtront après ${ephemeralLabel(seconds)}.`
+          : "Messages éphémères désactivés."
+      );
+    } catch (e) {
+      notify(userError(e, "Réglage non enregistré"));
+    }
+  };
+
   const handleReact = async (m, emoji) => {
     const res = await extras.toggleReaction(m.id, emoji);
     if (!res?.ok) notify(res?.error || "Réaction impossible");
@@ -1668,6 +1695,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                 <p className="font-bold text-sm truncate" style={{ color: C.ivory }}>{activeChat.otherUserName}</p>
                 <p className="text-[12px]" style={{ color: messaging.otherTyping ? C.teal : C.muted }}>
                   {messaging.otherTyping ? "écrit…" : online.has(activeChat.otherUserId) ? "En ligne" : "Sécurisé 🔒"}
+                  {ephemeral > 0 && ` · ⏱ ${ephemeralLabel(ephemeral)}`}
                 </p>
               </div>
             </button>
@@ -1708,6 +1736,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                   <p className="text-xs leading-snug mb-2" style={{ color: C.muted }}>
                     La traduction automatique est désactivée par défaut. Active-la uniquement si tu en as besoin.
                   </p>
+                  <EphemeralSetting seconds={ephemeral} onChange={changeEphemeral} C={C} />
                   {messaging.keysBackupKind === "pin" && (
                     <button
                       type="button"
