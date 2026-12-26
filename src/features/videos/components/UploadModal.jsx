@@ -353,6 +353,20 @@ export default function UploadModal({
             </button>
           </div>
 
+          {/* La story ne porte pas de piste son séparée : musique intégrée ou aucune. */}
+          {selectedFiles.length === 1 && (bakedAudio || !soundPicker.selectedSound) && (
+            <label className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-sm">
+              <span>Mettre aussi en story (24 h, visible par tous)</span>
+              <input
+                type="checkbox"
+                checked={!!creator.shareToStory}
+                disabled={busy}
+                onChange={(event) => creator.setShareToStory(event.target.checked)}
+                className="h-5 w-5 shrink-0"
+              />
+            </label>
+          )}
+
           {studioFeatures.includes("ai") && (
             <section className="space-y-3 rounded-2xl border border-violet-400/25 bg-violet-400/[0.06] p-3">
               <div className="flex items-center justify-between gap-3">

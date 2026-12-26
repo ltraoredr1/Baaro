@@ -24,6 +24,10 @@ import { MAX_PHOTO_BYTES, MAX_PHOTOS, TEXT_MAX } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { formatTime } from "../utils/format.js";
 import { insertVideo } from "../utils/videosApi.js";
+import { clearPhotoDraft, loadPhotoDraft, savePhotoDraft } from "../lib/photoDraft.js";
+import { insertStory } from "../../stories/api/storiesApi.js";
+import { computeStoryExpiry } from "../../stories/lib/buildStoryPayloads.js";
+import { callSocial } from "../../../lib/notifyInteraction.js";
 import { clearSeriesCache } from "./useSeriesParts.js";
 import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
@@ -82,6 +86,7 @@ export function useVideoCreator({
   const [photoFit, setPhotoFit] = useState("auto");
   const [photoMotion, setPhotoMotion] = useState("cinema");
   const [soundStart, setSoundStart] = useState(0);
+  const [shareToStory, setShareToStory] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -147,6 +152,44 @@ export function useVideoCreator({
     // Uniquement à l'arrivée de la collab : le titre doit rester effaçable.
   }, [collab]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Reprise du montage à l'ouverture de la fenêtre.
+  useEffect(() => {
+    if (!showUpload || !user || collab || photoFiles.length) return undefined;
+    let cancelled = false;
+    const session = photoSessionRef.current;
+    loadPhotoDraft(user.id).then((draft) => {
+      if (cancelled || session !== photoSessionRef.current || !draft?.photos?.length) return;
+      const restored = draft.photos.map((item) => ({ ...item, url: URL.createObjectURL(item.file) }));
+      setPhotoFiles((prev) => {
+        if (!prev.length) return restored;
+        restored.forEach((item) => URL.revokeObjectURL(item.url));
+        return prev;
+      });
+      setPhotoSeconds(draft.seconds);
+      setPhotoTransition(draft.transition);
+      setPhotoFit(draft.fit);
+      setPhotoMotion(draft.motion);
+      showToast("Ton montage photos a été repris.", "info");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showUpload, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!showUpload || !user || !photoFiles.length) return undefined;
+    const timer = setTimeout(() => {
+      savePhotoDraft(user.id, {
+        photos: photoFiles.map(({ id, file, caption, rotation }) => ({ id, file, caption, rotation })),
+        seconds: photoSeconds,
+        transition: photoTransition,
+        fit: photoFit,
+        motion: photoMotion,
+      });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion]);
+
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
     const incoming = Array.from(fileList || []).filter(
@@ -197,6 +240,8 @@ export function useVideoCreator({
   const removePhoto = (id) => {
     const target = photoFiles.find((item) => item.id === id);
     if (target) URL.revokeObjectURL(target.url);
+    // Dernière photo retirée par la personne : plus rien à reprendre.
+    if (target && photoFiles.length === 1) clearPhotoDraft();
     setPhotoFiles((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -372,6 +417,7 @@ export function useVideoCreator({
     setPhotoFit("auto");
     setPhotoMotion("cinema");
     setSoundStart(0);
+    setShareToStory(false);
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -637,6 +683,26 @@ export function useVideoCreator({
         videoCreated = true;
         successCount += 1;
 
+        // Story 24 h : le même fichier est réutilisé, aucun second envoi.
+        if (shareToStory && total === 1 && (bakedAudio || !sound)) {
+          try {
+            const publishAt = new Date().toISOString();
+            await insertStory({
+              author_id: user.id,
+              media_url: publicUrl,
+              media_type: "video",
+              caption: uploadTitle.trim() || null,
+              visibility: "public",
+              publish_at: publishAt,
+              expires_at: computeStoryExpiry(publishAt),
+            });
+            callSocial("story_published").catch(() => {});
+          } catch (storyError) {
+            console.warn("BAARO story non publiée:", storyError);
+            showToast("Vidéo publiée, mais la story a échoué.", "info");
+          }
+        }
+
         // Rattachement à la série (non bloquant : la vidéo reste publiée).
         if (seriesPlaylistId) {
           try {
@@ -821,6 +887,7 @@ export function useVideoCreator({
       }
 
       if (!failure) {
+        if (generated && createMode === "photo") await clearPhotoDraft();
         setPublishStage("done");
         showToast(
           successCount === 1
@@ -898,6 +965,8 @@ export function useVideoCreator({
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    shareToStory,
+    setShareToStory,
     soundStart,
     setSoundStart,
     textFont,
