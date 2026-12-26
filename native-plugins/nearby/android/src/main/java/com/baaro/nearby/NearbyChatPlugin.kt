@@ -957,7 +957,6 @@ class NearbyChatPlugin : Plugin() {
         lostDuringDiscovery.clear()
         rejectedByUser.clear()
         endpointNames.clear()
-        cancelingPayloads.clear()
         clearFileTransfers()
         teardownCallAndVoice()
         pendingTimeouts.values.forEach(mainHandler::removeCallbacks)
