@@ -103,6 +103,8 @@ export function useVideoCreator({
   const [mySeries, setMySeries] = useState([]);
 
   const photoInputRef = useRef(null);
+  const photoSessionRef = useRef(0);
+  const bakedSoundRef = useRef(null);
   const previewVideoRef = useRef(null);
   const previewAudioRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -160,6 +162,7 @@ export function useVideoCreator({
     const room = Math.max(0, MAX_PHOTOS - photoFiles.length);
     if (usable.length > room) showToast(`${MAX_PHOTOS} photos maximum.`, "error");
     // Une photo illisible (certains HEIC) est écartée tout de suite, avec son nom.
+    const session = photoSessionRef.current;
     const added = [];
     const unreadable = [];
     for (const file of usable.slice(0, room)) {
@@ -171,6 +174,11 @@ export function useVideoCreator({
         URL.revokeObjectURL(url);
         unreadable.push(file.name || "photo");
       }
+    }
+    // Fenêtre fermée pendant la lecture : rien ne doit réapparaître.
+    if (session !== photoSessionRef.current) {
+      added.forEach((item) => URL.revokeObjectURL(item.url));
+      return;
     }
     if (unreadable.length) {
       showToast(`Format non lisible : ${unreadable.join(", ")}. Utilise JPG ou PNG.`, "error");
@@ -293,6 +301,7 @@ export function useVideoCreator({
 
       handleFileSelected(file);
       setGenerated(true);
+      bakedSoundRef.current = wantSound && audioCtx ? selectedSound : null;
       setBakedAudio(wantSound && !!audioCtx);
       setGeneratedSeconds(Math.round(totalMs / 1000));
       showToast("Génération réussie !", "success");
@@ -322,6 +331,7 @@ export function useVideoCreator({
   };
 
   const resetUpload = () => {
+    photoSessionRef.current += 1;
     cancelGenerate();
     resetSound();
     photoFiles.forEach((item) => URL.revokeObjectURL(item.url));
@@ -387,6 +397,7 @@ export function useVideoCreator({
 
   const handleUpload = async () => {
     if (uploadLockRef.current) return;
+    const sound = bakedAudio ? bakedSoundRef.current : selectedSound;
     if (!selectedFiles.length) {
       showToast("Sélectionne au moins une vidéo.", "error");
       return;
@@ -520,11 +531,11 @@ export function useVideoCreator({
         if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
 
         let soundUrl = null;
-        if (selectedSound?.audio_url && !bakedAudio) {
-          soundUrl = selectedSound.audio_url;
-          if (selectedSound.file) {
+        if (sound?.audio_url && !bakedAudio) {
+          soundUrl = sound.audio_url;
+          if (sound.file) {
             const uploadedAudio = await uploadExternalMedia(
-              selectedSound.file,
+              sound.file,
               "videos",
             );
             const audioPath = uploadedAudio.path || uploadedAudio.object_key;
@@ -555,17 +566,17 @@ export function useVideoCreator({
             views: 0,
             likes: 0,
             // Musique déjà dans la vidéo : pas de sound_id, sinon elle joue deux fois.
-            sound_id: selectedSound?.id && !bakedAudio ? String(selectedSound.id) : null,
+            sound_id: sound?.id && !bakedAudio ? String(sound.id) : null,
             ...collabFields,
           },
-          selectedSound
+          sound
             ? {
-                sound_title: selectedSound.title || null,
+                sound_title: sound.title || null,
                 sound_volume: Math.max(0, Math.min(1, Number(soundVolume ?? 80) / 100)),
                 original_volume: Math.max(0, Math.min(1, Number(originalVolume ?? 100) / 100)),
-                sound_artist: selectedSound.artist || null,
-                sound_license: selectedSound.license || null,
-                sound_source_url: selectedSound.source_url || null,
+                sound_artist: sound.artist || null,
+                sound_license: sound.license || null,
+                sound_source_url: sound.source_url || null,
                 ...(soundUrl
                   ? { sound_url: soundUrl, mute_original: !!muteOriginal }
                   : {}),

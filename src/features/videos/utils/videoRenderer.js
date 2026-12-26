@@ -345,8 +345,26 @@ const renderCancelled = () => {
   return error;
 };
 
+const recorderFailure = (cause) => {
+  const error = new Error("L'enregistrement de la vidéo a échoué.", { cause });
+  error.name = "RecorderError";
+  return error;
+};
+
+// Certains téléphones annoncent le MP4 puis échouent à l'encoder : on refait alors en WebM.
+export const renderToFile = async (options) => {
+  try {
+    return await renderOnce(options, EXPORT_TYPES);
+  } catch (error) {
+    if (error?.name !== "RecorderError" || options.signal?.aborted) throw error;
+    const webm = EXPORT_TYPES.filter((type) => type.startsWith("video/webm"));
+    if (!getSupportedRecorderTypes(window.MediaRecorder, webm).length) throw error;
+    return renderOnce(options, webm);
+  }
+};
+
 // Dessine en temps réel sur un canvas, enregistre (image + musique) et renvoie un File.
-export const renderToFile = async ({
+const renderOnce = async ({
   drawFrame,
   totalMs,
   audioUrl,
@@ -354,7 +372,7 @@ export const renderToFile = async ({
   onProgress,
   signal,
   videoBitsPerSecond = 2500000,
-}) => {
+}, exportTypes) => {
   if (!window.MediaRecorder) {
     throw new Error(
       "L'enregistrement vidéo n'est pas supporté par ce navigateur.",
@@ -407,7 +425,7 @@ export const renderToFile = async ({
       dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
     }
 
-    const types = getSupportedRecorderTypes(window.MediaRecorder, EXPORT_TYPES);
+    const types = getSupportedRecorderTypes(window.MediaRecorder, exportTypes);
     let mimeType = "";
     if (types.length) {
       ({ recorder, mimeType } = createRecorderWithFallback(stream, window.MediaRecorder, types, {
@@ -423,11 +441,15 @@ export const renderToFile = async ({
     stopped = new Promise((resolve, reject) => {
       recorder.onstop = () => resolve();
       recorder.onerror = (event) =>
-        reject(event.error || new Error("Erreur d'enregistrement."));
+        reject(recorderFailure(event.error));
     });
     stopped.catch(() => {});
 
-    recorder.start(500);
+    try {
+      recorder.start(500);
+    } catch (error) {
+      throw recorderFailure(error);
+    }
     const startedAt = performance.now();
     await new Promise((resolve, reject) => {
       // En arrière-plan le dessin est gelé : mieux vaut arrêter que publier une image figée.
@@ -442,9 +464,12 @@ export const renderToFile = async ({
         signal?.removeEventListener("abort", onAbort);
       };
       if (signal?.aborted) return onAbort();
+      // Encodeur en panne : inutile d'attendre la fin du montage.
+      stopped.catch(reject);
       const tick = () => {
         try {
           const elapsed = performance.now() - startedAt;
+          if (recorder.state === "inactive") return;
           drawFrame(ctx, Math.min(elapsed, totalMs));
           onProgress?.(totalMs > 0 ? Math.min(1, elapsed / totalMs) : 1);
           if (elapsed >= totalMs) {
@@ -463,7 +488,7 @@ export const renderToFile = async ({
 
     const type = (recorder.mimeType || mimeType || "video/webm").split(";")[0];
     const blob = new Blob(chunks, { type });
-    if (!blob.size) throw new Error("Aucune vidéo n'a été créée.");
+    if (!blob.size) throw recorderFailure(new Error("Aucune vidéo n'a été créée."));
     const ext = type.includes("mp4") ? "mp4" : "webm";
     return new File([blob], `baaro-${Date.now()}.${ext}`, {
       type,
