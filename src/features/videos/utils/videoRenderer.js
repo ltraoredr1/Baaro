@@ -245,7 +245,7 @@ const blurredBackground = (img) => {
 };
 
 // Légende d'une photo, sur un bandeau lisible en bas de l'image.
-const drawCaption = (ctx, caption, alpha) => {
+const drawCaption = (ctx, caption, alpha, position = "bottom") => {
   const text = String(caption || "").trim();
   if (!text) return;
   ctx.save();
@@ -254,7 +254,10 @@ const drawCaption = (ctx, caption, alpha) => {
   const lines = wrapText(ctx, text, CANVAS_W - 140).slice(0, 4);
   const lh = 52;
   const height = lines.length * lh + 36;
-  const top = CANVAS_H - 160 - height;
+  let top;
+  if (position === "top") top = 120;
+  else if (position === "center") top = (CANVAS_H - height) / 2;
+  else top = CANVAS_H - 160 - height;
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(40, top, CANVAS_W - 80, height);
   ctx.fillStyle = "#fff";
@@ -267,7 +270,7 @@ const drawCaption = (ctx, caption, alpha) => {
 export const makePhotoDrawer = (
   images,
   secondsEach,
-  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null } = {},
+  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null, captionPos = "bottom" } = {},
 ) => {
   const fade = transition === "cut" ? 0 : transition === "black" ? 0.7 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
@@ -322,7 +325,7 @@ export const makePhotoDrawer = (
     ctx.scale(zoom, zoom);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
     drawPhoto(ctx, images[index], progress, index);
-    drawCaption(ctx, captions[index], alpha);
+    drawCaption(ctx, captions[index], alpha, captionPos);
     ctx.restore();
   };
 

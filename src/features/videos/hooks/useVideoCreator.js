@@ -89,6 +89,7 @@ export function useVideoCreator({
   const [photoTransition, setPhotoTransition] = useState("fade");
   const [photoFit, setPhotoFit] = useState("auto");
   const [photoMotion, setPhotoMotion] = useState("cinema");
+  const [photoCaptionPos, setPhotoCaptionPos] = useState("bottom");
   const [soundStart, setSoundStart] = useState(0);
   const [shareToStory, setShareToStory] = useState(false);
   const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
@@ -174,6 +175,7 @@ export function useVideoCreator({
       setPhotoTransition(draft.transition);
       setPhotoFit(draft.fit);
       setPhotoMotion(draft.motion);
+      if (draft.captionPos) setPhotoCaptionPos(draft.captionPos);
       if (draft.voice) voice.restore(draft.voice.file, draft.voice.seconds);
       showToast("Ton montage photos a été repris.", "info");
     });
@@ -193,13 +195,14 @@ export function useVideoCreator({
         transition: photoTransition,
         fit: photoFit,
         motion: photoMotion,
+        captionPos: photoCaptionPos,
         voice: voice.clip
           ? { id: `voice-${voice.clip.url}`, file: voice.clip.blob, seconds: voice.clip.seconds }
           : null,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, voice.clip]);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, voice.clip]);
 
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
@@ -269,6 +272,14 @@ export function useVideoCreator({
 
   const setPhotoCaption = (id, caption) =>
     setPhotoFiles((prev) => prev.map((item) => (item.id === id ? { ...item, caption } : item)));
+
+  const applyPhotoPreset = (preset) => {
+    if (!preset) return;
+    setPhotoTransition(preset.transition);
+    setPhotoMotion(preset.motion);
+    setPhotoFit(preset.fit);
+    setPhotoSeconds(preset.seconds);
+  };
 
   const setPhotoItemSeconds = (id, seconds) =>
     setPhotoFiles((prev) =>
@@ -356,6 +367,7 @@ export function useVideoCreator({
           motion: photoMotion,
           captions: photoFiles.map((item) => item.caption),
           durations,
+          captionPos: photoCaptionPos,
         });
       } else {
         const text = textContent.trim();
@@ -1014,6 +1026,9 @@ export function useVideoCreator({
     setPhotoSeconds,
     setPhotoCaption,
     setPhotoItemSeconds,
+    applyPhotoPreset,
+    photoCaptionPos,
+    setPhotoCaptionPos,
     photoTransition,
     setPhotoTransition,
     photoFit,

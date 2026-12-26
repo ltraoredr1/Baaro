@@ -56,6 +56,47 @@ export const PHOTO_FITS = [
   ["fill", "Plein écran"],
   ["fit", "Photo entière"],
 ];
+
+export const PHOTO_PRESETS = [
+  {
+    key: "cinema",
+    label: "Cinéma",
+    transition: "fade",
+    motion: "cinema",
+    fit: "auto",
+    seconds: 5,
+  },
+  {
+    key: "dynamic",
+    label: "Dynamique",
+    transition: "slide",
+    motion: "pan",
+    fit: "fill",
+    seconds: 3,
+  },
+  {
+    key: "calm",
+    label: "Calme",
+    transition: "black",
+    motion: "none",
+    fit: "fit",
+    seconds: 7,
+  },
+  {
+    key: "story",
+    label: "Story",
+    transition: "zoom",
+    motion: "zoom",
+    fit: "fill",
+    seconds: 3,
+  },
+];
+
+export const CAPTION_POSITIONS = [
+  ["bottom", "Bas"],
+  ["center", "Centre"],
+  ["top", "Haut"],
+];
 export const CAPTION_MAX = 90;
 export const SOUND_STARTS = [
   [0, "Début"],

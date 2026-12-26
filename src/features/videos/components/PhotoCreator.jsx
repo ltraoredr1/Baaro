@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Mic, Plus, RotateCw, Square, Trash2, X } from "lucide-react";
 import {
   CAPTION_MAX,
+  CAPTION_POSITIONS,
   MAX_PHOTOS,
   PHOTO_FITS,
   PHOTO_MOTIONS,
+  PHOTO_PRESETS,
   PHOTO_SECONDS,
   PHOTO_TRANSITIONS,
   SOUND_STARTS,
@@ -32,6 +34,9 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     generateProgress,
     setPhotoCaption,
     setPhotoItemSeconds,
+    applyPhotoPreset,
+    photoCaptionPos,
+    setPhotoCaptionPos,
     photoTransition,
     setPhotoTransition,
     photoFit,
@@ -97,9 +102,10 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       motion: photoMotion,
       captions: photoFiles.map((item) => item.caption),
       durations,
+      captionPos: photoCaptionPos,
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, each, photoTransition, photoFit, photoMotion, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, each, photoTransition, photoFit, photoMotion, photoCaptionPos, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
@@ -243,9 +249,35 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         </div>
       )}
 
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-white/50 px-1">Style rapide</p>
+        <div className="flex flex-wrap gap-2">
+          {PHOTO_PRESETS.map((preset) => {
+            const active =
+              photoTransition === preset.transition &&
+              photoMotion === preset.motion &&
+              photoFit === preset.fit &&
+              photoSeconds === preset.seconds;
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                disabled={generating}
+                onClick={() => applyPhotoPreset(preset)}
+                className={`rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-40 ${
+                  active ? "bg-yellow-400 text-black" : "bg-white/10 text-white/80"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <ChipRow label="Transition" options={PHOTO_TRANSITIONS} value={photoTransition} onChange={setPhotoTransition} disabled={generating} />
       <ChipRow label="Mouvement" options={PHOTO_MOTIONS} value={photoMotion} onChange={setPhotoMotion} disabled={generating} />
       <ChipRow label="Cadrage" options={PHOTO_FITS} value={photoFit} onChange={setPhotoFit} disabled={generating} />
+      <ChipRow label="Légende" options={CAPTION_POSITIONS} value={photoCaptionPos} onChange={setPhotoCaptionPos} disabled={generating} />
 
       <div className="flex gap-2">
         <button
