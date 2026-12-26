@@ -173,6 +173,7 @@ export function useVideoCreator({
       setPhotoTransition(draft.transition);
       setPhotoFit(draft.fit);
       setPhotoMotion(draft.motion);
+      if (draft.voice) voice.restore(draft.voice.file, draft.voice.seconds);
       showToast("Ton montage photos a été repris.", "info");
     });
     return () => {
@@ -189,10 +190,13 @@ export function useVideoCreator({
         transition: photoTransition,
         fit: photoFit,
         motion: photoMotion,
+        voice: voice.clip
+          ? { id: `voice-${voice.clip.url}`, file: voice.clip.blob, seconds: voice.clip.seconds }
+          : null,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion]);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, voice.clip]);
 
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.

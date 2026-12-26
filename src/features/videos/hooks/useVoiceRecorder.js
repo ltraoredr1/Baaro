@@ -104,5 +104,11 @@ export function useVoiceRecorder({ onError } = {}) {
     setSeconds(0);
   };
 
-  return { recording, seconds, clip, start, stop, discard };
+  // Voix reprise d'un brouillon : ignorée si un enregistrement est déjà en cours.
+  const restore = (blob, length) => {
+    if (recorderRef.current || startingRef.current) return;
+    setClip({ blob, url: URL.createObjectURL(blob), seconds: length });
+  };
+
+  return { recording, seconds, clip, start, stop, discard, restore };
 }

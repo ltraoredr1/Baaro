@@ -2,8 +2,8 @@ import { supabase } from "../../../supabaseClient.js";
 
 // Montage photos gardé sur l'appareil : il survit à une fermeture de l'application.
 // Un seul brouillon, lié à son auteur, effacé après 48 h ou à la déconnexion.
-// Les photos sont rangées à part : chacune n'est écrite qu'une fois, même quand
-// les textes ou les réglages changent.
+// Les photos et la voix sont rangées à part : chacune n'est écrite qu'une fois,
+// même quand les textes ou les réglages changent.
 const DB_NAME = "baaro-photo-draft";
 const META = "draft";
 const FILES = "photos";
@@ -41,6 +41,8 @@ const run = async (mode, action) => {
 export const savePhotoDraft = (userId, draft) =>
   run("readwrite", (meta, files) => {
     const wanted = new Map(draft.photos.map((item) => [item.id, item.file]));
+    const voice = draft.voice ? { id: draft.voice.id, seconds: draft.voice.seconds } : null;
+    if (voice) wanted.set(voice.id, draft.voice.file);
     const stored = files.getAllKeys();
     stored.onsuccess = () => {
       const present = new Set(stored.result);
@@ -48,7 +50,7 @@ export const savePhotoDraft = (userId, draft) =>
       wanted.forEach((file, id) => { if (!present.has(id)) files.put(file, id); });
     };
     const photos = draft.photos.map(({ id, caption, rotation }) => ({ id, caption, rotation }));
-    meta.put({ ...draft, photos, userId, savedAt: Date.now() }, KEY);
+    meta.put({ ...draft, photos, voice, userId, savedAt: Date.now() }, KEY);
   }).catch(() => {});
 
 export const clearPhotoDraft = () =>
@@ -63,7 +65,8 @@ export const loadPhotoDraft = async (userId) => {
     const request = meta.get(KEY);
     request.onsuccess = () => {
       out.draft = request.result || null;
-      out.draft?.photos?.forEach(({ id }) => {
+      const entries = [...(out.draft?.photos || []), out.draft?.voice].filter(Boolean);
+      entries.forEach(({ id }) => {
         const file = files.get(id);
         file.onsuccess = () => out.files.set(id, file.result);
       });
@@ -80,7 +83,8 @@ export const loadPhotoDraft = async (userId) => {
   const photos = draft.photos
     .map((item) => ({ ...item, file: found.files.get(item.id) }))
     .filter((item) => item.file);
-  return { ...draft, photos };
+  const sound = draft.voice && found.files.get(draft.voice.id);
+  return { ...draft, photos, voice: sound ? { ...draft.voice, file: sound } : null };
 };
 
 supabase.auth.onAuthStateChange((event) => {
