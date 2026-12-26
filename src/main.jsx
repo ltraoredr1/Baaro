@@ -140,15 +140,45 @@ if ("serviceWorker" in navigator) {
         window.location.reload();
       });
 
+      const checkUpdate = (registration) => {
+        void registration.update().catch((error) => {
+          console.warn("[BAARO] Vérification de mise à jour indisponible :", error);
+        });
+      };
+
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
         .then((registration) => {
-          // Force une vérification à chaque ouverture : le navigateur peut
-          // conserver l’ancien service worker entre deux déploiements.
-          void registration.update().catch((error) => {
-            console.warn("[BAARO] Vérification de mise à jour indisponible :", error);
-          });
+          checkUpdate(registration);
+          // Nouvel onglet / retour d’arrière-plan : forcer la détection
+          // sans attendre le cycle navigateur (souvent 24 h).
+          const onVisible = () => {
+            if (document.visibilityState === "visible") checkUpdate(registration);
+          };
+          document.addEventListener("visibilitychange", onVisible);
+          window.addEventListener("focus", () => checkUpdate(registration));
         })
         .catch((error) => console.warn("[BAARO] Service worker indisponible :", error));
+
+      // Chunk JS introuvable après déploiement : SW obsolète → reset une fois.
+      window.addEventListener("error", (event) => {
+        const msg = String(event?.message || event?.error || "");
+        const isChunk =
+          /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg);
+        if (!isChunk) return;
+        const key = "baaro:sw-recovery";
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, "1");
+        navigator.serviceWorker.getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .then(() => {
+            if ("caches" in window) {
+              return caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k.startsWith("baaro") || k.includes("workbox")).map((k) => caches.delete(k))),
+              );
+            }
+          })
+          .finally(() => window.location.reload());
+      }, { once: true });
     }, { once: true });
   }
 }

@@ -103,6 +103,36 @@ export default defineConfig(({ mode }) => ({
         cleanupOutdatedCaches: true,
 
         runtimeCaching: [
+          // HTML / navigation : toujours le réseau d'abord (évite shell obsolète).
+          {
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin &&
+              (request.mode === 'navigate' ||
+                request.destination === 'document' ||
+                request.headers.get('accept')?.includes('text/html')),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'baaro-pages-v3',
+              networkTimeoutSeconds: 4,
+              expiration: {
+                maxEntries: 8,
+                maxAgeSeconds: 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+          // Entrées SW / scripts de contrôle : jamais CacheFirst.
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              /(?:^|\/)(?:sw\.js|push-sw\.js|workbox-[^/]+\.js)$/i.test(url.pathname),
+            handler: 'NetworkOnly',
+            options: {
+              cacheName: 'baaro-sw-bypass-v1',
+            },
+          },
           // Images de même origine : cache d'abord (instantané au 2e affichage).
           {
             urlPattern: ({ url, sameOrigin }) =>
@@ -114,7 +144,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
 
             options: {
-              cacheName: 'baaro-images-v2',
+              cacheName: 'baaro-images-v3',
 
               expiration: {
                 maxEntries: 100,
@@ -137,7 +167,7 @@ export default defineConfig(({ mode }) => ({
               (url.protocol === 'https:' || url.protocol === 'http:'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'baaro-external-images-v1',
+              cacheName: 'baaro-external-images-v2',
               expiration: {
                 maxEntries: 250,
                 maxAgeSeconds: 60 * 60 * 24 * 14,
