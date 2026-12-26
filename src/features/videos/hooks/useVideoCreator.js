@@ -124,6 +124,9 @@ export function useVideoCreator({
   const photoInputRef = useRef(null);
   const photoSessionRef = useRef(0);
   const bakedSoundRef = useRef(null);
+  // Valeur à jour pour la reprise du brouillon, qui arrive après coup.
+  const soundRef = useRef(selectedSound);
+  soundRef.current = selectedSound;
   const previewVideoRef = useRef(null);
   const previewAudioRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -187,6 +190,15 @@ export function useVideoCreator({
       setTextSize(draft.textSize || 1);
       setCoverId(draft.coverId || null);
       if (draft.voice) voice.restore(draft.voice.file, draft.voice.seconds);
+      // Un son déjà choisi (« Utiliser ce son ») reste prioritaire.
+      if (draft.sound && !soundRef.current) {
+        const { file, ...info } = draft.sound;
+        soundPicker.setSelectedSound(
+          file ? { ...info, file, audio_url: URL.createObjectURL(file) } : info,
+        );
+        setSoundStart(draft.soundStart || 0);
+        soundPicker.setSoundVolume(draft.soundVolume ?? 80);
+      }
       showToast("Ton montage photos a été repris.", "info");
     });
     return () => {
@@ -211,13 +223,16 @@ export function useVideoCreator({
         textColor,
         textSize,
         coverId,
+        sound: selectedSound?.audio_url ? selectedSound : null,
+        soundStart,
+        soundVolume,
         voice: voice.clip
           ? { id: `voice-${voice.clip.url}`, file: voice.clip.blob, seconds: voice.clip.seconds }
           : null,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, endText, textColor, textSize, coverId, voice.clip]);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, endText, textColor, textSize, coverId, selectedSound, soundStart, soundVolume, voice.clip]);
 
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
