@@ -321,6 +321,11 @@ export function useVideoCreator({
           setGenerating(false);
           return;
         }
+        if (photoFiles.length > MAX_PHOTOS) {
+          showToast(`Maximum ${MAX_PHOTOS} photos.`, "error");
+          setGenerating(false);
+          return;
+        }
         // Une par une, pour ne pas saturer la mémoire.
         const images = [];
         for (const item of photoFiles) {
@@ -394,6 +399,11 @@ export function useVideoCreator({
         signal: controller.signal,
         videoBitsPerSecond,
       });
+      try {
+        if (typeof finalDraw.release === "function") finalDraw.release();
+      } catch {
+        // release optionnel
+      }
       // Photos : milieu de la première ; texte : texte entièrement écrit.
       file._cover = await makeCover(finalDraw, coverMs ?? totalMs - 1);
       if (controller.signal.aborted) return;

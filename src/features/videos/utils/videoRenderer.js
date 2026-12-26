@@ -160,24 +160,74 @@ export const drawCover = (ctx, img, zoom = 1, shift = 0) => {
 };
 
 const MAX_PHOTO_SIDE = 1920;
+const LOW_MEM_SIDE = 1280;
+
+function maxSideForDevice() {
+  try {
+    const mem = navigator.deviceMemory;
+    if (typeof mem === "number" && mem > 0 && mem <= 2) return LOW_MEM_SIDE;
+  } catch {
+    // deviceMemory non supporté
+  }
+  return MAX_PHOTO_SIDE;
+}
 
 // Photo réduite avant le montage : dix photos de 12 Mpx en pleine taille
 // suffisent à faire planter un petit téléphone.
-export const preparePhoto = async (url, maxSide = MAX_PHOTO_SIDE, rotation = 0) => {
-  const img = await loadImage(url);
-  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+export const preparePhoto = async (url, maxSide, rotation = 0) => {
+  const side = maxSide ?? maxSideForDevice();
+  let bitmap = null;
+  try {
+    if (typeof createImageBitmap === "function") {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      bitmap = await createImageBitmap(blob, {
+        imageOrientation: "from-image",
+        resizeWidth: side,
+        resizeHeight: side,
+        resizeQuality: "high",
+      });
+    }
+  } catch {
+    bitmap = null;
+  }
+
+  if (bitmap && !rotation) {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    return canvas;
+  }
+
+  const img = bitmap
+    ? (() => {
+        const c = document.createElement("canvas");
+        c.width = bitmap.width;
+        c.height = bitmap.height;
+        c.getContext("2d").drawImage(bitmap, 0, 0);
+        bitmap.close?.();
+        return c;
+      })()
+    : await loadImage(url);
+
+  const scale = Math.min(1, side / Math.max(img.width, img.height));
   if (scale === 1 && !rotation) return img;
+
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
-  const sideways = rotation % 180 !== 0;
+  const rot = ((rotation % 360) + 360) % 360;
+  const sideways = rot === 90 || rot === 270;
   const canvas = document.createElement("canvas");
   canvas.width = sideways ? h : w;
   canvas.height = sideways ? w : h;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: false });
   ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.rotate((rot * Math.PI) / 180);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  img.src = "";
+  if (img.src) img.src = "";
   return canvas;
 };
 
@@ -258,7 +308,7 @@ export const makePhotoDrawer = (
     ctx.restore();
   };
 
-  return (ctx, ms) => {
+  const drawer = (ctx, ms) => {
     const t = ms / 1000;
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#000";
@@ -285,6 +335,11 @@ export const makePhotoDrawer = (
     drawSlide(ctx, idx - 1, 1);
     drawSlide(ctx, idx, progress, 0, k, transition === "zoom" ? 1.25 - 0.25 * k : 1);
   };
+  drawer.release = () => {
+    backgrounds.clear();
+    images.length = 0;
+  };
+  return drawer;
 };
 
 export const makeTextDrawer = (
@@ -444,10 +499,11 @@ const renderOnce = async ({
       "Ce navigateur ne peut pas créer de vidéo depuis le canvas.",
     );
   }
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
   if (signal?.aborted) throw renderCancelled();
   drawFrame(ctx, 0);
-  const stream = canvas.captureStream(30);
+  // 24 fps suffit pour un diaporama photo, charge encodeur réduite
+  const stream = canvas.captureStream(24);
   let recorder = null;
   let stopped = null;
   let source = null;
@@ -522,7 +578,8 @@ const renderOnce = async ({
     stopped.catch(() => {});
 
     try {
-      recorder.start(500);
+      // 1 s : plus stable que 500 ms sur Android WebView
+      recorder.start(1000);
     } catch (error) {
       throw recorderFailure(error);
     }
@@ -567,6 +624,11 @@ const renderOnce = async ({
     const type = (recorder.mimeType || mimeType || "video/webm").split(";")[0];
     const blob = new Blob(chunks, { type });
     if (!blob.size) throw recorderFailure(new Error("Aucune vidéo n'a été créée."));
+    try {
+      if (typeof drawFrame.release === "function") drawFrame.release();
+    } catch {
+      // release optionnel
+    }
     const ext = type.includes("mp4") ? "mp4" : "webm";
     return new File([blob], `baaro-${Date.now()}.${ext}`, {
       type,
