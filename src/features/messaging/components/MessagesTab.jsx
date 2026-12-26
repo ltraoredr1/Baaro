@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import {
   ArrowLeft, MessageCircle, Plus, X, Search,
-  Loader2, ChevronDown, Pin, PinOff, Wrench, Archive, ArchiveRestore, CheckCheck, MoreVertical, Bell, BellOff, Lock, Copy, Check, Eye, EyeOff
+  Loader2, ChevronDown, Phone, Pin, PinOff, Wrench, Archive, ArchiveRestore, CheckCheck, MoreVertical, Bell, BellOff, Lock, Copy, Check, Eye, EyeOff
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -29,6 +29,7 @@ import { ChatInput, MAX_FILE_MB } from "./ChatInput.jsx";
 import { MessageBubble, messagePreviewText } from "./MessageBubble.jsx";
 import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
 import { ChatSearch } from "./ChatSearch.jsx";
+import { CallLog } from "./CallLog.jsx";
 import { EphemeralSetting, ephemeralLabel, useEphemeral } from "./EphemeralSetting.jsx";
 import { messageService } from "../lib/messageService.js";
 import { isValidAuthUserId } from "../../../lib/currentUserId.js";
@@ -735,6 +736,8 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [visTick, setVisTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
+  const [showCalls, setShowCalls] = useState(false);
+  const [pendingCall, setPendingCall] = useState(null);
   const [pendingVideoShare, setPendingVideoShare] = useState(readPendingVideoMessage);
   const [chatToolsOpen, setChatToolsOpen] = useState(false);
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
@@ -1062,6 +1065,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   };
 
   const openChatWith = (convId, otherId, name, avatar, flag) => {
+    setShowCalls(false);
     setActiveChat({
       id: convId,
       otherUserId: otherId,
@@ -1444,6 +1448,23 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     }
   };
 
+  // Rappel depuis le journal : on ouvre la discussion, puis on lance l'appel
+  useEffect(() => {
+    if (!pendingCall || activeChat?.otherUserId !== pendingCall.userId) return;
+    setPendingCall(null);
+    startCall(pendingCall.type);
+  }, [pendingCall, activeChat?.otherUserId]);
+
+  const openFromLog = async (otherId, person) => {
+    const opened = await openConversation(otherId, person.display_name || "Membre", person.avatar_url, person.flag || "🌍");
+    if (opened) setShowCalls(false);
+    return opened;
+  };
+
+  const callFromLog = async (otherId, person, type) => {
+    if (await openFromLog(otherId, person)) setPendingCall({ userId: otherId, type });
+  };
+
   // Recherche d'un membre (nouvelle conversation) — avec garde contre les réponses périmées
   useEffect(() => {
     if (!showNewChat) return;
@@ -1590,6 +1611,22 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       <div className="text-center py-24 px-6">
         <p className="text-sm" style={{ color: C.muted }}>{t("chat2.login", "Connectez-vous pour accéder à vos messages.")}</p>
       </div>
+    );
+  }
+
+  if (showCalls && !activeChat) {
+    return (
+      <>
+        {toastEl}
+        <CallLog
+          userId={id}
+          onClose={() => setShowCalls(false)}
+          onOpenChat={openFromLog}
+          onCall={callFromLog}
+          formatTime={formatRelativeTime}
+          C={C}
+        />
+      </>
     );
   }
 
@@ -1968,6 +2005,15 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             🔑
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setShowCalls(true)}
+          aria-label="Journal d'appels"
+          className="ml-auto mr-2 p-2.5 rounded-full hover:bg-white/10"
+          style={{ color: C.gold }}
+        >
+          <Phone size={18} />
+        </button>
         <button
           onClick={() => setShowNewChat(true)}
           className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-semibold"
