@@ -152,11 +152,15 @@ export const makeScrollDrawer = (text, themeIndex, totalMs, { font: fontKey, ima
   };
 };
 
-export const drawCover = (ctx, img, zoom = 1, shift = 0) => {
+// focus : -1 garde le haut / la gauche, 0 le centre, 1 le bas / la droite.
+export const drawCover = (ctx, img, zoom = 1, shift = 0, focus = 0) => {
   const scale = Math.max(CANVAS_W / img.width, CANVAS_H / img.height) * zoom;
   const w = img.width * scale;
   const h = img.height * scale;
-  ctx.drawImage(img, (CANVAS_W - w) / 2 + shift, (CANVAS_H - h) / 2, w, h);
+  // Bornés : aucun bord noir, même avec le mouvement de caméra.
+  const x = Math.min(0, Math.max(CANVAS_W - w, ((CANVAS_W - w) / 2) * (1 + focus) + shift));
+  const y = ((CANVAS_H - h) / 2) * (1 + focus);
+  ctx.drawImage(img, x, y, w, h);
 };
 
 const MAX_PHOTO_SIDE = 1920;
@@ -181,12 +185,8 @@ export const preparePhoto = async (url, maxSide, rotation = 0, flip = false) => 
     if (typeof createImageBitmap === "function") {
       const res = await fetch(url);
       const blob = await res.blob();
-      bitmap = await createImageBitmap(blob, {
-        imageOrientation: "from-image",
-        resizeWidth: side,
-        resizeHeight: side,
-        resizeQuality: "high",
-      });
+      // Jamais resizeWidth + resizeHeight ensemble : la photo serait écrasée en carré.
+      bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
     }
   } catch {
     bitmap = null;
@@ -194,10 +194,11 @@ export const preparePhoto = async (url, maxSide, rotation = 0, flip = false) => 
 
   const img = bitmap
     ? (() => {
+        const ratio = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
         const c = document.createElement("canvas");
-        c.width = bitmap.width;
-        c.height = bitmap.height;
-        c.getContext("2d").drawImage(bitmap, 0, 0);
+        c.width = Math.max(1, Math.round(bitmap.width * ratio));
+        c.height = Math.max(1, Math.round(bitmap.height * ratio));
+        c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height);
         bitmap.close?.();
         return c;
       })()
@@ -236,14 +237,14 @@ const blurredBackground = (img) => {
 };
 
 // Légende d'une photo, sur un bandeau lisible en bas de l'image.
-const drawCaption = (ctx, caption, alpha, position = "bottom") => {
+const drawCaption = (ctx, caption, alpha, position = "bottom", { color = "#fff", size = 1 } = {}) => {
   const text = String(caption || "").trim();
   if (!text) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = "800 40px system-ui, -apple-system, sans-serif";
+  ctx.font = `800 ${Math.round(40 * size)}px system-ui, -apple-system, sans-serif`;
   const lines = wrapText(ctx, text, CANVAS_W - 140).slice(0, 4);
-  const lh = 52;
+  const lh = Math.round(52 * size);
   const height = lines.length * lh + 36;
   let top;
   if (position === "top") top = 120;
@@ -251,7 +252,7 @@ const drawCaption = (ctx, caption, alpha, position = "bottom") => {
   else top = CANVAS_H - 160 - height;
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(40, top, CANVAS_W - 80, height);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   lines.forEach((line, i) => ctx.fillText(line, CANVAS_W / 2, top + 18 + lh / 2 + i * lh));
@@ -260,21 +261,27 @@ const drawCaption = (ctx, caption, alpha, position = "bottom") => {
 
 export const TITLE_MS = 2800;
 
-// Titre d'ouverture : apparaît puis s'efface sur les premières secondes.
-const drawTitle = (ctx, title, ms) => {
-  const text = String(title || "").trim();
-  if (!text || ms >= TITLE_MS) return;
+// Titre d'ouverture ou message de fin, affiché entre `from` et `to` (ms).
+const drawBanner = (ctx, value, ms, from, to, { color = "#fff", size = 1 } = {}, shade = 0) => {
+  const text = String(value || "").trim();
+  if (!text || ms < from || ms > to) return;
+  // Le message de fin reste affiché sur la dernière image.
+  const fadeOut = shade ? 1 : (to - ms) / 500;
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, ms / 300, (TITLE_MS - ms) / 500));
-  ctx.font = "900 68px system-ui, -apple-system, sans-serif";
+  ctx.globalAlpha = Math.max(0, Math.min(1, (ms - from) / 300, fadeOut));
+  if (shade) {
+    ctx.fillStyle = `rgba(0,0,0,${shade})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+  ctx.font = `900 ${Math.round(68 * size)}px system-ui, -apple-system, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0,0,0,0.75)";
   ctx.shadowBlur = 24;
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = color;
   const lines = wrapText(ctx, text, CANVAS_W - 120).slice(0, 4);
-  const lh = 82;
-  const top = CANVAS_H * 0.3 - (lines.length * lh) / 2;
+  const lh = Math.round(82 * size);
+  const top = CANVAS_H * (shade ? 0.5 : 0.3) - (lines.length * lh) / 2;
   lines.forEach((line, i) => ctx.fillText(line, CANVAS_W / 2, top + lh / 2 + i * lh));
   ctx.restore();
 };
@@ -282,7 +289,7 @@ const drawTitle = (ctx, title, ms) => {
 export const makePhotoDrawer = (
   images,
   secondsEach,
-  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null, captionPos = "bottom", title = "" } = {},
+  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null, captionPos = "bottom", title = "", endText = "", focuses = [], textStyle } = {},
 ) => {
   const fade = transition === "cut" ? 0 : transition === "black" ? 0.7 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
@@ -311,7 +318,9 @@ export const makePhotoDrawer = (
     const step = motion === "none" ? 0 : back ? 1 - p : p;
     const ratio = img.width / img.height;
     const close = Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85;
-    if (fit === "fill" || (fit === "auto" && close)) {
+    const focus = focuses[index];
+    // Un recadrage choisi implique le plein écran pour cette photo.
+    if (fit === "fill" || (fit === "auto" && close) || focus != null) {
       let zoom = 1;
       let shift = 0;
       if (motion === "cinema") {
@@ -323,7 +332,7 @@ export const makePhotoDrawer = (
         zoom = 1.12;
         shift = (p - 0.5) * CANVAS_W * 0.14 * (back ? -1 : 1);
       }
-      drawCover(ctx, img, zoom, shift);
+      drawCover(ctx, img, zoom, shift, focus ?? 0);
       return;
     }
     if (!backgrounds.has(img)) backgrounds.set(img, blurredBackground(img));
@@ -344,7 +353,7 @@ export const makePhotoDrawer = (
     ctx.scale(zoom, zoom);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
     drawPhoto(ctx, images[index], progress, index);
-    drawCaption(ctx, captions[index], alpha, captionPos);
+    drawCaption(ctx, captions[index], alpha, captionPos, textStyle);
     ctx.restore();
   };
 
@@ -394,7 +403,13 @@ export const makePhotoDrawer = (
   };
   const drawer = (ctx, ms) => {
     drawScene(ctx, ms);
-    if (n) drawTitle(ctx, title, ms);
+    if (!n) return;
+    // Les deux textes ne se chevauchent jamais, même sur une vidéo très courte.
+    const total = acc * 1000;
+    const hasTitle = !!String(title).trim();
+    const endMs = String(endText).trim() ? Math.min(TITLE_MS, hasTitle ? total / 2 : total) : 0;
+    drawBanner(ctx, title, ms, 0, Math.min(TITLE_MS, total - endMs) - 1, textStyle);
+    if (endMs) drawBanner(ctx, endText, ms, total - endMs, total, textStyle, 0.55);
   };
   drawer.release = () => {
     backgrounds.clear();

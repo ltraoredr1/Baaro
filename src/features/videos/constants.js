@@ -100,6 +100,23 @@ export const CAPTION_POSITIONS = [
   ["top", "Haut"],
 ];
 export const CAPTION_MAX = 90;
+export const TEXT_COLORS = [
+  ["#ffffff", "Blanc"],
+  ["#fde047", "Jaune"],
+  ["#f9a8d4", "Rose"],
+  ["#86efac", "Vert"],
+];
+export const TEXT_SIZES = [
+  [0.8, "Petit"],
+  [1, "Normal"],
+  [1.3, "Grand"],
+];
+export const PHOTO_FOCUS = [
+  [null, "Auto"],
+  [-1, "Haut / gauche"],
+  [0, "Centre"],
+  [1, "Bas / droite"],
+];
 export const SOUND_STARTS = [
   [0, "Début"],
   [15, "15 s"],

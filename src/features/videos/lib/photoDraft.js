@@ -49,7 +49,9 @@ export const savePhotoDraft = (userId, draft) =>
       present.forEach((id) => { if (!wanted.has(id)) files.delete(id); });
       wanted.forEach((file, id) => { if (!present.has(id)) files.put(file, id); });
     };
-    const photos = draft.photos.map(({ id, caption, rotation }) => ({ id, caption, rotation }));
+    const photos = draft.photos.map(({ id, caption, rotation, seconds, flip, focus }) => ({
+      id, caption, rotation, seconds, flip, focus,
+    }));
     meta.put({ ...draft, photos, voice, userId, savedAt: Date.now() }, KEY);
   }).catch(() => {});
 

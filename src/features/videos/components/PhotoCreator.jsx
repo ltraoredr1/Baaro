@@ -5,11 +5,14 @@ import {
   CAPTION_POSITIONS,
   MAX_PHOTOS,
   PHOTO_FITS,
+  PHOTO_FOCUS,
   PHOTO_MOTIONS,
   PHOTO_PRESETS,
   PHOTO_SECONDS,
   PHOTO_TRANSITIONS,
   SOUND_STARTS,
+  TEXT_COLORS,
+  TEXT_SIZES,
 } from "../constants.js";
 import { withFilter } from "../filters/index.js";
 import { makePhotoDrawer, photoSecondsFor, photoTotalSeconds, preparePhoto } from "../utils/videoRenderer.js";
@@ -54,6 +57,15 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     photoTitle,
     setPhotoTitle,
     fitPhotosTo,
+    endText,
+    setEndText,
+    textColor,
+    setTextColor,
+    textSize,
+    setTextSize,
+    coverId,
+    setCoverId,
+    setPhotoFocus,
     voice,
   } = creator;
   const [selectedId, setSelectedId] = useState(null);
@@ -100,6 +112,8 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
   const each = durations[0] || photoSeconds;
   const totalSec = photoTotalSeconds(durations);
   const captionKey = photoFiles.map((item) => `${item.caption || ""}:${item.seconds ?? ""}`).join("\u0001");
+  const focusKey = photoFiles.map((item) => item.focus).join(",");
+  const coverPhotoId = photoFiles.some((item) => item.id === coverId) ? coverId : photoFiles[0]?.id;
   const ready = images.length > 0 && images.map((entry) => entry.id).join("|") === ids;
 
   const draw = useMemo(() => {
@@ -112,9 +126,12 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       durations,
       captionPos: photoCaptionPos,
       title: photoTitle,
+      endText,
+      focuses: photoFiles.map((item) => item.focus),
+      textStyle: { color: textColor, size: textSize },
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, each, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, each, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, endText, textColor, textSize, focusKey, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fitToMusic = () => {
     const apply = (duration) => fitPhotosTo(duration - soundStart);
@@ -198,7 +215,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
                 />
               </button>
               <span className="absolute left-1 top-1 rounded-full bg-black/70 px-1.5 text-[11px] font-bold">
-                {index + 1}
+                {index + 1}{item.id === coverPhotoId ? " ★" : ""}
               </span>
               <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60">
                 <button
@@ -279,6 +296,21 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
             <FlipHorizontal size={18} />
           </button>
         </div>
+        <ChipRow
+          label="Recadrer"
+          options={PHOTO_FOCUS}
+          value={selected.focus ?? null}
+          onChange={(focus) => setPhotoFocus(selected.id, focus)}
+          disabled={generating}
+        />
+        <button
+          type="button"
+          onClick={() => setCoverId(selected.id)}
+          disabled={generating || selected.id === coverPhotoId}
+          className="w-full rounded-2xl bg-white/10 py-2.5 text-sm font-bold disabled:opacity-60"
+        >
+          {selected.id === coverPhotoId ? "★ Couverture de la vidéo" : "Utiliser comme couverture"}
+        </button>
         <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
           <span>Durée photo {selectedIndex + 1}</span>
           <select
@@ -305,6 +337,16 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         placeholder="Titre d’ouverture (facultatif)"
         className="w-full rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
       />
+      <input
+        value={endText}
+        onChange={(event) => setEndText(event.target.value)}
+        maxLength={CAPTION_MAX}
+        disabled={generating}
+        placeholder="Message de fin (facultatif)"
+        className="w-full rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
+      />
+      <ChipRow label="Couleur du texte" options={TEXT_COLORS} value={textColor} onChange={setTextColor} disabled={generating} />
+      <ChipRow label="Taille du texte" options={TEXT_SIZES} value={textSize} onChange={setTextSize} disabled={generating} />
 
       <div className="space-y-2">
         <p className="text-xs font-bold text-white/50 px-1">Style rapide</p>

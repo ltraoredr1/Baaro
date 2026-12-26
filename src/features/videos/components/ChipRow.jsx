@@ -5,7 +5,7 @@ export default function ChipRow({ label, options, value, onChange, disabled = fa
       <span className="shrink-0 text-[11px] font-bold text-white/50">{label}</span>
       {options.map(([key, text]) => (
         <button
-          key={key}
+          key={String(key)}
           type="button"
           disabled={disabled}
           aria-pressed={value === key}

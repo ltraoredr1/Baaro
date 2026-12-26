@@ -92,6 +92,10 @@ export function useVideoCreator({
   const [photoCaptionPos, setPhotoCaptionPos] = useState("bottom");
   const [soundStart, setSoundStart] = useState(0);
   const [photoTitle, setPhotoTitle] = useState("");
+  const [endText, setEndText] = useState("");
+  const [textColor, setTextColor] = useState("#ffffff");
+  const [textSize, setTextSize] = useState(1);
+  const [coverId, setCoverId] = useState(null);
   const [shareToStory, setShareToStory] = useState(false);
   const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
   const [generating, setGenerating] = useState(false);
@@ -178,6 +182,10 @@ export function useVideoCreator({
       setPhotoMotion(draft.motion);
       if (draft.captionPos) setPhotoCaptionPos(draft.captionPos);
       setPhotoTitle(draft.title || "");
+      setEndText(draft.endText || "");
+      setTextColor(draft.textColor || "#ffffff");
+      setTextSize(draft.textSize || 1);
+      setCoverId(draft.coverId || null);
       if (draft.voice) voice.restore(draft.voice.file, draft.voice.seconds);
       showToast("Ton montage photos a été repris.", "info");
     });
@@ -190,8 +198,8 @@ export function useVideoCreator({
     if (!showUpload || !user || !photoFiles.length) return undefined;
     const timer = setTimeout(() => {
       savePhotoDraft(user.id, {
-        photos: photoFiles.map(({ id, file, caption, rotation, seconds, flip }) => ({
-          id, file, caption, rotation, seconds, flip: !!flip,
+        photos: photoFiles.map(({ id, file, caption, rotation, seconds, flip, focus }) => ({
+          id, file, caption, rotation, seconds, flip: !!flip, focus,
         })),
         seconds: photoSeconds,
         transition: photoTransition,
@@ -199,13 +207,17 @@ export function useVideoCreator({
         motion: photoMotion,
         captionPos: photoCaptionPos,
         title: photoTitle,
+        endText,
+        textColor,
+        textSize,
+        coverId,
         voice: voice.clip
           ? { id: `voice-${voice.clip.url}`, file: voice.clip.blob, seconds: voice.clip.seconds }
           : null,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, voice.clip]);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, endText, textColor, textSize, coverId, voice.clip]);
 
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
@@ -296,6 +308,9 @@ export function useVideoCreator({
     setPhotoSeconds(each);
     setPhotoFiles((prev) => prev.map((item) => ({ ...item, seconds: undefined })));
   };
+
+  const setPhotoFocus = (id, focus) =>
+    setPhotoFiles((prev) => prev.map((item) => (item.id === id ? { ...item, focus } : item)));
 
   const rotatePhoto = (id) =>
     setPhotoFiles((prev) =>
@@ -388,7 +403,9 @@ export function useVideoCreator({
         );
         const each = durations[0] || photoSeconds;
         totalMs = photoTotalSeconds(durations) * 1000;
-        coverMs = durations[0] * 500;
+        // Milieu de la photo choisie comme couverture (la première par défaut).
+        const cover = Math.max(0, photoFiles.findIndex((item) => item.id === coverId));
+        coverMs = (photoTotalSeconds(durations.slice(0, cover)) + durations[cover] / 2) * 1000;
         drawFrame = makePhotoDrawer(images, each, {
           transition: photoTransition,
           fit: photoFit,
@@ -397,6 +414,9 @@ export function useVideoCreator({
           durations,
           captionPos: photoCaptionPos,
           title: photoTitle,
+          endText,
+          focuses: photoFiles.map((item) => item.focus),
+          textStyle: { color: textColor, size: textSize },
         });
       } else {
         const text = textContent.trim();
@@ -514,6 +534,10 @@ export function useVideoCreator({
     setPhotoMotion("cinema");
     setSoundStart(0);
     setPhotoTitle("");
+    setEndText("");
+    setTextColor("#ffffff");
+    setTextSize(1);
+    setCoverId(null);
     setShareToStory(false);
     voice.discard();
     setGenerated(false);
@@ -1080,6 +1104,15 @@ export function useVideoCreator({
     photoTitle,
     setPhotoTitle,
     fitPhotosTo,
+    endText,
+    setEndText,
+    textColor,
+    setTextColor,
+    textSize,
+    setTextSize,
+    coverId,
+    setCoverId,
+    setPhotoFocus,
     textFont,
     setTextFont,
     textAnimation,
