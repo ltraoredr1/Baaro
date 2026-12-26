@@ -16,7 +16,6 @@ export { ChatCallModal } from "./components/ChatCallModal.jsx";
 // Hooks
 export { useMessaging } from "./hooks/useMessaging.js";
 export { useCryptoKeys } from "./hooks/useCryptoKeys.js";
-export { useConversations } from "./hooks/useConversations.js";
 export { useMessageExtras } from "./hooks/useMessageExtras.js";
 
 // Libs

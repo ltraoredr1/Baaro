@@ -291,7 +291,12 @@ export function MainShell() {
       .channel(`global-baaro-events:${id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `recipient_id=eq.${id}` }, (payload) => {
         // Son uniquement pour un NOUVEAU message (pas quand on marque « lu »).
-        if (payload?.eventType === "INSERT") playIncomingSound();
+        let muted = false;
+        try {
+          const prefs = JSON.parse(localStorage.getItem(`baaro:chat_prefs:${id}`) || "{}");
+          muted = !!prefs[payload?.new?.conversation_id]?.muted;
+        } catch {}
+        if (payload?.eventType === "INSERT" && !muted) playIncomingSound();
         scheduleRefresh();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${id}` }, (payload) => {

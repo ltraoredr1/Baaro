@@ -18,17 +18,6 @@ const MAX_CONVERSATIONS = 2000;
 const one = (v) => (Array.isArray(v) ? v[0] || null : v || null);
 
 export const messageService = {
-  async getRecentMessages(conversationId, limit = 150) {
-    const { data, error } = await supabase
-      .from("messages")
-      .select("*, sender:sender_id(display_name, flag, avatar_url)")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return (data || []).reverse();
-  },
-
   /**
    * Conversations de l'utilisateur, avec :
    *  - participants : [{ user_id, profiles }] contenant l'INTERLOCUTEUR (format attendu par MessagesTab)
@@ -136,18 +125,5 @@ export const messageService = {
     if (!result.ok) throw new Error(result.body?.error || "Notification du message impossible");
     const payload = result.body || {};
     return payload;
-  },
-};
-
-export const callsService = {
-  async getCalls(userId) {
-    const { data, error } = await supabase
-      .from("calls")
-      .select("*")
-      .or(`caller_id.eq.${userId},callee_id.eq.${userId}`)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (error) console.warn("[callsService] getCalls:", error.message);
-    return data || [];
   },
 };

@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import {
   ArrowLeft, MessageCircle, Plus, X, Search,
-  Loader2, ChevronDown, Pin, PinOff, Wrench, Archive, ArchiveRestore, CheckCheck, MoreVertical, Lock, Copy, Check, Eye, EyeOff
+  Loader2, ChevronDown, Pin, PinOff, Wrench, Archive, ArchiveRestore, CheckCheck, MoreVertical, Bell, BellOff, Lock, Copy, Check, Eye, EyeOff
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -2030,6 +2030,9 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                   >
                     {c.otherUserName}
                   </p>
+                  {prefs[c.id]?.muted && (
+                    <BellOff size={12} className="flex-shrink-0" style={{ color: C.muted }} aria-label="En sourdine" />
+                  )}
                   <span className="text-[11px] flex-shrink-0" style={{ color: c.unread ? C.gold : C.muted }}>
                     {formatRelativeTime(c.lastMsg?.created_at || c.created_at)}
                   </span>
@@ -2087,6 +2090,11 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                       changePref(c.id, {
                         archived_at: isArchived(c) ? null : c.lastMsg?.created_at || c.created_at,
                       }),
+                  },
+                  {
+                    label: prefs[c.id]?.muted ? "Réactiver le son" : "Sourdine",
+                    Icon: prefs[c.id]?.muted ? Bell : BellOff,
+                    run: () => changePref(c.id, { muted: !prefs[c.id]?.muted }),
                   },
                   c.unread && { label: "Marquer comme lu", Icon: CheckCheck, run: () => markRead(c.id) },
                 ]

@@ -392,6 +392,18 @@ async function handleMessageSent(admin, user, body) {
     return { status: 200, body: { ok: true, notified: false, reason: "blocked" } };
   }
 
+  // Sourdine du destinataire : ni notification ni push (le message reste non lu).
+  const { data: pref, error: prefError } = await admin
+    .from("conversation_prefs")
+    .select("muted")
+    .eq("user_id", message.recipient_id)
+    .eq("conversation_id", message.conversation_id)
+    .maybeSingle();
+  if (prefError) console.warn("[social] sourdine :", prefError.message);
+  if (pref?.muted) {
+    return { status: 200, body: { ok: true, notified: false, reason: "muted" } };
+  }
+
   const idempotencyKey = `message:${message.id}`;
   const insertion = await insertNotificationOnce(admin, {
     user_id: message.recipient_id,

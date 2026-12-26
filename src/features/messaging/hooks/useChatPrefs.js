@@ -1,5 +1,5 @@
 /**
- * Épingles et archives : affichées tout de suite depuis l'appareil, puis synchronisées.
+ * Épingles, archives et sourdine : affichées tout de suite depuis l'appareil, puis synchronisées.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
@@ -35,7 +35,7 @@ export function useChatPrefs(userId) {
     async (convId, patch) => {
       const owner = userRef.current;
       if (!owner) return false;
-      const before = prefsRef.current[convId] || { pinned: false, archived_at: null };
+      const before = prefsRef.current[convId] || { pinned: false, archived_at: null, muted: false };
       const row = { ...before, ...patch };
       apply({ ...prefsRef.current, [convId]: row });
       const { error } = await supabase.from("conversation_prefs").upsert(
@@ -44,6 +44,7 @@ export function useChatPrefs(userId) {
           conversation_id: convId,
           pinned: row.pinned,
           archived_at: row.archived_at,
+          muted: !!row.muted,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id,conversation_id" }
@@ -66,14 +67,14 @@ export function useChatPrefs(userId) {
     const load = async () => {
       const { data, error } = await supabase
         .from("conversation_prefs")
-        .select("conversation_id, pinned, archived_at")
+        .select("conversation_id, pinned, archived_at, muted")
         .eq("user_id", userId)
         .limit(2000);
       if (!alive) return;
       if (error) return console.warn("[useChatPrefs]", error.message);
       apply(
         Object.fromEntries(
-          (data || []).map((r) => [r.conversation_id, { pinned: r.pinned, archived_at: r.archived_at }])
+          (data || []).map((r) => [r.conversation_id, { pinned: r.pinned, archived_at: r.archived_at, muted: r.muted }])
         )
       );
       // Anciennes épingles gardées sur cet appareil : envoyées une seule fois
