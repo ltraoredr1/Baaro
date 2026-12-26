@@ -48,6 +48,7 @@ export const PHOTO_TRANSITIONS = [
 export const PHOTO_MOTIONS = [
   ["cinema", "Cinéma"],
   ["zoom", "Zoom avant"],
+  ["pan", "Panoramique"],
   ["none", "Fixe"],
 ];
 export const PHOTO_FITS = [

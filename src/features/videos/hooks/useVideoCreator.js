@@ -41,6 +41,7 @@ import {
   renderToFile,
   makeCover,
   photoSecondsFor,
+  photoTotalSeconds,
 } from "../utils/videoRenderer.js";
 import { useVoiceRecorder } from "./useVoiceRecorder.js";
 import { withSignature } from "../utils/watermarkRender.js";
@@ -185,7 +186,9 @@ export function useVideoCreator({
     if (!showUpload || !user || !photoFiles.length) return undefined;
     const timer = setTimeout(() => {
       savePhotoDraft(user.id, {
-        photos: photoFiles.map(({ id, file, caption, rotation }) => ({ id, file, caption, rotation })),
+        photos: photoFiles.map(({ id, file, caption, rotation, seconds }) => ({
+          id, file, caption, rotation, seconds,
+        })),
         seconds: photoSeconds,
         transition: photoTransition,
         fit: photoFit,
@@ -267,6 +270,11 @@ export function useVideoCreator({
   const setPhotoCaption = (id, caption) =>
     setPhotoFiles((prev) => prev.map((item) => (item.id === id ? { ...item, caption } : item)));
 
+  const setPhotoItemSeconds = (id, seconds) =>
+    setPhotoFiles((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, seconds: Number(seconds) || photoSeconds } : item)),
+    );
+
   const rotatePhoto = (id) =>
     setPhotoFiles((prev) =>
       prev.map((item) =>
@@ -333,14 +341,21 @@ export function useVideoCreator({
           if (controller.signal.aborted) return;
           setGenerateProgress((images.length / photoFiles.length) * 0.15);
         }
-        const each = photoSecondsFor(images.length, photoSeconds, speech?.seconds);
-        totalMs = images.length * each * 1000;
-        coverMs = each * 500;
+        const durations = photoSecondsFor(
+          images.length,
+          photoSeconds,
+          speech?.seconds,
+          photoFiles.map((item) => item.seconds ?? photoSeconds),
+        );
+        const each = durations[0] || photoSeconds;
+        totalMs = photoTotalSeconds(durations) * 1000;
+        coverMs = durations[0] * 500;
         drawFrame = makePhotoDrawer(images, each, {
           transition: photoTransition,
           fit: photoFit,
           motion: photoMotion,
           captions: photoFiles.map((item) => item.caption),
+          durations,
         });
       } else {
         const text = textContent.trim();
@@ -998,6 +1013,7 @@ export function useVideoCreator({
     photoSeconds,
     setPhotoSeconds,
     setPhotoCaption,
+    setPhotoItemSeconds,
     photoTransition,
     setPhotoTransition,
     photoFit,

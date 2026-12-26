@@ -31,6 +31,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     generating,
     generateProgress,
     setPhotoCaption,
+    setPhotoItemSeconds,
     photoTransition,
     setPhotoTransition,
     photoFit,
@@ -77,8 +78,15 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spec = filter?.spec || null;
-  const each = photoSecondsFor(photoFiles.length, photoSeconds, voice.clip?.seconds);
-  const captionKey = photoFiles.map((item) => item.caption || "").join("\u0001");
+  const durations = photoSecondsFor(
+    photoFiles.length,
+    photoSeconds,
+    voice.clip?.seconds,
+    photoFiles.map((item) => item.seconds ?? photoSeconds),
+  );
+  const each = durations[0] || photoSeconds;
+  const totalSec = photoTotalSeconds(durations);
+  const captionKey = photoFiles.map((item) => `${item.caption || ""}:${item.seconds ?? ""}`).join("\u0001");
   const ready = images.length > 0 && images.map((entry) => entry.id).join("|") === ids;
 
   const draw = useMemo(() => {
@@ -88,19 +96,24 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       fit: photoFit,
       motion: photoMotion,
       captions: photoFiles.map((item) => item.caption),
+      durations,
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, each, photoTransition, photoFit, photoMotion, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, each, photoTransition, photoFit, photoMotion, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
       {draw && (
         <CanvasPreview
           draw={draw}
-          totalMs={Math.round(images.length * each * 1000)}
+          totalMs={Math.round(totalSec * 1000)}
           // Arrêté : on montre la photo en cours de réglage.
-          stillMs={(selectedIndex * each + Math.min(1, each / 2)) * 1000}
-          resetKey={`${ids}|${each}|${selected?.id}`}
+          stillMs={(() => {
+            const before = durations.slice(0, selectedIndex).reduce((a, b) => a + b, 0);
+            const cur = durations[selectedIndex] || each;
+            return (before + Math.min(1, cur / 2)) * 1000;
+          })()}
+          resetKey={`${ids}|${durations.join("-")}|${selected?.id}`}
           soundUrl={soundUrl}
           soundStart={soundStart}
           voice={voice.clip}
@@ -192,6 +205,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       )}
 
       {selected && (
+        <div className="space-y-2">
         <div className="flex gap-2">
           <input
             value={selected.caption || ""}
@@ -210,6 +224,22 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
           >
             <RotateCw size={18} />
           </button>
+        </div>
+        <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
+          <span>Durée photo {selectedIndex + 1}</span>
+          <select
+            value={selected.seconds ?? photoSeconds}
+            disabled={generating}
+            onChange={(event) => setPhotoItemSeconds(selected.id, Number(event.target.value))}
+            className="bg-transparent outline-none font-bold"
+          >
+            {PHOTO_SECONDS.map((n) => (
+              <option key={n} value={n} className="text-black">
+                {n} s
+              </option>
+            ))}
+          </select>
+        </div>
         </div>
       )}
 
@@ -251,8 +281,8 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
 
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
         <span>
-          Durée par photo
-          {photoFiles.length > 0 && ` · total ${Math.round(photoFiles.length * each)} s`}
+          Durée par défaut
+          {photoFiles.length > 0 && ` · total ${Math.round(totalSec)} s`}
         </span>
         <select
           value={photoSeconds}

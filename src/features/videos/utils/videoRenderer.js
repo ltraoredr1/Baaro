@@ -267,23 +267,40 @@ const drawCaption = (ctx, caption, alpha) => {
 export const makePhotoDrawer = (
   images,
   secondsEach,
-  { transition = "fade", fit = "auto", motion = "cinema", captions = [] } = {},
+  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null } = {},
 ) => {
   const fade = transition === "cut" ? 0 : transition === "black" ? 0.7 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
   const backgrounds = new Map();
+  const n = images.length;
+  const durs = Array.isArray(durations) && durations.length === n
+    ? durations.map((s) => Math.max(0.5, Number(s) || secondsEach))
+    : Array(n).fill(Math.max(0.5, Number(secondsEach) || 3));
+  const ends = [];
+  let acc = 0;
+  for (const d of durs) {
+    acc += d;
+    ends.push(acc);
+  }
 
   // Auto : photo proche du 9:16 en plein écran, sinon entière sur fond flou.
   const drawPhoto = (ctx, img, progress, index) => {
-    // Cinéma : zoom avant puis arrière, avec un léger panoramique alterné.
-    const back = motion === "cinema" && index % 2 === 1;
+    const back = (motion === "cinema" || motion === "pan") && index % 2 === 1;
     const step = motion === "none" ? 0 : back ? 1 - progress : progress;
     const ratio = img.width / img.height;
     const close = Math.min(ratio, frame) / Math.max(ratio, frame) > 0.85;
     if (fit === "fill" || (fit === "auto" && close)) {
-      // Le zoom minimal couvre le panoramique : aucun bord noir.
-      const zoom = motion === "cinema" ? 1.07 + 0.07 * step : 1 + 0.08 * step;
-      const shift = motion === "cinema" ? (progress - 0.5) * CANVAS_W * 0.06 * (back ? -1 : 1) : 0;
+      let zoom = 1;
+      let shift = 0;
+      if (motion === "cinema") {
+        zoom = 1.07 + 0.07 * step;
+        shift = (progress - 0.5) * CANVAS_W * 0.06 * (back ? -1 : 1);
+      } else if (motion === "zoom") {
+        zoom = 1 + 0.1 * step;
+      } else if (motion === "pan") {
+        zoom = 1.12;
+        shift = (progress - 0.5) * CANVAS_W * 0.14 * (back ? -1 : 1);
+      }
       drawCover(ctx, img, zoom, shift);
       return;
     }
@@ -294,7 +311,8 @@ export const makePhotoDrawer = (
     const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height) * (1 + 0.04 * step);
     const w = img.width * scale;
     const h = img.height * scale;
-    ctx.drawImage(img, (CANVAS_W - w) / 2, (CANVAS_H - h) / 2, w, h);
+    const panX = motion === "pan" ? (progress - 0.5) * CANVAS_W * 0.08 * (back ? -1 : 1) : 0;
+    ctx.drawImage(img, (CANVAS_W - w) / 2 + panX, (CANVAS_H - h) / 2, w, h);
   };
 
   const drawSlide = (ctx, index, progress, x = 0, alpha = 1, zoom = 1) => {
@@ -313,9 +331,13 @@ export const makePhotoDrawer = (
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    const idx = Math.min(images.length - 1, Math.floor(t / secondsEach));
-    const local = t - idx * secondsEach;
-    const progress = Math.min(1, local / secondsEach);
+    if (!n) return;
+    let idx = 0;
+    while (idx < n - 1 && t >= ends[idx]) idx += 1;
+    const start = idx === 0 ? 0 : ends[idx - 1];
+    const dur = durs[idx];
+    const local = Math.max(0, t - start);
+    const progress = Math.min(1, local / dur);
     if (idx === 0 || local >= fade) {
       drawSlide(ctx, idx, progress);
       return;
@@ -454,9 +476,24 @@ export const makeCover = (drawFrame, ms) =>
 // Volume de la musique quand une voix la recouvre.
 export const MUSIC_UNDER_VOICE = 0.25;
 
-// Les photos durent assez longtemps pour que la voix soit entendue en entier.
-export const photoSecondsFor = (count, chosen, voiceSeconds = 0) =>
-  voiceSeconds && count ? Math.max(chosen, (voiceSeconds + 1) / count) : chosen;
+// Durées par photo (tableau) ou durée unique.
+// La voix impose un minimum total réparti si besoin.
+export const photoSecondsFor = (count, chosen, voiceSeconds = 0, durations = null) => {
+  if (Array.isArray(durations) && durations.length === count && count > 0) {
+    const list = durations.map((s) => Math.max(1, Number(s) || chosen));
+    const total = list.reduce((a, b) => a + b, 0);
+    if (voiceSeconds && total < voiceSeconds + 1) {
+      const need = (voiceSeconds + 1) / count;
+      return list.map((s) => Math.max(s, need));
+    }
+    return list;
+  }
+  const each = voiceSeconds && count ? Math.max(chosen, (voiceSeconds + 1) / count) : chosen;
+  return count > 0 ? Array(count).fill(each) : [];
+};
+
+export const photoTotalSeconds = (durations) =>
+  (durations || []).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
 
 // Certains téléphones annoncent le MP4 puis échouent à l'encoder : on refait alors en WebM.
 export const renderToFile = async (options) => {
