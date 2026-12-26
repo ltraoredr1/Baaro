@@ -184,12 +184,16 @@ public class BaaroCastPlugin extends Plugin {
                     .setAutoplay(true)
                     .build();
 
-            client.load(request);
-
-            JSObject result = new JSObject();
-            result.put("loaded", true);
-            result.put("mode", "tv");
-            call.resolve(result);
+            client.load(request).setResultCallback(response -> {
+                if (!response.getStatus().isSuccess()) {
+                    call.reject("Le téléviseur n'a pas pu lire la vidéo.");
+                    return;
+                }
+                JSObject result = new JSObject();
+                result.put("loaded", true);
+                result.put("mode", "tv");
+                call.resolve(result);
+            });
         } catch (Exception error) {
             call.reject("Lecture Chromecast impossible : " + error.getMessage(), error);
         }

@@ -72,7 +72,8 @@ public class BaaroSmsPlugin extends Plugin {
                     day++;
                     if (age <= HOUR_MS) {
                         hour++;
-                        if (entry.substring(sep + 1).equals(number)) recipientHour++;
+                        // replace : les anciennes entrées étaient enregistrées avec le « + ».
+                        if (entry.substring(sep + 1).replace("+", "").equals(number)) recipientHour++;
                     }
                     if (kept.length() > 0) kept.append(';');
                     kept.append(entry);
@@ -169,7 +170,8 @@ public class BaaroSmsPlugin extends Plugin {
             }
 
             // Le quota n'est consommé qu'après validation du nombre réel de segments.
-            String refusal = checkAndRecord(to);
+            // « +223… » et « 223… » désignent le même destinataire pour la limite.
+            String refusal = checkAndRecord(to.startsWith("+") ? to.substring(1) : to);
             if (refusal != null) {
                 call.reject(refusal);
                 return;

@@ -106,17 +106,30 @@ public class BaaroCallAudioPlugin extends Plugin {
     @PluginMethod
     public void resetAudioRoute(PluginCall call) {
         try {
-            AudioManager manager = audio();
-            if (manager != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    manager.clearCommunicationDevice();
-                } else {
-                    manager.setSpeakerphoneOn(false);
-                }
-                manager.abandonAudioFocus(focusListener);
-                manager.setMode(AudioManager.MODE_NORMAL);
-            }
+            releaseAudio(audio());
             call.resolve();
         } catch (Exception error) { call.reject("Réinitialisation audio impossible.", error); }
+    }
+
+    private void releaseAudio(AudioManager manager) {
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            manager.clearCommunicationDevice();
+        } else {
+            manager.setSpeakerphoneOn(false);
+        }
+        manager.abandonAudioFocus(focusListener);
+        manager.setMode(AudioManager.MODE_NORMAL);
+    }
+
+    /** Appli fermée en plein appel : le téléphone ne doit pas rester en mode appel. */
+    @Override
+    protected void handleOnDestroy() {
+        try {
+            releaseAudio(audioManager);
+        } catch (Exception ignored) {
+            // fermeture : rien d'autre à faire
+        }
+        super.handleOnDestroy();
     }
 }

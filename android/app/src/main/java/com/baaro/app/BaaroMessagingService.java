@@ -22,6 +22,8 @@ public class BaaroMessagingService extends MessagingService {
     /** Seul canal d'appel : créé au démarrage par MainActivity, ou ici en secours. */
     static final String CHANNEL = "baaro_calls_v2";
     private static final String LEGACY_CHANNEL = "baaro_calls_v1";
+    /** Appel qui sonne actuellement ; null si inconnu (processus redémarré). */
+    private static volatile String ringingCallId;
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -29,7 +31,11 @@ public class BaaroMessagingService extends MessagingService {
         String callId = data.get("call_id");
         if ("call_cancelled".equals(data.get("kind"))) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.cancel(INCOMING_ID);
+            // Une annulation tardive ne doit pas couper la sonnerie d'un appel plus récent.
+            String ringing = ringingCallId;
+            if (nm != null && (callId == null || ringing == null || ringing.equals(callId))) {
+                nm.cancel(INCOMING_ID);
+            }
             // L'appelant a raccroché : l'écran plein format ne doit plus proposer « Accepter ».
             IncomingCallActivity.dismiss(callId);
             return;
@@ -71,6 +77,7 @@ public class BaaroMessagingService extends MessagingService {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         ensureCallChannel(manager);
+        ringingCallId = callId;
         String caller = name == null || name.isEmpty() ? "BAARO" : name;
         PendingIntent screen = intent(1, callId, caller, video, null);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)

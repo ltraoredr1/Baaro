@@ -32,7 +32,6 @@ public class BaaroUpdaterPlugin extends Plugin {
     private static final int CONNECT_TIMEOUT_MS = 20_000;
     private static final int READ_TIMEOUT_MS = 60_000;
     private static final int BUFFER_BYTES = 64 * 1024;
-    private static final int MAX_NETWORK_RETRIES = 1;
     private static final int MAX_REDIRECTS = 5;
     private static final AtomicBoolean DOWNLOAD_IN_PROGRESS = new AtomicBoolean(false);
     private static final AtomicBoolean CANCEL_REQUESTED = new AtomicBoolean(false);
@@ -103,8 +102,8 @@ public class BaaroUpdaterPlugin extends Plugin {
                     error
                 );
             } finally {
-                DOWNLOAD_IN_PROGRESS.set(false);
                 CANCEL_REQUESTED.set(false);
+                DOWNLOAD_IN_PROGRESS.set(false);
             }
         }, "baaro-apk-download");
         downloadThread.start();

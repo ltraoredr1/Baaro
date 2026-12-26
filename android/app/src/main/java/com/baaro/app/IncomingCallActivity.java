@@ -19,7 +19,7 @@ import android.widget.TextView;
 
 /** Écran d'appel entrant, affiché même téléphone verrouillé. */
 public class IncomingCallActivity extends Activity {
-    private static IncomingCallActivity current;
+    private static volatile IncomingCallActivity current;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean actionHandled;
     private String shownCallId;
@@ -84,13 +84,17 @@ public class IncomingCallActivity extends Activity {
         return view;
     }
 
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     private Button button(String label, String color, String callId, String action, boolean video) {
         Button button = new Button(this);
         button.setText(label);
         button.setTextColor(Color.WHITE);
         button.setBackgroundColor(Color.parseColor(color));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(600, 160);
-        params.topMargin = 48;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(260), dp(64));
+        params.topMargin = dp(24);
         button.setLayoutParams(params);
         button.setOnClickListener(v -> answer(callId, action, video));
         return button;
