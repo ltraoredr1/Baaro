@@ -409,7 +409,8 @@ export const makePhotoDrawer = (
     const hasTitle = !!String(title).trim();
     const endMs = String(endText).trim() ? Math.min(TITLE_MS, hasTitle ? total / 2 : total) : 0;
     drawBanner(ctx, title, ms, 0, Math.min(TITLE_MS, total - endMs) - 1, textStyle);
-    if (endMs) drawBanner(ctx, endText, ms, total - endMs, total, textStyle, 0.55);
+    // Pas de message de fin sur l'image de couverture.
+    if (endMs && !drawer.hideEnd) drawBanner(ctx, endText, ms, total - endMs, total, textStyle, 0.55);
   };
   drawer.release = () => {
     backgrounds.clear();

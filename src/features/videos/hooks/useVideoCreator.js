@@ -482,6 +482,7 @@ export function useVideoCreator({
         // release optionnel
       }
       // Photos : milieu de la première ; texte : texte entièrement écrit.
+      drawFrame.hideEnd = true;
       file._cover = await makeCover(finalDraw, coverMs ?? totalMs - 1);
       if (controller.signal.aborted) return;
 
