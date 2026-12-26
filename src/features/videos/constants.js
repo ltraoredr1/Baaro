@@ -43,6 +43,8 @@ export const PHOTO_TRANSITIONS = [
   ["slide", "Glissement"],
   ["zoom", "Zoom"],
   ["black", "Fondu noir"],
+  ["up", "Montée"],
+  ["flash", "Flash"],
   ["cut", "Coupe nette"],
 ];
 export const PHOTO_MOTIONS = [

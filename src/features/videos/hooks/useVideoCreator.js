@@ -91,6 +91,7 @@ export function useVideoCreator({
   const [photoMotion, setPhotoMotion] = useState("cinema");
   const [photoCaptionPos, setPhotoCaptionPos] = useState("bottom");
   const [soundStart, setSoundStart] = useState(0);
+  const [photoTitle, setPhotoTitle] = useState("");
   const [shareToStory, setShareToStory] = useState(false);
   const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
   const [generating, setGenerating] = useState(false);
@@ -176,6 +177,7 @@ export function useVideoCreator({
       setPhotoFit(draft.fit);
       setPhotoMotion(draft.motion);
       if (draft.captionPos) setPhotoCaptionPos(draft.captionPos);
+      setPhotoTitle(draft.title || "");
       if (draft.voice) voice.restore(draft.voice.file, draft.voice.seconds);
       showToast("Ton montage photos a été repris.", "info");
     });
@@ -196,13 +198,14 @@ export function useVideoCreator({
         fit: photoFit,
         motion: photoMotion,
         captionPos: photoCaptionPos,
+        title: photoTitle,
         voice: voice.clip
           ? { id: `voice-${voice.clip.url}`, file: voice.clip.blob, seconds: voice.clip.seconds }
           : null,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, voice.clip]);
+  }, [showUpload, user?.id, photoFiles, photoSeconds, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, voice.clip]);
 
   const handlePhotosSelected = async (fileList) => {
     // Certains Android ne donnent pas de type : on regarde aussi l'extension.
@@ -285,6 +288,14 @@ export function useVideoCreator({
     setPhotoFiles((prev) =>
       prev.map((item) => (item.id === id ? { ...item, seconds: Number(seconds) || photoSeconds } : item)),
     );
+
+  // Répartit la durée de la musique entre les photos (2 à 30 s chacune).
+  const fitPhotosTo = (seconds) => {
+    if (!photoFiles.length || !(seconds > 0)) return;
+    const each = Math.floor(Math.min(30, Math.max(2, seconds / photoFiles.length)) * 10) / 10;
+    setPhotoSeconds(each);
+    setPhotoFiles((prev) => prev.map((item) => ({ ...item, seconds: undefined })));
+  };
 
   const rotatePhoto = (id) =>
     setPhotoFiles((prev) =>
@@ -385,6 +396,7 @@ export function useVideoCreator({
           captions: photoFiles.map((item) => item.caption),
           durations,
           captionPos: photoCaptionPos,
+          title: photoTitle,
         });
       } else {
         const text = textContent.trim();
@@ -437,6 +449,7 @@ export function useVideoCreator({
         audioUrl: wantSound ? selectedSound.audio_url : null,
         audioStart: createMode === "photo" ? soundStart : 0,
         audioDuration: Number(selectedSound?.duration) || 0,
+        audioVolume: createMode === "photo" ? soundVolume / 100 : 1,
         voiceUrl: speech?.url || null,
         audioCtx,
         onProgress: (p) => setGenerateProgress(0.15 + p * 0.85),
@@ -500,6 +513,7 @@ export function useVideoCreator({
     setPhotoFit("auto");
     setPhotoMotion("cinema");
     setSoundStart(0);
+    setPhotoTitle("");
     setShareToStory(false);
     voice.discard();
     setGenerated(false);
@@ -1060,6 +1074,12 @@ export function useVideoCreator({
     setShareToStory,
     soundStart,
     setSoundStart,
+    soundVolume,
+    setSoundVolume: soundPicker.setSoundVolume,
+    soundDuration: Number(selectedSound?.duration) || 0,
+    photoTitle,
+    setPhotoTitle,
+    fitPhotosTo,
     textFont,
     setTextFont,
     textAnimation,

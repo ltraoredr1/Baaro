@@ -48,6 +48,12 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     shufflePhotos,
     soundStart,
     setSoundStart,
+    soundVolume,
+    setSoundVolume,
+    soundDuration,
+    photoTitle,
+    setPhotoTitle,
+    fitPhotosTo,
     voice,
   } = creator;
   const [selectedId, setSelectedId] = useState(null);
@@ -105,9 +111,24 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       captions: photoFiles.map((item) => item.caption),
       durations,
       captionPos: photoCaptionPos,
+      title: photoTitle,
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, each, photoTransition, photoFit, photoMotion, photoCaptionPos, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, each, photoTransition, photoFit, photoMotion, photoCaptionPos, photoTitle, captionKey, spec, durations.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fitToMusic = () => {
+    const apply = (duration) => fitPhotosTo(duration - soundStart);
+    if (soundDuration > 0) return apply(soundDuration);
+    // Durée absente de la fiche du son : on la lit dans le fichier.
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => Number.isFinite(probe.duration) && apply(probe.duration);
+    probe.src = soundUrl;
+  };
+
+  // Une durée calculée sur la musique ne figure pas dans la liste : on l'ajoute.
+  const secondsChoices = (value) =>
+    PHOTO_SECONDS.includes(value) ? PHOTO_SECONDS : [...PHOTO_SECONDS, value].sort((a, b) => a - b);
 
   return (
     <div className="space-y-3">
@@ -124,6 +145,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
           resetKey={`${ids}|${durations.join("-")}|${selected?.id}`}
           soundUrl={soundUrl}
           soundStart={soundStart}
+          volume={soundVolume / 100}
           voice={voice.clip}
           onPreview={onPreview}
           disabled={generating || voice.recording}
@@ -265,7 +287,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
             onChange={(event) => setPhotoItemSeconds(selected.id, Number(event.target.value))}
             className="bg-transparent outline-none font-bold"
           >
-            {PHOTO_SECONDS.map((n) => (
+            {secondsChoices(selected.seconds ?? photoSeconds).map((n) => (
               <option key={n} value={n} className="text-black">
                 {n} s
               </option>
@@ -274,6 +296,15 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         </div>
         </div>
       )}
+
+      <input
+        value={photoTitle}
+        onChange={(event) => setPhotoTitle(event.target.value)}
+        maxLength={CAPTION_MAX}
+        disabled={generating}
+        placeholder="Titre d’ouverture (facultatif)"
+        className="w-full rounded-2xl bg-white/10 px-4 py-3 text-sm outline-none"
+      />
 
       <div className="space-y-2">
         <p className="text-xs font-bold text-white/50 px-1">Style rapide</p>
@@ -337,6 +368,30 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
         <ChipRow label="Musique à partir de" options={SOUND_STARTS} value={soundStart} onChange={setSoundStart} disabled={generating} />
       )}
 
+      {soundUrl && (
+        <>
+          <label className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 text-sm">
+            <span className="shrink-0">Volume musique</span>
+            <input
+              type="range"
+              min="5"
+              max="100"
+              step="1"
+              value={soundVolume}
+              disabled={generating}
+              onChange={(event) => setSoundVolume(Number(event.target.value))}
+              className="min-w-0 flex-1 accent-yellow-400"
+            />
+            <span className="tabular-nums text-white/70">{soundVolume}%</span>
+          </label>
+          {photoFiles.length > 0 && (
+            <button type="button" onClick={fitToMusic} disabled={generating} className="w-full rounded-2xl bg-white/10 py-2.5 text-sm font-bold">
+              Caler la durée sur la musique
+            </button>
+          )}
+        </>
+      )}
+
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
         <span>
           Durée par défaut
@@ -348,7 +403,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
           onChange={(event) => setPhotoSeconds(Number(event.target.value))}
           className="bg-transparent outline-none font-bold"
         >
-          {PHOTO_SECONDS.map((n) => (
+          {secondsChoices(photoSeconds).map((n) => (
             <option key={n} value={n} className="text-black">
               {n} s
             </option>

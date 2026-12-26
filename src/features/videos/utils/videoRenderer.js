@@ -258,10 +258,31 @@ const drawCaption = (ctx, caption, alpha, position = "bottom") => {
   ctx.restore();
 };
 
+export const TITLE_MS = 2800;
+
+// Titre d'ouverture : apparaît puis s'efface sur les premières secondes.
+const drawTitle = (ctx, title, ms) => {
+  const text = String(title || "").trim();
+  if (!text || ms >= TITLE_MS) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, ms / 300, (TITLE_MS - ms) / 500));
+  ctx.font = "900 68px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0,0,0,0.75)";
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = "#fff";
+  const lines = wrapText(ctx, text, CANVAS_W - 120).slice(0, 4);
+  const lh = 82;
+  const top = CANVAS_H * 0.3 - (lines.length * lh) / 2;
+  lines.forEach((line, i) => ctx.fillText(line, CANVAS_W / 2, top + lh / 2 + i * lh));
+  ctx.restore();
+};
+
 export const makePhotoDrawer = (
   images,
   secondsEach,
-  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null, captionPos = "bottom" } = {},
+  { transition = "fade", fit = "auto", motion = "cinema", captions = [], durations = null, captionPos = "bottom", title = "" } = {},
 ) => {
   const fade = transition === "cut" ? 0 : transition === "black" ? 0.7 : 0.5;
   const frame = CANVAS_W / CANVAS_H;
@@ -316,10 +337,10 @@ export const makePhotoDrawer = (
     ctx.drawImage(img, (CANVAS_W - w) / 2 + panX, (CANVAS_H - h) / 2, w, h);
   };
 
-  const drawSlide = (ctx, index, progress, x = 0, alpha = 1, zoom = 1) => {
+  const drawSlide = (ctx, index, progress, x = 0, alpha = 1, zoom = 1, y = 0) => {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(CANVAS_W / 2 + x, CANVAS_H / 2);
+    ctx.translate(CANVAS_W / 2 + x, CANVAS_H / 2 + y);
     ctx.scale(zoom, zoom);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
     drawPhoto(ctx, images[index], progress, index);
@@ -327,7 +348,7 @@ export const makePhotoDrawer = (
     ctx.restore();
   };
 
-  const drawer = (ctx, ms) => {
+  const drawScene = (ctx, ms) => {
     const t = ms / 1000;
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#000";
@@ -355,8 +376,25 @@ export const makePhotoDrawer = (
       drawSlide(ctx, idx, progress, CANVAS_W * (1 - eased));
       return;
     }
+    if (transition === "up") {
+      const eased = 1 - (1 - k) ** 3;
+      drawSlide(ctx, idx - 1, 1, 0, 1, 1, -CANVAS_H * eased);
+      drawSlide(ctx, idx, progress, 0, 1, 1, CANVAS_H * (1 - eased));
+      return;
+    }
+    if (transition === "flash") {
+      if (k < 0.5) drawSlide(ctx, idx - 1, 1);
+      else drawSlide(ctx, idx, progress);
+      ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(2 * k - 1)})`;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      return;
+    }
     drawSlide(ctx, idx - 1, 1);
     drawSlide(ctx, idx, progress, 0, k, transition === "zoom" ? 1.25 - 0.25 * k : 1);
+  };
+  const drawer = (ctx, ms) => {
+    drawScene(ctx, ms);
+    if (n) drawTitle(ctx, title, ms);
   };
   drawer.release = () => {
     backgrounds.clear();
@@ -515,6 +553,7 @@ const renderOnce = async ({
   audioUrl,
   audioStart = 0,
   audioDuration = 0,
+  audioVolume = 1,
   voiceUrl = null,
   audioCtx,
   onProgress,
@@ -576,7 +615,7 @@ const renderOnce = async ({
         source.loop = true;
         source.connect(gain);
         gain.connect(dest);
-        const level = speech ? MUSIC_UNDER_VOICE : 1;
+        const level = Math.min(1, Math.max(0, audioVolume)) * (speech ? MUSIC_UNDER_VOICE : 1);
         const now = audioCtx.currentTime;
         const endAt = now + totalMs / 1000;
         // Petit fondu d'entrée : un départ au milieu d'un morceau ne claque pas.

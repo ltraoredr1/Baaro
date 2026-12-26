@@ -6,7 +6,7 @@ import { MUSIC_UNDER_VOICE } from "../utils/videoRenderer.js";
 
 // Aperçu animé avec le son, dessiné comme la vidéo finale.
 // stillMs : image montrée tant qu'on n'a pas lancé la lecture.
-export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, soundStart = 0, voice = null, onPreview, disabled = false }) {
+export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, soundStart = 0, volume = 1, voice = null, onPreview, disabled = false }) {
   const canvasRef = useRef(null);
   const audioRef = useRef(null);
   const voiceRef = useRef(null);
@@ -26,6 +26,11 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     setPosition(0);
   }, [resetKey, soundUrl, soundStart, voice]);
 
+  // Le volume change sans couper la lecture.
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume * (voice ? MUSIC_UNDER_VOICE : 1);
+  }, [volume, voice]);
+
   useEffect(() => {
     if (!playing) paint(positionRef.current ?? stillMs);
   }, [draw, playing, stillMs, resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,7 +47,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     audioRef.current = audio;
     if (audio) {
       audio.loop = true;
-      audio.volume = voice ? MUSIC_UNDER_VOICE : 1;
+      audio.volume = volume * (voice ? MUSIC_UNDER_VOICE : 1);
       audio.addEventListener("loadedmetadata", () => {
         if (audio.duration > 0) audio.currentTime = (soundStart + (positionRef.current || 0) / 1000) % audio.duration;
       }, { once: true });
