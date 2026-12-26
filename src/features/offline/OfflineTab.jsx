@@ -109,7 +109,7 @@ export function OfflineTab() {
     start,
     stop,
     sendMessage,
-    pickFile,
+    pickFiles,
     sendFile,
     cancelTransfer,
     openFile,
@@ -343,10 +343,15 @@ export function OfflineTab() {
 
     setSendingFile(true);
     try {
-      const file = await pickFile(kind);
-      if (!file) return; // sélection annulée
-      await sendFile(file, effectiveTarget);
-      showToast(`Envoi de « ${file.name} » en cours…`, "info");
+      const files = await pickFiles(kind);
+      if (!files.length) return; // sélection annulée
+      for (const file of files) {
+        await sendFile(file, effectiveTarget);
+      }
+      showToast(
+        files.length === 1 ? `Envoi de « ${files[0].name} » en cours…` : `Envoi de ${files.length} fichiers en cours…`,
+        "info"
+      );
     } catch {
       // Le hook publie l’erreur via l’état et le toast partagé.
     } finally {

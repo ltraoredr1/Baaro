@@ -600,6 +600,32 @@ export async function pickNearbyFile(kind) {
   };
 }
 
+/** Comme pickNearbyFile, mais permet d'en choisir plusieurs (4 au maximum). */
+export async function pickNearbyFiles(kind) {
+  if (!NEARBY_FILE_KINDS.includes(kind)) {
+    throw new Error("Type de fichier non pris en charge.");
+  }
+  const plugin = requirePlugin();
+  if (typeof plugin.pickFile !== "function") {
+    throw new Error("Le plugin Nearby ne permet pas de choisir un fichier. Reconstruis l’application.");
+  }
+
+  const result = await plugin.pickFile({ kind, multiple: true });
+  if (!result || result.cancelled) return [];
+
+  const list = Array.isArray(result.files) ? result.files : [result];
+  const files = list
+    .filter((file) => file?.uri && Number(file.size) > 0)
+    .map((file) => ({
+      uri: file.uri,
+      name: file.name || "fichier",
+      mimeType: file.mimeType || "application/octet-stream",
+      size: Number(file.size),
+    }));
+  if (!files.length) throw new Error("Fichier illisible.");
+  return files;
+}
+
 /** Envoie un fichier choisi avec pickNearbyFile à un appareil connecté. */
 export async function sendNearbyFile(file, endpointId = null) {
   if (!file || typeof file.uri !== "string" || !file.uri) {

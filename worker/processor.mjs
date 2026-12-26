@@ -32,6 +32,8 @@ const MIME = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
   vtt: "text/vtt",
   srt: "application/x-subrip",
   mp3: "audio/mpeg",
@@ -82,7 +84,7 @@ async function source(job, dir) {
   // Les images JPEG/PNG reconnues peuvent être traitées sans
   // dépendre de la détection de conteneur multimédia de FFmpeg.
   const sniffed = await sniffFile(input);
-  const imageKind = ["jpg", "png"].includes(sniffed?.kind);
+  const imageKind = ["jpg", "png", "webp", "gif"].includes(sniffed?.kind);
   const validImage = Boolean(
     sniffed && !sniffed.danger && sniffed.media && imageKind
   );
@@ -943,6 +945,8 @@ async function extractImageText(input) {
   const mimeByKind = {
     jpg: "image/jpeg",
     png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
   };
   const mime = mimeByKind[sniffed?.kind];
 
@@ -1018,7 +1022,7 @@ async function translate(job, input, dir) {
   if (input) {
     const sniffed = await sniffFile(input);
 
-    if (sniffed?.kind === "jpg" || sniffed?.kind === "png") {
+    if (["jpg", "png", "webp", "gif"].includes(sniffed?.kind)) {
       const extractedText = await extractImageText(input);
       const result = await translateWithAI(
         [{ role: "user", content: extractedText }],

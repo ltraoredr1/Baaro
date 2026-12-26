@@ -18,6 +18,24 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class BaaroCallPlugin extends Plugin {
     private static String pendingId;
     private static String pendingAction;
+    private static volatile BaaroCallPlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (instance == this) instance = null;
+        super.handleOnDestroy();
+    }
+
+    /** Bouton « Raccrocher » de la notification : l'interface web termine l'appel. */
+    static void requestHangup() {
+        BaaroCallPlugin plugin = instance;
+        if (plugin != null) plugin.notifyListeners("hangup", new JSObject());
+    }
 
     static synchronized void setPending(String callId, String action) {
         pendingId = callId;

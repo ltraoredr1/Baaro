@@ -11,17 +11,56 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.Person;
 import androidx.core.content.ContextCompat;
 
 /** Service de premier plan : garde le micro actif quand l'app passe en arrière-plan. */
 public class BaaroCallService extends Service {
     private static final String CHANNEL = "baaro_call_ongoing";
+    private static final String ACTION_HANGUP = "com.baaro.app.HANGUP";
+    private static final long MAX_PROXIMITY_MS = 4L * 60L * 60L * 1000L;
+
+    private static BaaroCallService running;
+    private static boolean speakerOn;
+    private PowerManager.WakeLock proximity;
+    private boolean videoCall;
+
+    /** Haut-parleur actif : l'écran ne doit plus s'éteindre près de l'oreille. */
+    static void setSpeaker(boolean enabled) {
+        speakerOn = enabled;
+        if (running != null) running.updateProximity();
+    }
+
+    private void updateProximity() {
+        boolean wanted = !videoCall && !speakerOn;
+        if (!wanted) {
+            releaseProximity();
+            return;
+        }
+        if (proximity == null) {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            if (power == null || !power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return;
+            proximity = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "baaro:call-proximity");
+            proximity.setReferenceCounted(false);
+        }
+        if (!proximity.isHeld()) proximity.acquire(MAX_PROXIMITY_MS);
+    }
+
+    private void releaseProximity() {
+        if (proximity != null && proximity.isHeld()) proximity.release();
+    }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_HANGUP.equals(intent.getAction())) {
+            BaaroCallPlugin.requestHangup();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             manager.createNotificationChannel(
@@ -30,9 +69,15 @@ public class BaaroCallService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0,
             new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent hangup = PendingIntent.getService(this, 1,
+            new Intent(this, BaaroCallService.class).setAction(ACTION_HANGUP),
+            PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle("Appel BAARO en cours")
+            .setStyle(NotificationCompat.CallStyle.forOngoingCall(
+                new Person.Builder().setName("BAARO").setImportant(true).build(), hangup))
+            .setUsesChronometer(true)
             .setContentText("Touche pour revenir à l'appel")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
@@ -50,11 +95,21 @@ public class BaaroCallService extends Service {
             } else {
                 startForeground(4102, notification);
             }
+            videoCall = intent != null && intent.getBooleanExtra("video", false);
+            running = this;
+            updateProximity();
         } catch (Exception error) {
             Log.w("BAARO", "Service d'appel impossible", error);
             stopSelf();
         }
         return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        releaseProximity();
+        if (running == this) running = null;
+        super.onDestroy();
     }
 
     @Override

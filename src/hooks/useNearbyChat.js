@@ -14,6 +14,7 @@ import {
   acceptNearbyConnection,
   rejectNearbyConnection,
   pickNearbyFile,
+  pickNearbyFiles,
   sendNearbyFile,
   cancelNearbyTransfer,
   openNearbyFile,
@@ -58,6 +59,9 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
   const scanTimerRef = useRef(null);
   const pendingTimersRef = useRef(new Map());
   const receivedMessageIdsRef = useRef(new Set());
+  const requestedRef = useRef(new Set());
+  const linkedRef = useRef(new Map());
+  const reconnectRef = useRef(new Map());
 
   const refreshStatus = useCallback(() => {
     try {
@@ -118,11 +122,22 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
             pendingTimersRef.current.forEach((timer) => clearTimeout(timer));
             pendingTimersRef.current.clear();
             receivedMessageIdsRef.current.clear();
+            requestedRef.current.clear();
+            linkedRef.current.clear();
+            reconnectRef.current.clear();
             refreshStatus();
             break;
 
           case "DEVICE_FOUND": {
             if (!endpointId) return;
+
+            if ((reconnectRef.current.get(event.deviceName) || 0) > Date.now()) {
+              reconnectRef.current.delete(event.deviceName);
+              requestedRef.current.add(endpointId);
+              requestNearbyConnection(endpointId).catch((err) => {
+                console.warn("Reconnexion Nearby impossible :", err);
+              });
+            }
 
             setDevices((previous) => {
               const existing = previous.find(
@@ -157,6 +172,9 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
 
           case "DEVICE_CONNECTED": {
             if (!endpointId) return;
+            if (requestedRef.current.has(endpointId) && event.deviceName) {
+              linkedRef.current.set(endpointId, event.deviceName);
+            }
             setPendingConnections((previous) =>
               previous.filter((request) => request.endpointId !== endpointId)
             );
@@ -192,6 +210,11 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
 
           case "DEVICE_LOST": {
             if (!endpointId) return;
+            const linkedName = linkedRef.current.get(endpointId);
+            if (linkedName) {
+              linkedRef.current.delete(endpointId);
+              reconnectRef.current.set(linkedName, Date.now() + 2 * 60_000);
+            }
             const timer = pendingTimersRef.current.get(endpointId);
             if (timer) clearTimeout(timer);
             pendingTimersRef.current.delete(endpointId);
@@ -501,6 +524,20 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
     }
   }, []);
 
+  const pickFiles = useCallback(async (kind) => {
+    try {
+      setError(null);
+      if (!scanningRef.current) {
+        throw new Error("Démarre Nearby avant de choisir un fichier.");
+      }
+      return await pickNearbyFiles(kind);
+    } catch (err) {
+      const message = getErrorMessage(err);
+      setError(message);
+      throw err instanceof Error ? err : new Error(message);
+    }
+  }, []);
+
   const sendFile = useCallback(async (file, endpointId = null) => {
     try {
       setError(null);
@@ -563,6 +600,7 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
 
     try {
       setError(null);
+      requestedRef.current.add(endpointId);
       await requestNearbyConnection(endpointId);
       setDevices((previous) =>
         previous.map((device) =>
@@ -636,6 +674,7 @@ export function useNearbyChat(displayName = "Utilisateur BAARO") {
     stop,
     sendMessage,
     pickFile,
+    pickFiles,
     sendFile,
     cancelTransfer,
     openFile,

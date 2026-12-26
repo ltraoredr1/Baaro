@@ -97,6 +97,12 @@ pub fn sniff(head: &[u8]) -> Sniffed {
     if head.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         return media("png", "image/png");
     }
+    if head.len() >= 12 && &head[0..4] == b"RIFF" && &head[8..12] == b"WEBP" {
+        return media("webp", "image/webp");
+    }
+    if head.starts_with(b"GIF87a") || head.starts_with(b"GIF89a") {
+        return media("gif", "image/gif");
+    }
     if head.len() >= 12 && &head[0..4] == b"RIFF" && &head[8..12] == b"WAVE" {
         return media("wav", "audio/wav");
     }
@@ -197,6 +203,8 @@ mod tests {
             "png"
         );
         assert_eq!(kind(b"RIFF\x24\0\0\0WAVEfmt "), "wav");
+        assert_eq!(kind(b"RIFF\x24\0\0\0WEBPVP8 "), "webp");
+        assert_eq!(kind(b"GIF89a\x01\0"), "gif");
         assert_eq!(kind(b"ID3\x04\0\0"), "mp3");
         assert_eq!(kind(&[0xFF, 0xFB, 0x90, 0x00]), "mp3");
     }

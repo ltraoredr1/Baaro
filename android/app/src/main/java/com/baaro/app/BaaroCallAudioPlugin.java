@@ -99,6 +99,7 @@ public class BaaroCallAudioPlugin extends Plugin {
                     manager.clearCommunicationDevice();
                 }
             } else manager.setSpeakerphoneOn(enabled);
+            BaaroCallService.setSpeaker(enabled);
             JSObject result = new JSObject(); result.put("speakerphone", enabled); call.resolve(result);
         } catch (Exception error) { call.reject("Changement de sortie audio impossible.", error); }
     }
@@ -112,6 +113,7 @@ public class BaaroCallAudioPlugin extends Plugin {
     }
 
     private void releaseAudio(AudioManager manager) {
+        BaaroCallService.setSpeaker(false);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.clearCommunicationDevice();

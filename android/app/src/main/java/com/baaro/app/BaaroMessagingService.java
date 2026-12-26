@@ -10,6 +10,7 @@ import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.Person;
 
 import com.capacitorjs.plugins.pushnotifications.MessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -82,7 +83,10 @@ public class BaaroMessagingService extends MessagingService {
         PendingIntent screen = intent(1, callId, caller, video, null);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle(caller)
+            .setStyle(NotificationCompat.CallStyle.forIncomingCall(
+                new Person.Builder().setName(caller).setImportant(true).build(),
+                intent(2, callId, caller, video, "reject"),
+                intent(3, callId, caller, video, "accept")))
             .setContentText(video ? "Appel vidéo entrant" : "Appel vocal entrant")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -92,8 +96,6 @@ public class BaaroMessagingService extends MessagingService {
             .setTimeoutAfter(45_000)
             .setContentIntent(screen)
             .setFullScreenIntent(screen, true)
-            .addAction(0, "Refuser", intent(2, callId, caller, video, "reject"))
-            .addAction(0, "Accepter", intent(3, callId, caller, video, "accept"))
             .build();
         notification.flags |= Notification.FLAG_INSISTENT; // sonne en boucle
         manager.notify(INCOMING_ID, notification);

@@ -15,6 +15,16 @@ const BaaroCallAudio = registerPlugin("BaaroCallAudio");
 const BaaroCall = registerPlugin("BaaroCall");
 const hasNativeCall = () => Capacitor.getPlatform() === "android" && Capacitor.isPluginAvailable("BaaroCall");
 
+let hangupListening = false;
+function listenNativeHangup() {
+  if (hangupListening || !hasNativeCall()) return;
+  hangupListening = true;
+  // Quitter la salle déclenche « left-meeting » : l'écran d'appel se ferme comme d'habitude.
+  Promise.resolve(BaaroCall.addListener("hangup", () => {
+    Promise.resolve(callObject?.leave()).catch(() => {});
+  })).catch(() => { hangupListening = false; });
+}
+
 export async function consumeNativeCallAction(callId) {
   if (!hasNativeCall()) return null;
   try { return (await BaaroCall.consumeAction({ callId: String(callId) }))?.action || null; } catch { return null; }
@@ -260,6 +270,7 @@ async function startCallInternal({ roomUrl, token, video = false }) {
       }
       const instance = await joinOnce(joinUrl, joinToken, video);
       if (hasNativeCall()) {
+        listenNativeHangup();
         try { await BaaroCall.startOngoing({ video: !!video }); } catch (error) {
           console.warn("[calls] Service d'appel :", error?.message || error);
         }

@@ -1108,7 +1108,7 @@ class NearbyChatPlugin : Plugin() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = if (mimeTypes.size == 1) mimeTypes[0] else "*/*"
             if (mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.getBoolean("multiple", false) == true)
         }
         try {
             startActivityForResult(call, intent, "pickFileResult")
@@ -1124,53 +1124,67 @@ class NearbyChatPlugin : Plugin() {
             call.resolve(JSObject().apply { put("cancelled", true) })
             return
         }
-        val uri = result.data?.data
-        if (uri == null) { call.reject("Aucun fichier sélectionné."); return }
+        // Plusieurs fichiers arrivent dans clipData, un seul dans data.
+        val clip = result.data?.clipData
+        val uris = if (clip != null) {
+            (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        } else {
+            listOfNotNull(result.data?.data)
+        }
+        if (uris.isEmpty()) { call.reject("Aucun fichier sélectionné."); return }
 
+        val files = mutableListOf<JSObject>()
+        var firstError: String? = null
+        // Le destinataire n'accepte que MAX_INCOMING_FILES réceptions à la fois.
+        uris.take(MAX_INCOMING_FILES).forEach { uri ->
+            try {
+                files += registerPickedFile(uri, call.getString("kind"))
+            } catch (error: Exception) {
+                if (firstError == null) firstError = error.message
+            }
+        }
+        if (files.isEmpty()) { call.reject(firstError ?: "Impossible de lire ce fichier."); return }
+
+        // Les champs du premier fichier restent au premier niveau (anciennes interfaces).
+        val response = JSObject(files.first().toString())
+        val list = JSArray()
+        files.forEach { list.put(it) }
+        response.put("cancelled", false)
+        response.put("files", list)
+        call.resolve(response)
+    }
+
+    private fun registerPickedFile(uri: Uri, kind: String?): JSObject {
         var name: String? = null
         var size = -1L
-        try {
-            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (nameIndex >= 0 && !cursor.isNull(nameIndex)) name = cursor.getString(nameIndex)
-                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
-                }
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) name = cursor.getString(nameIndex)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
             }
-            if (size <= 0) {
-                context.contentResolver.openFileDescriptor(uri, "r")?.use { size = it.statSize }
-            }
-        } catch (error: Exception) {
-            call.reject("Impossible de lire ce fichier : ${error.message}")
-            return
         }
-
-        if (size <= 0) { call.reject("Fichier vide ou illisible."); return }
-        if (!NearbyPluginRules.isFileSizeAllowed(size)) {
-            call.reject("Fichier vide ou illisible.")
-            return
+        if (size <= 0) {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { size = it.statSize }
         }
+        require(NearbyPluginRules.isFileSizeAllowed(size)) { "Fichier vide ou illisible." }
 
         val mime = context.contentResolver.getType(uri)?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
-        val kind = call.getString("kind")
-        if ((kind == "image" && !mime.startsWith("image/")) || (kind == "video" && !mime.startsWith("video/"))) {
-            call.reject(if (kind == "image") "Choisis une photo." else "Choisis une vidéo.")
-            return
-        }
+        require(kind != "image" || mime.startsWith("image/")) { "Choisis une photo." }
+        require(kind != "video" || mime.startsWith("video/")) { "Choisis une vidéo." }
 
         val safeName = NearbyPluginRules.sanitizeFileName(name)
         pickedFiles[uri.toString()] = PickedFile(safeName, mime, size)
         while (pickedFiles.size > MAX_PICKED_FILES) {
             pickedFiles.remove(pickedFiles.keys.first())
         }
-        call.resolve(JSObject().apply {
-            put("cancelled", false)
+        return JSObject().apply {
             put("uri", uri.toString())
             put("name", safeName)
             put("mimeType", mime)
             put("size", size)
-        })
+        }
     }
 
     /** Relance depuis le début les fichiers interrompus lors d'une déconnexion. */
