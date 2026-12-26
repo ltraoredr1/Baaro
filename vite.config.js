@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+const buildId = String(Date.now());
+
 const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'));
 
 const explicitlyPublicImageCachePlugin = {
@@ -57,6 +59,16 @@ export default defineConfig(({ mode }) => ({
 
   plugins: [
     react(),
+    {
+      name: 'baaro-deployment-version',
+      transformIndexHtml() {
+        return [{ tag: 'meta', attrs: { name: 'baaro-build', content: buildId }, injectTo: 'head' }];
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'baaro-version.json',
+          source: JSON.stringify({ version: buildId }) });
+      },
+    },
 
     VitePWA({
       registerType: 'autoUpdate',
@@ -83,6 +95,8 @@ export default defineConfig(({ mode }) => ({
 
         globIgnores: [
           '**/node_modules/**/*',
+          'index.html',
+          'baaro-update.js',
           'sw.js',
           'workbox-*.js',
           '**/ort/**',
@@ -90,8 +104,8 @@ export default defineConfig(({ mode }) => ({
           '**/assets/ort-*.wasm',
         ],
 
-        navigateFallback: 'index.html',
-        navigateFallbackAllowlist: [/^\/(?!api|\.well-known).*/],
+        // Le HTML doit toujours venir du réseau, jamais du précache.
+        navigateFallback: null,
 
         // Ajoute les gestionnaires "push" et "notificationclick" au
         // service worker généré (/sw.js). Sans cela, les notifications
@@ -103,25 +117,16 @@ export default defineConfig(({ mode }) => ({
         cleanupOutdatedCaches: true,
 
         runtimeCaching: [
-          // HTML / navigation : toujours le réseau d'abord (évite shell obsolète).
+          // Aucun retour vers un HTML périmé en cas de réseau lent.
           {
             urlPattern: ({ request, sameOrigin }) =>
-              sameOrigin &&
-              (request.mode === 'navigate' ||
-                request.destination === 'document' ||
-                request.headers.get('accept')?.includes('text/html')),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'baaro-pages-v3',
-              networkTimeoutSeconds: 4,
-              expiration: {
-                maxEntries: 8,
-                maxAgeSeconds: 60 * 60,
-              },
-              cacheableResponse: {
-                statuses: [200],
-              },
-            },
+              sameOrigin && request.mode === 'navigate',
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin &&
+              ['/baaro-update.js', '/baaro-version.json'].includes(url.pathname),
+            handler: 'NetworkOnly',
           },
           // Entrées SW / scripts de contrôle : jamais CacheFirst.
           {
