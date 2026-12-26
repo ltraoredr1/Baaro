@@ -28,6 +28,7 @@ import { makeClientMessageId } from "../lib/chatFeatures.js";
 import { ChatInput, MAX_FILE_MB } from "./ChatInput.jsx";
 import { MessageBubble, messagePreviewText } from "./MessageBubble.jsx";
 import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
+import { ChatSearch } from "./ChatSearch.jsx";
 import { messageService } from "../lib/messageService.js";
 import { isValidAuthUserId } from "../../../lib/currentUserId.js";
 import { matches } from "../../../lib/listUtils.js";
@@ -722,6 +723,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [showNewChat, setShowNewChat] = useState(false);
   const [pendingVideoShare, setPendingVideoShare] = useState(readPendingVideoMessage);
   const [chatToolsOpen, setChatToolsOpen] = useState(false);
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -941,9 +943,10 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       });
   }, [id, activeChat?.id, activeChat?.lastMsg?.id]);
 
-  // Changer de conversation efface la réponse en cours
+  // Changer de conversation efface la réponse en cours et la recherche
   useEffect(() => {
     setReplyTo(null);
+    setChatSearchOpen(false);
   }, [activeChat?.id]);
 
   // Aperçus de la liste : les derniers messages texte sont chiffrés, on les déchiffre (une seule fois par message)
@@ -1669,6 +1672,19 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
               </div>
             </button>
 
+            {!messaging.keysMode && (
+              <button
+                type="button"
+                onClick={() => setChatSearchOpen((open) => !open)}
+                aria-expanded={chatSearchOpen}
+                aria-label="Rechercher dans la discussion"
+                className="p-2 rounded-full flex-shrink-0 hover:bg-white/10"
+                style={{ color: chatSearchOpen ? C.gold : C.ivory }}
+              >
+                <Search size={18} />
+              </button>
+            )}
+
             <div className="relative flex-shrink-0">
               <button
                 type="button"
@@ -1755,6 +1771,18 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                 Messagerie sécurisée indisponible : {messaging.keysError}
               </div>
             )
+          )}
+
+          {!messaging.keysMode && chatSearchOpen && (
+            <ChatSearch
+              key={activeChat.id}
+              messages={messages}
+              hasMore={messaging.hasMore}
+              loadingOlder={messaging.loadingOlder}
+              onLoadOlder={handleLoadOlder}
+              onClose={() => setChatSearchOpen(false)}
+              C={C}
+            />
           )}
 
           {!messaging.keysMode && lastPinned && (
