@@ -14,6 +14,8 @@ import {
 import { processPushNotificationQueue } from './_lib/push.js';
 import { dispatchDatabaseNotifications } from './_lib/notification-dispatch.js';
 import { processDueStories } from './social.js';
+import { getR2 } from './media.js';
+import { purgeChatMedia } from './_lib/chat-media-purge.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -186,6 +188,12 @@ export default async function handler(req, res) {
         logError('push-dispatch', error);
       }
       const result = await processPushNotificationQueue(pushAdmin);
+      // Fichiers des messages expirés : un échec ici ne bloque pas les notifications.
+      try {
+        await purgeChatMedia(pushAdmin, getR2());
+      } catch (error) {
+        logError('chat-media-purge', error);
+      }
 
       if (dispatchError || !result.ok || result.errors > 0) {
         logError('push-queue', new Error('Traitement incomplet'), result);
