@@ -12,6 +12,8 @@ import { unlockAudio } from "../lib/callRingtone.js";
 import { getPushState } from "../lib/pushState.js";
 import { NativeAppPrompt } from "../components/NativeAppPrompt.jsx";
 import { openNotificationUrl } from "../lib/openNotificationTarget.js";
+// Chargé dès le démarrage : la déconnexion efface le brouillon photos.
+import "../features/videos/lib/photoDraft.js";
 import {
   shareTargetFromPath,
   rememberSharedStory,
