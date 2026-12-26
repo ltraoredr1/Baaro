@@ -40,7 +40,9 @@ import {
   readDuration,
   renderToFile,
   makeCover,
+  photoSecondsFor,
 } from "../utils/videoRenderer.js";
+import { useVoiceRecorder } from "./useVoiceRecorder.js";
 import { withSignature } from "../utils/watermarkRender.js";
 
 /**
@@ -88,6 +90,7 @@ export function useVideoCreator({
   const [photoMotion, setPhotoMotion] = useState("cinema");
   const [soundStart, setSoundStart] = useState(0);
   const [shareToStory, setShareToStory] = useState(false);
+  const voice = useVoiceRecorder({ onError: (message) => showToast(message, "error") });
   const [generating, setGenerating] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(0);
   const [generated, setGenerated] = useState(false);
@@ -283,12 +286,13 @@ export function useVideoCreator({
   const cancelGenerate = () => generateAbortRef.current?.abort();
 
   const handleGenerate = async () => {
-    if (generating) return;
+    if (generating || voice.recording) return;
     const wantSound = !!selectedSound?.audio_url;
+    const speech = createMode === "photo" ? voice.clip : null;
     let audioCtx = null;
 
     try {
-      if (wantSound) {
+      if (wantSound || speech) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) {
           audioCtx = new AC();
@@ -305,6 +309,7 @@ export function useVideoCreator({
       let drawFrame;
       let totalMs;
       let videoBitsPerSecond;
+      let coverMs;
 
       if (createMode === "photo") {
         if (!photoFiles.length) {
@@ -319,8 +324,10 @@ export function useVideoCreator({
           if (controller.signal.aborted) return;
           setGenerateProgress((images.length / photoFiles.length) * 0.15);
         }
-        totalMs = images.length * photoSeconds * 1000;
-        drawFrame = makePhotoDrawer(images, photoSeconds, {
+        const each = photoSecondsFor(images.length, photoSeconds, speech?.seconds);
+        totalMs = images.length * each * 1000;
+        coverMs = each * 500;
+        drawFrame = makePhotoDrawer(images, each, {
           transition: photoTransition,
           fit: photoFit,
           motion: photoMotion,
@@ -377,22 +384,20 @@ export function useVideoCreator({
         audioUrl: wantSound ? selectedSound.audio_url : null,
         audioStart: createMode === "photo" ? soundStart : 0,
         audioDuration: Number(selectedSound?.duration) || 0,
+        voiceUrl: speech?.url || null,
         audioCtx,
         onProgress: (p) => setGenerateProgress(0.15 + p * 0.85),
         signal: controller.signal,
         videoBitsPerSecond,
       });
       // Photos : milieu de la première ; texte : texte entièrement écrit.
-      file._cover = await makeCover(
-        finalDraw,
-        createMode === "photo" ? photoSeconds * 500 : totalMs - 1,
-      );
+      file._cover = await makeCover(finalDraw, coverMs ?? totalMs - 1);
       if (controller.signal.aborted) return;
 
       handleFileSelected(file);
       setGenerated(true);
       bakedSoundRef.current = wantSound && audioCtx ? selectedSound : null;
-      setBakedAudio(wantSound && !!audioCtx);
+      setBakedAudio((wantSound || !!speech) && !!audioCtx);
       setGeneratedSeconds(Math.round(totalMs / 1000));
       showToast("Génération réussie !", "success");
     } catch (error) {
@@ -438,6 +443,7 @@ export function useVideoCreator({
     setPhotoMotion("cinema");
     setSoundStart(0);
     setShareToStory(false);
+    voice.discard();
     setGenerated(false);
     setBakedAudio(false);
     selectedFiles.forEach((f) => {
@@ -985,6 +991,7 @@ export function useVideoCreator({
     photoMotion,
     setPhotoMotion,
     rotatePhoto,
+    voice,
     shareToStory,
     setShareToStory,
     soundStart,

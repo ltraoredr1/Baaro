@@ -624,10 +624,10 @@ export default function UploadModal({
 
           {bakedAudio ? (
             <p className="rounded-2xl bg-white/5 px-4 py-3 text-xs text-white/60">
-              La musique est déjà dans la vidéo. Pour la changer, touche « Modifier ».
+              Le son est déjà dans la vidéo. Pour le changer, touche « Modifier ».
             </p>
           ) : (
-            <fieldset disabled={creator.generating} className="min-w-0 space-y-4 disabled:opacity-40">
+            <fieldset disabled={creator.generating || creator.voice.recording} className="min-w-0 space-y-4 disabled:opacity-40">
               <SoundPicker
                 soundPicker={soundPicker}
                 hasFile={!!selectedFile}

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { CANVAS_H, CANVAS_W } from "../constants.js";
 import { formatTime } from "../utils/format.js";
+import { MUSIC_UNDER_VOICE } from "../utils/videoRenderer.js";
 
 // Aperçu animé avec le son, dessiné comme la vidéo finale.
 // stillMs : image montrée tant qu'on n'a pas lancé la lecture.
-export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, soundStart = 0, onPreview, disabled = false }) {
+export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, soundUrl = null, soundStart = 0, voice = null, onPreview, disabled = false }) {
   const canvasRef = useRef(null);
   const audioRef = useRef(null);
+  const voiceRef = useRef(null);
   const positionRef = useRef(null); // null = pas encore lancé
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -22,7 +24,7 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     setPlaying(false);
     positionRef.current = null;
     setPosition(0);
-  }, [resetKey, soundUrl, soundStart]);
+  }, [resetKey, soundUrl, soundStart, voice]);
 
   useEffect(() => {
     if (!playing) paint(positionRef.current ?? stillMs);
@@ -40,10 +42,19 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
     audioRef.current = audio;
     if (audio) {
       audio.loop = true;
+      audio.volume = voice ? MUSIC_UNDER_VOICE : 1;
       audio.addEventListener("loadedmetadata", () => {
         if (audio.duration > 0) audio.currentTime = (soundStart + (positionRef.current || 0) / 1000) % audio.duration;
       }, { once: true });
       audio.play().catch(() => {});
+    }
+    // La voix ne boucle pas : passé sa fin, on ne la relance pas.
+    const from = (positionRef.current || 0) / 1000;
+    const speech = voice && from < voice.seconds ? new Audio(voice.url) : null;
+    voiceRef.current = speech;
+    if (speech) {
+      speech.currentTime = from;
+      speech.play().catch(() => {});
     }
     const tick = () => {
       const ms = Math.min(totalMs, performance.now() - startedAt);
@@ -63,9 +74,11 @@ export default function CanvasPreview({ draw, totalMs, stillMs = 0, resetKey, so
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onHidden);
       audio?.pause();
+      speech?.pause();
+      voiceRef.current = null;
       audioRef.current = null;
     };
-  }, [playing, draw, soundUrl, soundStart, totalMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [playing, draw, soundUrl, soundStart, voice, totalMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     if (!playing) onPreview?.(); // coupe l'écoute du sélecteur de son

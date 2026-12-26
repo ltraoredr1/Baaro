@@ -396,6 +396,13 @@ export const makeCover = (drawFrame, ms) =>
     }
   });
 
+// Volume de la musique quand une voix la recouvre.
+export const MUSIC_UNDER_VOICE = 0.25;
+
+// Les photos durent assez longtemps pour que la voix soit entendue en entier.
+export const photoSecondsFor = (count, chosen, voiceSeconds = 0) =>
+  voiceSeconds && count ? Math.max(chosen, (voiceSeconds + 1) / count) : chosen;
+
 // Certains téléphones annoncent le MP4 puis échouent à l'encoder : on refait alors en WebM.
 export const renderToFile = async (options) => {
   try {
@@ -415,6 +422,7 @@ const renderOnce = async ({
   audioUrl,
   audioStart = 0,
   audioDuration = 0,
+  voiceUrl = null,
   audioCtx,
   onProgress,
   signal,
@@ -443,37 +451,53 @@ const renderOnce = async ({
   let recorder = null;
   let stopped = null;
   let source = null;
+  let voice = null;
   let raf = 0;
   let stopListening = () => {};
   let wakeLock = null;
   try {
     // Écran allumé : sa mise en veille interromprait une longue création.
     wakeLock = await navigator.wakeLock?.request("screen").catch(() => null);
-    if (audioUrl && audioCtx) {
-      let buffer;
-      try {
-        buffer = await audioCtx.decodeAudioData(await readAudio(audioUrl, audioStart + totalMs / 1000, audioDuration, signal));
-      } catch {
-        if (signal?.aborted) throw renderCancelled();
-        throw new Error("Impossible de charger le son choisi.");
-      }
+    if ((audioUrl || voiceUrl) && audioCtx) {
+      const decode = async (url, seconds, duration, message) => {
+        try {
+          return await audioCtx.decodeAudioData(await readAudio(url, seconds, duration, signal));
+        } catch {
+          if (signal?.aborted) throw renderCancelled();
+          throw new Error(message);
+        }
+      };
+      const music = audioUrl
+        ? await decode(audioUrl, audioStart + totalMs / 1000, audioDuration, "Impossible de charger le son choisi.")
+        : null;
+      const speech = voiceUrl
+        ? await decode(voiceUrl, totalMs / 1000, 0, "Ta voix est illisible. Réenregistre-la.")
+        : null;
       if (signal?.aborted) throw renderCancelled();
       const dest = audioCtx.createMediaStreamDestination();
-      const gain = audioCtx.createGain();
-      source = audioCtx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(gain);
-      gain.connect(dest);
-      const endAt = audioCtx.currentTime + totalMs / 1000;
-      gain.gain.setValueAtTime(1, Math.max(audioCtx.currentTime, endAt - 0.6));
-      gain.gain.linearRampToValueAtTime(0, endAt);
-      // Petit fondu d'entrée : un départ au milieu d'un morceau ne claque pas.
-      if (audioStart > 0) {
-        gain.gain.setValueAtTime(0, audioCtx.currentTime);
-        gain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 0.4);
+      if (music) {
+        const gain = audioCtx.createGain();
+        source = audioCtx.createBufferSource();
+        source.buffer = music;
+        source.loop = true;
+        source.connect(gain);
+        gain.connect(dest);
+        const level = speech ? MUSIC_UNDER_VOICE : 1;
+        const now = audioCtx.currentTime;
+        const endAt = now + totalMs / 1000;
+        // Petit fondu d'entrée : un départ au milieu d'un morceau ne claque pas.
+        gain.gain.setValueAtTime(audioStart > 0 ? 0 : level, now);
+        if (audioStart > 0) gain.gain.linearRampToValueAtTime(level, now + 0.4);
+        gain.gain.setValueAtTime(level, Math.max(now + 0.4, endAt - 0.6));
+        gain.gain.linearRampToValueAtTime(0, endAt);
+        source.start(0, audioStart % music.duration);
       }
-      source.start(0, audioStart % buffer.duration);
+      if (speech) {
+        voice = audioCtx.createBufferSource();
+        voice.buffer = speech;
+        voice.connect(dest);
+        voice.start();
+      }
       dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
     }
 
@@ -561,6 +585,7 @@ const renderOnce = async ({
       await stopped?.catch(() => {});
     }
     try {
+      voice?.stop();
       source?.stop();
     } catch {
       // La source peut déjà être arrêtée.

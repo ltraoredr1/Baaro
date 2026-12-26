@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, RotateCw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, Plus, RotateCw, Square, Trash2, X } from "lucide-react";
 import {
   CAPTION_MAX,
   MAX_PHOTOS,
@@ -10,7 +10,9 @@ import {
   SOUND_STARTS,
 } from "../constants.js";
 import { withFilter } from "../filters/index.js";
-import { makePhotoDrawer, preparePhoto } from "../utils/videoRenderer.js";
+import { makePhotoDrawer, photoSecondsFor, preparePhoto } from "../utils/videoRenderer.js";
+import { MAX_VOICE_SECONDS } from "../hooks/useVoiceRecorder.js";
+import { formatTime } from "../utils/format.js";
 import CanvasPreview from "./CanvasPreview.jsx";
 import ChipRow from "./ChipRow.jsx";
 
@@ -38,6 +40,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
     rotatePhoto,
     soundStart,
     setSoundStart,
+    voice,
   } = creator;
   const [selectedId, setSelectedId] = useState(null);
   const selectedIndex = Math.max(0, photoFiles.findIndex((item) => item.id === selectedId));
@@ -74,33 +77,35 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spec = filter?.spec || null;
+  const each = photoSecondsFor(photoFiles.length, photoSeconds, voice.clip?.seconds);
   const captionKey = photoFiles.map((item) => item.caption || "").join("\u0001");
   const ready = images.length > 0 && images.map((entry) => entry.id).join("|") === ids;
 
   const draw = useMemo(() => {
     if (!ready) return null;
-    const base = makePhotoDrawer(images.map((entry) => entry.image), photoSeconds, {
+    const base = makePhotoDrawer(images.map((entry) => entry.image), each, {
       transition: photoTransition,
       fit: photoFit,
       motion: photoMotion,
       captions: photoFiles.map((item) => item.caption),
     });
     return spec ? withFilter(base, spec) : base;
-  }, [ready, images, photoSeconds, photoTransition, photoFit, photoMotion, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, images, each, photoTransition, photoFit, photoMotion, captionKey, spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
       {draw && (
         <CanvasPreview
           draw={draw}
-          totalMs={images.length * photoSeconds * 1000}
+          totalMs={Math.round(images.length * each * 1000)}
           // Arrêté : on montre la photo en cours de réglage.
-          stillMs={(selectedIndex * photoSeconds + Math.min(1, photoSeconds / 2)) * 1000}
-          resetKey={`${ids}|${photoSeconds}|${selected?.id}`}
+          stillMs={(selectedIndex * each + Math.min(1, each / 2)) * 1000}
+          resetKey={`${ids}|${each}|${selected?.id}`}
           soundUrl={soundUrl}
           soundStart={soundStart}
+          voice={voice.clip}
           onPreview={onPreview}
-          disabled={generating}
+          disabled={generating || voice.recording}
         />
       )}
       <input
@@ -212,6 +217,34 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       <ChipRow label="Mouvement" options={PHOTO_MOTIONS} value={photoMotion} onChange={setPhotoMotion} disabled={generating} />
       <ChipRow label="Cadrage" options={PHOTO_FITS} value={photoFit} onChange={setPhotoFit} disabled={generating} />
 
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={generating}
+          onClick={() => {
+            if (voice.recording) return voice.stop();
+            onPreview?.();
+            voice.start();
+          }}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold disabled:opacity-40 ${
+            voice.recording ? "bg-red-500 text-white" : "bg-white/10"
+          }`}
+        >
+          {voice.recording ? <Square size={16} /> : <Mic size={16} />}
+          {voice.recording
+            ? `Terminer (${formatTime(voice.seconds)} / ${formatTime(MAX_VOICE_SECONDS)})`
+            : voice.clip
+              ? `Refaire ma voix (${formatTime(voice.clip.seconds)})`
+              : "Raconter avec ma voix"}
+        </button>
+        {voice.clip && !voice.recording && (
+          <button type="button" onClick={voice.discard} disabled={generating} aria-label="Supprimer ma voix"
+            className="flex w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 disabled:opacity-40">
+            <Trash2 size={18} />
+          </button>
+        )}
+      </div>
+
       {soundUrl && (
         <ChipRow label="Musique à partir de" options={SOUND_STARTS} value={soundStart} onChange={setSoundStart} disabled={generating} />
       )}
@@ -219,7 +252,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
       <div className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 text-sm">
         <span>
           Durée par photo
-          {photoFiles.length > 0 && ` · total ${photoFiles.length * photoSeconds} s`}
+          {photoFiles.length > 0 && ` · total ${Math.round(photoFiles.length * each)} s`}
         </span>
         <select
           value={photoSeconds}
@@ -237,7 +270,7 @@ export default function PhotoCreator({ creator, filter, soundUrl = null, onPrevi
 
       <button
         onClick={handleGenerate}
-        disabled={generating || !photoFiles.length}
+        disabled={generating || voice.recording || !photoFiles.length}
         className="w-full py-3.5 rounded-2xl font-black disabled:opacity-40 !bg-baaro-gold" style={{ color: "#000" }}
       >
         {generating
