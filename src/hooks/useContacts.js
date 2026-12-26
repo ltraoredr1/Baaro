@@ -60,6 +60,7 @@ export function useContacts() {
   const [progressLabel, setProgressLabel] = useState('');
   const [matches, setMatches] = useState([]);
   const [unmatched, setUnmatched] = useState([]);
+  const [scanned, setScanned] = useState(null);
   const syncLockRef = useRef(false);
   const syncGenerationRef = useRef(0);
 
@@ -70,6 +71,7 @@ export function useContacts() {
     setProgressLabel('');
     setMatches([]);
     setUnmatched([]);
+    setScanned(null);
   }, [id]);
 
   const isNative = Capacitor.isNativePlatform();
@@ -126,9 +128,10 @@ export function useContacts() {
       let perm = await Contacts.checkPermissions();
       if (!isContactsGranted(perm)) {
         perm = await Contacts.requestPermissions();
-        if (!isContactsGranted(perm)) return [];
+        if (!isContactsGranted(perm)) throw new Error('CONTACTS_PERMISSION_DENIED');
       }
     } catch (e) {
+      if (e.message === 'CONTACTS_PERMISSION_DENIED') throw e;
       console.warn('Permission contacts refusée/indisponible', e);
       return [];
     }
@@ -197,15 +200,19 @@ export function useContacts() {
       for (let i = 0; i < uniqueHashes.length; i += CHUNK) {
         chunks.push(uniqueHashes.slice(i, i + CHUNK));
       }
-      const rows = (
-        await Promise.all(
-          chunks.map(async (chunk) => {
+      // 5 requêtes à la fois : un gros répertoire ne sature plus le réseau
+      const rows = [];
+      for (let i = 0; i < chunks.length; i += 5) {
+        const parts = await Promise.all(
+          chunks.slice(i, i + 5).map(async (chunk) => {
             const { data, error } = await supabase.rpc('find_users_by_contact_hashes', { hashes: chunk });
             if (error) throw error;
             return data || [];
           })
-        )
-      ).flat();
+        );
+        rows.push(...parts.flat());
+        if (runId !== syncGenerationRef.current) return [];
+      }
       if (runId !== syncGenerationRef.current) return [];
 
       const byId = new Map();
@@ -217,14 +224,24 @@ export function useContacts() {
         owners?.forEach((idx) => matchedIdx.add(idx));
       }
 
-      const merged = [...byId.values()];
-      const notYetThere = rawContacts.filter((c, idx) => {
-        if (matchedIdx.has(idx)) return false;
-        return (c.tel && c.tel.length) || (c.email && c.email.length);
+      const merged = [...byId.values()].sort((a, b) =>
+        (a.display_name || '').localeCompare(b.display_name || '')
+      );
+      // Sans doublons (même numéro / e-mail), triés par nom
+      const unique = new Map();
+      rawContacts.forEach((c, idx) => {
+        if (matchedIdx.has(idx)) return;
+        const key =
+          expandPhoneVariants(c.tel?.[0])[0] || normalizeEmail(c.email?.[0]);
+        if (key && !unique.has(key)) unique.set(key, { ...c, key });
       });
+      const notYetThere = [...unique.values()].sort((a, b) =>
+        (a.name?.[0] || a.key).localeCompare(b.name?.[0] || b.key)
+      );
 
       setMatches(merged);
       setUnmatched(notYetThere);
+      setScanned(rawContacts.length);
       return merged;
     } finally {
       if (runId === syncGenerationRef.current) {
@@ -243,11 +260,7 @@ export function useContacts() {
     try {
       const raw = await pickDeviceContacts();
       if (runId !== syncGenerationRef.current) return [];
-      if (!raw.length) {
-        setMatches([]);
-        setUnmatched([]);
-        return [];
-      }
+      if (!raw.length) return []; // sélection annulée : on garde les résultats
       return await findMatches(raw, runId);
     } finally {
       if (runId === syncGenerationRef.current) {
@@ -290,6 +303,7 @@ export function useContacts() {
     progressLabel,
     matches,
     unmatched,
+    scanned,
     supported,
     isNative,
     registerMyIdentifiers,

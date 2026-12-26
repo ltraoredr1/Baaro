@@ -39,6 +39,7 @@ import {
 import { FriendsTab } from "../features/friends/index.js";
 import { usePendingRequestCount } from "../features/friends/usePendingRequestCount.js";
 import ContactsTab from "../features/contacts/ContactsTab.jsx";
+import { matches } from "../lib/listUtils.js";
 import { COLORS as THEME_COLORS } from "../theme.js";
 import ChannelItem from "./communityChannelItem.jsx";
 import GroupModerationPanel from "./community/GroupModerationPanel.jsx";
@@ -424,13 +425,14 @@ export default function CommunityTab({ onOpenProfile }) {
   useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
   const filteredGroups = useMemo(() => {
-    const q = groupSearch.trim().toLowerCase();
-    return groups.filter((g) => {
-      const matchesSearch = !q || g.name?.toLowerCase().includes(q) || g.description?.toLowerCase().includes(q);
+    const list = groups.filter((g) => {
+      const matchesSearch = matches(groupSearch, g.name, g.description);
       const matchesCat = selectedCategory === "all" || g.category === selectedCategory;
       return matchesSearch && matchesCat;
     });
-  }, [groups, groupSearch, selectedCategory]);
+    // Mes espaces en premier
+    return list.sort((a, b) => Number(Boolean(isMember?.(b))) - Number(Boolean(isMember?.(a))));
+  }, [groups, groupSearch, selectedCategory, isMember]);
 
   const discoverGroups = useMemo(
     () => groups.filter((g) => g.is_public && !isMember?.(g)),

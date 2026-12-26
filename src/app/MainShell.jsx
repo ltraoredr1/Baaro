@@ -26,6 +26,7 @@ import { useIncomingCallFromPush } from "../features/messaging/hooks/useIncoming
 import { messageService } from "../features/messaging/lib/messageService.js";
 import { useNotificationSound } from "../hooks/useNotificationSound.js";
 import AnimatedTab from "../components/ui/AnimatedTab.jsx";
+import { OPEN_CHAT_EVENT, openChatWithUser } from "../lib/openChat.js";
 
 // ---------------------------------------------------------------
 // Modales / modules secondaires : chargés à la demande (hors du
@@ -308,6 +309,13 @@ export function MainShell() {
       supabase.removeChannel(channel);
     };
   }, [id, isAnonymous]);
+
+  // « Envoyer un message » depuis un profil, les amis ou les contacts.
+  useEffect(() => {
+    const onOpenChat = () => setActiveTab("messages");
+    window.addEventListener(OPEN_CHAT_EVENT, onOpenChat);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpenChat);
+  }, []);
 
   // Les push ouverts depuis Android/Web amènent directement au bon module.
   useEffect(() => {
@@ -1031,7 +1039,7 @@ export function MainShell() {
               setProfileReadOnly(false);
             }}
             onNavigateToMessages={() => {
-              if (!isAnonymous) { try { sessionStorage.setItem("baaro:open_chat_with", inspectingProfileId); } catch {} }
+              if (!isAnonymous) openChatWithUser(inspectingProfileId);
               setInspectingProfileId(null);
               setProfileReadOnly(false);
               setActiveTab("messages");

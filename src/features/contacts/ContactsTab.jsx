@@ -6,11 +6,14 @@ import {
   Loader2,
   UserPlus,
   Share2,
+  MessageCircle,
 } from "lucide-react";
 import { COLORS } from "../../theme.js";
 import { useContacts } from "../../hooks/useContacts.js";
 import DiscoverabilityCard from "./DiscoverabilityCard.jsx";
 import FriendRequestButton from "../friends/FriendRequestButton.jsx";
+import { openChatWithUser } from "../../lib/openChat.js";
+import { matches as matchesQuery } from "../../lib/listUtils.js";
 
 const UserRow = ({ u, onOpenProfile }) => (
   <div
@@ -45,7 +48,16 @@ const UserRow = ({ u, onOpenProfile }) => (
         )}
       </div>
     </div>
-    <div className="flex gap-2 shrink-0">
+    <div className="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={() => openChatWithUser(u.id)}
+        aria-label="Envoyer un message"
+        className="h-9 w-9 rounded-full flex items-center justify-center"
+        style={{ color: COLORS.gold, border: `1px solid ${COLORS.border}` }}
+      >
+        <MessageCircle size={16} />
+      </button>
       <FriendRequestButton targetId={u.id} />
     </div>
   </div>
@@ -94,6 +106,7 @@ export default function ContactsTab({ onOpenProfile }) {
     progressLabel,
     matches,
     unmatched,
+    scanned,
     supported,
     registerMyIdentifiers,
     syncDeviceContacts,
@@ -109,6 +122,13 @@ export default function ContactsTab({ onOpenProfile }) {
   const [searchResult, setSearchResult] = useState(undefined);
   const [searching, setSearching] = useState(false);
   const searchRequestRef = useRef(0);
+  const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(50);
+
+  const shownMatches = matches.filter((u) => matchesQuery(filter, u.display_name, u.handle));
+  const shownUnmatched = unmatched.filter((c) =>
+    matchesQuery(filter, ...(c.name || []), ...(c.tel || []), ...(c.email || []))
+  );
 
   const handleSync = async () => {
     try {
@@ -228,35 +248,52 @@ export default function ContactsTab({ onOpenProfile }) {
           </p>
         )}
 
-        {matches.length > 0 && (
+        {scanned !== null && !syncing && !matches.length && !unmatched.length && (
+          <p className="text-[12px] !text-baaro-muted">
+            Aucun contact avec un numéro ou un e-mail.
+          </p>
+        )}
+
+        {matches.length + unmatched.length > 5 && (
+          <input
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setLimit(50);
+            }}
+            placeholder="Rechercher dans mes contacts"
+            className="w-full px-3 py-2.5 rounded-[12px] text-[13px] outline-none border !bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
+          />
+        )}
+
+        {shownMatches.length > 0 && (
           <div className="space-y-2 pt-2">
-            <p
-              className="text-[12px] font-black !text-baaro-ivory"
-            >
-              {matches.length} contact{matches.length > 1 ? "s" : ""} déjà sur
-              BAARO
+            <p className="text-[12px] font-black !text-baaro-ivory">
+              {shownMatches.length} contact{shownMatches.length > 1 ? "s" : ""} déjà sur BAARO
             </p>
-            {matches.map((u) => (
+            {shownMatches.map((u) => (
               <UserRow key={u.id} u={u} onOpenProfile={onOpenProfile} />
             ))}
           </div>
         )}
 
-        {unmatched.length > 0 && (
+        {shownUnmatched.length > 0 && (
           <div className="space-y-2 pt-2">
-            <p
-              className="text-[12px] font-black flex items-center gap-1 !text-baaro-ivory"
-            >
-              <UserPlus size={14} /> {unmatched.length} contact
-              {unmatched.length > 1 ? "s" : ""} pas encore sur BAARO
+            <p className="text-[12px] font-black flex items-center gap-1 !text-baaro-ivory">
+              <UserPlus size={14} /> {shownUnmatched.length} contact
+              {shownUnmatched.length > 1 ? "s" : ""} pas encore sur BAARO
             </p>
-            {unmatched.slice(0, 50).map((c, idx) => (
-              <UnmatchedRow key={idx} c={c} inviteContact={inviteContact} />
+            {shownUnmatched.slice(0, limit).map((c) => (
+              <UnmatchedRow key={c.key} c={c} inviteContact={inviteContact} />
             ))}
-            {unmatched.length > 50 && (
-              <p className="text-[12px] !text-baaro-muted" >
-                + {unmatched.length - 50} autres non affichés
-              </p>
+            {shownUnmatched.length > limit && (
+              <button
+                type="button"
+                onClick={() => setLimit((n) => n + 50)}
+                className="w-full py-2 text-[12px] font-black !text-baaro-gold"
+              >
+                Afficher plus ({shownUnmatched.length - limit})
+              </button>
             )}
           </div>
         )}

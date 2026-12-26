@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Ban, UserMinus } from "lucide-react";
+import { Ban, MessageCircle, UserMinus } from "lucide-react";
+import { openChatWithUser } from "../../lib/openChat.js";
+import { matches } from "../../lib/listUtils.js";
 import { useSocial } from "../../hooks/useSocial.js";
 import FriendSuggestions from "./FriendSuggestions.jsx";
 import FriendRequests from "./FriendRequests.jsx";
@@ -42,9 +44,6 @@ function Row({ person, onOpen, children }) {
     </li>
   );
 }
-
-const fold = (text) =>
-  String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function useSentRequests(id) {
   const [sent, setSent] = useState([]);
@@ -165,10 +164,8 @@ export const FriendsTab = ({ onOpenProfile }) => {
       </div>
     );
 
-  const q = fold(query.trim()).replace(/^@/, "");
-  const visible = q
-    ? friends.filter((f) => fold(`${f.display_name || ""} ${f.handle || ""}`).includes(q))
-    : friends;
+  const q = query.trim();
+  const visible = friends.filter((f) => matches(q, f.display_name, f.handle));
 
   return (
     <div className="p-4 space-y-5">
@@ -200,6 +197,16 @@ export const FriendsTab = ({ onOpenProfile }) => {
           <ul className="space-y-2">
             {visible.map((f) => (
               <Row key={f.id} person={f} onOpen={() => onOpenProfile?.(f.id)}>
+                <button
+                  type="button"
+                  aria-label="Envoyer un message"
+                  title="Envoyer un message"
+                  onClick={() => openChatWithUser(f.id)}
+                  className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center"
+                  style={{ color: COLORS.gold, border: `1px solid ${COLORS.border}` }}
+                >
+                  <MessageCircle size={16} />
+                </button>
                 <button
                   type="button"
                   disabled={Boolean(busyId)}

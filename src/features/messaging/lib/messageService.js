@@ -13,7 +13,8 @@ import { callSocial } from "../../../lib/notifyInteraction.js";
  */
 import { supabase } from "../../../supabaseClient.js";
 
-const CONVERSATION_LIMIT = 100;
+const PAGE = 200;
+const MAX_CONVERSATIONS = 2000;
 const one = (v) => (Array.isArray(v) ? v[0] || null : v || null);
 
 export const messageService = {
@@ -32,67 +33,86 @@ export const messageService = {
    * Conversations de l'utilisateur, avec :
    *  - participants : [{ user_id, profiles }] contenant l'INTERLOCUTEUR (format attendu par MessagesTab)
    *  - last_message : dernier message (objet ou null)
-   *  - unread : true si le dernier message vient de l'autre et n'a pas de read_at
+   *  - unread_count : nombre de messages reçus non lus
+   * Toutes les conversations sont chargées (par pages) : une ancienne conversation
+   * avec un message récent ne disparaît plus de la liste.
    */
   async getConversations(userId) {
     if (!userId) return [];
 
-    // 1) conversations où je suis user1 ou user2 (tri sur created_at, qui existe)
-    const { data: convs, error } = await supabase
-      .from("conversations")
-      .select("*")
-      .or(`user1_id.eq.${userId},user2_id.eq.${userId}`)
-      .order("created_at", { ascending: false })
-      .limit(CONVERSATION_LIMIT);
-    if (error) throw error;
-
-    const list = convs || [];
+    const list = [];
+    for (let from = 0; from < MAX_CONVERSATIONS; from += PAGE) {
+      const { data, error } = await supabase
+        .from("conversations")
+        .select("*, messages!messages_conversation_id_fkey(*)")
+        .or(`user1_id.eq.${userId},user2_id.eq.${userId}`)
+        .order("created_at", { ascending: false })
+        .order("created_at", { referencedTable: "messages", ascending: false })
+        .limit(1, { referencedTable: "messages" })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      list.push(...(data || []));
+      if ((data || []).length < PAGE) break;
+    }
     if (!list.length) return [];
 
-    // 2) Chaque conversation obtient son propre dernier message : une limite
-    // globale pouvait supprimer le badge des conversations moins actives.
-    const lastMessageByConversation = new Map();
-    for (let offset = 0; offset < list.length; offset += 20) {
-      const batch = list.slice(offset, offset + 20);
-      const latest = await Promise.all(batch.map(async (c) => {
-        const { data, error: msgErr } = await supabase.from("messages")
-          .select("*").eq("conversation_id", c.id)
-          .order("created_at", { ascending: false }).limit(1);
-        if (msgErr) console.warn("[messageService] dernier message:", msgErr.message);
-        return data?.[0] ? [c.id, data[0]] : null;
-      }));
-      latest.forEach((entry) => { if (entry) lastMessageByConversation.set(entry[0], entry[1]); });
-    }
     const otherIdOf = (c) =>
-      [c.user1_id, c.user2_id].filter(Boolean).find((u) => u !== userId) || null;
-
-    // 3) profils des interlocuteurs en une seule requête
+      [c.user1_id, c.user2_id].find((u) => u && u !== userId) || null;
     const otherIds = [...new Set(list.map(otherIdOf).filter(Boolean))];
-    const profileById = new Map();
-    if (otherIds.length) {
-      const { data: profs, error: profErr } = await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_url, flag")
-        .in("id", otherIds);
-      if (profErr) console.warn("[messageService] profils:", profErr.message);
-      (profs || []).forEach((p) => profileById.set(p.id, p));
+
+    const [blocked, unreadRes, profiles] = await Promise.all([
+      this.getBlockedIds(),
+      supabase
+        .from("messages")
+        .select("conversation_id")
+        .eq("recipient_id", userId)
+        .is("read_at", null)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      this.getProfiles(otherIds),
+    ]);
+    if (unreadRes.error) console.warn("[messageService] non lus:", unreadRes.error.message);
+    const unreadBy = new Map();
+    for (const m of unreadRes.data || []) {
+      unreadBy.set(m.conversation_id, (unreadBy.get(m.conversation_id) || 0) + 1);
     }
 
-    const result = list.map((c) => {
-      const otherId = otherIdOf(c);
-      const lm = lastMessageByConversation.get(c.id) || one(c.last_message);
-      const unread = !!lm && lm.sender_id !== userId && !lm.read_at && !lm.deleted_at;
-      return {
-        ...c,
-        last_message: lm,
-        participants: otherId ? [{ user_id: otherId, profiles: profileById.get(otherId) || {} }] : [],
-        unread,
-      };
-    });
-
-    // Tri : conversation avec le message le plus récent en premier
     const stamp = (c) => new Date(c.last_message?.created_at || c.created_at || 0).getTime();
-    return result.sort((a, b) => stamp(b) - stamp(a));
+    return list
+      .filter((c) => !blocked.has(otherIdOf(c)))
+      .map(({ messages, ...c }) => {
+        const otherId = otherIdOf(c);
+        const unreadCount = unreadBy.get(c.id) || 0;
+        return {
+          ...c,
+          last_message: one(messages),
+          participants: otherId ? [{ user_id: otherId, profiles: profiles.get(otherId) || {} }] : [],
+          unread: unreadCount > 0,
+          unread_count: unreadCount,
+        };
+      })
+      .sort((a, b) => stamp(b) - stamp(a));
+  },
+
+  async getProfiles(ids) {
+    const map = new Map();
+    for (let i = 0; i < ids.length; i += PAGE) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url, flag, handle")
+        .in("id", ids.slice(i, i + PAGE));
+      if (error) console.warn("[messageService] profils:", error.message);
+      (data || []).forEach((p) => map.set(p.id, p));
+    }
+    return map;
+  },
+
+  /** Personnes que j'ai bloquées : masquées des listes et de la recherche. */
+  async getBlockedIds() {
+    const { data, error } = await supabase.rpc("list_my_blocked_users");
+    if (error) console.warn("[messageService] blocages:", error.message);
+    return new Set((data || []).map((b) => b.blocked_id));
   },
 
   /** Marque comme lus les messages reçus de la conversation (colonne messages.read_at) */

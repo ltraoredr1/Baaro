@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import {
   ArrowLeft, MessageCircle, Plus, X, Search,
-  Loader2, ChevronDown, Pin, Wrench, Lock, Copy, Check, Eye, EyeOff
+  Loader2, ChevronDown, Pin, PinOff, Wrench, Lock, Copy, Check, Eye, EyeOff
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -27,6 +27,9 @@ import { MessageBubble, messagePreviewText } from "./MessageBubble.jsx";
 import { AutoTranslateToggle } from "./AutoTranslateToggle.jsx";
 import { messageService } from "../lib/messageService.js";
 import { isValidAuthUserId } from "../../../lib/currentUserId.js";
+import { matches } from "../../../lib/listUtils.js";
+import { OPEN_CHAT_EVENT, OPEN_CHAT_KEY } from "../../../lib/openChat.js";
+import { useSocial } from "../../../hooks/useSocial.js";
 
 const PENDING_VIDEO_MESSAGE_KEY = "baaro:pending_video_message";
 const VIDEO_MESSAGE_TTL_MS = 10 * 60 * 1000;
@@ -720,6 +723,12 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [listFilter, setListFilter] = useState("");
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [listError, setListError] = useState(false);
+  const [pinnedChats, setPinnedChats] = useState(() => new Set());
+  const [chatRequest, setChatRequest] = useState(0);
+  const fetchRef = useRef(0);
+  const { friends } = useSocial(showNewChat ? id : null);
   const [uploading, setUploading] = useState(false);
   const [callState, setCallState] = useState(null);
   const [callStarting, setCallStarting] = useState(false);
@@ -805,8 +814,10 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     async (silent = false) => {
       if (!id) return;
       if (!silent) setLoading(true); // pas de spinner sur les rafraîchissements temps réel
+      const request = ++fetchRef.current;
       try {
         const rawConversations = await messageService.getConversations(id);
+        if (request !== fetchRef.current) return; // une réponse plus récente est déjà en route
         const enriched = (rawConversations || []).map((c) => {
           const otherParticipant = c.participants?.find((p) => p.user_id !== id) || {};
           const profile = otherParticipant.profiles || {};
@@ -818,15 +829,18 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             otherUserFlag: profile.flag || "🌍",
             lastMsg: c.last_message || null,
             unread: c.unread || false,
+            unreadCount: c.unread_count || 0,
+            handle: profile.handle || "",
             created_at: c.created_at,
           };
         });
         setConversations(enriched);
+        setListError(false);
       } catch (e) {
         console.error("[MessagesTab] fetchConversations error:", e);
-        if (!silent) notify("Impossible de charger les conversations.");
+        setListError(true);
       } finally {
-        if (!silent) setLoading(false);
+        if (request === fetchRef.current) setLoading(false);
       }
     },
     [id, notify]
@@ -836,15 +850,21 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   useEffect(() => {
     if (!id) return;
     fetchConversations();
+    const refreshSoon = () => {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => fetchConversations(true), 400);
+    };
     const ch = supabase
       .channel(`conv-list:${id}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages", filter: `recipient_id=eq.${id}` },
-        () => {
-          clearTimeout(refreshTimerRef.current);
-          refreshTimerRef.current = setTimeout(() => fetchConversations(true), 400);
-        }
+        refreshSoon
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `sender_id=eq.${id}` },
+        refreshSoon
       )
       .subscribe();
     const onWake = () => {
@@ -971,7 +991,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       readMarkedRef.current = "";
       console.warn("[MessagesTab] markAsRead error:", e);
     });
-    setConversations((prev) => prev.map((c) => (c.id === activeChat.id ? { ...c, unread: false } : c)));
+    setConversations((prev) => prev.map((c) => (c.id === activeChat.id ? { ...c, unread: false, unreadCount: 0 } : c)));
   }, [activeChat?.id, id, unreadKey, visTick, messaging.keysMode]);
 
   // Défilement : on ne descend que si le DERNIER message a changé (pas quand on charge l'historique)
@@ -1105,6 +1125,44 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       videoShareOpenRef.current = null;
     });
   }, [pendingVideoShare?.requestId, id]);
+
+  useEffect(() => {
+    const onRequest = () => setChatRequest((n) => n + 1);
+    window.addEventListener(OPEN_CHAT_EVENT, onRequest);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onRequest);
+  }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    let otherId = null;
+    try {
+      otherId = sessionStorage.getItem(OPEN_CHAT_KEY);
+      sessionStorage.removeItem(OPEN_CHAT_KEY);
+    } catch {}
+    if (!isValidAuthUserId(otherId) || otherId === id) return;
+    messageService.getProfiles([otherId]).then((map) => {
+      const u = map.get(otherId) || {};
+      openConversation(otherId, u.display_name || "Membre", u.avatar_url, u.flag || "🌍");
+    });
+  }, [id, chatRequest]);
+
+  // Discussions épinglées (mémorisées sur cet appareil)
+  useEffect(() => {
+    try {
+      setPinnedChats(new Set(JSON.parse(localStorage.getItem(`baaro:pinned_chats:${id}`) || "[]")));
+    } catch {
+      setPinnedChats(new Set());
+    }
+  }, [id]);
+
+  const togglePinChat = (convId) => {
+    const next = new Set(pinnedChats);
+    if (!next.delete(convId)) next.add(convId);
+    setPinnedChats(next);
+    try {
+      localStorage.setItem(`baaro:pinned_chats:${id}`, JSON.stringify([...next]));
+    } catch {}
+  };
 
   // Envoi texte OPTIMISTE : le message s'affiche aussitôt ; en cas d'échec il reste visible avec "réessayer"
   const handleSendText = async (text, options = {}) => {
@@ -1336,7 +1394,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   useEffect(() => {
     if (!showNewChat) return;
     const q = searchQuery.trim();
-    if (q.length < 2) {
+    if (q.replace(/^@/, "").length < 2) {
       setSearchResults([]);
       setSearchLoading(false);
       return;
@@ -1345,16 +1403,19 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     setSearchLoading(true);
     const t = setTimeout(async () => {
       // On retire % _ et la virgule pour ne pas casser le filtre ni créer de jokers
-      const safe = q.replace(/[%_,()*\\"]/g, " ");
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_url, flag, handle, public_key")
-        .or(`display_name.ilike.%${safe}%,handle.ilike.%${safe}%`)
-        .neq("id", id)
-        .limit(20);
+      const safe = q.replace(/^@/, "").replace(/[%_,()*\\"]/g, " ").trim();
+      const [{ data, error }, blocked] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, display_name, avatar_url, flag, handle")
+          .or(`display_name.ilike.%${safe}%,handle.ilike.%${safe}%`)
+          .neq("id", id)
+          .limit(20),
+        messageService.getBlockedIds(),
+      ]);
       if (cancelled) return;
       if (error) notify("Recherche impossible pour le moment.");
-      setSearchResults(data || []);
+      setSearchResults((data || []).filter((u) => !blocked.has(u.id)));
       setSearchLoading(false);
     }, 280);
     return () => {
@@ -1363,11 +1424,24 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     };
   }, [searchQuery, showNewChat, id, notify]);
 
+  const unreadTotal = conversations.filter((c) => c.unread).length;
+
   const filteredConversations = useMemo(() => {
-    const q = listFilter.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((c) => (c.otherUserName || "").toLowerCase().includes(q));
-  }, [conversations, listFilter]);
+    const list = conversations.filter(
+      (c) =>
+        (!onlyUnread || c.unread) &&
+        matches(listFilter, c.otherUserName, c.handle, previews[c.lastMsg?.id])
+    );
+    // Le tri est stable : les épinglées montent, l'ordre par date est conservé
+    return list.sort((x, y) => Number(pinnedChats.has(y.id)) - Number(pinnedChats.has(x.id)));
+  }, [conversations, listFilter, onlyUnread, pinnedChats, previews]);
+
+  // Nouvelle conversation : mes amis d'abord, puis les autres membres trouvés
+  const friendResults = friends.filter((f) => matches(searchQuery, f.display_name, f.handle));
+  const otherResults =
+    searchQuery.trim().length >= 2
+      ? searchResults.filter((u) => !friendResults.some((f) => f.id === u.id))
+      : [];
 
   // Pour afficher la citation d'une réponse : retrouver le message d'origine parmi ceux chargés
   const messageById = useMemo(() => {
@@ -1482,10 +1556,13 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
               <span className="text-sm">{t("chat2.searching", "Recherche…")}</span>
             </div>
           )}
-          {!searchLoading && searchQuery.trim().length >= 2 && searchResults.length === 0 && (
+          {!searchLoading && searchQuery.trim().length >= 2 && friendResults.length + otherResults.length === 0 && (
             <p className="text-center text-sm py-10" style={{ color: C.muted }}>{t("chat2.no_member", "Aucun membre trouvé")}</p>
           )}
-          {searchResults.map((u) => (
+          {!searchQuery.trim() && friendResults.length > 0 && (
+            <p className="text-xs font-bold px-1 pb-1" style={{ color: C.muted }}>Mes amis</p>
+          )}
+          {[...friendResults, ...otherResults].map((u) => (
             <button
               key={u.id}
               onClick={() => openConversation(u.id, u.display_name, u.avatar_url, u.flag)}
@@ -1809,7 +1886,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         />
       )}
 
-      {conversations.length > 4 && (
+      {(conversations.length > 3 || listFilter) && (
         <div className="relative mb-4">
           <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: C.muted }} />
           <input
@@ -1822,13 +1899,42 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         </div>
       )}
 
+      {conversations.length > 0 && (
+        <div className="flex gap-2 mb-3">
+          {[[false, "Toutes"], [true, unreadTotal ? `Non lues (${unreadTotal})` : "Non lues"]].map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={onlyUnread === value}
+              onClick={() => setOnlyUnread(value)}
+              className="px-3 py-1.5 rounded-full text-xs font-semibold border"
+              style={{
+                borderColor: onlyUnread === value ? C.borderGold : C.border,
+                color: onlyUnread === value ? C.gold : C.muted,
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {listError && (
+        <p role="alert" className="text-center text-sm mb-3" style={{ color: C.muted }}>
+          Impossible de charger les conversations.{" "}
+          <button type="button" onClick={() => fetchConversations()} className="underline" style={{ color: C.gold }}>
+            Réessayer
+          </button>
+        </p>
+      )}
+
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3" style={{ color: C.muted }}>
           <Loader2 size={28} className="animate-spin" style={{ color: C.gold }} />
           <p className="text-sm">{t("chat2.loading", "Chargement des conversations…")}</p>
         </div>
       ) : conversations.length === 0 ? (
-        <div className="text-center py-20">
+        <div className={listError ? "hidden" : "text-center py-20"}>
           <p className="text-sm" style={{ color: C.muted }}>{t("chat2.none", "Aucune conversation")}</p>
         </div>
       ) : filteredConversations.length === 0 ? (
@@ -1838,10 +1944,11 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       ) : (
         <div className="space-y-1">
           {filteredConversations.map((c) => (
+            <div key={c.id} className="flex items-center gap-1">
             <button
-              key={c.id}
+              type="button"
               onClick={() => setActiveChat(c)}
-              className="w-full p-3.5 rounded-2xl border text-left flex items-center gap-3.5 transition hover:scale-[1.01]"
+              className="flex-1 min-w-0 p-3.5 rounded-2xl border text-left flex items-center gap-3.5 transition hover:scale-[1.01]"
               style={{ background: C.surface, borderColor: c.unread ? C.borderGold : C.border }}
             >
               <Avatar src={c.otherUserAvatar} flag={c.otherUserFlag} size={52} bg={C.surface2} />
@@ -1866,14 +1973,26 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
                   </p>
                   {c.unread && (
                     <span
-                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                      style={{ background: C.gold }}
-                      aria-label="Non lu"
-                    />
+                      className="min-w-[1.25rem] px-1 rounded-full text-[11px] leading-5 text-center font-bold flex-shrink-0"
+                      style={{ background: C.gold, color: "#0B1220" }}
+                      aria-label={`${c.unreadCount} non lus`}
+                    >
+                      {c.unreadCount > 99 ? "99+" : c.unreadCount}
+                    </span>
                   )}
                 </div>
               </div>
             </button>
+            <button
+              type="button"
+              onClick={() => togglePinChat(c.id)}
+              aria-label={pinnedChats.has(c.id) ? "Désépingler" : "Épingler"}
+              className="p-2 rounded-full flex-shrink-0"
+              style={{ color: pinnedChats.has(c.id) ? C.gold : C.muted }}
+            >
+              {pinnedChats.has(c.id) ? <PinOff size={16} /> : <Pin size={16} />}
+            </button>
+            </div>
           ))}
         </div>
       )}

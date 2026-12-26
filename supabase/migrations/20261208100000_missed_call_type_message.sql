@@ -2,7 +2,7 @@
 -- Réexécutable.
 
 create or replace function public.create_missed_call_notification() returns trigger
-language plpgsql security definer set search_path to 'public' as \[ declare
+language plpgsql security definer set search_path to 'public' as $$ declare
   msg text;
 begin
   msg := case
@@ -22,4 +22,4 @@ begin
   on conflict (idempotency_key) do nothing;
 
   return new;
-end \];
+end $$;

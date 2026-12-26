@@ -1,5 +1,6 @@
 const MESSAGES = {
   NOT_AUTHENTICATED: "Reconnectez-vous.",
+  CONTACTS_PERMISSION_DENIED: "Autorisez l'accès aux contacts dans les réglages du téléphone.",
   USER_BLOCKED: "Action impossible : un blocage existe entre vous.",
   CANNOT_FRIEND_SELF: "Vous ne pouvez pas vous ajouter vous-même.",
   INVALID_TARGET: "Personne introuvable.",
