@@ -27,6 +27,7 @@ import { messageService } from "../features/messaging/lib/messageService.js";
 import { useNotificationSound } from "../hooks/useNotificationSound.js";
 import AnimatedTab from "../components/ui/AnimatedTab.jsx";
 import { OPEN_CHAT_EVENT, openChatWithUser } from "../lib/openChat.js";
+import { isChatTag, removeDelivered } from "../lib/deliveredNotifications.js";
 
 // ---------------------------------------------------------------
 // Modales / modules secondaires : chargés à la demande (hors du
@@ -256,16 +257,22 @@ export function MainShell() {
 
     const refreshCounters = async () => {
       const [conversations, notificationRows] = await Promise.all([
-        messageService.getConversations(id).catch(() => []),
+        messageService.getConversations(id).catch(() => null),
         supabase.from("notifications").select("notification_id", { count: "exact", head: true }).eq("user_id", id).eq("read", false),
       ]);
       if (!alive) return;
-      setUnreadMessages((conversations || []).filter((c) => c.unread).length);
+      if (conversations) {
+        setUnreadMessages(conversations.filter((c) => c.unread).length);
+        // Lu ici ou sur un autre appareil : la notification n'a plus lieu d'être.
+        const unreadTags = new Set(conversations.filter((c) => c.unread).map((c) => `message-${c.id}`));
+        void removeDelivered((tag) => tag.startsWith("message-") && !unreadTags.has(tag));
+      }
       if (notificationRows.error) {
         console.warn("[notifications] compteur non actualisé :", notificationRows.error);
         return;
       }
       setUnreadNotifications(notificationRows.count || 0);
+      if (!notificationRows.count) void removeDelivered((tag) => !isChatTag(tag));
     };
 
     const scheduleRefresh = () => {
@@ -285,6 +292,11 @@ export function MainShell() {
     };
 
     const first = setTimeout(refreshCounters, 2000);
+    // Au retour dans l'app, le temps réel a pu manquer des événements.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") scheduleRefresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("baaro:notifications-changed", scheduleRefresh);
 
     const channel = supabase
@@ -311,6 +323,7 @@ export function MainShell() {
       clearTimeout(first);
       clearTimeout(debounce);
       window.removeEventListener("baaro:notifications-changed", scheduleRefresh);
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
   }, [id, isAnonymous]);

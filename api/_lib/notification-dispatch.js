@@ -3,7 +3,7 @@
  * Pagination stable, anti-doublon et reprise des erreurs.
  */
 import { sendPushToUsers, flushPushQueue } from "./push.js";
-import { notificationDispatchUrl } from "./notification-routing.js";
+import { notificationDispatchUrl, pushBatchIds } from "./notification-routing.js";
 
 const TYPES = {
   follow: ["social", "Nouvel abonné"],
@@ -49,6 +49,9 @@ const TYPES = {
 
 const PAGE_SIZE = 50;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// Laisse à l'envoi immédiat (api/social.js) le temps d'entrer dans la file.
+const GRACE_MS = 20 * 1000;
+
 
 function bodyFor(row, name) {
   switch (row.type) {
@@ -134,10 +137,11 @@ export async function dispatchDatabaseNotifications(admin) {
   while (true) {
     const { data, error } = await admin
       .from("notifications")
-      .select("notification_id, user_id, actor_id, type, message, source_id")
+      .select("notification_id, user_id, actor_id, type, message, source_id, idempotency_key")
       .in("type", Object.keys(TYPES))
       .eq("read", false)
       .gte("created_at", since)
+      .lte("created_at", new Date(Date.now() - GRACE_MS).toISOString())
       .order("created_at", { ascending: true })
       .order("notification_id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
@@ -145,18 +149,18 @@ export async function dispatchDatabaseNotifications(admin) {
     if (error) throw error;
     if (!data?.length) break;
 
-    const keys = data.map((row) => `db:${row.notification_id}`);
-
     const { data: jobs, error: jobsError } = await admin
       .from("push_notification_jobs")
-      .select("batch_id")
-      .in("batch_id", keys);
+      .select("batch_id, user_id")
+      .in("batch_id", [...new Set(data.flatMap(pushBatchIds))])
+      .in("user_id", [...new Set(data.map((row) => row.user_id))]);
 
     if (jobsError) throw jobsError;
 
-    const existing = new Set((jobs || []).map((job) => job.batch_id));
+    // Un même lot sert plusieurs destinataires : on compare aussi la personne.
+    const existing = new Set((jobs || []).map((job) => `${job.batch_id}|${job.user_id}`));
     const pending = data.filter(
-      (row) => !existing.has(`db:${row.notification_id}`)
+      (row) => !pushBatchIds(row).some((batch) => existing.has(`${batch}|${row.user_id}`))
     );
 
     if (pending.length) {

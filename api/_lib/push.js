@@ -451,6 +451,9 @@ async function sendFcm(token, payload, soundPreference, nativeCallUi = false) {
                 } : {}),
                 // Android 8+ : le son appartient au canal (un canal par son
                 // + un canal muet). `sound` ne sert qu'à Android < 8.
+                ...(Number(payload.data?.badge_count) > 0
+                  ? { notification_count: Math.min(999, Number(payload.data.badge_count)) }
+                  : {}),
                 channel_id: androidChannelId,
                 sound: soundFields.androidSound,
               },

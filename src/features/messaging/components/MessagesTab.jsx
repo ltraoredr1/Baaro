@@ -36,6 +36,7 @@ import { isValidAuthUserId } from "../../../lib/currentUserId.js";
 import { matches } from "../../../lib/listUtils.js";
 import { OPEN_CHAT_EVENT, OPEN_CHAT_KEY } from "../../../lib/openChat.js";
 import { useSocial } from "../../../hooks/useSocial.js";
+import { removeDelivered } from "../../../lib/deliveredNotifications.js";
 
 const PENDING_VIDEO_MESSAGE_KEY = "baaro:pending_video_message";
 const VIDEO_MESSAGE_TTL_MS = 10 * 60 * 1000;
@@ -753,6 +754,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const online = usePresence(showOnline ? id : null);
   const [listError, setListError] = useState(false);
   const [chatRequest, setChatRequest] = useState(0);
+  const [pushRequest, setPushRequest] = useState(0);
   const fetchRef = useRef(0);
   const { friends } = useSocial(showNewChat ? id : null);
   const [uploading, setUploading] = useState(false);
@@ -938,16 +940,33 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         const conversation = conversations.find(
           (item) => item.id === data?.conversation_id
         );
-        if (conversation) setActiveChat(conversation);
-        try { sessionStorage.removeItem("baaro:open_conversation"); } catch {}
+        // Conversation toute neuve pas encore dans la liste : on garde la demande.
+        if (conversation) {
+          setActiveChat(conversation);
+          try { sessionStorage.removeItem("baaro:open_conversation"); } catch {}
+        }
       });
 
     return () => { cancelled = true; };
-  }, [conversations]);
+  }, [conversations, pushRequest]);
+
+  useEffect(() => {
+    const onOpenFromPush = () => {
+      setShowCalls(false);
+      setShowNewChat(false);
+      setPushRequest((n) => n + 1);
+      fetchConversations(true);
+    };
+    window.addEventListener("baaro:open-message", onOpenFromPush);
+    return () => window.removeEventListener("baaro:open-message", onOpenFromPush);
+  }, [fetchConversations]);
 
   // Ouvrir une conversation marque ses notifications (message, appel manqué) comme lues.
   useEffect(() => {
     if (!id || !activeChat?.id) return;
+    void removeDelivered(
+      (tag) => tag === `message-${activeChat.id}` || tag === `missed_call-${activeChat.id}`
+    );
     supabase
       .from("notifications")
       .update({ read: true, read_at: new Date().toISOString() })

@@ -63,8 +63,10 @@ public class BaaroCallService extends Service {
         }
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager manager = getSystemService(NotificationManager.class);
-            manager.createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Appel en cours", NotificationManager.IMPORTANCE_LOW));
+            NotificationChannel ongoing =
+                new NotificationChannel(CHANNEL, "Appel en cours", NotificationManager.IMPORTANCE_LOW);
+            ongoing.setShowBadge(false);
+            manager.createNotificationChannel(ongoing);
         }
         PendingIntent open = PendingIntent.getActivity(this, 0,
             new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),

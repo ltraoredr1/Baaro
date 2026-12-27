@@ -77,3 +77,18 @@ export function notificationDispatchUrl(row = {}) {
     ? `/?open_profile=${encodeURIComponent(row.actor_id)}`
     : "/";
 }
+
+/**
+ * Lots sous lesquels cette notification a pu déjà partir : la clé de la base,
+ * ou l'envoi immédiat « notification:<clé> » (avec ou sans le destinataire).
+ */
+export function pushBatchIds(row) {
+  const ids = [`db:${row.notification_id}`];
+  const key = row.idempotency_key;
+  if (key) {
+    ids.push(key, `notification:${key}`);
+    const suffix = `:${row.user_id}`;
+    if (key.endsWith(suffix)) ids.push(`notification:${key.slice(0, -suffix.length)}`);
+  }
+  return ids;
+}

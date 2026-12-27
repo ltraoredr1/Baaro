@@ -414,6 +414,14 @@ async function handleMessageSent(admin, user, body) {
     message: `${actorName} vous a envoyé un message`,
   });
 
+  const { count: unread } = await admin
+    .from("messages")
+    .select("id", { count: "exact", head: true })
+    .eq("conversation_id", message.conversation_id)
+    .eq("recipient_id", message.recipient_id)
+    .is("read_at", null)
+    .is("deleted_at", null);
+
   const pushResult = await sendPushToUsers(admin, {
     userIds: [message.recipient_id],
     title: actorName,
@@ -425,6 +433,7 @@ async function handleMessageSent(admin, user, body) {
     sound: "baaro_pulse.mp3",
     data: {
       type: "message",
+      badge_count: unread || 1,
       message_id: message.id,
       conversation_id: message.conversation_id,
       actor_id: user.id,
