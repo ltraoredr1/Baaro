@@ -3,7 +3,7 @@
  * Pagination stable, anti-doublon et reprise des erreurs.
  */
 import { sendPushToUsers, flushPushQueue } from "./push.js";
-import { notificationDispatchUrl, pushBatchIds } from "./notification-routing.js";
+import { loadQueuedPairs, notificationDispatchUrl, pushBatchIds } from "./notification-routing.js";
 
 const TYPES = {
   follow: ["social", "Nouvel abonné"],
@@ -149,16 +149,8 @@ export async function dispatchDatabaseNotifications(admin) {
     if (error) throw error;
     if (!data?.length) break;
 
-    const { data: jobs, error: jobsError } = await admin
-      .from("push_notification_jobs")
-      .select("batch_id, user_id")
-      .in("batch_id", [...new Set(data.flatMap(pushBatchIds))])
-      .in("user_id", [...new Set(data.map((row) => row.user_id))]);
-
-    if (jobsError) throw jobsError;
-
     // Un même lot sert plusieurs destinataires : on compare aussi la personne.
-    const existing = new Set((jobs || []).map((job) => `${job.batch_id}|${job.user_id}`));
+    const existing = await loadQueuedPairs(admin, data);
     const pending = data.filter(
       (row) => !pushBatchIds(row).some((batch) => existing.has(`${batch}|${row.user_id}`))
     );

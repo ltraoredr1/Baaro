@@ -261,18 +261,22 @@ export function MainShell() {
         supabase.from("notifications").select("notification_id", { count: "exact", head: true }).eq("user_id", id).eq("read", false),
       ]);
       if (!alive) return;
+      // En arrière-plan, on ne retire rien : une alerte tout juste arrivée pourrait disparaître.
+      const visible = document.visibilityState === "visible";
       if (conversations) {
         setUnreadMessages(conversations.filter((c) => c.unread).length);
         // Lu ici ou sur un autre appareil : la notification n'a plus lieu d'être.
         const unreadTags = new Set(conversations.filter((c) => c.unread).map((c) => `message-${c.id}`));
-        void removeDelivered((tag) => tag.startsWith("message-") && !unreadTags.has(tag));
+        if (visible && !conversations.unreadUnknown) {
+          void removeDelivered((tag) => tag.startsWith("message-") && !unreadTags.has(tag));
+        }
       }
       if (notificationRows.error) {
         console.warn("[notifications] compteur non actualisé :", notificationRows.error);
         return;
       }
       setUnreadNotifications(notificationRows.count || 0);
-      if (!notificationRows.count) void removeDelivered((tag) => !isChatTag(tag));
+      if (visible && !notificationRows.count) void removeDelivered((tag) => !isChatTag(tag));
     };
 
     const scheduleRefresh = () => {

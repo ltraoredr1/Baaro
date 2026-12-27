@@ -68,7 +68,7 @@ export const messageService = {
     }
 
     const stamp = (c) => new Date(c.last_message?.created_at || c.created_at || 0).getTime();
-    return list
+    const result = list
       .filter((c) => !blocked.has(otherIdOf(c)))
       .map(({ messages, ...c }) => {
         const otherId = otherIdOf(c);
@@ -82,6 +82,9 @@ export const messageService = {
         };
       })
       .sort((a, b) => stamp(b) - stamp(a));
+    // « Aucun non lu » ne veut rien dire si la lecture a échoué.
+    if (unreadRes.error) result.unreadUnknown = true;
+    return result;
   },
 
   async getProfiles(ids) {

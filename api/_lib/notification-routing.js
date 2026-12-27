@@ -92,3 +92,23 @@ export function pushBatchIds(row) {
   }
   return ids;
 }
+
+// Peu de lignes à la fois : la liste des lots part dans l'adresse de la requête,
+// et des clés longues multipliées par 50 la faisaient refuser.
+const JOBS_CHUNK = 10;
+
+/** Couples « lot|destinataire » déjà présents dans la file, pour ces notifications. */
+export async function loadQueuedPairs(admin, rows) {
+  const pairs = new Set();
+  for (let i = 0; i < rows.length; i += JOBS_CHUNK) {
+    const chunk = rows.slice(i, i + JOBS_CHUNK);
+    const { data, error } = await admin
+      .from("push_notification_jobs")
+      .select("batch_id, user_id")
+      .in("batch_id", [...new Set(chunk.flatMap(pushBatchIds))])
+      .in("user_id", [...new Set(chunk.map((row) => row.user_id))]);
+    if (error) throw error;
+    for (const job of data || []) pairs.add(`${job.batch_id}|${job.user_id}`);
+  }
+  return pairs;
+}
