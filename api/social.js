@@ -257,6 +257,39 @@ async function insertNotificationAndPush(admin, {
   return inserted.inserted;
 }
 
+/** Alerte d'essai envoyée aux appareils du membre lui-même. */
+async function handlePushTest(admin, user, req) {
+  const limiter = await rateLimitAsync(req, { key: `push-test-${user.id}`, max: 3, windowMs: 60_000 });
+  if (!limiter.ok) {
+    return limiter.status === 429
+      ? { status: 429, body: { ok: false, error: "Trop d'essais. Réessayez dans une minute." } }
+      : { status: limiter.status, body: limiter.body };
+  }
+
+  const result = await sendPushToUsers(admin, {
+    userIds: [user.id],
+    title: "BAARO",
+    body: "Alerte d'essai : les notifications fonctionnent.",
+    url: "/",
+    category: "message",
+    tag: "push-test",
+    sound: "baaro_pulse.mp3",
+    idempotencyKey: `push-test:${user.id}:${Date.now()}`,
+    data: { type: "push_test" },
+  });
+
+  if (!result?.ok) {
+    return { status: 503, body: { ok: false, error: result?.error || "Envoi impossible." } };
+  }
+  if (result.deliveryStatus === "skipped") {
+    return {
+      status: 409,
+      body: { ok: false, error: "Aucun appareil enregistré, ou alertes de messages coupées pour votre compte." },
+    };
+  }
+  return { status: 200, body: { ok: true } };
+}
+
 async function handleNotifyInteraction(admin, user, body) {
   const contentType = String(body.content_type || "").toLowerCase();
   const interactionType = String(body.interaction_type || "").toLowerCase();
@@ -425,7 +458,7 @@ async function handleMessageSent(admin, user, body) {
   const pushResult = await sendPushToUsers(admin, {
     userIds: [message.recipient_id],
     title: actorName,
-    body: "Vous avez reçu un nouveau message",
+    body: unread > 1 ? `${unread} nouveaux messages` : "Vous avez reçu un nouveau message",
     url: `/?open_message=1&conversation=${encodeURIComponent(message.conversation_id)}`,
     category: "message",
     idempotencyKey: `notification:${idempotencyKey}`,
@@ -1538,6 +1571,11 @@ export default async function handler(req, res) {
   try {
     if (action === "notify_interaction") {
       const result = await handleNotifyInteraction(admin, user, body);
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === "push_test") {
+      const result = await handlePushTest(admin, user, req);
       return res.status(result.status).json(result.body);
     }
 

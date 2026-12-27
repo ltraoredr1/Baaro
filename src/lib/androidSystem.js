@@ -22,11 +22,11 @@ export async function getAndroidSystemStatus() {
   }
 }
 
-/** Ouvre l'écran de réglages Android : app | notifications | calls | fullscreen | install. */
-export async function openAndroidSettings(target = "app") {
+/** Ouvre l'écran de réglages Android : app | notifications | calls | channel | fullscreen | install. */
+export async function openAndroidSettings(target = "app", channelId) {
   if (!isAndroidSystemAvailable()) return false;
   try {
-    await BaaroSystem.openSettings({ target });
+    await BaaroSystem.openSettings(channelId ? { target, channelId } : { target });
     return true;
   } catch (error) {
     console.warn("[android-system] ouverture impossible", error);

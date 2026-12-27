@@ -131,3 +131,10 @@ test("une préférence de catégorie désactivée continue à bloquer son envoi"
     assert.deepEqual(selection.targets, [], `${category} doit être bloquée`);
   }
 });
+
+test("plusieurs messages non lus : le nombre survit à la traduction", async () => {
+  const { localizePayload } = await import("../../api/_lib/push-i18n.js");
+  const payload = { title: "Awa", body: "3 nouveaux messages", data: { type: "message", badge_count: 3 } };
+  assert.equal(localizePayload(payload, { lang: "en" }).body, "3 new messages");
+  assert.equal(localizePayload(payload, { lang: "fr" }).body, "3 nouveaux messages");
+});

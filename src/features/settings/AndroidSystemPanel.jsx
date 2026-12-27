@@ -6,9 +6,13 @@ import {
   isAndroidSystemAvailable,
   openAndroidSettings,
 } from "../../lib/androidSystem.js";
+import { androidChannelForPrefs } from "../../lib/notificationSounds.js";
+import { getSoundPrefs, hasStoredSoundPrefs } from "../../lib/notificationSoundStore.js";
 
 const ROWS = [
   { key: "notifications", id: "notifications", target: "notifications" },
+  { key: "messagesChannel", id: "messages", target: "channel" },
+  { key: "backgroundAllowed", id: "background", target: "app" },
   { key: "callsChannel", id: "calls", target: "calls" },
   { key: "fullScreenIntent", id: "fullscreen", target: "fullscreen" },
   { key: "camera", id: "camera", target: "app" },
@@ -49,6 +53,18 @@ export default function AndroidSystemPanel({ t = (key) => key }) {
 
   if (!available || !status) return null;
 
+  // Canal réellement utilisé par les alertes (dépend du son choisi).
+  const channelId = hasStoredSoundPrefs()
+    ? androidChannelForPrefs(getSoundPrefs())
+    : "baaro_notifications_v2";
+  // Un ancien APK ne fournit pas ces deux informations : lignes masquées.
+  const values = {
+    ...status,
+    messagesChannel: status.blockedChannels && !status.blockedChannels.includes(channelId),
+    backgroundAllowed: status.backgroundRestricted === undefined ? undefined : !status.backgroundRestricted,
+  };
+  const rows = ROWS.filter((row) => values[row.key] !== undefined);
+
   return (
     <div
       className="flex flex-col gap-2 rounded-xl border p-3"
@@ -57,8 +73,8 @@ export default function AndroidSystemPanel({ t = (key) => key }) {
     >
       <p className="text-sm font-bold">{t("android_perm_title")}</p>
 
-      {ROWS.map((row) => {
-        const good = status[row.key] !== false;
+      {rows.map((row) => {
+        const good = values[row.key] !== false;
         return (
           <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
             <div className="min-w-0">
@@ -71,7 +87,7 @@ export default function AndroidSystemPanel({ t = (key) => key }) {
             {!good && (
               <button
                 type="button"
-                onClick={() => openAndroidSettings(row.target)}
+                onClick={() => openAndroidSettings(row.target, row.target === "channel" ? channelId : undefined)}
                 className="shrink-0 rounded-lg border px-3 py-1.5 font-bold"
                 style={{ borderColor: COLORS.borderGold, color: COLORS.gold }}
               >

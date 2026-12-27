@@ -1,6 +1,7 @@
 package com.baaro.app;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
@@ -14,6 +15,7 @@ import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -44,7 +46,24 @@ public class BaaroSystemPlugin extends Plugin {
             fullScreen = manager.canUseFullScreenIntent();
         }
 
+        // Canaux coupés un par un dans Android : l'app reste « autorisée » mais muette.
+        JSArray blocked = new JSArray();
+        if (Build.VERSION.SDK_INT >= 26 && manager != null) {
+            for (NotificationChannel channel : manager.getNotificationChannels()) {
+                if (channel.getImportance() == NotificationManager.IMPORTANCE_NONE) blocked.put(channel.getId());
+            }
+        }
+
+        // « Restreint » en arrière-plan : Android retarde ou bloque les alertes.
+        boolean restricted = false;
+        if (Build.VERSION.SDK_INT >= 28) {
+            ActivityManager activity = context.getSystemService(ActivityManager.class);
+            restricted = activity != null && activity.isBackgroundRestricted();
+        }
+
         JSObject result = new JSObject();
+        result.put("blockedChannels", blocked);
+        result.put("backgroundRestricted", restricted);
         result.put("sdk", Build.VERSION.SDK_INT);
         result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         result.put("callsChannel", callsChannel);
@@ -56,7 +75,7 @@ public class BaaroSystemPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** target : app | notifications | calls | fullscreen | install. */
+    /** target : app | notifications | calls | channel | fullscreen | install. */
     @PluginMethod
     public void openSettings(PluginCall call) {
         Context context = getContext();
@@ -69,6 +88,14 @@ public class BaaroSystemPlugin extends Plugin {
                 intent = Build.VERSION.SDK_INT >= 26
                     ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    : appDetails(packageName);
+                break;
+            case "channel":
+                String channelId = call.getString("channelId", "");
+                intent = Build.VERSION.SDK_INT >= 26 && channelId != null && channelId.startsWith("baaro_notifications_")
+                    ? new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
                     : appDetails(packageName);
                 break;
             case "calls":

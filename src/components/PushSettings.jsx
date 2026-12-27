@@ -1,6 +1,6 @@
 import { userError } from "../lib/userError.js";
 import { useState } from "react";
-import { Bell, BellOff, Settings } from "lucide-react";
+import { Bell, BellOff, Send, Settings } from "lucide-react";
 import { isAndroidSystemAvailable, openAndroidSettings } from "../lib/androidSystem.js";
 import { COLORS } from "../theme.js";
 import { useToast } from "./ToastContext.jsx";
@@ -10,6 +10,7 @@ import {
   disablePushOnDevice,
   setAccountPush,
 } from "../lib/pushState.js";
+import { callSocial } from "../lib/notifyInteraction.js";
 
 const STATUS = {
   unsupported: "Non supporté sur ce navigateur / appareil.",
@@ -35,6 +36,22 @@ export function PushSettings({ t }) {
       const res = await fn();
       if (res?.ok === false) showToast(userError(res.error, "Erreur"), "error");
       else showToast(okMsg, okKind);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Délai volontaire : le temps de quitter l'app pour voir la vraie alerte Android.
+  const sendTest = async () => {
+    setBusy(true);
+    showToast("Quittez BAARO maintenant : l'alerte part dans 6 secondes.", "info", 6000);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 6000));
+      const res = await callSocial("push_test");
+      if (res?.ok) showToast("Essai envoyé à vos appareils.", "success");
+      else showToast(res?.body?.error || "Envoi impossible.", "error");
+    } catch {
+      showToast("Envoi impossible. Vérifiez votre connexion.", "error");
     } finally {
       setBusy(false);
     }
@@ -75,6 +92,10 @@ export function PushSettings({ t }) {
 
       {state.effective && (
         <>
+          <button type="button" disabled={busy} onClick={sendTest} className={btn} style={gold}>
+            <Send size={14} />
+            {busy ? "…" : "M'envoyer une alerte d'essai"}
+          </button>
           <button
             type="button"
             disabled={busy}
