@@ -734,6 +734,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const [previews, setPreviews] = useState({}); // id du dernier message -> texte déchiffré
   const previewsRef = useRef({});
   const readMarkedRef = useRef("");
+  const readMarkingRef = useRef("");
   const [visTick, setVisTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
@@ -1031,13 +1032,33 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   useEffect(() => {
     if (!activeChat?.id || !id || !unreadKey || messaging.keysMode) return;
     if (document.visibilityState === "hidden") return;
-    if (readMarkedRef.current === unreadKey) return;
-    readMarkedRef.current = unreadKey;
-    Promise.resolve(messageService.markAsRead(activeChat.id, id)).catch((e) => {
-      readMarkedRef.current = "";
-      console.warn("[MessagesTab] markAsRead error:", e);
-    });
-    setConversations((prev) => prev.map((c) => (c.id === activeChat.id ? { ...c, unread: false, unreadCount: 0 } : c)));
+    if (readMarkedRef.current === unreadKey || readMarkingRef.current === unreadKey) return;
+
+    const conversationId = activeChat.id;
+    readMarkingRef.current = unreadKey;
+
+    Promise.resolve(messageService.markAsRead(conversationId, id))
+      .then((ok) => {
+        if (!ok) {
+          readMarkedRef.current = "";
+          return;
+        }
+        readMarkedRef.current = unreadKey;
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === conversationId ? { ...c, unread: false, unreadCount: 0 } : c
+          )
+        );
+      })
+      .catch((e) => {
+        readMarkedRef.current = "";
+        console.warn("[MessagesTab] markAsRead error:", e);
+      })
+      .finally(() => {
+        if (readMarkingRef.current === unreadKey) {
+          readMarkingRef.current = "";
+        }
+      });
   }, [activeChat?.id, id, unreadKey, visTick, messaging.keysMode]);
 
   // Défilement : on ne descend que si le DERNIER message a changé (pas quand on charge l'historique)

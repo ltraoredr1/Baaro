@@ -113,14 +113,19 @@ export const messageService = {
 
   /** Marque comme lus les messages reçus de la conversation (colonne messages.read_at) */
   async markAsRead(conversationId, userId) {
-    if (!conversationId || !userId) return;
+    if (!conversationId || !userId) return false;
     const { error } = await supabase
       .from("messages")
       .update({ read_at: new Date().toISOString() })
       .eq("conversation_id", conversationId)
       .eq("recipient_id", userId)
       .is("read_at", null);
-    if (error) console.warn("[messageService] markAsRead:", error.message);
+
+    if (error) {
+      console.warn("[messageService] markAsRead:", error.message);
+      return false;
+    }
+    return true;
   },
 
   /** Déclenche la notification serveur après insertion réussie du message. */
