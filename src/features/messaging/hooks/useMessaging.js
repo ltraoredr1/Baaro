@@ -538,21 +538,30 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           ) {
             const existing = await supabase
               .from("messages")
-              .select("id")
+              .select("*")
               .eq("conversation_id", conversation_id)
               .eq("client_message_id", clientId)
               .maybeSingle();
+
+            if (existing.error) throw existing.error;
+            if (!existing.data) throw new Error("Message déjà envoyé, récupération impossible.");
+
+            const restored = await decryptOne(existing.data);
+            const confirmed = {
+              ...restored,
+              plaintext: restored.decryptFailed ? clean : restored.plaintext,
+              decryptFailed: false,
+              pending: false,
+              failed: false,
+            };
+
             setMessages((prev) =>
               conversationRef.current !== conversationAtStart
                 ? prev
-                : prev.map((m) =>
-                    m.client_message_id === clientId
-                      ? { ...m, pending: false, failed: false }
-                      : m
-                  )
+                : mergeMessages(prev, [confirmed])
             );
             removeFromOutbox(current_user_id, clientId);
-            return { ok: true, data: { id: existing.data?.id || null, duplicate: true } };
+            return { ok: true, data: { ...existing.data, duplicate: true } };
           }
           throw error;
         }
@@ -644,11 +653,21 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           ) {
             const existing = await supabase
               .from("messages")
-              .select("id")
+              .select("*")
               .eq("conversation_id", conversation_id)
               .eq("client_message_id", clientId)
               .maybeSingle();
-            return { ok: true, data: { id: existing.data?.id || null, duplicate: true } };
+
+            if (existing.error) throw existing.error;
+            if (!existing.data) throw new Error("Média déjà envoyé, récupération impossible.");
+
+            const restored = await decryptOne(existing.data);
+            if (conversationRef.current === conversation_id) {
+              setMessages((prev) =>
+                mergeMessages(prev, [{ ...restored, pending: false, failed: false }])
+              );
+            }
+            return { ok: true, data: { ...existing.data, duplicate: true } };
           }
           throw error;
         }
