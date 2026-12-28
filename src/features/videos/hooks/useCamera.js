@@ -123,7 +123,7 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
   };
 
   useEffect(() => {
-    if (!cameraOpen || cameraRecording) return;
+    if (!cameraOpen) return;
     startCamera();
     return () => stopCameraStream();
   }, [cameraOpen, cameraFacing, startCamera, stopCameraStream]);
