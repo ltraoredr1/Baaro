@@ -73,7 +73,9 @@ export function AiMessageItem({
         >
           <RichText text={message.text} />
           {message.hasImage && (
-            <p className="mt-1 text-[11px] opacity-60">📷 Image jointe</p>
+            <p className="mt-1 text-[11px] opacity-60">
+              {message.fileName ? `📄 ${message.fileName}` : "📷 Image jointe"}
+            </p>
           )}
 
           {message.sources?.length > 0 && (

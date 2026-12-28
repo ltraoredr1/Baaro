@@ -32,3 +32,10 @@ test("Gemini reçoit l'image avec le dernier message seulement", async () => {
   assert.equal(body.contents[0].parts.length, 1);
   assert.deepEqual(body.contents[2].parts[1], { inlineData: { mimeType: "image/jpeg", data: jpeg } });
 });
+
+test("accepte un vrai PDF, refuse un faux ou un trop lourd", () => {
+  const pdf = Buffer.from("%PDF-1.7\n").toString("base64");
+  assert.equal(parseAiImage({ mimeType: "application/pdf", data: pdf }).data, pdf);
+  assert.throws(() => parseAiImage({ mimeType: "application/pdf", data: jpeg }), { status: 400 });
+  assert.throws(() => parseAiImage({ mimeType: "application/pdf", data: "A".repeat(4_000_004) }), { status: 413 });
+});

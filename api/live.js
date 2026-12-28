@@ -49,6 +49,7 @@ import { BAARO_SCREENS, assistantKnowledge, memoryLine } from "./_lib/ai/baaro-k
 import {
   AI_IMAGES_PER_DAY,
   IMAGE_INSTRUCTIONS,
+  PDF_INSTRUCTIONS,
   parseAiImage,
 } from "./_lib/ai/image-input.js";
 import { sendPushToUsers } from "./_lib/push.js";
@@ -314,6 +315,8 @@ const LUMEN_TIMEOUT_MS_DEFAULT = 45000;
 // (45 s pour l'assistant, 20 s pour le Guide).
 const AI_BUDGET_MS = 35000;
 const AI_GUIDE_BUDGET_MS = 17000;
+// Lire une photo ou un PDF prend plus de temps qu'un texte.
+const AI_ATTACHMENT_TIMEOUT_MS = 30000;
 const AI_MIN_ATTEMPT_MS = 2000;
 // Lumen est lent : on garde toujours du temps pour un fournisseur de secours.
 const AI_FALLBACK_RESERVE_MS = 8000;
@@ -701,7 +704,10 @@ async function invokeWithFallback({
       name === "lumen"
         ? Math.max(AI_MIN_ATTEMPT_MS, remaining - AI_FALLBACK_RESERVE_MS)
         : remaining;
-    const attemptMs = Math.min(timeoutFor(name), allowed);
+    const attemptMs = Math.min(
+      image ? AI_ATTACHMENT_TIMEOUT_MS : timeoutFor(name),
+      allowed
+    );
     const controller = new AbortController();
 
     tried.push(name);
@@ -752,7 +758,8 @@ async function invokeWithFallback({
 
       if (isRetryable(err)) {
         // Un essai écourté par le budget ne prouve pas une panne.
-        if (err?.status !== 408 || attemptMs >= timeoutFor(name)) {
+        // Un gros fichier trop lent n'est pas non plus une panne.
+        if (err?.status !== 408 || (!image && attemptMs >= timeoutFor(name))) {
           safelyRecordFailure(name);
         }
         continue;
@@ -1008,7 +1015,7 @@ async function handleAiGateway(req, res, admin, user) {
 
   if (image) {
     if (!resolveProvider("gemini")) {
-      return res.status(503).json({ error: "L'analyse d'image n'est pas disponible." });
+      return res.status(503).json({ error: "L'analyse de fichiers n'est pas disponible." });
     }
 
     // Une image coûte plus cher qu'un texte : quota par compte sur 24 h.
@@ -1022,7 +1029,7 @@ async function handleAiGateway(req, res, admin, user) {
     if (!quota.ok) {
       return res.status(quota.status).json(
         quota.status === 429
-          ? { error: `Limite de ${AI_IMAGES_PER_DAY} images par 24 h atteinte.` }
+          ? { error: `Limite de ${AI_IMAGES_PER_DAY} fichiers par 24 h atteinte.` }
           : quota.body
       );
     }
@@ -1048,7 +1055,9 @@ async function handleAiGateway(req, res, admin, user) {
     `\n\nDATE DU JOUR : ${new Date().toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" })}.` +
     " Tes connaissances peuvent être dépassées : pour tout fait susceptible d'avoir changé et qui n'est pas dans le contexte fourni, dis que tu ne peux pas le vérifier au lieu de répondre de mémoire.";
 
-  if (image) system += IMAGE_INSTRUCTIONS;
+  if (image) {
+    system += image.mimeType === "application/pdf" ? PDF_INSTRUCTIONS : IMAGE_INSTRUCTIONS;
+  }
 
   const sessionId = String(
     req.headers["x-session-id"] ||
@@ -1099,6 +1108,11 @@ async function handleAiGateway(req, res, admin, user) {
     });
 
     const status = Number(err?.status);
+
+    // Gemini refuse en anglais un fichier abîmé ou protégé.
+    if (image && status === 400) {
+      return res.status(400).json({ error: "Fichier illisible ou protégé par mot de passe." });
+    }
 
     return res.status(
       status >= 400 && status <= 599 ? status : 502

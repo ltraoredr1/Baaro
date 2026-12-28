@@ -302,7 +302,9 @@ function AiAssistantSession({
     async (customText, { retry = false, retryImage } = {}) => {
       const typed = typeof customText !== "string";
       const image = isGriot ? null : retry ? retryImage : typed ? pendingImage : null;
-      const rawText = typed ? input || (image ? "Décris cette image." : "") : customText;
+      const rawText = typed ? input || (image
+        ? image.mimeType === "application/pdf" ? "Résume ce document." : "Décris cette image."
+        : "") : customText;
       const query = String(rawText || "")
         .trim()
         .slice(0, MAX_INPUT_LENGTH);
@@ -332,6 +334,7 @@ function AiAssistantSession({
         text: query,
         // L'image elle-même n'est pas conservée dans l'historique.
         hasImage: Boolean(image),
+        fileName: image?.name,
       };
 
       const baseMessages = retry
@@ -343,7 +346,9 @@ function AiAssistantSession({
         .slice(-HISTORY_LIMIT)
         .map((m) => ({
           role: m.role,
-          content: m.hasImage ? `${m.text}\n[Une image accompagnait ce message]` : m.text,
+          content: m.hasImage
+            ? `${m.text}\n[Un fichier accompagnait ce message]`
+            : m.text,
         }));
 
       setMessages((previous) =>
@@ -702,19 +707,22 @@ function AiAssistantSession({
 
         {pendingImage && !isGriot && (
           <div className="flex items-center gap-2 pt-3">
-            <img
-              src={pendingImage.preview}
-              alt="Image à envoyer"
-              className="w-14 h-14 rounded-lg object-cover"
-            />
-            <p className="flex-1 text-[11px] !text-baaro-muted">
-              Envoyée à Google Gemini avec ta question. 10 images par 24 h.
+            {pendingImage.preview && (
+              <img
+                src={pendingImage.preview}
+                alt="Image à envoyer"
+                className="w-14 h-14 rounded-lg object-cover"
+              />
+            )}
+            <p className="flex-1 min-w-0 break-words text-[11px] !text-baaro-muted">
+              {pendingImage.name && <span className="block">📄 {pendingImage.name}</span>}
+              Fichier envoyé à Google Gemini avec ta question. 10 fichiers par 24 h.
             </p>
             <button
               type="button"
               onClick={() => setPendingImage(null)}
               className="p-1.5 rounded-lg !text-baaro-muted"
-              aria-label="Retirer l'image"
+              aria-label="Retirer le fichier"
             >
               <X size={16} />
             </button>
@@ -753,7 +761,7 @@ function AiAssistantSession({
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,application/pdf"
                 onChange={pickImage}
                 className="hidden"
               />
@@ -762,7 +770,7 @@ function AiAssistantSession({
                 onClick={() => fileRef.current?.click()}
                 disabled={loading}
                 className="p-2.5 rounded-xl border shrink-0 !border-baaro-border !bg-baaro-surface2 !text-baaro-ivory disabled:opacity-50"
-                aria-label="Joindre une image"
+                aria-label="Joindre une image ou un PDF"
               >
                 <ImagePlus size={16} />
               </button>
