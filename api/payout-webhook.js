@@ -165,7 +165,22 @@ export default async function handler(req, res) {
 
   if (!TOKEN) return json(res, 503, { ok: false, error: "Provider non configuré." });
 
-  const body = await readBody(req);
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (error) {
+    const status = Number(error?.status) === 413 ? 413 : 500;
+    if (status !== 413) {
+      console.error("[payout-webhook] body read failed", error?.message);
+    }
+    return json(res, status, {
+      ok: false,
+      error: status === 413
+        ? "Payload webhook trop volumineux."
+        : "Lecture du webhook impossible.",
+    });
+  }
+
   const clientTransactionId = String(body.client_transaction_id || "").trim().slice(0, 100);
   const transactionId = String(body.transaction_id || "").trim().slice(0, 100);
   if (!clientTransactionId && !transactionId) {
