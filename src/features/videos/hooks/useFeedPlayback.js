@@ -24,7 +24,8 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
   const viewedRef = useRef(new Set());
 
   const watchedRef = useRef({}); // secondes réellement lues, par vidéo
-  const lastTimeRef = useRef({});
+  const lastSampleRef = useRef({});
+  const watchedRangesRef = useRef({});
   const maxRatioRef = useRef({}); // part réellement regardée (0..1), pour le classement
 
   const failuresRef = useRef({});
@@ -197,33 +198,78 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     }
   };
 
+  const resetWatchSample = (id) => {
+    const key = String(id);
+    const video = videoRefs.current[key];
+    if (!video) {
+      delete lastSampleRef.current[key];
+      return;
+    }
+    lastSampleRef.current[key] = {
+      time: Number(video.currentTime) || 0,
+      wall: Date.now(),
+    };
+  };
+
   const handleTimeUpdate = (id, event) => {
     const video = event.currentTarget;
     const audio = audioRefs.current[id];
     if (audio && !video.paused) syncAudioTime(video, audio);
 
-    // Une vue = 2 s réellement lues (ou 80 % d'une vidéo très courte).
     const key = String(id);
-    const now = video.currentTime || 0;
-    const delta = now - (lastTimeRef.current[key] ?? now);
-    lastTimeRef.current[key] = now;
-    if (video.paused || !video.duration) return;
-    if (delta > 0 && delta < 1.5) {
-      watchedRef.current[key] = (watchedRef.current[key] || 0) + delta;
-      // Avancer à la fin ou reprendre à 80 % ne compte pas comme avoir regardé.
-      maxRatioRef.current[key] = Math.max(
-        maxRatioRef.current[key] || 0,
-        Math.min(1, watchedRef.current[key] / video.duration),
-      );
-      const needed = Number.isFinite(video.duration) ? Math.min(2, video.duration * 0.8) : 2;
-      if (watchedRef.current[key] >= needed) registerView(key);
+    const mediaTime = Number(video.currentTime) || 0;
+    const wallTime = Date.now();
+
+    if (video.paused || video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) {
+      lastSampleRef.current[key] = { time: mediaTime, wall: wallTime };
+      return;
     }
+
+    const previous = lastSampleRef.current[key];
+    lastSampleRef.current[key] = { time: mediaTime, wall: wallTime };
+    if (!previous) return;
+
+    const mediaDelta = mediaTime - previous.time;
+    const wallDelta = (wallTime - previous.wall) / 1000;
+    const rate = Math.max(0.25, Number(video.playbackRate) || 1);
+
+    // Écarte les seeks, les retards de chargement et les écarts irréalistes.
+    if (
+      wallDelta <= 0 || wallDelta > 2.5 ||
+      mediaDelta <= 0 || mediaDelta > wallDelta * rate + 0.35
+    ) return;
+
+    // Fusionne les intervalles déjà vus : revoir une portion ne la recompte pas.
+    const ranges = [
+      ...(watchedRangesRef.current[key] || []),
+      [previous.time, mediaTime],
+    ].sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const range of ranges) {
+      const last = merged[merged.length - 1];
+      if (last && range[0] <= last[1] + 0.15) {
+        last[1] = Math.max(last[1], range[1]);
+      } else {
+        merged.push([range[0], range[1]]);
+      }
+    }
+    watchedRangesRef.current[key] = merged;
+
+    const uniqueWatched = merged.reduce((sum, range) => sum + range[1] - range[0], 0);
+    watchedRef.current[key] = uniqueWatched;
+    maxRatioRef.current[key] = Math.max(
+      maxRatioRef.current[key] || 0,
+      Math.min(1, uniqueWatched / video.duration),
+    );
+
+    const needed = Math.min(2, video.duration * 0.8);
+    if (uniqueWatched >= needed) registerView(key);
   };
 
   return {
     videoRefs, audioRefs, playingId, setPlayingId, muted, setMutedExplicit,
     videoErrors, setVideoErrors, syncAudioTime, playAudioFor,
     pause, resume, togglePlay, toggleMute, toggleFullscreen, handleTimeUpdate,
-    maxRatioRef, watchedSecondsRef: watchedRef, registerView,
+    maxRatioRef, watchedSecondsRef: watchedRef, resetWatchSample, registerView,
   };
 }

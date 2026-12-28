@@ -83,6 +83,7 @@ export default function VideoCard({
     toggleMute,
     toggleFullscreen,
     handleTimeUpdate,
+    resetWatchSample,
   } = playback;
 
   const {
@@ -464,6 +465,7 @@ export default function VideoCard({
           loading="lazy"
           preload={videoPreload}
           onPlay={(event) => {
+            resetWatchSample(video.id);
             // Sécurité : une vidéo qui n'est plus active ne doit jamais jouer.
             if (!isActive) {
               event.currentTarget.pause();
@@ -474,6 +476,7 @@ export default function VideoCard({
             playAudioFor(video.id, event.currentTarget);
           }}
           onPause={() => {
+            resetWatchSample(video.id);
             setPlayingId((current) => (current === id ? null : current));
             audioRefs.current[video.id]?.pause();
           }}
@@ -485,17 +488,25 @@ export default function VideoCard({
             }
             setPlayingId((current) => (current === id ? null : current));
           }}
-          onSeeked={(event) =>
-            syncAudioTime(event.currentTarget, audioRefs.current[video.id])
-          }
+          onSeeking={() => resetWatchSample(video.id)}
+          onSeeked={(event) => {
+            resetWatchSample(video.id);
+            syncAudioTime(event.currentTarget, audioRefs.current[video.id]);
+          }}
+          onWaiting={() => {
+            resetWatchSample(video.id);
+            setBuffering(true);
+          }}
+          onPlaying={() => {
+            resetWatchSample(video.id);
+            setBuffering(false);
+          }}
           onTimeUpdate={(event) => {
             if (!isActive) return;
             const el = event.currentTarget;
             setProgress(el.duration > 0 && Number.isFinite(el.duration) ? el.currentTime / el.duration : 0);
             handleTimeUpdate(video.id, event);
           }}
-          onWaiting={() => setBuffering(true)}
-          onPlaying={() => setBuffering(false)}
           onCanPlay={() => setBuffering(false)}
           onError={() => {
             if (shouldLoad && useLight) {
