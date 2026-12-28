@@ -69,8 +69,7 @@ export function PrivacyPage({ onBack }) {
         <button
           type="button"
           onClick={playRecording}
-          className="w-full min-h-14 mb-3 rounded-2xl font-extrabold text-lg"
-          className="!bg-baaro-teal !text-baaro-bg"
+          className="w-full min-h-14 mb-3 rounded-2xl font-extrabold text-lg !bg-baaro-teal !text-baaro-bg"
         >
           {playing === "audio" ? "⏹️" : "▶️ 🔊"}
         </button>
@@ -93,8 +92,7 @@ export function PrivacyPage({ onBack }) {
                   type="button"
                   onClick={() => read(i, `${title}. ${text}`)}
                   aria-label={`${playing === i ? c.stop : c.listen} : ${title}`}
-                  className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full border"
-                  className="!text-baaro-teal !border-baaro-border-teal"
+                  className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full border !text-baaro-teal !border-baaro-border-teal"
                 >
                   {playing === i ? <VolumeX size={24} /> : <Volume2 size={24} />}
                 </button>
@@ -109,8 +107,7 @@ export function PrivacyPage({ onBack }) {
           {SUPPORT_EMAIL ? (
             <a
               href={`mailto:${SUPPORT_EMAIL}?subject=BAARO%20-%20Confidentialite`}
-              className="inline-block min-h-12 py-3 text-base underline break-all"
-              className="!text-baaro-teal"
+              className="inline-block min-h-12 py-3 text-base underline break-all !text-baaro-teal"
             >
               {SUPPORT_EMAIL}
             </a>
