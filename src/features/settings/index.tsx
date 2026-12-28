@@ -204,6 +204,7 @@ export default function SettingsTab({
     userAgent?: string;
   } | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [updateBusy, setUpdateBusy] = useState(false);
   const [availableUpdateVersion, setAvailableUpdateVersion] = useState<string | null>(null);
   const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
@@ -1059,28 +1060,27 @@ export default function SettingsTab({
   };
 
   const handleDeleteAccount = async () => {
-    if (!window.confirm(t("delete_confirm_1"))) return;
-    if (!window.confirm(t("delete_confirm_2"))) return;
+    if (deleteConfirmation.trim() !== "SUPPRIMER" || accountBusy) return;
+    if (!window.confirm("Dernière confirmation : supprimer définitivement votre compte BAARO et ses données associées ?")) return;
+
     setAccountBusy(true);
     setMessage("");
     try {
       const { error: rpcError } = await supabase.rpc("delete_own_account");
       if (rpcError) throw rpcError;
-      if (user?.id) disableBiometric(user.id);
 
+      if (user?.id) disableBiometric(user.id);
       try {
         await supabase.auth.signOut({ scope: "global" });
       } catch {
         await supabase.auth.signOut();
       }
       await clearLocalAuthData();
-      setMessage(t("delete_done"));
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 800);
+      setDeleteConfirmation("");
+      window.location.href = "/";
     } catch (err) {
-      console.error(err);
-      setMessage(t("delete_error"));
+      console.error("[settings] Suppression du compte non confirmée :", err);
+      setMessage("❌ Suppression impossible. Aucune confirmation de suppression serveur reçue. Réessaie ou contacte le support.");
     } finally {
       setAccountBusy(false);
     }
@@ -2295,13 +2295,32 @@ export default function SettingsTab({
           open={openSections.danger || !!q}
           onToggle={() => toggleSection("danger")}
         >
-          <ActionRow
-            icon={Trash2}
-            label={t("delete_account")}
-            onClick={handleDeleteAccount}
-            disabled={accountBusy}
-            tone="danger"
-          />
+          <div className="flex flex-col gap-3 rounded-xl border p-3"
+            style={{ borderColor: "rgba(248,113,113,0.4)", background: "rgba(248,113,113,0.06)" }}>
+            <p className="text-sm" style={{ color: COLORS.muted }}>
+              Cette action est définitive. Pour confirmer, saisis exactement SUPPRIMER.
+            </p>
+            <input
+              type="text"
+              value={deleteConfirmation}
+              onChange={(e) => setDeleteConfirmation(e.target.value)}
+              placeholder="SUPPRIMER"
+              autoComplete="off"
+              maxLength={20}
+              disabled={accountBusy}
+              className="w-full rounded-xl p-3 text-sm outline-none border"
+              style={inputStyle}
+            />
+            <button
+              type="button"
+              onClick={handleDeleteAccount}
+              disabled={accountBusy || deleteConfirmation.trim() !== "SUPPRIMER"}
+              className="w-full rounded-xl py-3 text-sm font-bold disabled:opacity-40"
+              style={{ background: "#B91C1C", color: "#FFFFFF" }}
+            >
+              {accountBusy ? "Suppression en cours…" : "Supprimer définitivement mon compte"}
+            </button>
+          </div>
         </CollapsibleSection>
       )}
 
