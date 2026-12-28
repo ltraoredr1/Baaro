@@ -126,6 +126,29 @@ function discoveryScore(v, p) {
   return (1 / (1 + Math.log10(1 + Number(v.views || 0)))) * (1 / (1 + n * 0.5));
 }
 
+// Réduit l'avantage d'un engagement élevé lorsqu'il n'est pas
+// accompagné d'un visionnage réel. Nécessite un échantillon suffisant.
+function engagementQualityFactor(video) {
+  const views = Math.max(0, Number(video?.views) || 0);
+  const watchCount = Math.max(0, Number(video?.watch_ratio_count) || 0);
+  const watchSum = Math.max(0, Number(video?.watch_ratio_sum) || 0);
+
+  if (views < 20 || watchCount < 10) return 1;
+
+  const engagementActions =
+    Math.max(0, Number(video?.likes) || 0) +
+    2 * Math.max(0, Number(video?.comments_count) || 0) +
+    3 * Math.max(0, Number(video?.shares_count) || 0) +
+    3 * Math.max(0, Number(video?.saves_count) || 0);
+  const engagementRate = engagementActions / views;
+  const retention = clamp(watchSum / watchCount, 0, 1);
+
+  if (engagementRate >= 0.20 && retention < 0.12) return 0.55;
+  if (engagementRate >= 0.12 && retention < 0.20) return 0.72;
+  if (engagementRate >= 0.08 && retention < 0.25) return 0.85;
+  return 1;
+}
+
 // Les interactions explicites renforcent l'intérêt pour une vidéo.
 export function recordInteraction(videoId, type, userId = null) {
   if (!videoId || !type) return;
@@ -155,10 +178,11 @@ export function scoreVideo(v, p) {
       : 0.5;
   const ageH = (Date.now() - new Date(v.created_at).getTime()) / 36e5;
   const fresh = Math.max(0.2, Math.pow(0.5, (Number.isFinite(ageH) ? ageH : 0) / 48));
+  const qualityFactor = engagementQualityFactor(v);
   const followsAuthor =
     Boolean(p.fav?.[v.author_id]) || Boolean(p.following?.has(String(v.author_id)));
   const score =
-    W.interest * clamp(interest + (followsAuthor ? 0.2 : 0), 0, 1) + W.engagement * engagement + W.watch * watch +
+    W.interest * clamp(interest + (followsAuthor ? 0.2 : 0), 0, 1) + W.engagement * engagement * qualityFactor + W.watch * watch +
     W.discovery * discoveryScore(v, p) + W.fresh * fresh;
   const personalEngagement = clamp(
     (Number(p.interactions?.[v.id]) || 0) / 8,
@@ -211,8 +235,9 @@ export function rankTrending(list, { profile = loadProfile() } = {}) {
     const timestamp = new Date(video.created_at || 0).getTime();
     const ageHours = Number.isFinite(timestamp) ? Math.max(0, (Date.now() - timestamp) / 3600000) : Infinity;
     const freshness = Number.isFinite(ageHours) ? Math.pow(0.5, ageHours / 36) : 0;
+    const qualityFactor = engagementQualityFactor(video);
     const penalty = profile.seen?.[video.id] != null ? 0.72 : 1;
-    const total = popularity * 0.20 + engagement * 0.35 + watch * 0.25 + freshness * 0.20;
+    const total = popularity * 0.20 + engagement * qualityFactor * 0.35 + watch * 0.25 + freshness * 0.20;
     return { video, score: total * penalty };
   }).sort((a, b) => b.score - a.score).map(item => item.video);
 }
