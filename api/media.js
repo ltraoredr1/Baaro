@@ -582,11 +582,16 @@ export default async function handler(req, res) {
       Bucket: r2.bucket,
       Key: key,
       ContentType: contentType,
+      // Taille signée : R2 refuse un fichier plus gros ou plus petit que déclaré.
+      ContentLength: size,
       Metadata: { "baaro-user-id": user.id },
     });
     // Lien valable plus longtemps pour les gros fichiers (connexion lente = envoi long).
     const expiresIn = size > 50 * 1024 * 1024 ? 3600 : 900;
-    const uploadUrl = await getSignedUrl(r2.client, command, { expiresIn });
+    const uploadUrl = await getSignedUrl(r2.client, command, {
+      expiresIn,
+      signableHeaders: new Set(["content-length"]),
+    });
     return res.status(200).json({
       ok: true,
       uploadUrl,

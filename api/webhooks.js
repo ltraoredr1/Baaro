@@ -287,7 +287,8 @@ async function handleInfiniReachWebhook(req, res, authHeader) {
     });
   }
   const expectedAuth = `Bearer ${SEND_SMS_HOOK_SECRET}`;
-  if (authHeader !== expectedAuth) {
+  // Comparaison à temps constant, comme pour CRON_SECRET.
+  if (!safeEqual(authHeader, expectedAuth)) {
     console.error('[webhook] InfiniReach unauthorized: invalid token');
     return res.status(401).json({
       code: 'UNAUTHORIZED_NO_AUTH_HEADER',
