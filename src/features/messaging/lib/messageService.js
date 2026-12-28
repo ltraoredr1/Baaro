@@ -100,15 +100,15 @@ export const messageService = {
     return map;
   },
 
-  /** Personnes que j'ai bloquées : masquées des listes et de la recherche. */
+  /** Masque les utilisateurs liés par un blocage dans l'un ou l'autre sens. */
   async getBlockedIds() {
-    const { data, error } = await supabase.rpc("list_my_blocked_users");
+    const { data, error } = await supabase.rpc("list_my_block_relations");
     if (error) {
       console.error("[messageService] vérification des blocages impossible:", error.message);
       throw new Error("BLOCK_LIST_UNAVAILABLE");
     }
     if (!Array.isArray(data)) throw new Error("BLOCK_LIST_UNAVAILABLE");
-    return new Set(data.map((b) => b?.blocked_id).filter(Boolean));
+    return new Set(data.map((b) => b?.other_user_id).filter(Boolean));
   },
 
   /** Marque comme lus les messages reçus de la conversation (colonne messages.read_at) */
