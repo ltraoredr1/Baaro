@@ -19,6 +19,15 @@ function viewSet(map, userKey) {
   return set;
 }
 
+function pendingViewMap(userKey) {
+  let map = pendingStoryViews.get(userKey);
+  if (!map) {
+    map = new Map();
+    pendingStoryViews.set(userKey, map);
+  }
+  return map;
+}
+
 /** À appeler au logout / changement de compte pour ne pas bloquer les vues du nouvel utilisateur. */
 export function clearStoryViewCache(userId) {
   if (userId) {
@@ -347,25 +356,44 @@ export async function setCloseFriend(userId, memberId, selected) {
  * @param {string} [userId] identifiant du viewer — indispensable pour isoler le cache multi-comptes
  */
 export async function recordStoryView(storyId, userId) {
-  if (!storyId) return false;
-  const userKey = userId ? String(userId) : '_anon';
+  if (!storyId || !userId) return false;
+
+  const userKey = String(userId);
   const recorded = viewSet(recordedStoryViews, userKey);
-  const pending = viewSet(pendingStoryViews, userKey);
-  if (recorded.has(storyId) || pending.has(storyId)) return true;
-  pending.add(storyId);
-  try {
-    const { error } = await supabase.rpc('record_story_view', { p_story_id: storyId });
-    if (error) {
-      console.warn('[Stories] vue non enregistrée :', error.message);
+
+  if (recorded.has(storyId)) return true;
+
+  const pending = pendingViewMap(userKey);
+  const existing = pending.get(storyId);
+  if (existing) return existing;
+
+  const request = (async () => {
+    try {
+      const { error } = await supabase.rpc('record_story_view', {
+        p_story_id: storyId,
+      });
+
+      if (error) {
+        console.warn('[Stories] vue non enregistrée :', error.message);
+        return false;
+      }
+
+      recorded.add(storyId);
+      return true;
+    } catch (error) {
+      console.warn('[Stories] vue non enregistrée :', error?.message || error);
       return false;
     }
-    recorded.add(storyId);
-    return true;
-  } catch (error) {
-    console.warn('[Stories] vue non enregistrée :', error?.message || error);
-    return false;
+  })();
+
+  pending.set(storyId, request);
+
+  try {
+    return await request;
   } finally {
-    pending.delete(storyId);
+    if (pending.get(storyId) === request) {
+      pending.delete(storyId);
+    }
   }
 }
 

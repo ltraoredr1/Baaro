@@ -54,6 +54,8 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
   /** Viewer dédié aux stories passées (historique) */
   const [pastViewerStories, setPastViewerStories] = useState(null);
 
+  const activeUserIdRef = useRef(id);
+  activeUserIdRef.current = id;
   const data = useStories(id, setError);
 
   // Story ouverte depuis un lien partagé (?story=<id>).
@@ -124,7 +126,7 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
       data.loadCounts(s.id);
     } else if (id) {
       const recorded = await recordStoryView(s.id, id);
-      if (recorded) data.markSeen(s.id);
+      if (recorded && activeUserIdRef.current === id) data.markSeen(s.id);
     }
   });
   viewerRef.current = viewer;

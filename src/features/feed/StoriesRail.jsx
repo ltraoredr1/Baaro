@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { useStories } from "../stories/hooks/useStories.js";
@@ -20,6 +20,8 @@ function storyAuthorLabel(story, userId) {
 export function StoriesRail({ id, onOpenProfile }) {
   const [error, setError] = useState("");
   const setStoryError = useCallback((message) => setError(message || ""), []);
+  const activeUserIdRef = useRef(id);
+  activeUserIdRef.current = id;
   const data = useStories(id, setStoryError);
   const stories = data.stories || [];
   const groups = useMemo(() => orderForViewing(groupStoriesByAuthor(stories)), [stories]);
@@ -27,7 +29,7 @@ export function StoriesRail({ id, onOpenProfile }) {
   const viewer = useStoryViewer(viewerStories, async (story) => {
     if (id && story?.id && story.author_id !== id) {
       const recorded = await recordStoryView(story.id, id);
-      if (recorded) data.markSeen(story.id);
+      if (recorded && activeUserIdRef.current === id) data.markSeen(story.id);
     }
   });
   const actions = useStoryActions({
