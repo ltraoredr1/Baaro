@@ -46,6 +46,11 @@ import {
 
 import { callOpenAICompatible } from "./_lib/ai/openai-compatible.js";
 import { BAARO_SCREENS, assistantKnowledge, memoryLine } from "./_lib/ai/baaro-knowledge.js";
+import {
+  AI_IMAGES_PER_DAY,
+  IMAGE_INSTRUCTIONS,
+  parseAiImage,
+} from "./_lib/ai/image-input.js";
 import { sendPushToUsers } from "./_lib/push.js";
 
 // ============== DAILY CONFIG ==============
@@ -667,13 +672,17 @@ async function invokeWithFallback({
   maxTokens,
   temperature,
   budgetMs = AI_BUDGET_MS,
+  image,
 }) {
   const deadline = Date.now() + budgetMs;
   let lastError = null;
   const tried = [];
 
   // Respecte BAARO_AI_PROVIDER_ORDER tout en gardant le secours Gemini.
-  const cascade = buildCascade();
+  // Seul Gemini reçoit les images.
+  const cascade = buildCascade().filter(
+    (name) => !image || name.startsWith("gemini")
+  );
 
   for (const name of cascade) {
     const cfg = resolveProvider(name);
@@ -706,6 +715,7 @@ async function invokeWithFallback({
           maxTokens,
           temperature,
           signal: controller.signal,
+          image,
         }),
         attemptMs,
         name
@@ -986,6 +996,38 @@ async function handleAiGateway(req, res, admin, user) {
     });
   }
 
+  let image = null;
+
+  if (mode === "chat") {
+    try {
+      image = parseAiImage(body.image);
+    } catch (err) {
+      return res.status(err.status || 400).json({ error: err.message });
+    }
+  }
+
+  if (image) {
+    if (!resolveProvider("gemini")) {
+      return res.status(503).json({ error: "L'analyse d'image n'est pas disponible." });
+    }
+
+    // Une image coûte plus cher qu'un texte : quota par compte sur 24 h.
+    const quota = await rateLimitAsync(req, {
+      key: "chat-image",
+      max: AI_IMAGES_PER_DAY,
+      windowMs: 86_400_000,
+      identifier: user.id,
+    });
+
+    if (!quota.ok) {
+      return res.status(quota.status).json(
+        quota.status === 429
+          ? { error: `Limite de ${AI_IMAGES_PER_DAY} images par 24 h atteinte.` }
+          : quota.body
+      );
+    }
+  }
+
   const profile = await loadCountry(admin, user.id);
 
   const country = safeCountry(req, {
@@ -1006,6 +1048,8 @@ async function handleAiGateway(req, res, admin, user) {
     `\n\nDATE DU JOUR : ${new Date().toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" })}.` +
     " Tes connaissances peuvent être dépassées : pour tout fait susceptible d'avoir changé et qui n'est pas dans le contexte fourni, dis que tu ne peux pas le vérifier au lieu de répondre de mémoire.";
 
+  if (image) system += IMAGE_INSTRUCTIONS;
+
   const sessionId = String(
     req.headers["x-session-id"] ||
     body.sessionId ||
@@ -1022,6 +1066,7 @@ async function handleAiGateway(req, res, admin, user) {
       // IA : réponses précises. Griotte : un peu plus de liberté de style.
       temperature: mode === "griot" ? 0.5 : 0.2,
       budgetMs: mode === "guide" ? AI_GUIDE_BUDGET_MS : AI_BUDGET_MS,
+      image,
     });
 
     const latency = Date.now() - start;

@@ -3,6 +3,8 @@ import {
   Sparkles,
   Send,
   Bot,
+  ImagePlus,
+  X,
   Mic,
   Square,
   Volume2,
@@ -24,6 +26,7 @@ import {
   writeAiMemory,
 } from "./aiHistoryStorage.js";
 import { AiMemoryPanel } from "./AiMemoryPanel.jsx";
+import { prepareAiImage } from "./aiImage.js";
 import {
   GRIOT_KEY,
   GRIOT_VOICE_KEY,
@@ -84,6 +87,8 @@ function AiAssistantSession({
   );
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pendingImage, setPendingImage] = useState(null);
+  const fileRef = useRef(null);
   const [provider, setProvider] = useState(null);
   const [memory, setMemory] = useState(() => readAiMemory(userId));
 
@@ -225,6 +230,7 @@ function AiAssistantSession({
     stopSpeech();
     stopListening();
     setInput("");
+    setPendingImage(null);
     setMessages([makeWelcome(displayName, isGriot)]);
     try {
       if (storageKey) localStorage.removeItem(storageKey);
@@ -248,6 +254,7 @@ function AiAssistantSession({
     stopListening();
     setInput("");
 
+    setPendingImage(null);
     const next = !isGriot;
     try {
       localStorage.setItem(GRIOT_KEY, next ? "1" : "0");
@@ -287,8 +294,10 @@ function AiAssistantSession({
   /* ----- Envoi ----- */
 
   const handleSend = useCallback(
-    async (customText, { retry = false } = {}) => {
-      const rawText = typeof customText === "string" ? customText : input;
+    async (customText, { retry = false, retryImage } = {}) => {
+      const typed = typeof customText !== "string";
+      const image = isGriot ? null : retry ? retryImage : typed ? pendingImage : null;
+      const rawText = typed ? input || (image ? "Décris cette image." : "") : customText;
       const query = String(rawText || "")
         .trim()
         .slice(0, MAX_INPUT_LENGTH);
@@ -296,6 +305,7 @@ function AiAssistantSession({
       if (!query || loading || !mountedRef.current) return;
 
       if (!retry) setInput("");
+      if (typed) setPendingImage(null);
       stopSpeech();
       stopListening();
 
@@ -315,6 +325,8 @@ function AiAssistantSession({
         id: `u_${Date.now()}_${requestId}`,
         role: "user",
         text: query,
+        // L'image elle-même n'est pas conservée dans l'historique.
+        hasImage: Boolean(image),
       };
 
       const baseMessages = retry
@@ -324,7 +336,10 @@ function AiAssistantSession({
       const history = baseMessages
         .filter((m) => m.id !== "welcome")
         .slice(-HISTORY_LIMIT)
-        .map((m) => ({ role: m.role, content: m.text }));
+        .map((m) => ({
+          role: m.role,
+          content: m.hasImage ? `${m.text}\n[Une image accompagnait ce message]` : m.text,
+        }));
 
       setMessages((previous) =>
         retry
@@ -356,6 +371,7 @@ function AiAssistantSession({
           // Relue à chaque envoi : le panneau flottant et l'onglet la partagent.
           body: JSON.stringify({
             messages: history,
+            image: image ? { mimeType: image.mimeType, data: image.data } : undefined,
             // Mode Griot : le serveur (api/live.js) choisit lui-même le prompt
             mode: isGriot ? "griot" : "chat",
             context: {
@@ -440,6 +456,7 @@ function AiAssistantSession({
             text: errorText,
             isError: true,
             retryText: query,
+            retryImage: image,
           },
         ]);
       } finally {
@@ -452,6 +469,7 @@ function AiAssistantSession({
     },
     [
       input,
+      pendingImage,
       loading,
       messages,
       displayName,
@@ -472,7 +490,7 @@ function AiAssistantSession({
   );
 
   const handleRetry = useCallback(
-    (text) => handleSend(text, { retry: true }),
+    (text, retryImage) => handleSend(text, { retry: true, retryImage }),
     [handleSend]
   );
 
@@ -485,6 +503,17 @@ function AiAssistantSession({
     ) {
       event.preventDefault();
       handleSend();
+    }
+  };
+
+  const pickImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      setPendingImage(await prepareAiImage(file));
+    } catch (error) {
+      showToast(error.message, "error");
     }
   };
 
@@ -671,6 +700,27 @@ function AiAssistantSession({
           <div ref={bottomRef} />
         </div>
 
+        {pendingImage && !isGriot && (
+          <div className="flex items-center gap-2 pt-3">
+            <img
+              src={pendingImage.preview}
+              alt="Image à envoyer"
+              className="w-14 h-14 rounded-lg object-cover"
+            />
+            <p className="flex-1 text-[11px] !text-baaro-muted">
+              Envoyée à Google Gemini avec ta question. 10 images par 24 h.
+            </p>
+            <button
+              type="button"
+              onClick={() => setPendingImage(null)}
+              className="p-1.5 rounded-lg !text-baaro-muted"
+              aria-label="Retirer l'image"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
         {/* Saisie */}
         <form
           onSubmit={(event) => {
@@ -697,6 +747,27 @@ function AiAssistantSession({
           >
             {isListening ? <Square size={16} /> : <Mic size={16} />}
           </button>
+
+          {!isGriot && (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                onChange={pickImage}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={loading}
+                className="p-2.5 rounded-xl border shrink-0 !border-baaro-border !bg-baaro-surface2 !text-baaro-ivory disabled:opacity-50"
+                aria-label="Joindre une image"
+              >
+                <ImagePlus size={16} />
+              </button>
+            </>
+          )}
 
           <textarea
             ref={inputRef}
@@ -742,7 +813,7 @@ function AiAssistantSession({
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() && !(pendingImage && !isGriot)}
               className="p-2.5 rounded-xl font-bold disabled:opacity-40 transition-all active:scale-95 flex items-center justify-center shrink-0"
               className="!bg-baaro-gold" style={{ color: "#000" }}
               aria-label="Envoyer"

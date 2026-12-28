@@ -54,6 +54,7 @@ export async function callOpenAICompatible({
   maxTokens,
   temperature,
   signal,
+  image,
 }) {
   const isGemini = String(base || "").includes(
     "generativelanguage.googleapis.com"
@@ -186,6 +187,13 @@ export async function callOpenAICompatible({
     contents.push({
       role: message.role === "assistant" ? "model" : "user",
       parts: [{ text: String(message.content ?? "") }],
+    });
+  }
+
+  // L'image accompagne uniquement le dernier message de l'utilisateur.
+  if (image) {
+    contents.at(-1).parts.push({
+      inlineData: { mimeType: image.mimeType, data: image.data },
     });
   }
 

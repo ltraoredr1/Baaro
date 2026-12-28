@@ -72,6 +72,9 @@ export function AiMessageItem({
           }}
         >
           <RichText text={message.text} />
+          {message.hasImage && (
+            <p className="mt-1 text-[11px] opacity-60">📷 Image jointe</p>
+          )}
 
           {message.sources?.length > 0 && (
             <div className="mt-3 pt-2 border-t border-white/10 space-y-1">
@@ -131,7 +134,7 @@ export function AiMessageItem({
         {message.isError && message.retryText && (
           <button
             type="button"
-            onClick={() => onRetry(message.retryText)}
+            onClick={() => onRetry(message.retryText, message.retryImage)}
             disabled={loading}
             className="self-start flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-lg border transition-all active:scale-95 disabled:opacity-50"
             style={{
