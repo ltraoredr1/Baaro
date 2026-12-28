@@ -1498,19 +1498,27 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     const t = setTimeout(async () => {
       // On retire % _ et la virgule pour ne pas casser le filtre ni créer de jokers
       const safe = q.replace(/^@/, "").replace(/[%_,()*\\"]/g, " ").trim();
-      const [{ data, error }, blocked] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, display_name, avatar_url, flag, handle")
-          .or(`display_name.ilike.%${safe}%,handle.ilike.%${safe}%`)
-          .neq("id", id)
-          .limit(20),
-        messageService.getBlockedIds(),
-      ]);
-      if (cancelled) return;
-      if (error) notify("Recherche impossible pour le moment.");
-      setSearchResults((data || []).filter((u) => !blocked.has(u.id)));
-      setSearchLoading(false);
+      try {
+        const [{ data, error }, blocked] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, display_name, avatar_url, flag, handle")
+            .or(`display_name.ilike.%${safe}%,handle.ilike.%${safe}%`)
+            .neq("id", id)
+            .limit(20),
+          messageService.getBlockedIds(),
+        ]);
+        if (cancelled) return;
+        if (error) throw error;
+        setSearchResults((data || []).filter((u) => !blocked.has(u.id)));
+      } catch (error) {
+        if (cancelled) return;
+        console.warn("[MessagesTab] recherche ou vérification des blocages:", error?.message || error);
+        setSearchResults([]);
+        notify("Recherche indisponible. Réessayez dans un instant.");
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
     }, 280);
     return () => {
       cancelled = true;
