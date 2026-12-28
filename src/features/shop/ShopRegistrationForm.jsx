@@ -28,7 +28,7 @@ const TIMEZONE_COUNTRY = {
   "America/New_York": "US", "America/Chicago": "US", "America/Los_Angeles": "US",
 };
 
-const TRIAL_DAYS = 30;
+const TRIAL_YEARS = 2;
 
 function guessDefaultCountry() {
   try {
@@ -144,7 +144,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
 
       if (canTrial) {
         const trialEnds = new Date();
-        trialEnds.setDate(trialEnds.getDate() + TRIAL_DAYS);
+        trialEnds.setFullYear(trialEnds.getFullYear() + TRIAL_YEARS);
 
         // 1. Créer la boutique
         const { data: shop, error: shopError } = await supabase
@@ -278,7 +278,7 @@ export default function ShopRegistrationForm({ onRegistered }) {
         <div className="rounded-xl p-3 text-sm border !border-baaro-border-teal !text-baaro-teal" style={{ background: "rgba(45, 191, 166, 0.1)" }}>
           <strong>Offre de bienvenue</strong>
           <br />
-          Création <strong>gratuite pendant {TRIAL_DAYS} jours</strong> pour les nouveaux utilisateurs. Ensuite, abonnement annuel selon ton pays.
+          Création <strong>gratuite pendant {TRIAL_YEARS} ans</strong> pour les nouveaux utilisateurs. Ensuite, abonnement annuel selon ton pays.
         </div>
       ) : pricing ? (
         <div className="rounded-xl p-3 text-sm border" style={{ background: isPremium ? "rgba(217, 174, 82, 0.1)" : COLORS.surface2, borderColor: isPremium ? COLORS.borderGold : COLORS.border, color: isPremium ? COLORS.gold : COLORS.muted }}>
@@ -382,13 +382,13 @@ export default function ShopRegistrationForm({ onRegistered }) {
         {loading
           ? eligibleForTrial ? "Activation de l'essai…" : "Préparation du paiement…"
           : eligibleForTrial
-            ? `Activer gratuitement (${TRIAL_DAYS} jours)`
+            ? `Activer gratuitement (${TRIAL_YEARS} ans)`
             : price ? `Payer ${price} ${currency} et activer` : "Chargement…"}
       </button>
 
       <p className="text-xs text-center !text-baaro-muted" >
         {eligibleForTrial
-          ? `Après ${TRIAL_DAYS} jours, un abonnement annuel sera requis pour rester visible.`
+          ? `Après ${TRIAL_YEARS} ans, un abonnement annuel sera requis pour rester visible.`
           : "Paiement sécurisé — le montant est revalidé côté serveur."}
       </p>
     </form>

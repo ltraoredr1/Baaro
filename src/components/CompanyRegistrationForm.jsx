@@ -19,7 +19,7 @@ const COUNTRY_CURRENCY = {
   US: "USD",
 };
 
-const TRIAL_DAYS = 30;
+const TRIAL_YEARS = 2;
 
 function guessDefaultCountry() {
   try {
@@ -34,7 +34,7 @@ function guessDefaultCountry() {
 
 /**
  * Auto-inscription entreprise (transport, radio, TV, privé, etc.)
- * Même logique que ShopRegistrationForm : 30 jours gratuits puis abo annuel.
+ * Même logique que ShopRegistrationForm : 2 ans gratuits puis abo annuel.
  */
 export default function CompanyRegistrationForm({ onRegistered }) {
   const [country, setCountry] = useState(guessDefaultCountry);
@@ -117,7 +117,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
 
       if (canTrial) {
         const trialEnds = new Date();
-        trialEnds.setDate(trialEnds.getDate() + TRIAL_DAYS);
+        trialEnds.setFullYear(trialEnds.getFullYear() + TRIAL_YEARS);
 
         const company = await createCompany({
           owner_id: user.id,
@@ -233,7 +233,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         >
           <strong>Offre de bienvenue</strong>
           <br />
-          Gratuit pendant {TRIAL_DAYS} jours pour les nouveaux comptes.
+          Gratuit pendant {TRIAL_YEARS} jours pour les nouveaux comptes.
         </div>
       ) : pricing ? (
         <div
@@ -406,7 +406,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
             ? "Activation…"
             : "Préparation du paiement…"
           : eligibleForTrial
-            ? `Activer gratuitement (${TRIAL_DAYS} jours)`
+            ? `Activer gratuitement (${TRIAL_YEARS} jours)`
             : price
               ? `Payer ${price} ${currency} et activer`
               : "Chargement…"}
