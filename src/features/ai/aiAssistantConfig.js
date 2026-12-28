@@ -78,7 +78,6 @@ export const HISTORY_LIMIT = 12;
 export const STORED_LIMIT = 50;
 export const MAX_INPUT_LENGTH = 4000;
 export const REQUEST_TIMEOUT_MS = 45000;
-export const STORAGE_PREFIX = "baaro_ai_chat_v1_";
 export const SPEAK_KEY = "baaro_ai_autospeak";
 export const GRIOT_KEY = "baaro_griot_mode";
 export const GRIOT_VOICE_KEY = "baaro_griot_voice";

@@ -13,6 +13,7 @@ import { getDeviceId } from "../device.js";
 import { wipeSecureStorage } from "../lib/messageOutbox.js";
 import { clearSmsNumbers } from "../lib/smsFallback.js";
 import { getSetting } from "../lib/appSettings.js";
+import { removeAiHistory } from "../features/ai/aiHistoryStorage.js";
 import {
   clearGuestFlags,
   clearLocalGuestPreference,
@@ -169,6 +170,7 @@ async function wipeLocalPrivateData() {
     await wipeSecureStorage();
   } catch {}
   clearSmsNumbers();
+  removeAiHistory();
 }
 
 export function AppProvider({ children }) {

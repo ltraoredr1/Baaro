@@ -14,6 +14,12 @@ import { useToast } from "../../components/ToastContext.jsx";
 import { API_BASE } from "../../config.js";
 import { supabase } from "../../supabaseClient.js";
 import { useSettings } from "../../hooks/useSettings.js";
+import { useApp } from "../../contexts/AppContext.jsx";
+import {
+  AI_HISTORY_LEGACY_PREFIX,
+  aiHistoryKey,
+  removeAiHistory,
+} from "./aiHistoryStorage.js";
 import {
   GRIOT_KEY,
   GRIOT_VOICE_KEY,
@@ -24,7 +30,6 @@ import {
   PRESETS_GRIOT,
   PRESETS_NORMAL,
   REQUEST_TIMEOUT_MS,
-  STORAGE_PREFIX,
   STORED_LIMIT,
 } from "./aiAssistantConfig.js";
 import {
@@ -40,7 +45,15 @@ import {
 import { useAiVoice } from "./useAiVoice.js";
 import { AiMessageItem } from "./AiMessageItem.jsx";
 
-export function AiAssistantTab({
+// userProfile ne contient pas l'identifiant du compte : il vient d'useApp().
+// La clé React repart d'un état vierge dès que le compte change.
+export function AiAssistantTab(props) {
+  const { id } = useApp();
+  return <AiAssistantSession key={id || "none"} {...props} userId={id} />;
+}
+
+function AiAssistantSession({
+  userId,
   userProfile,
   onPublishAction,
   onGenerateMedia,
@@ -58,12 +71,7 @@ export function AiAssistantTab({
   const [isGriot, setIsGriot] = useState(readGriotMode);
   const [griotVoice, setGriotVoice] = useState(readGriotVoice);
 
-  const baseKey = useMemo(
-    () =>
-      `${STORAGE_PREFIX}${userProfile?.id || userProfile?.user_id || "anon"}`,
-    [userProfile?.id, userProfile?.user_id]
-  );
-  const storageKey = isGriot ? `${baseKey}_griot` : baseKey;
+  const storageKey = aiHistoryKey(userId, isGriot);
 
   const [messages, setMessages] = useState(() =>
     loadStoredMessages(storageKey, displayName, isGriot)
@@ -115,6 +123,8 @@ export function AiAssistantTab({
 
   useEffect(() => {
     mountedRef.current = true;
+    // Propriétaire impossible à déterminer : on supprime l'ancien historique commun.
+    removeAiHistory(AI_HISTORY_LEGACY_PREFIX);
     return () => {
       mountedRef.current = false;
       requestIdRef.current += 1;
@@ -134,6 +144,7 @@ export function AiAssistantTab({
   /* ----- Persistance de la conversation ----- */
 
   useEffect(() => {
+    if (!storageKey) return;
     try {
       const toStore = messages.filter((m) => !m.isError).slice(-STORED_LIMIT);
       if (toStore.length <= 1) {
@@ -197,7 +208,7 @@ export function AiAssistantTab({
     setInput("");
     setMessages([makeWelcome(displayName, isGriot)]);
     try {
-      localStorage.removeItem(storageKey);
+      if (storageKey) localStorage.removeItem(storageKey);
     } catch {
       // Ignoré.
     }
@@ -230,14 +241,14 @@ export function AiAssistantTab({
     setIsGriot(next);
     setMessages(
       loadStoredMessages(
-        next ? `${baseKey}_griot` : baseKey,
+        aiHistoryKey(userId, next),
         displayName,
         next
       )
     );
   }, [
     isGriot,
-    baseKey,
+    userId,
     displayName,
     stopGeneration,
     stopSpeech,

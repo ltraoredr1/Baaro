@@ -103,6 +103,7 @@ export function makeWelcome(name, isGriot) {
 }
 
 export function loadStoredMessages(key, name, isGriot) {
+  if (!key) return [makeWelcome(name, isGriot)];
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return [makeWelcome(name, isGriot)];
