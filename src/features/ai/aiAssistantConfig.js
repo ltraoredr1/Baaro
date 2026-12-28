@@ -12,7 +12,7 @@ export const PRESETS_NORMAL = [
   { icon: MessageSquare, text: "Résume ce post en points clés" },
   { icon: Swords, text: "Prépare-moi un débat : arguments pour et contre" },
   { icon: Zap, text: "Aide-moi à répondre à un message difficile" },
-  { icon: ImageIcon, text: "Génère une image verticale pour ma story" },
+  { icon: ImageIcon, text: "Donne-moi une idée de story à filmer" },
   { icon: Coins, text: "Idée de publication engageante" },
 ];
 

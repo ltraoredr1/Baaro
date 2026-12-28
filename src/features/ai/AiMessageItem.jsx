@@ -12,6 +12,7 @@ import { COLORS } from "../../theme.js";
 import { GRIOT_FOLLOWUPS } from "./aiAssistantConfig.js";
 import { getSafeHttpUrl } from "./aiAssistantHelpers.js";
 import { RichText } from "./AiRichText.jsx";
+import { isGuideTab, tabLabel, ui } from "../guide/guideContent.js";
 
 export function AiMessageItem({
   message,
@@ -24,6 +25,8 @@ export function AiMessageItem({
   onSend,
   onGenerateMedia,
   onPublishAction,
+  onNavigate,
+  lang,
 }) {
   const isAssistant = message.role === "assistant";
   const showActions =
@@ -109,6 +112,21 @@ export function AiMessageItem({
             </div>
           )}
         </div>
+
+        {typeof onNavigate === "function" && message.tabs?.some(isGuideTab) && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {message.tabs.filter(isGuideTab).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => onNavigate(tab)}
+                className="px-2.5 py-1.5 rounded-full text-[12px] font-bold !bg-baaro-gold !text-baaro-bg transition-all active:scale-95"
+              >
+                {ui(lang).goTo} {tabLabel(tab, lang)} →
+              </button>
+            ))}
+          </div>
+        )}
 
         {message.isError && message.retryText && (
           <button

@@ -64,6 +64,8 @@ export default function FloatingAiAssistant({
   userProfile,
   onPublishAction,
   hidden = false,
+  activeTab,
+  onNavigate,
 }) {
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
@@ -224,6 +226,14 @@ export default function FloatingAiAssistant({
             userProfile={userProfile}
             onPublishAction={onPublishAction}
             prefill={prefill}
+            activeTab={activeTab}
+            onNavigate={
+              onNavigate &&
+              ((tab) => {
+                setOpen(false);
+                onNavigate(tab);
+              })
+            }
           />
         </div>
       </div>

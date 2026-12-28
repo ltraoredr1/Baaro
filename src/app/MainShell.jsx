@@ -807,6 +807,7 @@ export function MainShell() {
     assistant: {
       id,
       userProfile,
+      onNavigate: setActiveTab,
     },
 
     settings: {
@@ -1184,6 +1185,8 @@ export function MainShell() {
         <Suspense fallback={null}>
           <FloatingAiAssistant
             userProfile={userProfile}
+            activeTab={activeTab}
+            onNavigate={setActiveTab}
             hidden={activeTab === "assistant" || activeTab === "videos"}
           />
         </Suspense>

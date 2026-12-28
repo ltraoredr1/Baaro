@@ -226,12 +226,12 @@ export const STEPS = [
     keywords: ["ia", "ai", "assistant", "griot", "fa-baaro", "intelligence", "idée", "idee", "idea", "image"],
     fr: {
       title: "Assistant IA",
-      body: "Demande des idées de publications, des sujets de débat ou des images. Il existe aussi un mode Griot : Fa-Baaro, un sage malien qui répond par proverbes.",
+      body: "Demande des idées de publications, des sujets de débat ou des idées de stories. Il existe aussi un mode Griot : Fa-Baaro, un sage malien qui répond par proverbes.",
       tip: "Le bouton rond doré, en bas, ouvre l'assistant depuis n'importe quel écran.",
     },
     en: {
       title: "AI Assistant",
-      body: "Ask for post ideas, debate topics or images. There's also a Griot mode: Fa-Baaro, a Malian sage who answers with proverbs.",
+      body: "Ask for post ideas, debate topics or story ideas. There's also a Griot mode: Fa-Baaro, a Malian sage who answers with proverbs.",
       tip: "The round gold button at the bottom opens the assistant from any screen.",
     },
   },

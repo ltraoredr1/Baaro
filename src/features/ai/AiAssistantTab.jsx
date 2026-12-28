@@ -15,6 +15,7 @@ import { API_BASE } from "../../config.js";
 import { supabase } from "../../supabaseClient.js";
 import { useSettings } from "../../hooks/useSettings.js";
 import { useApp } from "../../contexts/AppContext.jsx";
+import { parseGuideReply } from "../guide/guideContent.js";
 import {
   AI_HISTORY_LEGACY_PREFIX,
   aiHistoryKey,
@@ -58,6 +59,8 @@ function AiAssistantSession({
   onPublishAction,
   onGenerateMedia,
   prefill,
+  activeTab,
+  onNavigate,
 }) {
   const { showToast, showPointsReward } = useToast();
   const { settings } = useSettings();
@@ -345,6 +348,8 @@ function AiAssistantSession({
               privacy_ai: settings.privacy_ai !== false,
               app: "BAARO",
               griot_voice: isGriot ? griotVoice : undefined,
+              current_tab: activeTab,
+              nav_buttons: typeof onNavigate === "function",
             },
           }),
           signal: controller.signal,
@@ -366,10 +371,10 @@ function AiAssistantSession({
 
         if (typeof data.provider === "string") setProvider(data.provider);
 
+        const { text, tabs } = parseGuideReply(data.reply);
         const replyText =
-          typeof data.reply === "string" && data.reply.trim()
-            ? data.reply.trim()
-            : "Voici une suggestion personnalisée.";
+          text ||
+          (tabs.length ? "Voici où aller :" : "Voici une suggestion personnalisée.");
 
         const imageUrl = getSafeHttpUrl(data.imageUrl);
         const assistantMsgId = `a_${Date.now()}_${requestId}`;
@@ -380,6 +385,7 @@ function AiAssistantSession({
             id: assistantMsgId,
             role: "assistant",
             text: replyText,
+            tabs,
             imageUrl,
             sources: Array.isArray(data.sources) ? data.sources : [],
             canPublish: true,
@@ -441,6 +447,8 @@ function AiAssistantSession({
       settings.lang,
       settings.ai_region,
       settings.privacy_ai,
+      activeTab,
+      onNavigate,
     ]
   );
 
@@ -619,6 +627,8 @@ function AiAssistantSession({
               onSend={handleSend}
               onGenerateMedia={onGenerateMedia}
               onPublishAction={onPublishAction}
+              onNavigate={onNavigate}
+              lang={settings.lang}
             />
           ))}
 
