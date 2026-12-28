@@ -690,6 +690,7 @@ export function MainShell() {
      ========================================================= */
   const tabProps = {
     innovation: { user_id: id },
+    pro: { user_id: id },
     feed: {
       id,
       user_id: id,
