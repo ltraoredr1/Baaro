@@ -50,9 +50,25 @@ export function extractTags(v) {
 export function recordWatch(video, ratio, userId = null) {
   if (!video) return;
   const r = clamp(Number(ratio) || 0, 0, 1);
-  if (r < 0.03) return;
   const p = loadProfile(userId);
   const before = p.seen[video.id];
+
+  // Un départ presque immédiat est un signal négatif, enregistré une seule fois.
+  if (r < 0.03) {
+    if (before == null) {
+      p.seen[video.id] = 0;
+      for (const t of extractTags(video)) {
+        p.tags[t] = clamp((p.tags[t] || 0) - 0.35, -2, 5);
+      }
+      if (video.author_id) {
+        const a = p.authors[video.author_id] || [0, 0];
+        p.authors[video.author_id] = [a[0] + 1, a[1]];
+      }
+      saveProfile(p, userId);
+    }
+    return;
+  }
+
   // Une vidéo revue n'ajoute que la progression : sinon les allers-retours gonflent les goûts.
   if (before == null || r > before) {
     p.seen[video.id] = r;
@@ -124,8 +140,10 @@ export function scoreVideo(v, p) {
       : 0.5;
   const ageH = (Date.now() - new Date(v.created_at).getTime()) / 36e5;
   const fresh = Math.max(0.2, Math.pow(0.5, (Number.isFinite(ageH) ? ageH : 0) / 48));
+  const followsAuthor =
+    Boolean(p.fav?.[v.author_id]) || Boolean(p.following?.has(String(v.author_id)));
   const score =
-    W.interest * clamp(interest + (p.fav?.[v.author_id] ? 0.2 : 0), 0, 1) + W.engagement * engagement + W.watch * watch +
+    W.interest * clamp(interest + (followsAuthor ? 0.2 : 0), 0, 1) + W.engagement * engagement + W.watch * watch +
     W.discovery * discoveryScore(v, p) + W.fresh * fresh;
   const seenRatio = p.seen[v.id];
   const repeatPenalty = seenRatio == null

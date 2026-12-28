@@ -574,9 +574,13 @@ export function useVideoFeed() {
         known.length === 0 && typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("video")
           : null;
+      const profile = loadProfile(user?.id);
+      profile.following = new Set(
+        (friends || []).map((friend) => String(friend.id))
+      );
       ids = [
         ...known,
-        ...rankForYou(fresh, { pinnedId: shared, profile: loadProfile(user?.id) }).map((v) => String(v.id)),
+        ...rankForYou(fresh, { pinnedId: shared, profile }).map((v) => String(v.id)),
       ];
     }
 
