@@ -152,13 +152,12 @@ export default function RecruiterTab({ user_id, onBack }) {
         application_deadline: form.application_deadline
           ? new Date(`${form.application_deadline}T23:59:59`).toISOString()
           : null,
-        status: "open",
       };
 
       let result;
       if (editing === "new") {
         result = await supabase.from("job_listings")
-          .insert({ ...payload, owner_id: user_id })
+          .insert({ ...payload, owner_id: user_id, status: "open" })
           .select("id").single();
       } else {
         result = await supabase.from("job_listings")
