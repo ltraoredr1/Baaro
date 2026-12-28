@@ -6,7 +6,7 @@ function isValidId(id) {
   return typeof id === "string"
     && id.length >= 1
     && id.length <= 200
-    && !/[\\u0000-\\u001f\\u007f]/.test(id);
+    && !/[\u0000-\u001f\u007f]/.test(id);
 }
 
 function generateId() {
