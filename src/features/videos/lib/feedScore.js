@@ -127,7 +127,12 @@ export function scoreVideo(v, p) {
   const score =
     W.interest * clamp(interest + (p.fav?.[v.author_id] ? 0.2 : 0), 0, 1) + W.engagement * engagement + W.watch * watch +
     W.discovery * discoveryScore(v, p) + W.fresh * fresh;
-  return p.seen[v.id] != null ? score / 5 : score; // déjà vue : rétrogradée
+  const seenRatio = p.seen[v.id];
+  const repeatPenalty = seenRatio == null
+    ? 1
+    : 1 - 0.9 * clamp(Number(seenRatio) || 0, 0, 1);
+
+  return score * repeatPenalty; // pénalité proportionnelle au visionnage déjà effectué
 }
 
 export function rankForYou(list, { pinnedId = null, profile = loadProfile() } = {}) {
