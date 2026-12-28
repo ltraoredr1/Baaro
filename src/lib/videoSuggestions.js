@@ -1,34 +1,67 @@
-/** Choix des vidéos à suggérer dans le fil de publications (fonctions pures). */
+/** Sélection des vidéos suggérées dans le fil BAARO. */
 
-/** Score : popularité récente. Les commentaires et « j'aime » comptent plus que les vues. */
-export function suggestionScore(video, now = Date.now()) {
-  const created = new Date(video?.created_at).getTime();
-  const ageHours = Number.isFinite(created) ? Math.max(0, (now - created) / 3_600_000) : 24 * 30;
-  const engagement =
-    (Number(video?.views) || 0) + (Number(video?.likes) || 0) * 4 + (Number(video?.comments_count) || 0) * 6 + 5;
-  return engagement / Math.pow(ageHours + 2, 1.1);
+function safeCount(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
 }
 
-/** Les `limit` meilleures vidéos, avec des créateurs différents si possible. */
-export function pickSuggestions(rows = [], { limit = 3, excludeIds = [], now = Date.now() } = {}) {
-  const excluded = new Set(excludeIds.map(String));
+/** Engagement qualitatif pondéré par la fraîcheur. */
+export function suggestionScore(video, now = Date.now()) {
+  const created = Date.parse(video?.created_at || "");
+  const ageHours = Number.isFinite(created)
+    ? Math.max(0, (now - created) / 3600000)
+    : 720;
+
+  const engagement =
+    Math.log1p(safeCount(video?.likes)) * 2.5 +
+    Math.log1p(safeCount(video?.comments_count)) * 3.5 +
+    Math.log1p(safeCount(video?.shares_count)) * 3 +
+    Math.log1p(safeCount(video?.saves_count)) * 3 +
+    Math.log1p(safeCount(video?.views)) * 0.25;
+
+  const score = (1 + engagement) / Math.pow(ageHours + 2, 0.85);
+  return Number.isFinite(score) ? score : 0;
+}
+
+/** Favorise les créateurs différents, puis complète si nécessaire. */
+export function pickSuggestions(
+  rows = [],
+  { limit = 3, excludeIds = [], now = Date.now() } = {}
+) {
+  const max = Math.max(0, Math.floor(Number(limit) || 0));
+  if (!max || !Array.isArray(rows)) return [];
+
+  const excluded = new Set((excludeIds || []).map(String));
+
   const ranked = rows
-    .filter((video) => video?.id && (video.video_url || video.thumbnail_url) && !excluded.has(String(video.id)))
-    .map((video) => ({ video, score: suggestionScore(video, now) }))
-    .sort((a, b) => b.score - a.score)
+    .filter((video) =>
+      video?.id &&
+      (video.video_url || video.thumbnail_url) &&
+      !excluded.has(String(video.id))
+    )
+    .map((video, index) => ({
+      video,
+      index,
+      score: suggestionScore(video, now)
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ video }) => video);
 
   const picked = [];
   const authors = new Set();
+
   for (const video of ranked) {
-    if (picked.length >= limit) break;
+    if (picked.length >= max) break;
     if (video.author_id && authors.has(video.author_id)) continue;
-    authors.add(video.author_id);
+
+    if (video.author_id) authors.add(video.author_id);
     picked.push(video);
   }
+
   for (const video of ranked) {
-    if (picked.length >= limit) break;
+    if (picked.length >= max) break;
     if (!picked.includes(video)) picked.push(video);
   }
+
   return picked;
 }

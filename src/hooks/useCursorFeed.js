@@ -89,9 +89,10 @@ export function useCursorFeed({ onError, authorId = null, scopeKey = null } = {}
         setPosts(rankingContext ? rankRows(page, rankingContext) : page);
       } else {
         // Seule la nouvelle page est classée : les posts déjà vus ne bougent pas
-        setPosts((previous) =>
-          mergeFeedRows(previous, rankingContext ? rankRows(rows, rankingContext) : rows)
-        );
+        setPosts((previous) => {
+          const merged = mergeFeedRows(previous, rows);
+          return rankingContext ? rankRows(merged, rankingContext) : merged;
+        });
       }
       cursorRef.current = nextCursor;
       setHasMore(Boolean(nextCursor));
