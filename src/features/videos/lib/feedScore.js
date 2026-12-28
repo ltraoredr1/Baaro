@@ -8,9 +8,15 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function loadProfile(userId = null) {
   try {
     const p = JSON.parse(localStorage.getItem(profileKey(userId)) || "{}");
-    return { tags: p.tags || {}, authors: p.authors || {}, seen: p.seen || {}, fav: p.fav || {} };
+    return {
+      tags: p.tags || {},
+      authors: p.authors || {},
+      seen: p.seen || {},
+      fav: p.fav || {},
+      bookmarks: p.bookmarks || {},
+    };
   } catch {
-    return { tags: {}, authors: {}, seen: {}, fav: {} };
+    return { tags: {}, authors: {}, seen: {}, fav: {}, bookmarks: {} };
   }
 }
 
@@ -19,7 +25,13 @@ function saveProfile(p, userId = null) {
     const top = (o, n) => Object.fromEntries(Object.entries(o).slice(-n));
     localStorage.setItem(
       profileKey(userId),
-      JSON.stringify({ tags: top(p.tags, 150), authors: top(p.authors, 200), seen: top(p.seen, 300), fav: top(p.fav || {}, 200) })
+      JSON.stringify({
+        tags: top(p.tags, 150),
+        authors: top(p.authors, 200),
+        seen: top(p.seen, 300),
+        fav: top(p.fav || {}, 200),
+        bookmarks: top(p.bookmarks || {}, 500),
+      })
     );
   } catch {
     /* stockage indisponible */
@@ -166,12 +178,25 @@ export function rankTrending(list, { profile = loadProfile() } = {}) {
 // rows = lignes video_bookmarks avec la vidéo jointe (author_id, title, description).
 export function recordBookmarks(rows, userId = null) {
   const p = loadProfile(userId);
+  p.bookmarks ||= {};
+
   for (const row of rows || []) {
     const v = row?.videos;
-    if (!v) continue;
-    for (const t of extractTags(v)) p.tags[t] = clamp((p.tags[t] || 0) + 1.5, -2, 5);
+    const bookmarkId = row?.video_id || v?.id;
+    if (!v || !bookmarkId) continue;
+
+    const key = String(bookmarkId);
+    if (p.bookmarks[key]) continue;
+
+    p.bookmarks[key] = Date.now();
+
+    for (const t of extractTags(v)) {
+      p.tags[t] = clamp((p.tags[t] || 0) + 1.5, -2, 5);
+    }
+
     if (v.author_id) p.fav[v.author_id] = 1;
   }
+
   saveProfile(p, userId);
 }
 
