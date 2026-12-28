@@ -149,6 +149,53 @@ export async function fetchMyPastStories(userId, opts = {}) {
 }
 
 /**
+ * Republie une story expirée en créant une nouvelle publication de 24 heures.
+ */
+export async function republishPastStory(storyId, userId) {
+  if (!storyId || !userId) throw new Error('Story ou utilisateur invalide.');
+
+  const publishAt = new Date();
+  const { data: story, error } = await supabase
+    .from('stories')
+    .select(COLUMNS)
+    .eq('id', storyId)
+    .eq('author_id', userId)
+    .lte('expires_at', publishAt.toISOString())
+    .is('deleted_at', null)
+    .maybeSingle();
+
+  if (error) throw friendlyError(error, 'Impossible de récupérer cette story.');
+  if (!story) throw new Error('Cette story est introuvable ou n’est plus disponible.');
+
+  const payload = {
+    author_id: userId,
+    media_type: story.media_type,
+    media_url: story.media_url,
+    caption: story.caption,
+    audio_url: story.audio_url,
+    audio_title: story.audio_title,
+    audio_artist: story.audio_artist,
+    audio_license: story.audio_license,
+    audio_source_url: story.audio_source_url,
+    poll: story.poll,
+    product: story.product,
+    background: story.background,
+    stickers: story.stickers || [],
+    visibility: story.visibility || 'public',
+    publish_at: publishAt.toISOString(),
+    expires_at: new Date(publishAt.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+  };
+
+  const requestId = globalThis.crypto?.randomUUID?.()
+    || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = Math.floor(Math.random() * 16);
+      return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+
+  return insertStories([payload], requestId);
+}
+
+/**
  * Compteurs en lot pour plusieurs stories (historique).
  * Utilise count exact par story pour rester correct sous RLS
  * (évite le sous-comptage d'un SELECT de lignes limité).

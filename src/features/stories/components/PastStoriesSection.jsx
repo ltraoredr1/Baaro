@@ -2,7 +2,7 @@ import { userError } from "../../../lib/userError.js";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { History, Eye, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
-import { fetchMyPastStories, fetchStoryCountsBatch } from '../api/storiesApi.js';
+import { fetchMyPastStories, fetchStoryCountsBatch, republishPastStory } from '../api/storiesApi.js';
 import { formatAbsoluteShort, formatRelativePast } from '../lib/storyTime.js';
 
 /**
@@ -17,6 +17,8 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
   const [error, setError] = useState('');
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [itemsUserId, setItemsUserId] = useState(null);
+  const [republishingId, setRepublishingId] = useState(null);
+  const [notice, setNotice] = useState('');
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -51,6 +53,23 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
       if (current === requestId.current) setLoading(false);
     }
   }, [userId]);
+
+  const republish = useCallback(async (story) => {
+    if (!userId || !story?.id || republishingId !== null) return;
+    setRepublishingId(story.id);
+    setError('');
+    setNotice('');
+    try {
+      await republishPastStory(story.id, userId);
+      setNotice('Story republiée pour 24 heures.');
+      await load();
+    } catch (e) {
+      console.error('[Stories] republish:', e);
+      setError(userError(e, 'Impossible de republier cette story.'));
+    } finally {
+      setRepublishingId(null);
+    }
+  }, [userId, republishingId, load]);
 
   useEffect(() => {
     requestId.current += 1;
@@ -92,6 +111,9 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
           )}
           {!loading && error && (
             <p className="text-sm text-red-300">{error}</p>
+          )}
+          {!loading && notice && (
+            <p className="text-sm text-emerald-400">{notice}</p>
           )}
           {!loading && !error && visibleItems.length === 0 && (
             <p className="text-sm !text-baaro-muted" >
@@ -142,6 +164,16 @@ export function PastStoriesSection({ userId, onOpenStory, onOpenInsights }) {
                       </span>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => republish(story)}
+                    disabled={republishingId !== null}
+                    className="text-[11px] font-semibold px-2 py-1.5 rounded-lg shrink-0 disabled:opacity-50 !text-baaro-gold"
+                    style={{ background: 'rgba(217,174,82,0.15)' }}
+                  >
+                    {republishingId === story.id ? 'Publication…' : 'Republier'}
+                  </button>
 
                   <button
                     type="button"
