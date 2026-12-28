@@ -1566,19 +1566,23 @@ export default async function handler(req, res) {
       ? "chat"
       : "live";
 
+  // Chat IA : garde-fou large par IP (des abonnés mobiles peuvent la partager),
+  // puis 20 requêtes par minute et par compte après authentification.
   const limit = await rateLimitAsync(req, {
-    key: rateKey,
-    max: rateKey === "chat" ? 20 : 30,
+    key: rateKey === "chat" ? "chat-ip" : rateKey,
+    max: rateKey === "chat" ? 120 : 30,
     windowMs: 60_000,
   });
 
-  if (!limit.ok) {
-    Object.entries(limit.headers || {}).forEach(([key, value]) => {
+  const refuse = (result) => {
+    Object.entries(result.headers || {}).forEach(([key, value]) => {
       res.setHeader(key, value);
     });
 
-    return res.status(limit.status).json(limit.body);
-  }
+    return res.status(result.status).json(result.body);
+  };
+
+  if (!limit.ok) return refuse(limit);
 
   let admin;
   let user;
@@ -1590,6 +1594,17 @@ export default async function handler(req, res) {
     return res.status(err.status || 500).json({
       error: err.message,
     });
+  }
+
+  if (rateKey === "chat") {
+    const userLimit = await rateLimitAsync(req, {
+      key: rateKey,
+      max: 20,
+      windowMs: 60_000,
+      identifier: user.id,
+    });
+
+    if (!userLimit.ok) return refuse(userLimit);
   }
 
   try {

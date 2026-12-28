@@ -159,9 +159,9 @@ function clientIp(req) {
   return getClientIp(req.headers);
 }
 
-function memoryLimit(req, { key, max = 20, windowMs = 60_000 }) {
-  const ip = clientIp(req);
-  const bucketKey = `${key}:${ip}`;
+function memoryLimit(req, { key, max = 20, windowMs = 60_000, subject }) {
+  const who = subject ? `u:${subject}` : clientIp(req);
+  const bucketKey = `${key}:${who}`;
   const now = Date.now();
 
   let bucket = store.get(bucketKey);
@@ -307,8 +307,10 @@ async function upstashCommand(url, token) {
 
 export async function rateLimitAsync(
   req,
-  { key, max = 20, windowMs = 60_000 } = {}
+  { key, max = 20, windowMs = 60_000, identifier } = {}
 ) {
+  // identifier : compteur par compte vérifié ; sinon compteur par adresse IP.
+  const subject = String(identifier || "").trim();
   const safeKey = String(key || "").trim();
 
   if (
@@ -343,6 +345,7 @@ export async function rateLimitAsync(
       key: safeKey,
       max,
       windowMs,
+      subject,
     });
   }
 
@@ -351,8 +354,8 @@ export async function rateLimitAsync(
 
   try {
     const { url, token } = getUpstashConfig();
-    const ip = clientIp(req);
-    const redisKey = `rl:${safeKey}:${ip}`;
+    const who = subject ? `u:${subject}` : clientIp(req);
+    const redisKey = `rl:${safeKey}:${who}`;
     const encodedKey = encodeURIComponent(redisKey);
 
     upstashStage = "INCR";
@@ -369,17 +372,18 @@ export async function rateLimitAsync(
     }
 
     /*
-     * L'expiration est rafraîchie à chaque requête.
-     * Cette stratégie prolonge l'expiration à chaque appel.
+     * Fenêtre fixe : NX ne pose l'expiration que si la clé n'en a pas.
+     * La rafraîchir à chaque requête bloquait sans fin une clé active.
      */
     upstashStage = "EXPIRE";
 
     const expiryResult = await upstashCommand(
-      `${url}/expire/${encodedKey}/${windowSec}`,
+      `${url}/expire/${encodedKey}/${windowSec}/NX`,
       token
     );
 
-    if (Number(expiryResult) !== 1) {
+    // 1 = expiration posée, 0 = déjà présente.
+    if (expiryResult !== 0 && expiryResult !== 1) {
       throw new Error("Expiration du compteur Upstash non confirmée.");
     }
 
@@ -447,6 +451,7 @@ export async function rateLimitAsync(
       key: safeKey,
       max,
       windowMs,
+      subject,
     });
   }
 }
