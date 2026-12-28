@@ -321,35 +321,26 @@ async function handleInfiniReachWebhook(req, res, authHeader) {
 
   const supabase = admin();
 
-  // Ajustez 'profiles' ou 'companies' selon la table exacte contenant vos numéros
+  // Les numéros sont conservés exclusivement dans profile_private.
   const { data: userProfile, error: searchError } = await supabase
-    .from('profiles') 
-    .select('id, phone')
+    .from('profile_private')
+    .select('user_id')
     .eq('phone', targetPhone)
     .maybeSingle();
 
   if (searchError) throw searchError;
 
   if (!userProfile) {
-    const { data: newUser, error: createError } = await supabase
-      .from('profiles')
-      .insert([{ phone: targetPhone, created_at: new Date().toISOString() }])
-      .select('id')
-      .single();
-
-    if (createError) throw createError;
-
     return res.status(200).json({
       received: true,
-      action: 'user_created',
-      userId: newUser.id,
+      action: 'user_not_found',
     });
   }
 
   return res.status(200).json({
     received: true,
     action: 'authenticated',
-    userId: userProfile.id,
+    userId: userProfile.user_id,
   });
 }
 

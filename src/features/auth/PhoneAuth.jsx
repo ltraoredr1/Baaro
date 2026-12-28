@@ -213,6 +213,14 @@ export default function PhoneAuth({ onAuthSuccess }) {
 
           if (updateError) throw updateError;
         }
+
+        const { error: privateError } = await supabase.rpc('update_my_private_profile', {
+          p_phone: normalizedPhone,
+          p_first_name: null,
+          p_last_name: null,
+          p_birth_date: null,
+        });
+        if (privateError) throw privateError;
         return;
       }
 
@@ -231,6 +239,14 @@ export default function PhoneAuth({ onAuthSuccess }) {
         });
 
       if (insertError) throw insertError;
+
+      const { error: privateError } = await supabase.rpc('update_my_private_profile', {
+        p_phone: normalizedPhone,
+        p_first_name: null,
+        p_last_name: null,
+        p_birth_date: null,
+      });
+      if (privateError) throw privateError;
     } catch (err) {
       console.error('[BAARO] Erreur de synchronisation du profil:', err);
     }
