@@ -305,6 +305,13 @@ const DEFAULT_AI_PROVIDER_CASCADE = [
 
 const AI_PROVIDER_TIMEOUT_MS = 12000;
 const LUMEN_TIMEOUT_MS_DEFAULT = 45000;
+// Délais totaux, secours compris : inférieurs à l'abandon côté application
+// (45 s pour l'assistant, 20 s pour le Guide).
+const AI_BUDGET_MS = 35000;
+const AI_GUIDE_BUDGET_MS = 17000;
+const AI_MIN_ATTEMPT_MS = 2000;
+// Lumen est lent : on garde toujours du temps pour un fournisseur de secours.
+const AI_FALLBACK_RESERVE_MS = 8000;
 const AI_ALLOWED_MODES = new Set(["chat", "cohost", "griot", "guide"]);
 const AI_MAX_REPLY_CHARS = 6000;
 
@@ -575,6 +582,9 @@ function resolveProvider(name) {
 
   if (!key) return null;
 
+  // Sans GEMINI_FALLBACK_MODEL, ce secours rappellerait le même modèle.
+  if (name === "gemini-fallback" && !cfg) return null;
+
   // Lumen n'a pas de valeur de secours : sans configuration complète
   // (clé + adresse), il est simplement ignoré.
   if (name === "lumen") {
@@ -656,7 +666,9 @@ async function invokeWithFallback({
   system,
   maxTokens,
   temperature,
+  budgetMs = AI_BUDGET_MS,
 }) {
+  const deadline = Date.now() + budgetMs;
   let lastError = null;
   const tried = [];
 
@@ -673,6 +685,16 @@ async function invokeWithFallback({
       continue;
     }
 
+    const remaining = deadline - Date.now();
+    if (remaining < AI_MIN_ATTEMPT_MS) break;
+
+    const allowed =
+      name === "lumen"
+        ? Math.max(AI_MIN_ATTEMPT_MS, remaining - AI_FALLBACK_RESERVE_MS)
+        : remaining;
+    const attemptMs = Math.min(timeoutFor(name), allowed);
+    const controller = new AbortController();
+
     tried.push(name);
 
     try {
@@ -683,8 +705,9 @@ async function invokeWithFallback({
           system,
           maxTokens,
           temperature,
+          signal: controller.signal,
         }),
-        timeoutFor(name),
+        attemptMs,
         name
       );
 
@@ -709,6 +732,8 @@ async function invokeWithFallback({
       };
     } catch (err) {
       lastError = err;
+      // Ferme la requête encore ouverte chez le fournisseur.
+      controller.abort();
 
       logWarn("chat", `provider ${name} failed`, {
         status: err?.status,
@@ -716,7 +741,10 @@ async function invokeWithFallback({
       });
 
       if (isRetryable(err)) {
-        safelyRecordFailure(name);
+        // Un essai écourté par le budget ne prouve pas une panne.
+        if (err?.status !== 408 || attemptMs >= timeoutFor(name)) {
+          safelyRecordFailure(name);
+        }
         continue;
       }
 
@@ -993,6 +1021,7 @@ async function handleAiGateway(req, res, admin, user) {
       maxTokens,
       // IA : réponses précises. Griotte : un peu plus de liberté de style.
       temperature: mode === "griot" ? 0.5 : 0.2,
+      budgetMs: mode === "guide" ? AI_GUIDE_BUDGET_MS : AI_BUDGET_MS,
     });
 
     const latency = Date.now() - start;

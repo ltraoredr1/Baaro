@@ -53,6 +53,7 @@ export async function callOpenAICompatible({
   system,
   maxTokens,
   temperature,
+  signal,
 }) {
   const isGemini = String(base || "").includes(
     "generativelanguage.googleapis.com"
@@ -116,6 +117,7 @@ export async function callOpenAICompatible({
 
     const response = await fetch(url, {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -202,6 +204,7 @@ export async function callOpenAICompatible({
     try {
       const response = await fetch(url, {
         method: "POST",
+        signal,
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,
@@ -257,6 +260,9 @@ export async function callOpenAICompatible({
       }
     } catch (error) {
       lastError = error;
+
+      // Délai dépassé : ne pas enchaîner sur un autre modèle.
+      if (signal?.aborted) throw error;
 
       if (
         error.status === 401 ||
