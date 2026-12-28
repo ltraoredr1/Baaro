@@ -16,6 +16,7 @@ import { dispatchDatabaseNotifications } from './_lib/notification-dispatch.js';
 import { processDueStories } from './social.js';
 import { getR2 } from './media.js';
 import { purgeChatMedia } from './_lib/chat-media-purge.js';
+import { CINETPAY_CHECK_URL, parseCinetPayNotification, readCinetPayCheck } from "./_lib/cinetpay-checkout.js";
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -531,22 +532,24 @@ async function verifyPayPalSignature(req, event) {
 
 async function markPaymentFailed(supabase, paymentRef) {
   const ref = String(paymentRef || '');
+  let error = null;
   if (ref.startsWith('checkout_')) {
-    await supabase
+    ({ error } = await supabase
       .from('monetization_checkout_intents')
       .update({ status: 'failed', updated_at: new Date().toISOString() })
       .eq('id', ref.slice('checkout_'.length))
-      .in('status', ['pending', 'processing']);
+      .in('status', ['pending', 'processing']));
   } else if (ref.startsWith('order_')) {
     const match = ref.match(/^order_([0-9a-f-]{36})_/i);
     if (match) {
-      await supabase
+      ({ error } = await supabase
         .from('orders')
         .update({ payment_status: 'failed', updated_at: new Date().toISOString() })
         .eq('id', match[1])
-        .eq('payment_status', 'pending');
+        .eq('payment_status', 'pending'));
     }
   }
+  if (error) throw error;
 }
 
 async function handlePayPalWebhook(req, res) {
@@ -733,122 +736,72 @@ async function handleCinetPayWebhook(req, res) {
     return res.status(503).json({ code: 'CINETPAY_NOT_CONFIGURED', message: 'CinetPay non configuré.' });
   }
 
-  let body = req.body;
-  if (Buffer.isBuffer(body) || typeof body === 'string') {
-    try {
-      body = JSON.parse(body.toString());
-    } catch {
-      body = {};
-    }
-  }
-  if (!body || Object.keys(body).length === 0) {
-    const raw = await readRawBody(req);
-    try {
-      body = JSON.parse(raw.toString());
-    } catch {
-      body = {};
-    }
+  let body = parseCinetPayNotification(req.body);
+  if (Object.keys(body).length === 0) {
+    body = parseCinetPayNotification(await readRawBody(req));
   }
 
-  const { cpm_trans_id, cpm_status } = body;
-  if (!String(cpm_trans_id || '').trim()) {
+  // La référence BAARO est le transaction_id envoyé à l'initialisation.
+  const transactionId = String(body.cpm_trans_id || '').trim();
+  if (!transactionId) {
     return res.status(400).json({ code: 'TRANSACTION_ID_MANQUANT', message: 'Identifiant de transaction manquant.' });
   }
+  if (body.cpm_site_id && String(body.cpm_site_id).trim() !== String(CINETPAY_SITE_ID).trim()) {
+    return res.status(400).json({ code: 'SITE_ID_INVALIDE', message: 'Site CinetPay invalide.' });
+  }
 
-  const verifyResponse = await fetch('https://api-check.cinetpay.com/v2/', {
+  const verifyResponse = await fetch(CINETPAY_CHECK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       apikey: CINETPAY_API_KEY,
       site_id: CINETPAY_SITE_ID,
-      transaction_id: cpm_trans_id,
+      transaction_id: transactionId,
     }),
+    signal: AbortSignal.timeout(15000),
   });
+  const check = readCinetPayCheck(await verifyResponse.json().catch(() => ({})));
+  const supabase = admin();
 
-  const verifyData = await verifyResponse.json().catch(() => ({}));
-  const verifiedSiteId = String(verifyData.data?.cpm_site_id || '').trim();
-  if (!verifiedSiteId || verifiedSiteId !== String(CINETPAY_SITE_ID).trim()) {
-    return res.status(400).json({ code: 'SITE_ID_INVALIDE', message: 'Site CinetPay invalide.' });
-  }
-
-  const verifiedStatus = String(verifyData.data?.status || '').toUpperCase();
-  if (verifyData.code === '00' && verifiedStatus === 'REFUSED') {
-    const verifiedCustom = verifyData.data?.cpm_custom;
-    try {
-      const parsed = typeof verifiedCustom === 'string' ? JSON.parse(verifiedCustom) : verifiedCustom;
-      if (parsed?.checkoutIntentId) {
-        const { error } = await admin()
-          .from('monetization_checkout_intents')
-          .update({ status: 'failed', updated_at: new Date().toISOString() })
-          .eq('id', parsed.checkoutIntentId)
-          .in('status', ['pending', 'processing']);
-        if (error) throw error;
-      }
-    } catch (error) {
-      logWarn('payment-webhook', 'Verified CinetPay refusal could not be recorded', {
-        provider: 'cinetpay',
-        transactionId: String(cpm_trans_id).slice(0, 120),
-        reason: String(error?.message || 'unknown').slice(0, 120),
-      });
-      return res.status(500).json({ code: '01', message: 'Mise à jour du paiement impossible' });
-    }
+  if (check.refused) {
+    await markPaymentFailed(supabase, transactionId);
     return res.status(200).json({ code: '00', message: 'Paiement refusé confirmé' });
   }
-
-  if (verifyData.code !== '00' || verifyData.data?.status !== 'ACCEPTED') {
-    logWarn('payment-webhook', 'CinetPay verification rejected', {
+  if (!check.accepted) {
+    logWarn('payment-webhook', 'CinetPay payment not accepted', {
       provider: 'cinetpay',
-      transactionId: String(cpm_trans_id).slice(0, 120),
-      providerCode: verifyData.code || 'unknown',
+      transactionId: transactionId.slice(0, 120),
+      status: check.status || 'unknown',
     });
-    // cpm_status provient de l'appelant et ne constitue pas une preuve.
-    // Garder le checkout payable tant qu'un échec terminal n'est pas confirmé
-    // explicitement par la réponse de vérification CinetPay.
-    if (cpm_status && cpm_status !== 'ACCEPTED') {
-      return res.status(200).json({ code: '00', message: 'Webhook reçu, statut non accepté' });
-    }
-    return res.status(400).json({ code: '01', message: 'Verification echouee' });
+    // Non 200 : CinetPay pourra notifier à nouveau.
+    return res.status(400).json({ code: '01', message: 'Paiement non confirmé' });
   }
 
-  const supabase = admin();
+  // Empreinte limitée aux champs stables : une nouvelle notification reste valable.
   const claim = await claimWebhookEvent(supabase, {
     provider: 'cinetpay',
-    eventId: cpm_trans_id,
-    rawBody: Buffer.from(JSON.stringify(verifyData.data || body)),
+    eventId: transactionId,
+    rawBody: Buffer.from(JSON.stringify([transactionId, check.amount, check.currency])),
   });
   if (claim.duplicate) return res.status(claim.processing ? 409 : 200).json({ code: '00', message: 'Webhook déjà traité', duplicate: true, processing: Boolean(claim.processing) });
 
-  const amountPaid = majorToMinor(parseFloat(verifyData.data.cpm_amount), 'XOF');
-  const rawCustom = verifyData.data.cpm_custom;
-
-  let userId = rawCustom;
-  let kind = 'topup';
-  let paymentRef = cpm_trans_id;
-
+  const kind = inferKind(transactionId);
   try {
-    const parsed = JSON.parse(rawCustom);
-    if (parsed && typeof parsed === 'object') {
-      userId = parsed.userId || userId;
-      kind = parsed.kind || kind;
-      paymentRef = parsed.paymentRef || paymentRef;
-    }
-  } catch {
-    /* ancien format */
+    await fulfillPayment(supabase, {
+      paymentRef: transactionId,
+      kind,
+      provider: 'cinetpay',
+      amount: majorToMinor(check.amount, check.currency),
+      currency: check.currency,
+      cpmTransId: transactionId,
+    });
+    await completeWebhookEvent(supabase, 'cinetpay', transactionId);
+  } catch (error) {
+    await failWebhookEvent(supabase, 'cinetpay', transactionId, error);
+    throw error;
   }
 
-  await fulfillPayment(supabase, {
-    paymentRef,
-    kind,
-    userId,
-    provider: 'cinetpay',
-    amount: amountPaid,
-    currency: 'XOF',
-    cpmTransId: cpm_trans_id,
-  });
-
-  await completeWebhookEvent(supabase, 'cinetpay', cpm_trans_id);
-
-  return res.status(200).json({ code: '00', message: 'Webhook traite', kind, paymentRef });
+  return res.status(200).json({ code: '00', message: 'Webhook traite', kind, paymentRef: transactionId });
 }
 
 function majorToMinor(amount, currency = 'XOF') {

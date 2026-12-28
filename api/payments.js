@@ -11,6 +11,7 @@ import {
   createCheckoutSession,
   mapStripeError,
 } from "./_shared.js";
+import { CINETPAY_PAYMENT_URL, cinetPayDescription } from "./_lib/cinetpay-checkout.js";
 
 // --- ENV ---
 const CINETPAY_API_KEY = process.env.CINETPAY_API_KEY || "";
@@ -340,19 +341,20 @@ async function createCinetPayPayment({ user, payment, channel }) {
     amount: minorToMajor(payment.amount, payment.currency),
     currency: "XOF",
     channels: channel || "ALL",
-    description: payment.description,
-    client_name: user.user_metadata?.full_name || user.email || "BAARO",
-    client_email: user.email,
+    description: cinetPayDescription(payment.description),
+    customer_name: user.user_metadata?.full_name || "BAARO",
+    customer_surname: user.user_metadata?.full_name || "BAARO",
+    customer_email: user.email,
     notify_url: `${getPublicAppUrl()}/api/webhooks`,
     return_url: paymentReturnUrl(payment.paymentRef),
-    cpm_custom: JSON.stringify({
+    metadata: JSON.stringify({
       userId: user.id,
       kind: payment.kind,
       paymentRef: payment.paymentRef,
     }),
   };
 
-  const response = await fetch("https://api.cinetpay.com/v2/payment", {
+  const response = await fetch(CINETPAY_PAYMENT_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -360,7 +362,8 @@ async function createCinetPayPayment({ user, payment, channel }) {
 
   const result = await response.json().catch(() => ({}));
 
-  if (!response.ok || result.code !== "00") {
+  // L'initialisation réussie répond "201" (CREATED).
+  if (!response.ok || !["201", "00"].includes(String(result.code))) {
     return {
       error: result.description || "Erreur CinetPay.",
       status: 502,

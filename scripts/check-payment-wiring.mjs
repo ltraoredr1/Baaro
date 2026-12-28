@@ -25,7 +25,7 @@ const checks = [
   [apiPayments.includes("company_subscriptions"), "company subscription amount is server-resolved"],
   [apiPayments.includes("orders"), "order amount is server-resolved"],
   [apiPayments.includes("createCheckoutSession"), "Stripe checkout is wired"],
-  [apiPayments.includes("api.cinetpay.com/v2/payment"), "CinetPay initialization is wired"],
+  [apiPayments.includes("CINETPAY_PAYMENT_URL"), "CinetPay initialization is wired"],
   [provider.includes("/api/payments"), "frontend uses payment endpoint"],
   [provider.includes("checkout_intent_id"), "frontend can pay monetization checkout intents"],
   [webhooks.includes("fulfill_monetization_checkout"), "webhooks settle monetization checkouts"],
