@@ -123,8 +123,8 @@ export function StoriesTab({ id, onOpenProfile, onOpenProduct, onNavigateFuture 
     if (s.author_id === id) {
       data.loadCounts(s.id);
     } else if (id) {
-      data.markSeen(s.id);
-      await recordStoryView(s.id, id);
+      const recorded = await recordStoryView(s.id, id);
+      if (recorded) data.markSeen(s.id);
     }
   });
   viewerRef.current = viewer;

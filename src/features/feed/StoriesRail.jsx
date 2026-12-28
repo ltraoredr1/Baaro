@@ -24,10 +24,10 @@ export function StoriesRail({ id, onOpenProfile }) {
   const stories = data.stories || [];
   const groups = useMemo(() => orderForViewing(groupStoriesByAuthor(stories)), [stories]);
   const viewerStories = useMemo(() => flattenStoryGroups(groups), [groups]);
-  const viewer = useStoryViewer(viewerStories, (story) => {
+  const viewer = useStoryViewer(viewerStories, async (story) => {
     if (id && story?.id && story.author_id !== id) {
-      data.markSeen(story.id);
-      recordStoryView(story.id, id);
+      const recorded = await recordStoryView(story.id, id);
+      if (recorded) data.markSeen(story.id);
     }
   });
   const actions = useStoryActions({
