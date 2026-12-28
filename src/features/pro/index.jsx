@@ -3,6 +3,7 @@ import { BriefcaseBusiness, GraduationCap, MapPin, Save, ShieldCheck, Sparkles }
 import { supabase } from "../../supabaseClient.js";
 import { COLORS } from "../../theme.js";
 import JobsTab from "./JobsTab.jsx";
+import RecruiterTab from "./RecruiterTab.jsx";
 
 const EMPTY = {
   headline: "",
@@ -19,6 +20,7 @@ export default function BaaroProTab({ user_id }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [showJobs, setShowJobs] = useState(false);
+  const [showRecruiter, setShowRecruiter] = useState(false);
 
   const load = useCallback(async () => {
     if (!user_id) {
@@ -129,6 +131,7 @@ export default function BaaroProTab({ user_id }) {
   }
 
   if (showJobs) return <JobsTab user_id={user_id} onBack={() => setShowJobs(false)} />;
+  if (showRecruiter) return <RecruiterTab user_id={user_id} onBack={() => setShowRecruiter(false)} />;
 
   const fieldClass = "w-full rounded-xl border px-3 py-3 text-sm outline-none";
   const fieldStyle = {
@@ -145,6 +148,15 @@ export default function BaaroProTab({ user_id }) {
         <span>
           <span className="block font-bold" style={{ color: COLORS.ivory }}>Découvrir les offres d’emploi</span>
           <span className="mt-1 block text-xs" style={{ color: COLORS.muted }}>Rechercher un poste et envoyer une candidature</span>
+        </span>
+        <BriefcaseBusiness size={22} style={{ color: COLORS.gold }}/>
+      </button>
+      <button type="button" onClick={() => setShowRecruiter(true)}
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left"
+        style={{ background: COLORS.surface, borderColor: COLORS.border }}>
+        <span>
+          <span className="block font-bold" style={{ color: COLORS.ivory }}>Espace recruteur</span>
+          <span className="mt-1 block text-xs" style={{ color: COLORS.muted }}>Publier des offres et gérer les candidatures</span>
         </span>
         <BriefcaseBusiness size={22} style={{ color: COLORS.gold }}/>
       </button>
