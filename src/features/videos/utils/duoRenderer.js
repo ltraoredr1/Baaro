@@ -75,6 +75,8 @@ export async function startDuoRecording({
   let outputStream;
   let audioSource;
   let microphoneSource;
+  let sourceGain;
+  let microphoneGain;
   let destination;
 
   let onSourceEnd = null;
@@ -89,6 +91,8 @@ export async function startDuoRecording({
     try {
       audioSource?.disconnect();
       microphoneSource?.disconnect();
+      sourceGain?.disconnect();
+      microphoneGain?.disconnect();
       destination?.disconnect?.();
     } catch {}
     canvasStream?.getTracks().forEach((track) => track.stop());
@@ -118,6 +122,8 @@ export async function startDuoRecording({
     }
 
     draw();
+    // Laisse le premier dessin être effectué avant le contrôle CORS.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
 
     // Détecte les restrictions CORS avant de lancer l'enregistrement.
     try {
@@ -155,8 +161,8 @@ export async function startDuoRecording({
     );
     destination = audioContext.createMediaStreamDestination();
 
-    const sourceGain = audioContext.createGain();
-    const microphoneGain = audioContext.createGain();
+    sourceGain = audioContext.createGain();
+    microphoneGain = audioContext.createGain();
     sourceGain.gain.value = sourceMuted ? 0 : 0.8;
     microphoneGain.gain.value = 1;
 
@@ -177,10 +183,19 @@ export async function startDuoRecording({
     await sourceVideo.play();
 
     const types = getSupportedRecorderTypes(window.MediaRecorder, EXPORT_TYPES);
-    // MP4 d'abord : lisible partout, y compris sur iPhone.
-    const picked = createRecorderWithFallback(outputStream, window.MediaRecorder, types, {
-      videoBitsPerSecond: 3500000,
-    });
+    // MP4 d'abord ; si aucun type n'est annoncé, laisser le navigateur choisir.
+    const recorderOptions = { videoBitsPerSecond: 3500000 };
+    const picked = types.length
+      ? createRecorderWithFallback(
+          outputStream,
+          window.MediaRecorder,
+          types,
+          recorderOptions,
+        )
+      : {
+          recorder: new window.MediaRecorder(outputStream, recorderOptions),
+          mimeType: "",
+        };
     recorder = picked.recorder;
     const mimeType = picked.mimeType;
 
