@@ -1,9 +1,16 @@
-import { pickRecorderMime } from "./videoRenderer.js";
+import { EXPORT_TYPES } from "./videoRenderer.js";
+import { createRecorderWithFallback, getSupportedRecorderTypes } from "./mediaRecorderFallback.js";
+
+// Un élément vidéo ne peut être branché qu'une fois : on garde le branchement
+// pour pouvoir réessayer après un échec.
+let sharedAudio = null;
+const sources = new WeakMap();
 
 export async function startDuoRecording({
   sourceVideo,
   cameraVideo,
   cameraStream,
+  sourceMuted = false,
   onRecorded,
   onError,
 }) {
@@ -69,10 +76,15 @@ export async function startDuoRecording({
   let microphoneSource;
   let destination;
 
+  let onSourceEnd = null;
+  let onHidden = null;
+
   const cleanup = async () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     sourceVideo.pause();
+    if (onSourceEnd) sourceVideo.removeEventListener("ended", onSourceEnd);
+    if (onHidden) document.removeEventListener("visibilitychange", onHidden);
     try {
       audioSource?.disconnect();
       microphoneSource?.disconnect();
@@ -80,9 +92,6 @@ export async function startDuoRecording({
     } catch {}
     canvasStream?.getTracks().forEach((track) => track.stop());
     outputStream?.getTracks().forEach((track) => track.stop());
-    if (audioContext && audioContext.state !== "closed") {
-      await audioContext.close().catch(() => {});
-    }
   };
 
   try {
@@ -126,7 +135,8 @@ export async function startDuoRecording({
       throw new Error("Le mélange audio n'est pas pris en charge.");
     }
 
-    audioContext = new AudioContextClass();
+    if (!sharedAudio || sharedAudio.state === "closed") sharedAudio = new AudioContextClass();
+    audioContext = sharedAudio;
     await audioContext.resume();
 
     const audioTracks = cameraStream.getAudioTracks();
@@ -134,7 +144,11 @@ export async function startDuoRecording({
       throw new Error("Le microphone n'est pas disponible.");
     }
 
-    audioSource = audioContext.createMediaElementSource(sourceVideo);
+    audioSource = sources.get(sourceVideo);
+    if (!audioSource) {
+      audioSource = audioContext.createMediaElementSource(sourceVideo);
+      sources.set(sourceVideo, audioSource);
+    }
     microphoneSource = audioContext.createMediaStreamSource(
       new MediaStream(audioTracks),
     );
@@ -142,12 +156,14 @@ export async function startDuoRecording({
 
     const sourceGain = audioContext.createGain();
     const microphoneGain = audioContext.createGain();
-    sourceGain.gain.value = 0.8;
+    sourceGain.gain.value = sourceMuted ? 0 : 0.8;
     microphoneGain.gain.value = 1;
 
     audioSource.connect(sourceGain);
     microphoneSource.connect(microphoneGain);
     sourceGain.connect(destination);
+    // On entend la source en filmant, pour réagir en rythme.
+    sourceGain.connect(audioContext.destination);
     microphoneGain.connect(destination);
 
     destination.stream.getAudioTracks().forEach((track) => {
@@ -155,15 +171,17 @@ export async function startDuoRecording({
     });
 
     sourceVideo.muted = false;
-    sourceVideo.loop = true;
+    sourceVideo.loop = false;
     sourceVideo.currentTime = 0;
     await sourceVideo.play();
 
-    const mimeType = pickRecorderMime();
-    recorder = new MediaRecorder(
-      outputStream,
-      mimeType ? { mimeType, videoBitsPerSecond: 3500000 } : undefined,
-    );
+    const types = getSupportedRecorderTypes(window.MediaRecorder, EXPORT_TYPES);
+    // MP4 d'abord : lisible partout, y compris sur iPhone.
+    const picked = createRecorderWithFallback(outputStream, window.MediaRecorder, types, {
+      videoBitsPerSecond: 3500000,
+    });
+    recorder = picked.recorder;
+    const mimeType = picked.mimeType;
 
     const chunks = [];
     recorder.ondataavailable = (event) => {
@@ -182,12 +200,12 @@ export async function startDuoRecording({
 
         if (blob.size) {
           const ext = type.includes("mp4") ? "mp4" : "webm";
-          onRecorded?.(
-            new File([blob], `baaro-duo-${Date.now()}.${ext}`, {
-              type,
-              lastModified: Date.now(),
-            }),
-          );
+          const file = new File([blob], `baaro-duo-${Date.now()}.${ext}`, {
+            type,
+            lastModified: Date.now(),
+          });
+          file._duo = true;
+          onRecorded?.(file);
         } else {
           onError?.("Aucun fichier Duo n'a été créé.");
         }
@@ -196,6 +214,17 @@ export async function startDuoRecording({
     };
 
     recorder.start(1000);
+
+    // Fin de la source, ou appli mise de côté : on garde ce qui est filmé.
+    const stopNow = () => {
+      if (recorder.state === "recording") recorder.stop();
+    };
+    onSourceEnd = stopNow;
+    onHidden = () => {
+      if (document.hidden) stopNow();
+    };
+    sourceVideo.addEventListener("ended", onSourceEnd);
+    document.addEventListener("visibilitychange", onHidden);
 
     return {
       stop() {

@@ -61,7 +61,6 @@ export default function CameraOverlay({ camera, filter }) {
               crossOrigin="anonymous"
               playsInline
               preload="auto"
-              loop
               className="h-full w-full object-cover"
             />
           )}

@@ -8,6 +8,8 @@ import { EXPORT_TYPES } from "./videoRenderer.js";
 export const STITCH_SECONDS = 5;
 export const STITCH_LENGTHS = [3, 5, 10, 15];
 const MAX_CLIP_SECONDS = 180;
+const FADE_SECONDS = 0.4;
+const TITLE_SECONDS = 2;
 
 const cancelled = () => new Error("Envoi annulé.");
 
@@ -66,7 +68,46 @@ const draw = (ctx, video, credit = "") => {
 };
 
 // Lit une partie jusqu'à `end` (ou la fin) en la recopiant sur le canvas.
-const playPart = (ctx, video, end, signal, onTime, credit) =>
+// Fondu au noir d'entrée de la suite, puis son titre pendant deux secondes.
+const drawIntro = (ctx, time, title) => {
+  ctx.save();
+  if (time < FADE_SECONDS) {
+    ctx.fillStyle = `rgba(0,0,0,${1 - time / FADE_SECONDS})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+  if (title && time < TITLE_SECONDS) {
+    ctx.globalAlpha = Math.min(1, (TITLE_SECONDS - time) / 0.5);
+    ctx.font = "900 52px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#fff";
+    ctx.fillText(title, CANVAS_W / 2, CANVAS_H * 0.22, CANVAS_W - 72);
+  }
+  ctx.restore();
+};
+
+// Fondu au noir sur la dernière image de l'extrait.
+const fadeOut = (ctx) =>
+  new Promise((resolve) => {
+    const frame = document.createElement("canvas");
+    frame.width = CANVAS_W;
+    frame.height = CANVAS_H;
+    frame.getContext("2d").drawImage(ctx.canvas, 0, 0);
+    const from = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - from) / (FADE_SECONDS * 1000));
+      ctx.drawImage(frame, 0, 0);
+      ctx.fillStyle = `rgba(0,0,0,${k})`;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      if (k >= 1 || document.hidden) return resolve();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+const playPart = (ctx, video, end, signal, onTime, credit, title) =>
   new Promise((resolve, reject) => {
     let raf = 0;
     let last = -1;
@@ -86,6 +127,7 @@ const playPart = (ctx, video, end, signal, onTime, credit) =>
       if (signal?.aborted) return onAbort();
       draw(ctx, video, credit);
       const time = video.currentTime;
+      if (title !== undefined) drawIntro(ctx, time, title);
       onTime?.(time);
       if (video.ended || time >= end) return finish();
       if (time !== last) {
@@ -102,7 +144,7 @@ const playPart = (ctx, video, end, signal, onTime, credit) =>
     raf = requestAnimationFrame(tick);
   });
 
-const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, credit, clipUrl, types, onProgress, signal }) => {
+const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, credit, title, clipUrl, types, onProgress, signal }) => {
   const canvas = document.createElement("canvas");
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -166,14 +208,16 @@ const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, credit, clip
     credit);
     const firstSeconds = Math.max(0, source.currentTime - start);
 
+    await fadeOut(ctx);
     // Pause pendant le démarrage de la suite : aucune image figée au raccord.
     recorder.pause();
     await clip.play();
     draw(ctx, clip);
+    drawIntro(ctx, clip.currentTime, title);
     recorder.resume();
     await playPart(ctx, clip, MAX_CLIP_SECONDS, signal, (t) =>
       onProgress?.(Math.min(1, (length + t) / total)),
-    );
+    "", String(title || "").trim());
 
     recorder.stop();
     await stopped;
@@ -187,7 +231,7 @@ const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, credit, clip
     const ext = type.includes("mp4") ? "mp4" : "webm";
     const out = new File([blob], `baaro-stitch-${Date.now()}.${ext}`, { type, lastModified: Date.now() });
     // Le fichier enregistré n'annonce pas toujours sa durée : on la garde ici.
-    out._seconds = Math.round(firstSeconds + clip.currentTime);
+    out._seconds = Math.round(firstSeconds + FADE_SECONDS + clip.currentTime);
     return out;
   } finally {
     if (recorder && recorder.state !== "inactive") {

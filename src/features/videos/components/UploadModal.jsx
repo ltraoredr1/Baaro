@@ -299,6 +299,14 @@ export default function UploadModal({
                     className="w-full accent-cyan-300"
                   />
                 )}
+                <input
+                  value={collab.stitchTitle || ""}
+                  maxLength={40}
+                  disabled={locked}
+                  onChange={(e) => creator.setStitchTitle?.(e.target.value)}
+                  placeholder="Titre de ta suite (facultatif)"
+                  className="w-full rounded-xl bg-white/10 px-3 py-2 text-sm outline-none"
+                />
                 {creator.stitchPreviewUrl && (
                   <video src={creator.stitchPreviewUrl} controls playsInline className="max-h-[50dvh] w-full rounded-xl bg-black" />
                 )}

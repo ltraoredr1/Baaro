@@ -28,6 +28,7 @@ import { TipButton } from "../../../components/TipButton.jsx";
 import VideoPollWidget from "./VideoPollWidget.jsx";
 import VideoProductWidget from "./VideoProductWidget.jsx";
 import CollabBadge from "./CollabBadge.jsx";
+import RemixSheet from "./RemixSheet.jsx";
 import { baaroLogo } from "../constants.js";
 import { feedImageUrl, avatarUrl } from "../../../lib/mediaUrl.js";
 import {
@@ -117,6 +118,7 @@ export default function VideoCard({
   const [translationOpen, setTranslationOpen] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [remixOpen, setRemixOpen] = useState(false);
   // Le menu se ferme dès que la vidéo n'est plus à l'écran.
   useEffect(() => {
     if (!isActive) {
@@ -559,6 +561,7 @@ export default function VideoCard({
       )}
 
       <CollabBadge video={video} />
+      {remixOpen && <RemixSheet video={video} isOwner={isOwner} onClose={() => setRemixOpen(false)} />}
 
       {video.is_repost && (
         <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 text-[11px] font-black flex items-center gap-1.5"
@@ -833,6 +836,16 @@ export default function VideoCard({
                 >
                   <Music2 size={18} /> Utiliser ce son
                 </button>
+                {!isImage && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMoreOpen(false); setRemixOpen(true); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
+                  >
+                    <UsersRound size={18} /> {isOwner ? "Stitch et Duo : voir et régler" : "Voir les Stitch et Duo"}
+                  </button>
+                )}
                 {isOwner && (
                   <button
                     type="button"

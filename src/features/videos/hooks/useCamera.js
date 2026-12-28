@@ -158,6 +158,7 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
           sourceVideo,
           cameraVideo: cameraVideoRef.current,
           cameraStream: stream,
+          sourceMuted: !!collab.sourceMuted,
           onRecorded: (file) => {
             duoRecorderRef.current = null;
             if (suppressRecordingRef.current) return;

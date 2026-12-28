@@ -21,6 +21,7 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
         sourceCredit: video.profiles?.handle
           ? `@${String(video.profiles.handle).replace(/^@/, "")}`
           : video.profiles?.display_name || "",
+        stitchTitle: "",
         stitchStartMs: 0,
         stitchEndMs: 5000,
       };
@@ -38,6 +39,7 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
       if (!video?.id) return;
       const payload = {
         mode: "duo",
+        sourceMuted: !!video.mute_original,
         sourceVideoId: video.id,
         sourceTitle: video.title,
         sourceUrl: video.video_url,
@@ -80,6 +82,10 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
     );
   };
 
+  const setStitchTitle = (stitchTitle) => {
+    setCollab((prev) => (prev?.mode === "stitch" ? { ...prev, stitchTitle } : prev));
+  };
+
   const clearCollab = () => setCollab(null);
 
   return {
@@ -89,6 +95,7 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
     startDuo,
     startReply,
     setStitchRange,
+    setStitchTitle,
     clearCollab,
   };
 }

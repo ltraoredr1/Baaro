@@ -202,6 +202,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
       const output = result.file;
 
       if (file._filterBaked) output._filterBaked = true;
+      if (file._duo) output._duo = true;
 
       optimizedFiles.push(output);
       optimizedSize += output.size;
@@ -230,6 +231,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     ...creator,
     handleFileSelected,
     setStitchRange: videoCollabActions.setStitchRange,
+    setStitchTitle: videoCollabActions.setStitchTitle,
   };
 
   // La caméra est initialisée après openUpload pour mémoriser la position.

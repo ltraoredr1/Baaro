@@ -623,6 +623,7 @@ export function useVideoCreator({
     collab?.sourceVideoId,
     collab?.stitchStartMs,
     collab?.stitchEndMs,
+    collab?.stitchTitle,
     filter?.anyActive && !generated
       ? [filter.spec, filter.face?.active ? filter.face.resolved : null]
       : null,
@@ -668,6 +669,7 @@ export function useVideoCreator({
           endMs: collab.stitchEndMs,
           sourceMuted: !!muted,
           credit: collab.sourceCredit,
+          title: collab.stitchTitle,
           signal,
           onProgress,
         });
@@ -833,6 +835,9 @@ export function useVideoCreator({
               `L’auteur n’autorise pas le ${collab.mode === "duo" ? "Duo" : "Stitch"} de cette vidéo.`,
             );
           }
+        }
+        if (collab?.mode === "duo" && !file._duo) {
+          throw new Error("Pour un Duo, filme avec la caméra de BAARO à côté de la vidéo.");
         }
         if (collab?.mode === "stitch" && selectedFiles.length !== 1) {
           throw new Error("Le Stitch accepte une seule vidéo à la fois.");
