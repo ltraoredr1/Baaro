@@ -29,6 +29,7 @@ import { insertStory } from "../../stories/api/storiesApi.js";
 import { computeStoryExpiry } from "../../stories/lib/buildStoryPayloads.js";
 import { callSocial } from "../../../lib/notifyInteraction.js";
 import { clearSeriesCache } from "./useSeriesParts.js";
+import { renderStitch } from "../utils/stitchRenderer.js";
 import { renderVideoWithFilter } from "../utils/filterRender.js";
 import {
   makePhotoDrawer,
@@ -106,6 +107,7 @@ export function useVideoCreator({
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [filterRendering, setFilterRendering] = useState(false);
+  const [stitching, setStitching] = useState(false);
   // Étapes d'une publication : "uploading" (envoi du fichier) → "creating" (ligne vidéo)
   // → "metadata" (hashtags, réponse) → "done" (entièrement finalisée). null = au repos.
   const [publishStage, setPublishStage] = useState(null);
@@ -696,7 +698,27 @@ export function useVideoCreator({
         uploadAbortRef.current = controller;
         if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
 
-        const durationPromise =
+        // Vérifié avant tout envoi : l'auteur peut refuser le Duo ou le Stitch.
+        let origin = null;
+        if ((collab?.mode === "stitch" || collab?.mode === "duo") && collab.sourceVideoId) {
+          const { data } = await supabase
+            .from("videos")
+            .select("author_id, allow_remix, allow_duet, mute_original")
+            .eq("id", collab.sourceVideoId)
+            .maybeSingle();
+          origin = data;
+          const allowed = collab.mode === "duo" ? data?.allow_duet : data?.allow_remix;
+          if (data && data.author_id !== user.id && allowed === false) {
+            throw new Error(
+              `L’auteur n’autorise pas le ${collab.mode === "duo" ? "Duo" : "Stitch"} de cette vidéo.`,
+            );
+          }
+        }
+        if (collab?.mode === "stitch" && selectedFiles.length !== 1) {
+          throw new Error("Le Stitch accepte une seule vidéo à la fois.");
+        }
+
+        let durationPromise =
           generated && selectedFiles.length === 1
             ? Promise.resolve(formatTime(generatedSeconds))
             : readDuration(file).catch(() => "00:00");
@@ -725,6 +747,26 @@ export function useVideoCreator({
           } finally {
             setFilterRendering(false);
           }
+        }
+
+        // Stitch : l'extrait source est placé avant la vidéo publiée.
+        if (collab?.mode === "stitch" && collab.sourceUrl) {
+          if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
+          setStitching(true);
+          try {
+            fileToSend = await renderStitch({
+              file: fileToSend,
+              sourceUrl: collab.sourceUrl,
+              startMs: collab.stitchStartMs,
+              endMs: collab.stitchEndMs,
+              sourceMuted: !!origin?.mute_original,
+              signal: controller.signal,
+              onProgress: (p) => setUploadProgress(base + Math.round(p * slice * 0.5)),
+            });
+          } finally {
+            setStitching(false);
+          }
+          durationPromise = Promise.resolve(formatTime(fileToSend._seconds));
         }
 
         if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
@@ -1152,6 +1194,7 @@ export function useVideoCreator({
     uploading,
     uploadProgress,
     filterRendering,
+    stitching,
     publishStage,
     fileInputRef,
     photoInputRef,

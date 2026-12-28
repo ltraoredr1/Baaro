@@ -4,6 +4,7 @@ import { Leaf, X, BarChart3, ShoppingBag, Plus } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
 import { COLORS } from "../../../theme.js";
 import CameraOverlay from "./CameraOverlay.jsx";
+import { STITCH_SECONDS } from "../utils/stitchRenderer.js";
 import CreatorPanel from "./CreatorPanel.jsx";
 import SoundPicker from "./SoundPicker.jsx";
 import UploadPreview from "./UploadPreview.jsx";
@@ -54,6 +55,7 @@ export default function UploadModal({
   } = creator;
 
   const [showPollForm, setShowPollForm] = useState(false);
+  const [sourceSeconds, setSourceSeconds] = useState(0);
   const studioPollAutoOpened = useRef(false);
   const [showProductForm, setShowProductForm] = useState(false);
   const [pollQuestion, setPollQuestion] = useState("");
@@ -244,14 +246,37 @@ export default function UploadModal({
           {collab?.mode && (collab.mode === "duo" || collab.mode === "stitch") && (
             <div className="flex items-center gap-3 rounded-2xl border border-violet-300/20 bg-violet-400/[0.08] p-3">
               {collab.sourceUrl ? (
-                <video src={collab.sourceUrl} poster={collab.sourceThumb || undefined} muted playsInline preload="metadata" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                <video crossOrigin="anonymous" onLoadedMetadata={(e) => setSourceSeconds(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} src={collab.sourceUrl} poster={collab.sourceThumb || undefined} muted playsInline preload="metadata" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
               ) : (
                 <div className="h-16 w-16 shrink-0 rounded-xl bg-white/10" />
               )}
               <div className="min-w-0">
                 <p className="text-xs font-black text-violet-200">{collab.mode === "duo" ? "Duo" : "Stitch"} avec cette vidéo</p>
                 <p className="mt-1 truncate text-[12px] text-white/60">{collab.sourceTitle || "Vidéo source"}</p>
-                {collab.mode === "stitch" && <p className="mt-1 text-[11px] text-cyan-200">Extrait source : 0 à 5 secondes</p>}
+                {collab.mode === "stitch" && (
+                  <>
+                    <p className="mt-1 text-[11px] text-cyan-200">
+                      Extrait source : {Math.round((collab.stitchStartMs || 0) / 1000)} à {Math.round((collab.stitchEndMs || 5000) / 1000)} secondes
+                    </p>
+                    {sourceSeconds > STITCH_SECONDS + 1 && (
+                      <input
+                        type="range"
+                        min="0"
+                        max={Math.floor(sourceSeconds - STITCH_SECONDS)}
+                        step="1"
+                        value={Math.round((collab.stitchStartMs || 0) / 1000)}
+                        disabled={uploading}
+                        aria-label="Début de l'extrait"
+                        onChange={(e) => {
+                          const start = Number(e.target.value) * 1000;
+                          creator.setStitchRange?.(start, start + STITCH_SECONDS * 1000);
+                        }}
+                        className="mt-1 w-full accent-cyan-300"
+                      />
+                    )}
+                    <p className="mt-1 text-[11px] text-white/50">Il sera placé avant ta vidéo à la publication.</p>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -639,7 +664,7 @@ export default function UploadModal({
           {uploading && (
             <div>
               <div className="flex justify-between text-xs mb-2">
-                <span>{creator.filterRendering ? "Application du filtre…" : "Publication…"}</span>
+                <span>{creator.stitching ? "Montage du Stitch…" : creator.filterRendering ? "Application du filtre…" : "Publication…"}</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="h-2 rounded-full bg-white/10 overflow-hidden">

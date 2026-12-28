@@ -18,7 +18,7 @@ export const pickRecorderMime = () => {
 };
 
 // Vidéos créées (photos, texte) : MP4 H.264 d'abord, lisible partout, y compris sur iPhone.
-const EXPORT_TYPES = [
+export const EXPORT_TYPES = [
   "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
   "video/mp4;codecs=avc1.4D401F,mp4a.40.2",
   "video/webm;codecs=vp9,opus",

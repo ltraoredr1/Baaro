@@ -20,19 +20,11 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
         sourceThumb: video.thumbnail_url,
         stitchStartMs: 0,
         stitchEndMs: 5000,
-        sound: video.sound_id
-          ? {
-              id: video.sound_id,
-              title: video.sound_title || "Son original",
-              audio_url: video.sound_url || video.video_url,
-            }
-          : null,
       };
       setCollab(payload);
-      if (payload.sound && soundPicker?.chooseSound) {
-        soundPicker.chooseSound(payload.sound);
-      }
-      showToast("Stitch : choisis ton extrait puis filme la suite", "info");
+      // Le son de l'extrait est intégré au montage : aucun son ajouté par-dessus.
+      soundPicker?.chooseSound?.(null);
+      showToast("Stitch : choisis l'extrait, puis filme ta suite", "info");
       onOpenComposer?.(payload);
     },
     [onOpenComposer, soundPicker, showToast],

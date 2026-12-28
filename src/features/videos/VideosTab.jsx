@@ -226,7 +226,11 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     creatorRef.current.handleFileSelected(optimizedFiles);
   };
 
-  const creatorForModal = { ...creator, handleFileSelected };
+  const creatorForModal = {
+    ...creator,
+    handleFileSelected,
+    setStitchRange: videoCollabActions.setStitchRange,
+  };
 
   // La caméra est initialisée après openUpload pour mémoriser la position.
 
