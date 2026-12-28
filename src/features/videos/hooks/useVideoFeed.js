@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabaseClient.js";
 import { useSocial } from "../../../hooks/useSocial.js";
 import { isMissingColumn } from "../utils/videosApi.js";
-import { rankForYou, rankTrending, recordBookmarks, syncWatchHistory } from "../lib/feedScore.js";
+import { loadProfile, rankForYou, rankTrending, recordBookmarks, syncWatchHistory } from "../lib/feedScore.js";
 
 const PAGE_SIZE = 8;
 
@@ -270,8 +270,8 @@ export function useVideoFeed() {
                 .limit(60);
 
               if (!savedError && !watchedError) {
-                recordBookmarks(saved);
-                syncWatchHistory(watched);
+                recordBookmarks(saved, userId);
+                syncWatchHistory(watched, userId);
                 try {
                   localStorage.setItem(syncKey, String(Date.now()));
                 } catch {}
@@ -558,7 +558,8 @@ export function useVideoFeed() {
       const known = trendingOrderRef.current.filter((id) => byId.has(id));
       const knownSet = new Set(known);
       const fresh = list.filter((v) => !knownSet.has(String(v.id)));
-      trendingOrderRef.current = [...known, ...rankTrending(fresh).map((v) => String(v.id))];
+      const profile = loadProfile(user?.id);
+      trendingOrderRef.current = [...known, ...rankTrending(fresh, { profile }).map((v) => String(v.id))];
       return trendingOrderRef.current.map((id) => byId.get(id));
     }
 
@@ -575,13 +576,13 @@ export function useVideoFeed() {
           : null;
       ids = [
         ...known,
-        ...rankForYou(fresh, { pinnedId: shared }).map((v) => String(v.id)),
+        ...rankForYou(fresh, { pinnedId: shared, profile: loadProfile(user?.id) }).map((v) => String(v.id)),
       ];
     }
 
     forYouOrderRef.current = ids;
     return ids.map((id) => byId.get(id));
-  }, [videos, mode, profileRevision, friends]);
+  }, [videos, mode, profileRevision, friends, user?.id]);
 
   return {
     videos,

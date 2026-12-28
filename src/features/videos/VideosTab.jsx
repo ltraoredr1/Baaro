@@ -461,6 +461,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   // Toujours la dernière valeur, utilisable dans les écouteurs d'événements.
   const activeIdRef = useRef(null);
   activeIdRef.current = activeId;
+  const userIdRef = useRef(user?.id || null);
+  userIdRef.current = user?.id || null;
 
   const mutedRef = useRef(playback.muted);
   mutedRef.current = playback.muted;
@@ -493,7 +495,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     const video = visibleVideosRef.current.find(
       (v) => String(v.id) === String(prev)
     );
-    if (video) recordWatch(video, playback.maxRatioRef.current[String(prev)]);
+    if (video) recordWatch(video, playback.maxRatioRef.current[String(prev)], userIdRef.current);
   }, [activeId]);
 
   // La dernière vidéo regardée compte aussi quand on quitte l'écran ou l'application.
@@ -501,7 +503,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
     const flush = () => {
       const id = String(activeIdForPublishRef.current);
       const video = visibleVideosRef.current.find((v) => String(v.id) === id);
-      if (video) recordWatch(video, playback.maxRatioRef.current[id]);
+      if (video) recordWatch(video, playback.maxRatioRef.current[id], userIdRef.current);
     };
     const onHidden = () => { if (document.hidden) flush(); };
     document.addEventListener("visibilitychange", onHidden);

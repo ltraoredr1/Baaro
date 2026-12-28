@@ -1,24 +1,24 @@
 import { supabase } from "../../../supabaseClient.js";
 
 // Classement « Pour toi ». Profil local, synchronisé avec Supabase (video_watch_events).
-const KEY = "baaro:feed-profile:v1";
+const profileKey = (userId) => `baaro:feed-profile:v1:${userId ? String(userId) : "guest"}`;
 const W = { interest: 0.3, engagement: 0.2, watch: 0.25, discovery: 0.1, fresh: 0.15 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-export function loadProfile() {
+export function loadProfile(userId = null) {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const p = JSON.parse(localStorage.getItem(profileKey(userId)) || "{}");
     return { tags: p.tags || {}, authors: p.authors || {}, seen: p.seen || {}, fav: p.fav || {} };
   } catch {
     return { tags: {}, authors: {}, seen: {}, fav: {} };
   }
 }
 
-function saveProfile(p) {
+function saveProfile(p, userId = null) {
   try {
     const top = (o, n) => Object.fromEntries(Object.entries(o).slice(-n));
     localStorage.setItem(
-      KEY,
+      profileKey(userId),
       JSON.stringify({ tags: top(p.tags, 150), authors: top(p.authors, 200), seen: top(p.seen, 300), fav: top(p.fav || {}, 200) })
     );
   } catch {
@@ -35,11 +35,11 @@ export function extractTags(v) {
 }
 
 // À appeler quand l'utilisateur quitte une vidéo (ratio = part regardée, 0..1).
-export function recordWatch(video, ratio) {
+export function recordWatch(video, ratio, userId = null) {
   if (!video) return;
   const r = clamp(Number(ratio) || 0, 0, 1);
   if (r < 0.03) return;
-  const p = loadProfile();
+  const p = loadProfile(userId);
   const before = p.seen[video.id];
   // Une vidéo revue n'ajoute que la progression : sinon les allers-retours gonflent les goûts.
   if (before == null || r > before) {
@@ -48,11 +48,11 @@ export function recordWatch(video, ratio) {
     for (const t of extractTags(video)) p.tags[t] = clamp((p.tags[t] || 0) + delta, -2, 5);
     const a = p.authors[video.author_id] || [0, 0];
     p.authors[video.author_id] = before == null ? [a[0] + 1, a[1] + r] : [a[0], a[1] + r - before];
-    saveProfile(p);
+    saveProfile(p, userId);
   }
   // Écriture réseau seulement si la part regardée progresse,
   // ou après 10 minutes sur cet appareil.
-  const syncKey = `baaro:video-watch-sync:${video.id}`;
+  const syncKey = `baaro:video-watch-sync:${userId ? String(userId) : "guest"}:${video.id}`;
   const stamp = `${Date.now()}:${r}`;
 
   try {
@@ -164,21 +164,21 @@ export function rankTrending(list, { profile = loadProfile() } = {}) {
 
 // Vidéos enregistrées par l'utilisateur : signal d'intérêt fort.
 // rows = lignes video_bookmarks avec la vidéo jointe (author_id, title, description).
-export function recordBookmarks(rows) {
-  const p = loadProfile();
+export function recordBookmarks(rows, userId = null) {
+  const p = loadProfile(userId);
   for (const row of rows || []) {
     const v = row?.videos;
     if (!v) continue;
     for (const t of extractTags(v)) p.tags[t] = clamp((p.tags[t] || 0) + 1.5, -2, 5);
     if (v.author_id) p.fav[v.author_id] = 1;
   }
-  saveProfile(p);
+  saveProfile(p, userId);
 }
 
 // Historique de visionnage venant du serveur (autre appareil, cache vidé).
 // Les vidéos déjà connues localement sont ignorées : pas de double comptage.
-export function syncWatchHistory(rows) {
-  const p = loadProfile();
+export function syncWatchHistory(rows, userId = null) {
+  const p = loadProfile(userId);
   for (const row of rows || []) {
     const v = row?.videos;
     if (!v || p.seen[row.video_id] != null) continue;
@@ -190,5 +190,5 @@ export function syncWatchHistory(rows) {
       p.authors[v.author_id] = [a[0] + 1, a[1] + r];
     }
   }
-  saveProfile(p);
+  saveProfile(p, userId);
 }
