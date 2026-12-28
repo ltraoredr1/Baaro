@@ -37,7 +37,7 @@ export default function VideoSuggestions({ userId = null }) {
     (async () => {
       let query = supabase
         .from("videos")
-        .select("id, title, video_url, thumbnail_url, duration, views, likes, comments_count, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)")
+        .select("id, title, video_url, thumbnail_url, duration, views, likes, comments_count, shares_count, saves_count, created_at, author_id, profiles:author_id(display_name, handle, avatar_url)")
         .not("video_url", "is", null)
         .order("created_at", { ascending: false })
         .limit(40);
