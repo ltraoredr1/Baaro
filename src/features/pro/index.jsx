@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BriefcaseBusiness, GraduationCap, MapPin, Save, ShieldCheck, Sparkles } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
 import { COLORS } from "../../theme.js";
+import JobsTab from "./JobsTab.jsx";
 
 const EMPTY = {
   headline: "",
@@ -17,6 +18,7 @@ export default function BaaroProTab({ user_id }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [showJobs, setShowJobs] = useState(false);
 
   const load = useCallback(async () => {
     if (!user_id) {
@@ -126,6 +128,8 @@ export default function BaaroProTab({ user_id }) {
     }
   }
 
+  if (showJobs) return <JobsTab user_id={user_id} onBack={() => setShowJobs(false)} />;
+
   const fieldClass = "w-full rounded-xl border px-3 py-3 text-sm outline-none";
   const fieldStyle = {
     background: COLORS.surface2,
@@ -135,6 +139,15 @@ export default function BaaroProTab({ user_id }) {
 
   return (
     <main className="mx-auto max-w-4xl space-y-5 px-1 pb-28">
+      <button type="button" onClick={() => setShowJobs(true)}
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left"
+        style={{ background: COLORS.surface, borderColor: COLORS.border }}>
+        <span>
+          <span className="block font-bold" style={{ color: COLORS.ivory }}>Découvrir les offres d’emploi</span>
+          <span className="mt-1 block text-xs" style={{ color: COLORS.muted }}>Rechercher un poste et envoyer une candidature</span>
+        </span>
+        <BriefcaseBusiness size={22} style={{ color: COLORS.gold }}/>
+      </button>
       <header className="overflow-hidden rounded-3xl border p-5 sm:p-7"
         style={{ background: `linear-gradient(135deg, ${COLORS.surface}, ${COLORS.background})`, borderColor: COLORS.border }}>
         <div className="flex items-center gap-3">
