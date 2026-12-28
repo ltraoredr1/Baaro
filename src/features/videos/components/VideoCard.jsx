@@ -39,6 +39,7 @@ import {
   stopCastSync,
 } from "../lib/videoCasting.js";
 import { formatCount, formatViews, formatPublished, formatPublishedFull } from "../utils/format.js";
+import { useTranslation } from "react-i18next";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i;
 
@@ -70,6 +71,7 @@ export default function VideoCard({
   onVideoWidgetRequestHandled,
   onMenuOpenChange,
 }) {
+  const { t: tr } = useTranslation();
   const {
     videoRefs,
     audioRefs,
@@ -552,9 +554,9 @@ export default function VideoCard({
         >
           <div>
             <div className="text-5xl mb-4">⚠️</div>
-            <p className="font-black text-lg">Vidéo indisponible</p>
+            <p className="font-black text-lg">{tr('ui.video_indisponible')}</p>
             <p className="text-xs text-white/50 mt-2 mb-5">
-              Le fichier n&apos;a pas pu être lu.
+              {tr('ui.le_fichier_n_a_pas_pu_etre_lu')}
             </p>
             <button
               type="button"
@@ -573,14 +575,14 @@ export default function VideoCard({
               className="px-5 py-2.5 rounded-xl font-bold !bg-baaro-gold"
               style={{ color: "var(--baaro-bg, #0B1220)" }}
             >
-              Réessayer
+              {tr('ui.reessayer')}
             </button>
           </div>
         </div>
       )}
 
       {!isImage && isActive && isPlaying && buffering && !videoErrors[video.id] && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" role="status" aria-label="Chargement">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" role="status" aria-label={tr('ui.chargement_2')}>
           <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-white" />
         </div>
       )}
@@ -645,7 +647,7 @@ export default function VideoCard({
           onClick={() => setCaptionOpen((open) => !open)}
           className="block w-full text-left rounded-lg py-0.5"
           aria-expanded={captionOpen}
-          aria-label={captionOpen ? "Réduire la légende" : "Lire la légende complète"}
+          aria-label={captionOpen ? tr('ui.reduire_la_legende') : tr('ui.lire_la_legende_complete')}
         >
           <p className={`text-xs sm:text-sm font-medium leading-snug break-words ${
             captionOpen
@@ -656,7 +658,7 @@ export default function VideoCard({
           </p>
           {caption.length > 90 && (
             <span className="mt-0.5 inline-block text-[10px] font-semibold text-white/75">
-              {captionOpen ? "Voir moins" : "Voir plus"}
+              {captionOpen ? tr('ui.voir_moins') : tr('ui.voir_plus')}
             </span>
           )}
         </button>
@@ -667,7 +669,7 @@ export default function VideoCard({
           className="mt-1 inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-white/90 border border-white/20"
           aria-expanded={detailsOpen}
         >
-          {detailsOpen ? "Moins d’infos −" : "Plus d’infos +"}
+          {detailsOpen ? tr('ui.moins_dinfos') : tr('ui.plus_dinfos')}
         </button>
 
         {detailsOpen && (
@@ -715,7 +717,7 @@ export default function VideoCard({
               <span className="truncate">
                 {sound
                   ? `${sound.title}${sound.artist ? ` · ${sound.artist}` : ""}`
-                  : "Son original"}
+                  : tr('ui.son_original')}
               </span>
             </div>
 
@@ -746,7 +748,7 @@ export default function VideoCard({
           type="button"
           onClick={() => handleLike?.(video.id)}
           className="flex flex-col items-center"
-          aria-label="J'aime"
+          aria-label={tr('ui.j_aime_2')}
         >
           <span
             className={`h-9 w-9 rounded-full flex items-center justify-center ${
@@ -769,7 +771,7 @@ export default function VideoCard({
           type="button"
           onClick={() => openComments(video.id)}
           className="flex flex-col items-center"
-          aria-label="Commentaires"
+          aria-label={tr('ui.commentaires')}
         >
           <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
             <MessageCircle size={19} />
@@ -783,12 +785,12 @@ export default function VideoCard({
           type="button"
           onClick={() => handleRepost(video)}
           className="flex flex-col items-center"
-          aria-label="Reposter"
+          aria-label={tr('ui.reposter')}
         >
           <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
             <Repeat2 size={19} />
           </span>
-          <span className="text-[10px] font-black mt-0.5">Reposter</span>
+          <span className="text-[10px] font-black mt-0.5">{tr('ui.reposter')}</span>
         </button>
 
         <div className="relative">
@@ -796,7 +798,7 @@ export default function VideoCard({
             type="button"
             onClick={() => (onShareToUser ? setShareMenuOpen((open) => !open) : handleShare(video))}
             className="flex flex-col items-center"
-            aria-label="Partager"
+            aria-label={tr('ui.partager')}
             aria-haspopup={onShareToUser ? "menu" : undefined}
             aria-expanded={onShareToUser ? shareMenuOpen : undefined}
           >
@@ -807,7 +809,7 @@ export default function VideoCard({
                 <Share2 size={19} />
               )}
             </span>
-            <span className="text-[10px] font-black mt-0.5">Partager</span>
+            <span className="text-[10px] font-black mt-0.5">{tr('ui.partager')}</span>
           </button>
           {shareMenuOpen && (
             <div
@@ -821,7 +823,7 @@ export default function VideoCard({
                 onClick={() => { setShareMenuOpen(false); onShareToUser(video); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
               >
-                <Send size={18} /> Envoyer à un membre
+                <Send size={18} /> {tr('ui.envoyer_a_un_membre')}
               </button>
               <button
                 type="button"
@@ -829,7 +831,7 @@ export default function VideoCard({
                 onClick={() => { setShareMenuOpen(false); handleShare(video); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
               >
-                <Share2 size={18} /> Partager le lien
+                <Share2 size={18} /> {tr('ui.partager_le_lien')}
               </button>
             </div>
           )}
@@ -846,14 +848,14 @@ export default function VideoCard({
               type="button"
               onClick={() => setMoreOpen((open) => !open)}
               className="flex flex-col items-center"
-              aria-label="Plus d’actions"
+              aria-label={tr('ui.plus_dactions')}
               aria-haspopup="menu"
               aria-expanded={moreOpen}
             >
               <span className="h-9 w-9 rounded-full bg-transparent active:bg-white/15 flex items-center justify-center">
                 <MoreHorizontal size={19} />
               </span>
-              <span className="text-[10px] font-black mt-0.5">Plus</span>
+              <span className="text-[10px] font-black mt-0.5">{tr('ui.plus')}</span>
             </button>
             {moreOpen && (
               <div
@@ -867,7 +869,7 @@ export default function VideoCard({
                   onClick={() => { setMoreOpen(false); onUseSound?.(video, sound); }}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                 >
-                  <Music2 size={18} /> Utiliser ce son
+                  <Music2 size={18} /> {tr('ui.utiliser_ce_son')}
                 </button>
                 {!isImage && (
                   <button
@@ -876,7 +878,7 @@ export default function VideoCard({
                     onClick={() => { setMoreOpen(false); setRemixOpen(true); }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                   >
-                    <UsersRound size={18} /> {isOwner ? "Stitch et Duo : voir et régler" : "Voir les Stitch et Duo"}
+                    <UsersRound size={18} /> {isOwner ? tr('ui.stitch_et_duo_voir_et_regler') : tr('ui.voir_les_stitch_et_duo')}
                   </button>
                 )}
                 {isOwner && (
@@ -886,7 +888,7 @@ export default function VideoCard({
                     onClick={() => { setMoreOpen(false); onShowViewers?.(video.id); }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                   >
-                    <Eye size={18} /> Voir les spectateurs
+                    <Eye size={18} /> {tr('ui.voir_les_spectateurs')}
                   </button>
                 )}
                 {!isImage && (
@@ -898,7 +900,7 @@ export default function VideoCard({
                       onClick={() => { setMoreOpen(false); startDuo?.(video); }}
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                     >
-                      <UsersRound size={18} /> Faire un Duo
+                      <UsersRound size={18} /> {tr('ui.faire_un_duo')}
                     </button>
                     )}
                     {(isOwner || video.allow_remix !== false) && (
@@ -908,7 +910,7 @@ export default function VideoCard({
                       onClick={() => { setMoreOpen(false); startStitch?.(video); }}
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                     >
-                      <Scissors size={18} /> Faire un Stitch
+                      <Scissors size={18} /> {tr('ui.faire_un_stitch')}
                     </button>
                     )}
                     <button
@@ -917,7 +919,7 @@ export default function VideoCard({
                       onClick={() => { setMoreOpen(false); toggleFullscreen(video.id); }}
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                     >
-                      <Expand size={18} /> Plein écran
+                      <Expand size={18} /> {tr('ui.plein_ecran')}
                     </button>
                   </>
                 )}
@@ -928,7 +930,7 @@ export default function VideoCard({
                     onClick={() => { setMoreOpen(false); handleAirPlay(); }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                   >
-                    <Radio size={18} /> Diffuser (AirPlay)
+                    <Radio size={18} /> {tr('ui.diffuser_airplay')}
                   </button>
                 )}
                 {onDownload && (isOwner || video.allow_download === true) && (
@@ -938,7 +940,7 @@ export default function VideoCard({
                     onClick={() => { setMoreOpen(false); onDownload(video, { isImage, sound }); }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15"
                   >
-                    <Download size={18} /> Télécharger
+                    <Download size={18} /> {tr('ui.telecharger')}
                   </button>
                 )}
                 {isOwner && handleStory && (
@@ -949,7 +951,7 @@ export default function VideoCard({
                     onClick={() => { setMoreOpen(false); handleStory(video, { isImage }); }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold active:bg-white/15 disabled:opacity-50"
                   >
-                    <PlusCircle size={18} /> Publier en story
+                    <PlusCircle size={18} /> {tr('ui.publier_en_story')}
                   </button>
                 )}
               </div>
@@ -1009,7 +1011,7 @@ export default function VideoCard({
               type="button"
               onClick={() => toggleMute()}
               className="h-7 w-7 rounded-full flex items-center justify-center"
-              aria-label={muted ? "Activer le son" : "Couper le son"}
+              aria-label={muted ? tr('ui.activer_le_son') : tr('ui.couper_le_son')}
             >
               {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             </button>

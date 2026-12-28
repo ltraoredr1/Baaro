@@ -52,6 +52,7 @@ import { EngagementList } from "../../components/EngagementList.jsx";
 import { Bell, Search, Gauge, Leaf, History, BarChart3, Users,
   Trash2,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const IMAGE_DURATION_MS = 6000;
 
@@ -77,6 +78,7 @@ const isTypingTarget = (target) => {
 };
 
 export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch, onOpenNotifications, notificationCount = 0, initialHashtag, onHashtagOpened }) {
+  const { t: tr } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
   const feed = useVideoFeed();
 
@@ -1292,8 +1294,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               type="button"
               onClick={onOpenSearch}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md transition hover:bg-black/65 active:scale-95"
-              aria-label="Rechercher"
-              title="Rechercher"
+              aria-label={tr('ui.rechercher_2')}
+              title={tr('ui.rechercher_2')}
             >
               <Search size={18} />
             </button>
@@ -1301,8 +1303,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               type="button"
               onClick={onOpenNotifications}
               className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md transition hover:bg-black/65 active:scale-95"
-              aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} non lues` : "Notifications"}
-              title="Notifications"
+              aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} non lues` : tr('ui.notifications')}
+              title={tr('ui.notifications')}
             >
               <Bell size={18} />
               {notificationCount > 0 && (
@@ -1319,25 +1321,25 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               type="button"
               onClick={() => setHistoryOpen(true)}
               className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20"
-              aria-label="Ouvrir l’historique vidéo"
+              aria-label={tr('ui.ouvrir_lhistorique_video')}
             >
               <History size={16} />
-              Historique
+              {tr('ui.historique')}
             </button>
             <button
               type="button"
               onClick={() => setSuggestionsOpen(true)}
               className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20"
-              aria-label="Comptes à découvrir"
+              aria-label={tr('ui.comptes_a_decouvrir')}
             >
               <Users size={16} />
-              Comptes
+              {tr('ui.comptes')}
             </button>
             <button
               type="button"
               onClick={() => setInsightsOpen(true)}
               className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20"
-              aria-label="Ouvrir les statistiques créateur"
+              aria-label={tr('ui.ouvrir_les_statistiques_createur')}
             >
               <BarChart3 size={16} />
               Stats
@@ -1365,7 +1367,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
               onClick={cycleSpeed}
               className="flex h-9 items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-xl transition-all hover:bg-black/60 active:scale-95"
               aria-label={`Vitesse de lecture ×${settings.speed}`}
-              title="Vitesse de lecture"
+              title={tr('ui.vitesse_de_lecture')}
             >
               <Gauge size={14} />
               <span>×{settings.speed}</span>
@@ -1391,10 +1393,10 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                 type="button"
                 onClick={() => actions.handleDelete(activeVideo.id)}
                 className="flex h-9 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-bold !text-[var(--baaro-danger)] hover:bg-[var(--baaro-danger-glow)]"
-                aria-label="Supprimer cette vidéo"
+                aria-label={tr('ui.supprimer_cette_video')}
               >
                 <Trash2 size={16} />
-                Supprimer
+                {tr('ui.supprimer')}
               </button>
             )}
           </>
@@ -1429,7 +1431,7 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
                 onClick={() => (hasMore ? loadMore() : loadVideos())}
                 className="mt-2 rounded-lg bg-white px-3 py-1 font-bold text-black"
               >
-                Réessayer
+                {tr('ui.reessayer')}
               </button>
             </div>
           )}
@@ -1535,15 +1537,15 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
       {/* Préparation du téléchargement */}
       {download && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-6">
-          <div role="dialog" aria-label="Téléchargement" className="w-full max-w-xs rounded-3xl border border-white/10 bg-zinc-950 p-5 text-center text-white">
-            <p className="font-black">Préparation avec la signature BAARO…</p>
-            <p className="mt-1 text-xs text-white/60">Garde l’application ouverte. Durée : celle de la vidéo.</p>
+          <div role="dialog" aria-label={tr('ui.telechargement')} className="w-full max-w-xs rounded-3xl border border-white/10 bg-zinc-950 p-5 text-center text-white">
+            <p className="font-black">{tr('ui.preparation_avec_la_signature_baaro')}</p>
+            <p className="mt-1 text-xs text-white/60">{tr('ui.garde_lapplication_ouverte_duree_celle_d')}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
               <div className="h-full bg-baaro-gold" style={{ width: `${download.progress}%` }} />
             </div>
             <p className="mt-1 text-xs">{download.progress}%</p>
             <button type="button" onClick={cancelDownload} className="mt-4 w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold">
-              Annuler
+              {tr('ui.annuler')}
             </button>
           </div>
         </div>

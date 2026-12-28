@@ -57,6 +57,7 @@ import { parseEphemeralVoice } from "../lib/ephemeralVoice.js";
 import { supabase } from "../supabaseClient.js";
 import TranslateButton from "./TranslateButton.jsx";
 import InlineTranslate from "./InlineTranslate.jsx";
+import { useTranslation } from "react-i18next";
 
 const CATEGORIES = [
   { id: "all", label: "Tous" },
@@ -71,6 +72,7 @@ const CATEGORIES = [
    Panneau d'invitations (admin)
    ────────────────────────────────────────────── */
 function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C }) {
+  const { t: tr } = useTranslation();
   const [invites, setInvites] = useState([]);
   const [loading, setLoading] = useState(false);
   const [maxUses, setMaxUses] = useState(0);
@@ -113,34 +115,34 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
   return (
     <div className="p-3 space-y-3 rounded-xl border mt-2" style={{ borderColor: C.border, background: C.surface2 }}>
       <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: C.gold }}>
-        <Link2 size={14} /> Invitations
+        <Link2 size={14} /> {tr('ui.invitations')}
       </p>
 
       <div className="flex flex-wrap gap-2 items-end">
         <label className="text-[11px]" style={{ color: C.muted }}>
-          Max uses (0 = ∞)
+          {tr('ui.max_uses_0')}
           <input type="number" min={0} value={maxUses} onChange={(e) => setMaxUses(e.target.value)}
             className="block w-20 mt-1 px-2 py-1 rounded-lg border text-sm outline-none"
             style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
         </label>
         <label className="text-[11px]" style={{ color: C.muted }}>
-          Expire (h)
+          {tr('ui.expire_h')}
           <input type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} placeholder="∞"
             className="block w-20 mt-1 px-2 py-1 rounded-lg border text-sm outline-none"
             style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
         </label>
         <button type="button" onClick={handleCreate}
           className="px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
-          Générer
+          {tr('ui.generer')}
         </button>
       </div>
 
       {lastCode && (
         <div className="text-sm space-y-1">
-          <p>Code : <b style={{ color: C.gold }}>{lastCode}</b></p>
+          <p>{tr('ui.code')} <b style={{ color: C.gold }}>{lastCode}</b></p>
           <button type="button" className="text-xs underline flex items-center gap-1" style={{ color: C.teal }}
             onClick={() => navigator.clipboard?.writeText(shareLink || lastCode)}>
-            <Copy size={12} /> Copier le lien
+            <Copy size={12} /> {tr('ui.copier_le_lien')}
           </button>
         </div>
       )}
@@ -156,7 +158,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
               <b>{inv.code}</b> · {inv.uses}/{inv.max_uses || "∞"}
               {inv.expires_at ? ` · ${new Date(inv.expires_at).toLocaleDateString()}` : ""}
             </span>
-            <button type="button" className="p-1" style={{ color: "var(--baaro-danger)" }} title="Révoquer"
+            <button type="button" className="p-1" style={{ color: "var(--baaro-danger)" }} title={tr('ui.revoquer')}
               onClick={async () => { await revokeInvite(inv.id); reload(); }}>
               <Trash2 size={12} />
             </button>
@@ -171,6 +173,7 @@ function GroupInvitesPanel({ groupId, createInvite, listInvites, revokeInvite, C
    Composant principal : CommunityTab
    ────────────────────────────────────────────── */
 export default function CommunityTab({ onOpenProfile }) {
+  const { t: tr } = useTranslation();
   const C = THEME_COLORS;
   const { id, loadingUser } = useCurrentUser() || {};
   const pendingRequests = usePendingRequestCount(id);
@@ -774,7 +777,7 @@ export default function CommunityTab({ onOpenProfile }) {
     );
   }
   if (!id) {
-    return (<div className="p-6 text-center" style={{ color: C.muted }}>Connecte-toi pour accéder à tes espaces.</div>);
+    return (<div className="p-6 text-center" style={{ color: C.muted }}>{tr('ui.connecte_toi_pour_acceder_a_tes_espaces')}</div>);
   }
 
   const textChannels = selectedGroup?.channels?.filter((c) => c.type !== "voice") || [];
@@ -796,7 +799,7 @@ export default function CommunityTab({ onOpenProfile }) {
       {error && (
         <div className="baaro-alert-danger mx-3 mt-2 p-3 rounded-xl text-sm" role="alert" aria-live="assertive">
           <span>{error}</span>
-          <button type="button" className="ms-2 underline font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => loadAll?.()}>Réessayer</button>
+          <button type="button" className="ms-2 underline font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => loadAll?.()}>{tr('ui.reessayer')}</button>
         </div>
       )}
 
@@ -844,19 +847,19 @@ export default function CommunityTab({ onOpenProfile }) {
       {activeTab === "discover" && (
         <div className="flex-1 overflow-y-auto p-3 space-y-4 min-h-0 overscroll-contain pb-2">
           <div className="p-4 rounded-2xl border space-y-2" style={{ background: C.surface2, borderColor: C.border }}>
-            <p className="text-xs font-bold" style={{ color: C.gold }}>Rejoindre avec un code</p>
+            <p className="text-xs font-bold" style={{ color: C.gold }}>{tr('ui.rejoindre_avec_un_code')}</p>
             <div className="flex gap-2">
               <input value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                placeholder="Ex: BA7K2M9X" className="flex-1 px-3 py-2 rounded-xl border text-sm outline-none font-mono"
+                placeholder={tr('ui.ex_ba7k2m9x')} className="flex-1 px-3 py-2 rounded-xl border text-sm outline-none font-mono"
                 style={{ background: C.surface, borderColor: C.border, color: C.ivory }} />
               <button type="button" onClick={handlePeekInvite} disabled={peekLoading || !inviteCode.trim()}
                 className="px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40"
                 style={{ background: C.surface, color: C.gold, border: `1px solid ${C.border}` }}>
-                {peekLoading ? "…" : "Voir"}
+                {peekLoading ? "…" : tr('ui.voir')}
               </button>
               <button type="button" onClick={handleJoinByCode} disabled={!inviteCode.trim()}
                 className="px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40"
-                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>Rejoindre l’espace</button>
+                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>{tr('ui.rejoindre_lespace')}</button>
             </div>
             {peek?.ok && (
               <div className="text-sm pt-1">
@@ -865,11 +868,11 @@ export default function CommunityTab({ onOpenProfile }) {
                 {peek.description && <p className="text-xs mt-1" style={{ color: C.muted }}>{peek.description}</p>}
               </div>
             )}
-            {peek && !peek.ok && <p className="text-xs" style={{ color: "var(--baaro-danger)" }}>Invitation invalide ou expirée</p>}
+            {peek && !peek.ok && <p className="text-xs" style={{ color: "var(--baaro-danger)" }}>{tr('ui.invitation_invalide_ou_expiree')}</p>}
           </div>
 
-          <h2 className="font-bold text-lg" style={{ color: C.gold }}>Espaces publics</h2>
-          {discoverGroups.length === 0 && <p className="text-sm" style={{ color: C.muted }}>Aucun nouvel espace public pour le moment.</p>}
+          <h2 className="font-bold text-lg" style={{ color: C.gold }}>{tr('ui.espaces_publics')}</h2>
+          {discoverGroups.length === 0 && <p className="text-sm" style={{ color: C.muted }}>{tr('ui.aucun_nouvel_espace_public_pour_le_momen')}</p>}
           {discoverGroups.map((g) => (
             <div key={g.id} className="w-full text-left p-4 rounded-2xl border flex flex-col gap-2"
               style={{ background: C.surface2, borderColor: C.border }}>
@@ -881,7 +884,7 @@ export default function CommunityTab({ onOpenProfile }) {
               </p>
               <button type="button" onClick={() => handleJoin(g)}
                 className="self-start px-4 py-1.5 rounded-xl text-xs font-bold"
-                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>Rejoindre</button>
+                style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>{tr('ui.rejoindre')}</button>
             </div>
           ))}
         </div>
@@ -897,19 +900,19 @@ export default function CommunityTab({ onOpenProfile }) {
             mobileView === "groups" ? "" : "hidden md:flex"
           }`} style={{ borderColor: C.border }}>
             <div className="px-3 pt-3 pb-1 shrink-0">
-              <h1 className="text-base font-extrabold" style={{ color: C.gold }}>Espaces BAARO</h1>
-              <p className="text-[11px] mt-1" style={{ color: C.muted }}>Un espace pour échanger et avancer ensemble.</p>
+              <h1 className="text-base font-extrabold" style={{ color: C.gold }}>{tr('ui.espaces_baaro')}</h1>
+              <p className="text-[11px] mt-1" style={{ color: C.muted }}>{tr('ui.un_espace_pour_echanger_et_avancer_ensem')}</p>
             </div>
             <div className="px-3 pb-3 space-y-2 shrink-0">
               <div className="flex items-center gap-2">
                 <div className="flex-1 relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: C.muted }} />
-                  <input value={groupSearch} onChange={(e) => setGroupSearch(e.target.value)} placeholder="Rechercher…"
+                  <input value={groupSearch} onChange={(e) => setGroupSearch(e.target.value)} placeholder={tr('ui.rechercher')}
                     className="w-full pl-8 pr-3 py-2 rounded-xl border text-sm outline-none"
                     style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
                 </div>
                 <button type="button" onClick={() => { setFormError(""); setShowCreateGroup(true); }}
-                  className="p-2 rounded-xl" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }} title="Créer un espace">
+                  className="p-2 rounded-xl" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }} title={tr('ui.creer_un_espace')}>
                   <Plus size={18} />
                 </button>
               </div>
@@ -939,10 +942,10 @@ export default function CommunityTab({ onOpenProfile }) {
             <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1 min-h-0">
               {filteredGroups.length === 0 ? (
                 <div className="p-4 text-center text-sm" style={{ color: C.muted }}>
-                  <p>Aucun espace pour le moment</p>
+                  <p>{tr('ui.aucun_espace_pour_le_moment')}</p>
                   <button type="button" onClick={() => setShowCreateGroup(true)}
                     className="mt-3 px-4 py-2 rounded-xl text-sm font-bold" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
-                    + Créer le premier espace
+                    {tr('ui.creer_le_premier_espace')}
                   </button>
                 </div>
               ) : filteredGroups.map((g) => {
@@ -958,7 +961,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{g.name}</span>
                       {g.is_public ? <Globe size={11} style={{ color: C.teal }} /> : <Lock size={11} style={{ color: C.muted }} />}
-                      {mine && <span className="text-[11px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>membre</span>}
+                      {mine && <span className="text-[11px] px-1 rounded" style={{ background: "rgba(45,191,166,0.2)", color: C.teal }}>{tr('ui.membre')}</span>}
                     </div>
                     <div className="text-[11px]" style={{ color: C.muted }}>
                       {g.channels?.length || 0} canaux · {g.members?.length || 0} membres
@@ -982,20 +985,20 @@ export default function CommunityTab({ onOpenProfile }) {
                     <span className="font-bold text-sm truncate">{selectedGroup.name}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold" style={{ color: C.gold }}>CANAUX</span>
+                    <span className="text-xs font-bold" style={{ color: C.gold }}>{tr('ui.canaux')}</span>
                     {canModerate && (
                       <div className="flex gap-1">
                         <button type="button" onClick={() => setShowModeration((v) => !v)}
-                          className="p-1 rounded-lg" style={{ color: "var(--baaro-danger)" }} title="Modération">
+                          className="p-1 rounded-lg" style={{ color: "var(--baaro-danger)" }} title={tr('ui.moderation')}>
                           <Shield size={16} />
                         </button>
                         {admin && <>
                         <button type="button" onClick={() => setShowInvites((v) => !v)}
-                          className="p-1 rounded-lg" style={{ color: C.teal }} title="Invitations">
+                          className="p-1 rounded-lg" style={{ color: C.teal }} title={tr('ui.invitations')}>
                           <Link2 size={16} />
                         </button>
                         <button type="button" onClick={() => { setFormError(""); setShowCreateChannel(true); }}
-                          className="p-1 rounded-lg" style={{ color: C.gold }} title="Nouveau canal">
+                          className="p-1 rounded-lg" style={{ color: C.gold }} title={tr('ui.nouveau_canal')}>
                           <Plus size={16} />
                         </button>
                         </>}
@@ -1011,22 +1014,22 @@ export default function CommunityTab({ onOpenProfile }) {
                       background: `linear-gradient(135deg, ${C.gold}, ${C.teal})`,
                       color: "var(--baaro-text-on-accent, #0B1220)",
                     }}
-                    title="Ouvrir BAARO Radio"
+                    title={tr('ui.ouvrir_baaro_radio')}
                   >
                     <Radio size={15} />
-                    🎙️ Parler
+                    {tr('ui.parler')}
                   </button>)}
                   <VipGroupPanel group={selectedGroup} userId={id} role={role} onPrice={setVipPrice} C={C} />
                   {!member && !vipPrice && (
                     <button type="button" onClick={() => handleJoin(selectedGroup)}
                       className="mt-2 w-full py-1.5 rounded-lg text-xs font-bold" style={{ background: C.teal, color: "var(--baaro-text-on-accent, #0B1220)" }}>
-                      Rejoindre
+                      {tr('ui.rejoindre')}
                     </button>
                   )}
                   {member && role !== "owner" && (
                     <button type="button" onClick={handleLeave}
                       className="mt-2 w-full py-1.5 rounded-lg text-xs" style={{ color: C.muted, border: `1px solid ${C.border}` }}>
-                      Quitter
+                      {tr('ui.quitter')}
                     </button>
                   )}
                   {admin && showInvites && (
@@ -1040,24 +1043,24 @@ export default function CommunityTab({ onOpenProfile }) {
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("events"); setMobileView("chat"); }}
                         className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "events" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
-                        <CalendarDays size={14} /> Événements
+                        <CalendarDays size={14} /> {tr('ui.evenements')}
                       </button>
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("tasks"); setMobileView("chat"); }}
                         className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "tasks" ? "rgba(45,191,166,0.18)" : C.surface2, color: C.teal }}>
-                        <ListTodo size={14} /> Tâches
+                        <ListTodo size={14} /> {tr('ui.taches')}
                       </button>
                       <button type="button" onClick={() => { setRadioChannel(null); setSelectedChannel(null); setSpaceTool("files"); setMobileView("chat"); }}
                         className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[12px] font-bold"
                         style={{ background: spaceTool === "files" ? "rgba(217,174,82,0.18)" : C.surface2, color: C.gold }}>
-                        <FileText size={14} /> Fichiers
+                        <FileText size={14} /> {tr('ui.fichiers')}
                       </button>
                     </div>
                   )}
                   {textChannels.length === 0 && voiceChannels.length === 0 ? (
                     <p className="text-xs p-2" style={{ color: C.muted }}>
-                      Aucun canal. {admin && <button type="button" className="underline" style={{ color: C.gold }}
-                        onClick={() => setShowCreateChannel(true)}>Créer</button>}
+                      {tr('ui.aucun_canal')} {admin && <button type="button" className="underline" style={{ color: C.gold }}
+                        onClick={() => setShowCreateChannel(true)}>{tr('ui.creer')}</button>}
                     </p>
                   ) : (
                     <>
@@ -1072,7 +1075,7 @@ export default function CommunityTab({ onOpenProfile }) {
                 </div>
               </>
             ) : (
-              <div className="p-4 text-sm" style={{ color: C.muted }}>Sélectionne un groupe</div>
+              <div className="p-4 text-sm" style={{ color: C.muted }}>{tr('ui.selectionne_un_groupe')}</div>
             )}
           </div>
 
@@ -1115,12 +1118,12 @@ export default function CommunityTab({ onOpenProfile }) {
                   <span className="font-bold text-sm">{activeChannel.name}</span>
                   {activeChannel.type === "announce" && (
                     <span className="text-[11px] px-1.5 py-0.5 rounded font-bold"
-                      style={{ background: "rgba(217,174,82,0.2)", color: C.gold }}>Annonces</span>
+                      style={{ background: "rgba(217,174,82,0.2)", color: C.gold }}>{tr('ui.annonces')}</span>
                   )}
                   {selectedGroup && activeChannel.type !== "voice" && (
                     <button type="button" onClick={() => setSpaceSearchOpen((open) => !open)}
                       className="ml-auto rounded-lg p-2" style={{ color: spaceSearchOpen ? C.gold : C.muted }}
-                      aria-label="Rechercher dans cet espace" title="Rechercher dans l’espace">
+                      aria-label={tr('ui.rechercher_dans_cet_espace')} title={tr('ui.rechercher_dans_lespace')}>
                       <Search size={17} />
                     </button>
                   )}
@@ -1141,7 +1144,7 @@ export default function CommunityTab({ onOpenProfile }) {
                             onClick={() => document.getElementById(`community-message-${pin.message_id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
                             {preview || "Annonce épinglée"}
                           </button>
-                          {canModerate && <button type="button" onClick={() => togglePin(pin.message_id, true).catch((error) => showToast(userError(error, "Désépinglage impossible")))} className="p-1" aria-label="Désépingler">
+                          {canModerate && <button type="button" onClick={() => togglePin(pin.message_id, true).catch((error) => showToast(userError(error, "Désépinglage impossible")))} className="p-1" aria-label={tr('ui.desepingler')}>
                             <PinOff size={13} style={{ color: C.muted }} />
                           </button>}
                         </div>
@@ -1170,7 +1173,7 @@ export default function CommunityTab({ onOpenProfile }) {
                         </div>
                       )}
                       {!hasMore && chatMessages.length > 0 && (
-                        <p className="text-center text-xs py-2" style={{ color: C.muted }}>— Début de la conversation —</p>
+                        <p className="text-center text-xs py-2" style={{ color: C.muted }}>{tr('ui.debut_de_la_conversation')}</p>
                       )}
 
                       {msgLoading && chatMessages.length === 0 && (
@@ -1184,7 +1187,7 @@ export default function CommunityTab({ onOpenProfile }) {
                         </div>
                       )}
                       {chatMessages.length === 0 && !msgLoading && (
-                        <p className="text-center text-sm py-8" style={{ color: C.muted }}>Aucun message. Dis bonjour 👋</p>
+                        <p className="text-center text-sm py-8" style={{ color: C.muted }}>{tr('ui.aucun_message_dis_bonjour')}</p>
                       )}
                       {chatMessages.map((m) => {
                         const mine = m.sender_id === id;
@@ -1240,7 +1243,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                   <div className="min-w-[220px] space-y-1.5">
                                     <div className="flex items-center gap-2 font-bold">
                                       <Mic size={15} />
-                                      <span>Message vocal éphémère</span>
+                                      <span>{tr('ui.message_vocal_ephemere')}</span>
                                     </div>
                                     <audio
                                       src={voice.url}
@@ -1259,7 +1262,7 @@ export default function CommunityTab({ onOpenProfile }) {
                             {canModerate && !m._pending && !parseEphemeralVoice(m.text) && (
                               <button type="button" onClick={() => togglePin(m.id, pinned).catch((error) => showToast(userError(error, "Épinglage impossible")))}
                                 className="mb-1 rounded-lg p-1 opacity-70 hover:opacity-100" style={{ color: pinned ? C.gold : C.muted }}
-                                title={pinned ? "Désépingler" : "Épingler comme annonce"} aria-label={pinned ? "Désépingler le message" : "Épingler le message"}>
+                                title={pinned ? tr('ui.desepingler') : tr('ui.epingler_comme_annonce')} aria-label={pinned ? tr('ui.desepingler_le_message') : tr('ui.epingler_le_message')}>
                                 {pinned ? <PinOff size={14} /> : <Pin size={14} />}
                               </button>
                             )}
@@ -1299,7 +1302,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                       background: "var(--baaro-danger-strong)",
                                       color: "#fff",
                                     }}
-                                    aria-label="Arrêter l'enregistrement vocal"
+                                    aria-label={tr('ui.arreter_l_enregistrement_vocal')}
                                   >
                                     <Square size={14} fill="currentColor" />
                                   </button>
@@ -1321,9 +1324,9 @@ export default function CommunityTab({ onOpenProfile }) {
                                     onClick={discardVoiceRecording}
                                     className="p-1.5 rounded-lg"
                                     style={{ color: "var(--baaro-danger-soft)" }}
-                                    aria-label="Supprimer le vocal"
+                                    aria-label={tr('ui.supprimer_le_vocal')}
                                   >
-                                    Supprimer
+                                    {tr('ui.supprimer')}
                                   </button>
                                   <button
                                     type="button"
@@ -1335,7 +1338,7 @@ export default function CommunityTab({ onOpenProfile }) {
                                       color: "var(--baaro-text-on-accent, #0B1220)",
                                     }}
                                   >
-                                    {voiceSending ? "Envoi…" : "Envoyer"}
+                                    {voiceSending ? tr('ui.envoi') : tr('ui.envoyer')}
                                   </button>
                                 </>
                               )}
@@ -1345,7 +1348,7 @@ export default function CommunityTab({ onOpenProfile }) {
                             <div className="w-full flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs" style={{ borderColor: C.border, background: C.surface2 }}>
                               <Paperclip size={14} style={{ color: C.teal }} />
                               <span className="min-w-0 flex-1 truncate">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} Mo</span>
-                              <button type="button" onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} disabled={uploadingFile} className="p-1" aria-label="Retirer le fichier"><X size={14} /></button>
+                              <button type="button" onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} disabled={uploadingFile} className="p-1" aria-label={tr('ui.retirer_le_fichier')}><X size={14} /></button>
                             </div>
                           )}
                           <button
@@ -1366,13 +1369,13 @@ export default function CommunityTab({ onOpenProfile }) {
                             }}
                             aria-label={
                               voiceRecording
-                                ? "Arrêter l'enregistrement vocal"
-                                : "Enregistrer un message vocal"
+                                ? tr('ui.arreter_l_enregistrement_vocal')
+                                : tr('ui.enregistrer_un_message_vocal')
                             }
                             title={
                               voiceRecording
-                                ? "Arrêter"
-                                : "Message vocal éphémère"
+                                ? tr('ui.arreter')
+                                : tr('ui.message_vocal_ephemere')
                             }
                           >
                             {voiceRecording ? (
@@ -1384,8 +1387,8 @@ export default function CommunityTab({ onOpenProfile }) {
                           <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} />
                           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending || voiceRecording || Boolean(voiceBlob)}
                             className="p-2.5 rounded-xl disabled:opacity-40" style={{ background: C.surface2, color: C.teal, border: `1px solid ${C.border}` }}
-                            title="Partager un fichier privé dans l’espace" aria-label="Joindre un fichier"><Paperclip size={18} /></button>
-                          <input value={msgText} maxLength={2000} onChange={(e) => setMsgText(e.target.value)} placeholder="Écrire un message…"
+                            title={tr('ui.partager_un_fichier_prive_dans_lespace')} aria-label={tr('ui.joindre_un_fichier')}><Paperclip size={18} /></button>
+                          <input value={msgText} maxLength={2000} onChange={(e) => setMsgText(e.target.value)} placeholder={tr('ui.ecrire_un_message')}
                             className="flex-1 px-3 py-2.5 rounded-xl border text-sm outline-none"
                             style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
                           <button type="submit" disabled={(!msgText.trim() && !selectedFile) || sending}
@@ -1395,12 +1398,12 @@ export default function CommunityTab({ onOpenProfile }) {
                         </form>
                       ) : (
                         <div className="p-3 border-t text-center text-xs shrink-0" style={{ borderColor: C.border, color: C.muted }}>
-                          Seuls les admins peuvent publier dans ce canal d&apos;annonces
+                          {tr('ui.seuls_les_admins_peuvent_publier_dans_ce')}
                         </div>
                       )
                     ) : (
                       <div className="p-3 border-t text-center text-xs shrink-0" style={{ borderColor: C.border, color: C.muted }}>
-                        Rejoins le groupe pour discuter
+                        {tr('ui.rejoins_le_groupe_pour_discuter')}
                       </div>
                     )}
                   </>
@@ -1411,7 +1414,7 @@ export default function CommunityTab({ onOpenProfile }) {
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center text-sm" style={{ color: C.muted }}>
-                Choisis un canal pour discuter
+                {tr('ui.choisis_un_canal_pour_discuter')}
               </div>
             )}
           </div>
@@ -1453,18 +1456,18 @@ export default function CommunityTab({ onOpenProfile }) {
           <form onSubmit={handleCreateGroup} className="w-full max-w-md rounded-2xl border p-5 space-y-3"
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
-              <h3 className="font-bold" style={{ color: C.gold }}>Nouvel espace</h3>
+              <h3 className="font-bold" style={{ color: C.gold }}>{tr('ui.nouvel_espace')}</h3>
               <button type="button" onClick={() => setShowCreateGroup(false)}><X size={18} /></button>
             </div>
             {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
-            <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Nom de l’espace" maxLength={80}
+            <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder={tr('ui.nom_de_lespace')} maxLength={80}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
-            <textarea value={gDesc} onChange={(e) => setGDesc(e.target.value)} placeholder="Description (optionnel)" rows={2}
+            <textarea value={gDesc} onChange={(e) => setGDesc(e.target.value)} placeholder={tr('ui.description_optionnel')} rows={2}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none resize-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
             <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={gPublic} onChange={(e) => setGPublic(e.target.checked)} /> Groupe public
+              <input type="checkbox" checked={gPublic} onChange={(e) => setGPublic(e.target.checked)} /> {tr('ui.groupe_public')}
             </label>
             <select value={gCategory} onChange={(e) => setGCategory(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
@@ -1475,7 +1478,7 @@ export default function CommunityTab({ onOpenProfile }) {
             </select>
             <button type="submit" disabled={creating || !gName.trim()}
               className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
-              {creating ? "Création…" : "Créer le groupe"}
+              {creating ? tr('ui.creation') : tr('ui.creer_le_groupe')}
             </button>
           </form>
         </div>
@@ -1487,12 +1490,12 @@ export default function CommunityTab({ onOpenProfile }) {
           <form onSubmit={handleCreateChannel} className="w-full max-w-md rounded-2xl border p-5 space-y-3"
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
-              <h3 className="font-bold" style={{ color: C.gold }}>Nouveau canal</h3>
+              <h3 className="font-bold" style={{ color: C.gold }}>{tr('ui.nouveau_canal')}</h3>
               <button type="button" onClick={() => setShowCreateChannel(false)}><X size={18} /></button>
             </div>
             <p className="text-xs" style={{ color: C.muted }}>Espace : {selectedGroup?.name}</p>
             {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
-            <input required value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Nom (ex: annonces)" maxLength={40}
+            <input required value={cName} onChange={(e) => setCName(e.target.value)} placeholder={tr('ui.nom_ex_annonces')} maxLength={40}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
             <div className="flex gap-2">
@@ -1511,12 +1514,12 @@ export default function CommunityTab({ onOpenProfile }) {
                 );
               })}
             </div>
-            <input value={cDesc} onChange={(e) => setCDesc(e.target.value)} placeholder="Description (optionnel)"
+            <input value={cDesc} onChange={(e) => setCDesc(e.target.value)} placeholder={tr('ui.description_optionnel')}
               className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none"
               style={{ background: C.surface2, borderColor: C.border, color: C.ivory }} />
             <button type="submit" disabled={creating || !cName.trim()}
               className="w-full py-3 rounded-xl font-bold disabled:opacity-40" style={{ background: C.gold, color: "var(--baaro-bg, #0B1220)" }}>
-              {creating ? "Création…" : "Créer le canal"}
+              {creating ? tr('ui.creation') : tr('ui.creer_le_canal')}
             </button>
           </form>
         </div>

@@ -81,6 +81,7 @@ import { useStoryComposer } from "@/features/stories/hooks/useStoryComposer.js";
 import { useMyProducts } from "@/features/stories/hooks/useMyProducts.js";
 import { useCartQuantities } from "@/features/stories/hooks/useCartQuantities.js";
 import { COUNTRIES, PRIORITY_COUNTRIES } from "@/features/settings/constants.ts";
+import { useTranslation } from "react-i18next";
 
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
 const MAX_IMAGE_SOURCE_BYTES = 150 * 1024 * 1024;
@@ -314,6 +315,7 @@ async function createPollForPost(postId, question, options) {
 
 /** Viewer plein écran un-à-un (swipe + flèches) */
 function MediaViewer({ items, startIndex = 0, onClose }) {
+  const { t: tr } = useTranslation();
   const [index, setIndex] = useState(startIndex);
   const videoRef = useRef(null);
   const [scale, setScale] = useState(1);
@@ -401,7 +403,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
           type="button"
           onClick={onClose}
           className="p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
-          aria-label="Fermer"
+          aria-label={tr('ui.fermer')}
         >
           <X size={22} />
         </button>
@@ -452,7 +454,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
               type="button"
               onClick={goPrev}
               className="absolute left-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/70 active:scale-95"
-              aria-label="Précédent"
+              aria-label={tr('ui.precedent')}
             >
               <ChevronLeft size={28} />
             </button>
@@ -460,7 +462,7 @@ function MediaViewer({ items, startIndex = 0, onClose }) {
               type="button"
               onClick={goNext}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/70 active:scale-95"
-              aria-label="Suivant"
+              aria-label={tr('ui.suivant')}
             >
               <ChevronRight size={28} />
             </button>
@@ -562,6 +564,7 @@ async function buildAudioWaveform(blob, bars = 48) {
 }
 
 function PostSpeechButton({ text, showToast }) {
+  const { t: tr } = useTranslation();
   const [speaking, setSpeaking] = useState(false);
   const native = Capacitor.isNativePlatform();
   const stop = useCallback(() => {
@@ -619,13 +622,14 @@ function PostSpeechButton({ text, showToast }) {
     window.speechSynthesis.speak(utterance);
   };
   return (
-    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition hover:bg-white/5 !border-baaro-border" style={{ color: speaking ? COLORS.teal : COLORS.muted }} aria-label={speaking ? "Arrêter la lecture du post" : "Écouter le texte du post"}>
-      <Volume2 size={13} /> {speaking ? "Arrêter" : "Écouter"}
+    <button type="button" onClick={speak} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition hover:bg-white/5 !border-baaro-border" style={{ color: speaking ? COLORS.teal : COLORS.muted }} aria-label={speaking ? tr('ui.arreter_la_lecture_du_post') : tr('ui.ecouter_le_texte_du_post')}>
+      <Volume2 size={13} /> {speaking ? tr('ui.arreter') : tr('ui.ecouter')}
     </button>
   );
 }
 
 function FeedAudioPlayer({ media }) {
+  const { t: tr } = useTranslation();
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -667,11 +671,11 @@ function FeedAudioPlayer({ media }) {
           if (Number.isFinite(value)) setDuration(value);
         }}
       />
-      <button type="button" onClick={toggle} aria-label={playing ? "Mettre en pause" : "Lire le vocal"} className="p-2 rounded-full bg-teal-500/20 text-teal-300 shrink-0">
+      <button type="button" onClick={toggle} aria-label={playing ? tr('ui.mettre_en_pause') : tr('ui.lire_le_vocal')} className="p-2 rounded-full bg-teal-500/20 text-teal-300 shrink-0">
         {playing ? <Pause size={18} /> : <Play size={18} />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold text-white/80 mb-1">Note vocale</p>
+        <p className="text-[12px] font-semibold text-white/80 mb-1">{tr('ui.note_vocale')}</p>
         <div tabIndex={0} className="h-8 flex items-center gap-[2px] cursor-pointer" onClick={seek} onKeyDown={(event) => {
           if (!duration || !audioRef.current) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -679,7 +683,7 @@ function FeedAudioPlayer({ media }) {
             const delta = event.key === "ArrowRight" ? 5 : -5;
             audioRef.current.currentTime = Math.max(0, Math.min(duration, current + delta));
           }
-        }} role="slider" aria-label="Position du vocal" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={current}>
+        }} role="slider" aria-label={tr('ui.position_du_vocal')} aria-valuemin={0} aria-valuemax={duration} aria-valuenow={current}>
           {waveform.length ? waveform.map((peak, index) => (
             <span key={index} className="flex-1 rounded-full" style={{ height: `${Math.max(12, peak * 100)}%`, background: index / waveform.length <= progress ? COLORS.teal : "rgba(255,255,255,.28)" }} />
           )) : <span className="h-1 w-full rounded-full bg-white/20"><span className="block h-full rounded-full bg-teal-400" style={{ width: `${progress * 100}%` }} /></span>}
@@ -693,6 +697,7 @@ function FeedAudioPlayer({ media }) {
 
 /** Galerie (carrousel à swipe pour plusieurs médias) + viewer plein écran */
 function MediaGallery({ items, onOpen }) {
+  const { t: tr } = useTranslation();
   const [viewerIndex, setViewerIndex] = useState(null);
   const [slide, setSlide] = useState(0);
 
@@ -722,7 +727,7 @@ function MediaGallery({ items, onOpen }) {
           aria-label={`Ouvrir la vidéo ${idx + 1} en plein écran`}
           className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white"
         >
-          Ouvrir
+          {tr('ui.ouvrir')}
         </button>
       </div>
     ) : (
@@ -797,6 +802,7 @@ const COLLAPSED_HEIGHT = 150; // ≈ 6 lignes
 
 /** Texte d'une publication : « Voir plus » si long, mis en valeur si court, #/@ cliquables */
 function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick, onOpen }) {
+  const { t: tr } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const boxRef = useRef(null);
@@ -869,7 +875,7 @@ function PostText({ text, translated, hasMedia, onHashtagClick, onMentionClick, 
           onClick={() => { if (!expanded) onOpen?.(); setExpanded((v) => !v); }}
           className="mt-1.5 text-xs font-semibold active:opacity-70 !text-baaro-gold"
         >
-          {expanded ? "Voir moins" : "Voir plus"}
+          {expanded ? tr('ui.voir_moins') : tr('ui.voir_plus')}
         </button>
       )}
     </div>
@@ -888,6 +894,7 @@ export function FeedTab({
   profilePostsAuthorId = null,
   onExitProfilePosts,
 }) {
+  const { t: tr } = useTranslation();
   const propUserId = id || user_id || null;
   const { showToast, showPointsReward } = useToast();
   const [currentUserId, setCurrentUserId] = useState(propUserId);
@@ -2842,7 +2849,7 @@ export function FeedTab({
   if (loading) {
     return (
       <div className="text-center py-12 text-xs font-medium tracking-widest uppercase opacity-70">
-        Chargement du fil d'actualité...
+        {tr('ui.chargement_du_fil_d_actualite')}
       </div>
     );
   }
@@ -2851,14 +2858,14 @@ export function FeedTab({
     return (
       <div className="text-center py-12 space-y-3" role="alert">
         <p className="text-sm !text-baaro-muted" >
-          Impossible de charger le fil pour le moment.
+          {tr('ui.impossible_de_charger_le_fil_pour_le_mom')}
         </p>
         <button
           type="button"
           onClick={() => loadPosts()}
           className="rounded-xl border px-4 py-2 text-xs font-bold !border-baaro-border-teal !text-baaro-teal"
         >
-          Réessayer
+          {tr('ui.reessayer')}
         </button>
       </div>
     );
@@ -2879,9 +2886,9 @@ export function FeedTab({
           démonter explicitement quand l'onglet Feed (gardé en vie) est caché. */}
       {profilePostsAuthorId && (
         <div className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 !border-baaro-border !bg-baaro-surface" >
-          <strong className="text-sm !text-baaro-ivory" >Publications du membre</strong>
+          <strong className="text-sm !text-baaro-ivory" >{tr('ui.publications_du_membre')}</strong>
           <button type="button" onClick={onExitProfilePosts} className="shrink-0 text-xs font-semibold underline !text-baaro-gold" >
-            Retour au fil
+            {tr('ui.retour_au_fil')}
           </button>
         </div>
       )}
@@ -2900,7 +2907,7 @@ export function FeedTab({
               <>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-medium !text-baaro-muted">Rédiger une publication</div>
+                <div className="text-xs font-medium !text-baaro-muted">{tr('ui.rediger_une_publication')}</div>
 
                 <button
                   type="button"
@@ -2915,7 +2922,7 @@ export function FeedTab({
                       })
                     )
                   }
-                  title="Rédiger avec l'IA"
+                  title={tr('ui.rediger_avec_l_ia')}
                   className="px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 text-xs font-medium shadow-sm shrink-0"
                   style={{
                     background: "rgba(20, 184, 166, 0.15)",
@@ -2936,20 +2943,20 @@ export function FeedTab({
                 onPollChange={setPollData}
                 rows={5}
                 collapsibleTools
-                placeholder="Partagez une perspective, une analyse ou une innovation avec le monde…"
+                placeholder={tr('ui.partagez_une_perspective_une_analyse_ou_')}
                 className="!text-baaro-ivory"
               />
               </fieldset>
               {draftAvailable && !submitting && (
                 <p className="text-[11px] !text-baaro-muted" >
-                  Brouillon enregistré automatiquement sur cet appareil
+                  {tr('ui.brouillon_enregistre_automatiquement_sur')}
                 </p>
               )}
 
               {canRestrict && !isShadow && (
                 <label className="flex items-center gap-2 text-xs select-none !text-baaro-ivory" >
                   <input type="checkbox" checked={subscribersOnly} disabled={submitting} onChange={(e) => setSubscribersOnly(e.target.checked)} />
-                  <span>Réservé à mes abonnés payants</span>
+                  <span>{tr('ui.reserve_a_mes_abonnes_payants')}</span>
                 </label>
               )}
               <label
@@ -2967,24 +2974,24 @@ export function FeedTab({
                 />
                 <span>
                   Publier aussi en story
-                  {mediaItems.length === 0 ? " (ajoutez une photo ou une vidéo)" : ""}
+                  {mediaItems.length === 0 ? tr('ui.ajoutez_une_photo_ou_une_video') : ""}
                 </span>
               </label>
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <button type="button" disabled={submitting || !canPublish} onClick={() => void handleQueue(null)} className="underline disabled:opacity-50 !text-baaro-muted">
-                  Enregistrer en brouillon
+                  {tr('ui.enregistrer_en_brouillon')}
                 </button>
                 <input
                   type="datetime-local"
-                  aria-label="Date de programmation"
+                  aria-label={tr('ui.date_de_programmation')}
                   value={scheduleAt}
                   min={toLocalInput(Date.now())}
                   onChange={(event) => setScheduleAt(event.target.value)}
                   className="rounded border bg-transparent px-1 py-0.5 !border-baaro-border !text-baaro-ivory"
                 />
                 <button type="button" disabled={submitting || !canPublish || !scheduleAt} onClick={() => void handleQueue(new Date(scheduleAt))} className="font-bold disabled:opacity-50 !text-baaro-gold">
-                  Programmer
+                  {tr('ui.programmer')}
                 </button>
               </div>
               <PostQueue
@@ -3004,7 +3011,7 @@ export function FeedTab({
                       {mediaItems.length > 1 ? "s" : ""}
                     </span>
                     <button type="button" onClick={clearAllMedia} className="underline">
-                      Tout retirer
+                      {tr('ui.tout_retirer')}
                     </button>
                   </div>
                   <div className="flex gap-2 overflow-x-auto pb-1">
@@ -3017,7 +3024,7 @@ export function FeedTab({
                           type="button"
                           onClick={() => removeMediaItem(m.id)}
                           className="absolute top-1 right-1 z-10 p-1 rounded-full bg-black/70 text-white"
-                          aria-label="Retirer ce média"
+                          aria-label={tr('ui.retirer_ce_media')}
                         >
                           <X size={12} />
                         </button>
@@ -3030,7 +3037,7 @@ export function FeedTab({
                         ) : (
                           <img
                             src={m.preview}
-                            alt="Aperçu"
+                            alt={tr('ui.apercu')}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover"
@@ -3049,7 +3056,7 @@ export function FeedTab({
               {uploadProgress && (
                 <div className="basis-full" role="status" aria-live="polite">
                   <div className="flex justify-between text-[12px] mb-1 !text-baaro-muted" >
-                    <span>{uploadFailed ? "Échec de l’envoi — réessayez" : uploadProgress.label}</span>
+                    <span>{uploadFailed ? tr('ui.echec_de_lenvoi_reessayez') : uploadProgress.label}</span>
                     <span>{uploadProgress.percent}%</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -3072,7 +3079,7 @@ export function FeedTab({
                   className="p-1.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium transition-colors !text-baaro-gold"
                 >
                   <ImageIcon size={16} />
-                  <span>Médias</span>
+                  <span>{tr('ui.medias')}</span>
                 </button>
 
                 {!isRecording && !audioBlob && (
@@ -3082,7 +3089,7 @@ export function FeedTab({
                     className="p-1.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium transition-colors !text-baaro-teal"
                   >
                     <Mic size={16} />
-                    <span>Vocal</span>
+                    <span>{tr('ui.vocal')}</span>
                   </button>
                 )}
 
@@ -3093,7 +3100,7 @@ export function FeedTab({
                     className="p-1.5 rounded-lg bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] flex items-center gap-1.5 text-xs font-medium animate-pulse transition-colors"
                   >
                     <Square size={16} fill="currentColor" />
-                    <span>Arrêter</span>
+                    <span>{tr('ui.arreter')}</span>
                   </button>
                 )}
 
@@ -3108,7 +3115,7 @@ export function FeedTab({
                       type="button"
                       onClick={discardRecording}
                       className="p-1.5 rounded-lg hover:bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] transition-colors"
-                      title="Supprimer l'enregistrement"
+                      title={tr('ui.supprimer_l_enregistrement')}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -3123,7 +3130,7 @@ export function FeedTab({
                 className={`!bg-baaro-gold px-4 py-1.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 disabled:opacity-50 transition-opacity ${submitting ? "publish-pop" : ""}`}
                 style={{ color: "#000" }}
               >
-                {submitting ? "Publication..." : uploadFailed ? "Réessayer" : "Publier"} <Send size={13} />
+                {submitting ? tr('ui.publication') : uploadFailed ? tr('ui.reessayer') : tr('ui.publier')} <Send size={13} />
               </button>
             </div>
               </>
@@ -3143,7 +3150,7 @@ export function FeedTab({
 
       {offlineFallback && (
         <div className="rounded-xl border px-3 py-2 text-xs !border-baaro-border-gold !text-baaro-gold !bg-baaro-surface" role="status" >
-          Hors connexion : affichage de vos publications enregistrées hors ligne.
+          {tr('ui.hors_connexion_affichage_de_vos_publicat')}
         </div>
       )}
 
@@ -3193,10 +3200,10 @@ export function FeedTab({
         <select
           value={countryFilter}
           onChange={(event) => { autoLoadsRef.current = 0; setCountryFilter(event.target.value); }}
-          aria-label="Filtrer le feed par pays"
+          aria-label={tr('ui.filtrer_le_feed_par_pays')}
           className="min-w-0 rounded-xl border px-3 py-2 text-xs outline-none !border-baaro-border !bg-baaro-surface !text-baaro-ivory"
         >
-          <option value="">Tous les pays</option>
+          <option value="">{tr('ui.tous_les_pays')}</option>
           {availableCountries.map((country) => (
             <option key={country.code} value={country.flag}>{country.flag} {country.label}</option>
           ))}
@@ -3204,10 +3211,10 @@ export function FeedTab({
         <select
           value={languageFilter}
           onChange={(event) => { autoLoadsRef.current = 0; setLanguageFilter(event.target.value); }}
-          aria-label="Filtrer le feed par langue estimée"
+          aria-label={tr('ui.filtrer_le_feed_par_langue_estimee')}
           className="min-w-0 rounded-xl border px-3 py-2 text-xs outline-none !border-baaro-border !bg-baaro-surface !text-baaro-ivory"
         >
-          <option value="">Toutes les langues</option>
+          <option value="">{tr('ui.toutes_les_langues')}</option>
           {POST_LANGUAGE_OPTIONS.map(([code, label]) => (
             <option key={code} value={code}>{label} · estimée</option>
           ))}
@@ -3215,7 +3222,7 @@ export function FeedTab({
       </div>}
       {!profilePostsAuthorId && languageFilter && (
         <p className="-mt-1 text-[11px] !text-baaro-muted" >
-          Filtre linguistique indicatif, calculé localement sur le texte des publications.
+          {tr('ui.filtre_linguistique_indicatif_calcule_lo')}
         </p>
       )}
       {!profilePostsAuthorId && (tagFilter || countryFilter || languageFilter) && (
@@ -3224,7 +3231,7 @@ export function FeedTab({
           onClick={() => { setTagFilter(null); setCountryFilter(""); setLanguageFilter(""); autoLoadsRef.current = 0; }}
           className="self-start text-[11px] underline !text-baaro-muted"
         >
-          Effacer les filtres
+          {tr('ui.effacer_les_filtres')}
         </button>
       )}
 
@@ -3257,7 +3264,7 @@ export function FeedTab({
               setTagFilter(null);
             }}
             className="p-1 rounded-lg hover:bg-white/10 !text-baaro-muted"
-            aria-label="Retirer le filtre"
+            aria-label={tr('ui.retirer_le_filtre')}
           >
             <X size={14} />
           </button>
@@ -3272,8 +3279,8 @@ export function FeedTab({
 
       {undoHide && (
         <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs shadow-xl !border-baaro-border !bg-baaro-surface !text-baaro-ivory">
-          <span>{undoHide.type === "post" ? "Publication masquée" : "Auteur masqué"}</span>
-          <button type="button" onClick={() => { void setHiddenState(undoHide.type, [undoHide.id], false); setUndoHide(null); }} className="font-bold !text-baaro-gold">Annuler</button>
+          <span>{undoHide.type === "post" ? tr('ui.publication_masquee') : tr('ui.auteur_masque')}</span>
+          <button type="button" onClick={() => { void setHiddenState(undoHide.type, [undoHide.id], false); setUndoHide(null); }} className="font-bold !text-baaro-gold">{tr('ui.annuler')}</button>
         </div>
       )}
 
@@ -3311,7 +3318,7 @@ export function FeedTab({
                   {post.avatar ? (
                     <img
                       src={post.avatar}
-                      alt="Avatar"
+                      alt={tr('ui.avatar')}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
@@ -3339,7 +3346,7 @@ export function FeedTab({
                     </span>
                     {post.audience === "subscribers" && (
                       <span className="rounded-full border px-1.5 text-[11px] font-bold !border-baaro-border-gold !text-baaro-gold" >
-                        Abonnés payants
+                        {tr('ui.abonnes_payants')}
                       </span>
                     )}
                   </div>
@@ -3405,7 +3412,7 @@ export function FeedTab({
                           }}
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
                         >
-                          <Pencil size={14} /> Modifier
+                          <Pencil size={14} /> {tr('ui.modifier')}
                         </button>
                         <button
                           type="button"
@@ -3414,7 +3421,7 @@ export function FeedTab({
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
                           style={{ color: post.is_pinned ? COLORS.gold : COLORS.ivory }}
                         >
-                          <Pin size={14} fill={post.is_pinned ? "currentColor" : "none"} /> {post.is_pinned ? "Désépingler" : "Épingler sur le profil"}
+                          <Pin size={14} fill={post.is_pinned ? "currentColor" : "none"} /> {post.is_pinned ? tr('ui.desepingler') : tr('ui.epingler_sur_le_profil')}
                         </button>
                         {!post.is_shadow && post.audience !== "subscribers" && (
                           <button
@@ -3437,7 +3444,7 @@ export function FeedTab({
                             }}
                             className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-gold"
                           >
-                            Booster 24 h
+                            {tr('ui.booster_24_h')}
                           </button>
                         )}
                         <button
@@ -3449,7 +3456,7 @@ export function FeedTab({
                           }}
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)]"
                         >
-                          <Trash2 size={14} /> Supprimer
+                          <Trash2 size={14} /> {tr('ui.supprimer')}
                         </button>
                       </>
                     ) : (
@@ -3460,7 +3467,7 @@ export function FeedTab({
                         onClick={() => { setMenuOpenId(null); void hideFromFeed("post", post); }}
                         className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
                       >
-                        <EyeOff size={14} /> Pas intéressé
+                        <EyeOff size={14} /> {tr('ui.pas_interesse')}
                       </button>
                       {activeUserId && post.author_id && !post.is_shadow && (
                         <button
@@ -3469,7 +3476,7 @@ export function FeedTab({
                           onClick={() => { setMenuOpenId(null); void toggleAlert(post.author_id); }}
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
                         >
-                          <Bell size={14} /> {hidden.alert.has(post.author_id) ? "Couper les alertes" : "M’alerter s’il publie"}
+                          <Bell size={14} /> {hidden.alert.has(post.author_id) ? tr('ui.couper_les_alertes') : tr('ui.malerter_sil_publie')}
                         </button>
                       )}
                       {post.author_id && !post.is_shadow && !profilePostsAuthorId && (
@@ -3479,7 +3486,7 @@ export function FeedTab({
                           onClick={() => { setMenuOpenId(null); void hideFromFeed("author", post); }}
                           className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10 !text-baaro-ivory"
                         >
-                          <UserX size={14} /> Masquer cet auteur
+                          <UserX size={14} /> {tr('ui.masquer_cet_auteur')}
                         </button>
                       )}
                       <button
@@ -3492,7 +3499,7 @@ export function FeedTab({
                         }}
                         className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 hover:bg-[var(--baaro-surface-hover)] text-[var(--baaro-warning)]"
                       >
-                        <Flag size={14} /> Signaler
+                        <Flag size={14} /> {tr('ui.signaler')}
                       </button>
                       </>
                     )}
@@ -3520,7 +3527,7 @@ export function FeedTab({
                     onClick={() => setEditingId(null)}
                     className="px-3 py-1 rounded-lg text-xs !text-baaro-muted"
                   >
-                    Annuler
+                    {tr('ui.annuler')}
                   </button>
                   <button
                     type="button"
@@ -3528,7 +3535,7 @@ export function FeedTab({
                     disabled={savingEdit}
                     className="px-3 py-1 rounded-lg text-xs font-bold !bg-baaro-gold" style={{ color: "#000" }}
                   >
-                    {savingEdit ? "Enregistrement..." : "Enregistrer"}
+                    {savingEdit ? tr('ui.enregistrement') : tr('ui.enregistrer')}
                   </button>
                 </div>
               </div>
@@ -3543,7 +3550,7 @@ export function FeedTab({
                   onMentionClick={handleMentionClick}
                 />
                 {post.updated_at && post.created_at && new Date(post.updated_at).getTime() - new Date(post.created_at).getTime() > 1500 && (
-                  <span className="mt-1 block text-[11px] italic !text-baaro-muted" >Modifiée</span>
+                  <span className="mt-1 block text-[11px] italic !text-baaro-muted" >{tr('ui.modifiee')}</span>
                 )}
               </>
             )}
@@ -3556,7 +3563,7 @@ export function FeedTab({
 
             {translatedMap[post.id] && (
               <p className="text-[11px] !text-baaro-muted" >
-                Traduit par BAARO
+                {tr('ui.traduit_par_baaro')}
               </p>
             )}
 
@@ -3602,10 +3609,10 @@ export function FeedTab({
                   type="button"
                   onClick={(event) => openQuoteComposer(post, event)}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 transition active:scale-95 hover:bg-white/5 !text-baaro-muted"
-                  aria-label="Citer cette publication"
-                  title="Citer cette publication"
+                  aria-label={tr('ui.citer_cette_publication')}
+                  title={tr('ui.citer_cette_publication')}
                 >
-                  <Quote size={14} /> Citer
+                  <Quote size={14} /> {tr('ui.citer')}
                 </button>
 
                 {activeUserId && post.author_id === activeUserId && (
@@ -3617,7 +3624,7 @@ export function FeedTab({
                       }
                       className="text-[11px] underline hover:text-white"
                     >
-                      👍 J'aime
+                      {tr('ui.j_aime')}
                     </button>
                     <span>·</span>
                     <button
@@ -3627,7 +3634,7 @@ export function FeedTab({
                       }
                       className="text-[11px] underline hover:text-white"
                     >
-                      Reposts
+                      {tr('ui.reposts')}
                     </button>
                     <span>·</span>
                     <button
@@ -3649,7 +3656,7 @@ export function FeedTab({
                       }}
                       className="text-[11px] underline hover:text-white"
                     >
-                      Performance
+                      {tr('ui.performance')}
                     </button>
                   </div>
                 )}
@@ -3659,7 +3666,7 @@ export function FeedTab({
                 <button
                   type="button"
                   onClick={() => toggleComments(post.id)}
-                  aria-label={commentOpen[post.id] ? "Masquer les commentaires" : "Afficher les commentaires"}
+                  aria-label={commentOpen[post.id] ? tr('ui.masquer_les_commentaires') : tr('ui.afficher_les_commentaires')}
                   aria-expanded={Boolean(commentOpen[post.id])}
                   className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs transition hover:bg-white/5 !text-baaro-muted"
                 >
@@ -3707,24 +3714,24 @@ export function FeedTab({
                     disabled={commentMeta?.[post.id]?.loading}
                     className="w-full text-center text-[11px] font-bold text-baaro-teal py-1 disabled:opacity-50"
                   >
-                    {commentMeta?.[post.id]?.loading ? "Chargement…" : "Voir plus de commentaires"}
+                    {commentMeta?.[post.id]?.loading ? tr('ui.chargement') : tr('ui.voir_plus_de_commentaires')}
                   </button>
                 )}
 
                 {commentMeta?.[post.id]?.loading && !commentsMap[post.id]?.length && (
-                  <p className="text-center text-[11px] opacity-60">Chargement…</p>
+                  <p className="text-center text-[11px] opacity-60">{tr('ui.chargement')}</p>
                 )}
                 {commentMeta?.[post.id]?.error && (
                   <button type="button" onClick={() => loadComments(post.id)} className="w-full text-center text-[11px] underline">
-                    Chargement impossible. Réessayer
+                    {tr('ui.chargement_impossible_reessayer')}
                   </button>
                 )}
                 {commentMeta?.[post.id]?.loading === false && !commentMeta[post.id].error && !commentsMap[post.id]?.length && (
-                  <p className="text-center text-[11px] opacity-60">Aucun commentaire. Sois le premier !</p>
+                  <p className="text-center text-[11px] opacity-60">{tr('ui.aucun_commentaire_sois_le_premier')}</p>
                 )}
 
                 {(commentsMap[post.id]?.length || 0) > 1 && (
-                  <div className="flex gap-1.5" role="group" aria-label="Trier les commentaires">
+                  <div className="flex gap-1.5" role="group" aria-label={tr('ui.trier_les_commentaires')}>
                     {[["recent", "Récents"], ["top", "Populaires"]].map(([value, label]) => (
                       <button
                         key={value}
@@ -3745,7 +3752,7 @@ export function FeedTab({
                       <div key={c.id} className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] opacity-70" style={c.depth ? { marginLeft: `${Math.min(c.depth, 4) * 12}px` } : undefined}>
                         Commentaire masqué après des signalements.{" "}
                         <button type="button" onClick={() => setRevealedComments((prev) => ({ ...prev, [c.id]: true }))} className="font-bold underline">
-                          Afficher
+                          {tr('ui.afficher')}
                         </button>
                       </div>
                     );
@@ -3774,16 +3781,16 @@ export function FeedTab({
                             {c.handle ? `@${String(c.handle).replace(/^@/, "")}` : c.author}
                           </button>
                           {c.is_pinned && (
-                            <span className="text-[10px] font-bold text-baaro-gold">📌 Épinglé</span>
+                            <span className="text-[10px] font-bold text-baaro-gold">{tr('ui.epingle')}</span>
                           )}
                           {c.author_id === post.author_id && !post.is_shadow && (
-                            <span className="text-[10px] px-1.5 rounded-full bg-white/10 font-bold">Auteur</span>
+                            <span className="text-[10px] px-1.5 rounded-full bg-white/10 font-bold">{tr('ui.auteur')}</span>
                           )}
                           <span className="text-[10px] opacity-50">
                             {formatDate(c.created_at)}
                           </span>
                           {c.updated_at && c.updated_at !== c.created_at && (
-                            <span className="text-[10px] opacity-40">(modifié)</span>
+                            <span className="text-[10px] opacity-40">{tr('ui.modifie')}</span>
                           )}
                         </div>
 
@@ -3801,13 +3808,13 @@ export function FeedTab({
                                 if (e.key === "Escape") cancelEdit();
                               }}
                               maxLength={voiceUrl ? 1700 : 2000}
-                              aria-label="Modifier le commentaire"
+                              aria-label={tr('ui.modifier_le_commentaire')}
                               className="flex-1 min-w-0 rounded-lg px-2 py-1 text-xs border outline-none"
                               style={{ background: "var(--baaro-surface2, #1A2740)", borderColor: "rgba(255,255,255,0.1)", color: "#F4EFE3" }}
                               autoFocus
                             />
                             <button type="button" onClick={() => saveEdit(post.id, c.id, !!voiceUrl)} className="text-[11px] font-bold text-baaro-gold">OK</button>
-                            <button type="button" onClick={cancelEdit} className="text-[11px] opacity-60">Annuler</button>
+                            <button type="button" onClick={cancelEdit} className="text-[11px] opacity-60">{tr('ui.annuler')}</button>
                           </div>
                         ) : (
                           <>
@@ -3841,21 +3848,21 @@ export function FeedTab({
                               onClick={() => setReplyTo((prev) => ({ ...prev, [post.id]: { id: c.id, author: c.handle || c.author } }))}
                               className="text-[11px] font-bold opacity-60 hover:opacity-100"
                             >
-                              Répondre
+                              {tr('ui.repondre')}
                             </button>
                             {c.author_id === activeUserId && (
                               <button type="button" onClick={() => startEdit(c)} className="text-[11px] font-bold opacity-60 hover:opacity-100">
-                                Modifier
+                                {tr('ui.modifier')}
                               </button>
                             )}
                             {post.author_id === activeUserId && !c.depth && (
                               <button type="button" onClick={() => pinComment(post.id, c.id, !c.is_pinned)} className="text-[11px] font-bold opacity-60 hover:opacity-100">
-                                {c.is_pinned ? "Désépingler" : "Épingler"}
+                                {c.is_pinned ? tr('ui.desepingler') : tr('ui.epingler')}
                               </button>
                             )}
                             {(c.author_id === activeUserId || post.author_id === activeUserId) && (
                               <button type="button" onClick={() => handleDeleteComment(post.id, c.id)} className="text-[11px] font-bold text-[var(--baaro-danger)] opacity-70 hover:opacity-100">
-                                Supprimer
+                                {tr('ui.supprimer')}
                               </button>
                             )}
                               </>
@@ -3890,7 +3897,7 @@ export function FeedTab({
                           }))
                         }
                         onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && sendComment(post.id)}
-                        placeholder={replyTo?.[post.id] ? "Écrire une réponse…" : "Écrire un commentaire…"}
+                        placeholder={replyTo?.[post.id] ? tr('ui.ecrire_une_reponse') : tr('ui.ecrire_un_commentaire')}
                         className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border text-xs outline-none"
                         style={{
                           background: "var(--baaro-surface2, #1A2740)",
@@ -3902,13 +3909,13 @@ export function FeedTab({
                       />
 
                       {commentRec.recording && commentRec.postId === post.id ? (
-                        <button type="button" onClick={stopCommentRecording} className="p-1.5 rounded-lg bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] animate-pulse" aria-label="Arrêter l'enregistrement">
+                        <button type="button" onClick={stopCommentRecording} className="p-1.5 rounded-lg bg-[var(--baaro-danger-glow)] text-[var(--baaro-danger)] animate-pulse" aria-label={tr('ui.arreter_l_enregistrement')}>
                           <Square size={13} fill="currentColor" />
                         </button>
                       ) : commentRec.blob && commentRec.postId === post.id ? (
                         <>
                           <audio src={commentRec.url} controls className="h-8 max-w-[110px]" />
-                          <button type="button" onClick={discardCommentRecording} className="p-1.5 text-[var(--baaro-danger)]" aria-label="Supprimer le vocal">
+                          <button type="button" onClick={discardCommentRecording} className="p-1.5 text-[var(--baaro-danger)]" aria-label={tr('ui.supprimer_le_vocal')}>
                             <Trash2 size={13} />
                           </button>
                         </>
@@ -3918,7 +3925,7 @@ export function FeedTab({
                           onClick={() => startCommentRecording(post.id)}
                           disabled={commentRecordingPending || (commentRec.recording && commentRec.postId !== post.id) || (commentRec.blob && commentRec.postId !== post.id)}
                           className="p-1.5 rounded-lg disabled:opacity-40 !text-baaro-teal"
-                          aria-label="Enregistrer un vocal"
+                          aria-label={tr('ui.enregistrer_un_vocal')}
                         >
                           <Mic size={13} />
                         </button>
@@ -3928,7 +3935,7 @@ export function FeedTab({
                         type="button"
                         onClick={() => sendComment(post.id)}
                         disabled={sendingComments.has(post.id) || (!(newCommentText[post.id] || "").trim() && !(commentRec.blob && commentRec.postId === post.id))}
-                        aria-label="Envoyer le commentaire"
+                        aria-label={tr('ui.envoyer_le_commentaire')}
                         className="p-1.5 rounded-lg disabled:opacity-50 !bg-baaro-gold"
                         style={{ color: "#000" }}
                       >
@@ -3956,15 +3963,15 @@ export function FeedTab({
 
         {visiblePosts.length === 0 && !hasMore && (
             <p className="text-center text-xs py-10 !text-baaro-muted" >
-              {profilePostsAuthorId ? "Ce membre n’a pas encore de publication visible."
-                : offlineFallback ? "Aucune publication enregistrée n’est disponible hors ligne."
+              {profilePostsAuthorId ? tr('ui.ce_membre_na_pas_encore_de_publication_v')
+                : offlineFallback ? tr('ui.aucune_publication_enregistree_nest_disp')
                 : tagFilter ? `Aucune publication avec #${tagFilter} pour l'instant.`
                 : countryFilter ? `Aucune publication chargée pour ${COUNTRY_BY_FLAG.get(countryFilter)?.label || "ce pays"}.`
                   : languageFilter ? `Aucune publication chargée correspondant à la langue ${POST_LANGUAGE_OPTIONS.find(([code]) => code === languageFilter)?.[1] || "choisie"}.`
-                    : feedTab === "following" && !followingIds ? "Chargement de vos abonnements…"
-                    : feedTab === "following" && followingIds.size === 0 ? "Vous ne suivez encore personne. Appuyez sur « Suivre » sur un profil pour remplir cet onglet."
-                    : feedTab === "following" ? "Aucune publication des comptes que vous suivez pour l'instant."
-                      : "Aucune publication disponible pour le moment."}
+                    : feedTab === "following" && !followingIds ? tr('ui.chargement_de_vos_abonnements')
+                    : feedTab === "following" && followingIds.size === 0 ? tr('ui.vous_ne_suivez_encore_personne_appuyez_s')
+                    : feedTab === "following" ? tr('ui.aucune_publication_des_comptes_que_vous_')
+                      : tr('ui.aucune_publication_disponible_pour_le_mo')}
             </p>
           )}
       </div>
@@ -3973,7 +3980,7 @@ export function FeedTab({
         <div className="py-4 text-center !text-baaro-muted" >
           <div ref={sentinelRef} aria-hidden="true" className="h-1" />
           {loadingMore ? (
-            <p role="status" className="text-[12px]">Chargement…</p>
+            <p role="status" className="text-[12px]">{tr('ui.chargement')}</p>
           ) : (
             <button
               type="button"
@@ -3983,7 +3990,7 @@ export function FeedTab({
               }}
               className="rounded-full border px-4 py-2 text-xs font-semibold !border-baaro-border !text-baaro-ivory"
             >
-              {feedError ? "Échec du chargement. Réessayer" : "Charger plus de publications"}
+              {feedError ? tr('ui.echec_du_chargement_reessayer') : tr('ui.charger_plus_de_publications')}
             </button>
           )}
         </div>
@@ -3991,7 +3998,7 @@ export function FeedTab({
 
       {!hasMore && visiblePosts.length > 0 && (
         <p className="text-center text-[12px] py-6 !text-baaro-muted" >
-          Vous avez tout vu 🎉
+          {tr('ui.vous_avez_tout_vu')}
         </p>
       )}
 
@@ -4005,10 +4012,10 @@ export function FeedTab({
             className="w-full max-w-md rounded-2xl p-5 border flex flex-col gap-4 !bg-baaro-surface !border-baaro-border"
           >
             <h3 id="report-post-title" className="font-bold text-sm !text-baaro-ivory" >
-              Signaler cette publication
+              {tr('ui.signaler_cette_publication')}
             </h3>
             <p className="text-xs !text-baaro-muted" >
-              Choisissez le motif du signalement :
+              {tr('ui.choisissez_le_motif_du_signalement')}
             </p>
             <div className="flex flex-col gap-2">
               {REPORT_REASONS.map((reason) => (
@@ -4036,14 +4043,14 @@ export function FeedTab({
                 onClick={() => setReportPost(null)}
                 className="px-3 py-1.5 rounded-lg text-xs !text-baaro-muted"
               >
-                Annuler
+                {tr('ui.annuler')}
               </button>
               <button
                 type="button"
                 onClick={handleSendReport}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--baaro-warning)] text-[var(--baaro-bg,#0B1220)]"
               >
-                Envoyer le signalement
+                {tr('ui.envoyer_le_signalement')}
               </button>
             </div>
           </div>
@@ -4061,19 +4068,19 @@ export function FeedTab({
             className="w-full max-w-md rounded-2xl border p-4 flex flex-col gap-3 !bg-baaro-surface !border-baaro-border"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id="quote-post-title" className="font-bold text-sm !text-baaro-ivory" >Citer cette publication</h3>
+            <h3 id="quote-post-title" className="font-bold text-sm !text-baaro-ivory" >{tr('ui.citer_cette_publication')}</h3>
             <div className="flex items-center justify-between gap-2 text-xs !text-baaro-muted" >
               <span className="font-semibold">{quotePost.display_name || "Membre BAARO"} <span className="font-normal">{quotePost.handle || ""}</span></span>
-              <span>{getPostMedia(quotePost).length ? `${getPostMedia(quotePost).length} média(s)` : "Publication texte"}</span>
+              <span>{getPostMedia(quotePost).length ? `${getPostMedia(quotePost).length} média(s)` : tr('ui.publication_texte')}</span>
             </div>
             <textarea
               ref={quoteInitialFocusRef}
               value={quoteText}
-              aria-label="Commentaire de la citation"
+              aria-label={tr('ui.commentaire_de_la_citation')}
               onChange={(event) => setQuoteText(event.target.value)}
               rows={3}
               maxLength={2000}
-              placeholder="Ajoutez votre commentaire…"
+              placeholder={tr('ui.ajoutez_votre_commentaire')}
               className="w-full rounded-xl border p-3 text-sm outline-none resize-none !bg-baaro-surface2 !border-baaro-border !text-baaro-ivory"
             />
             <blockquote className="rounded-xl border-l-2 p-3 text-xs !border-baaro-teal !bg-baaro-surface2 !text-baaro-muted" >
@@ -4081,8 +4088,8 @@ export function FeedTab({
               {String(quotePost.text || "").length > 320 ? "…" : ""}
             </blockquote>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setQuotePost(null)} className="rounded-lg px-3 py-2 text-xs !text-baaro-muted" >Annuler</button>
-              <button type="button" onClick={handleQuoteRepost} disabled={!quoteText.trim() || quoteSubmitting} className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}>{quoteSubmitting ? "Publication…" : "Publier la citation"}</button>
+              <button type="button" onClick={() => setQuotePost(null)} className="rounded-lg px-3 py-2 text-xs !text-baaro-muted" >{tr('ui.annuler')}</button>
+              <button type="button" onClick={handleQuoteRepost} disabled={!quoteText.trim() || quoteSubmitting} className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50 !bg-baaro-gold" style={{ color: "#000" }}>{quoteSubmitting ? tr('ui.publication_2') : tr('ui.publier_la_citation')}</button>
             </div>
           </div>
         </div>
@@ -4100,8 +4107,8 @@ export function FeedTab({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 id="performance-dialog-title" className="font-bold text-sm !text-baaro-ivory" >Performance de votre post</h3>
-              <button ref={performanceInitialFocusRef} type="button" onClick={() => setPerformancePost(null)} aria-label="Fermer" className="p-1"><X size={18} /></button>
+              <h3 id="performance-dialog-title" className="font-bold text-sm !text-baaro-ivory" >{tr('ui.performance_de_votre_post')}</h3>
+              <button ref={performanceInitialFocusRef} type="button" onClick={() => setPerformancePost(null)} aria-label={tr('ui.fermer')} className="p-1"><X size={18} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -4123,9 +4130,9 @@ export function FeedTab({
                 </div>
               ))}
             </div>
-            {!insights && <p role="status" className="mt-3 text-[11px] !text-baaro-muted">Chargement des statistiques détaillées…</p>}
-            {insights?.failed && <p role="alert" className="mt-3 text-[11px] !text-baaro-muted">Statistiques détaillées indisponibles pour le moment.</p>}
-            <p className="mt-3 text-[11px] !text-baaro-muted" >Statistiques visibles uniquement par l’auteur de cette publication.</p>
+            {!insights && <p role="status" className="mt-3 text-[11px] !text-baaro-muted">{tr('ui.chargement_des_statistiques_detaillees')}</p>}
+            {insights?.failed && <p role="alert" className="mt-3 text-[11px] !text-baaro-muted">{tr('ui.statistiques_detaillees_indisponibles_po')}</p>}
+            <p className="mt-3 text-[11px] !text-baaro-muted" >{tr('ui.statistiques_visibles_uniquement_par_lau')}</p>
           </div>
         </div>
       )}
