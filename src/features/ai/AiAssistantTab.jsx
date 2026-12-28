@@ -69,7 +69,7 @@ function AiAssistantSession({
   activeTab,
   onNavigate,
 }) {
-  const { showToast, showPointsReward } = useToast();
+  const { showToast } = useToast();
   const { settings } = useSettings();
 
   const displayName = useMemo(
@@ -433,10 +433,6 @@ function AiAssistantSession({
         ]);
 
         if (autoSpeak) speakText(assistantMsgId, replyText);
-
-        if (typeof showPointsReward === "function") {
-          showPointsReward(2, "Échange avec l'IA");
-        }
       } catch (error) {
         if (
           !timedOut &&
@@ -481,7 +477,6 @@ function AiAssistantSession({
       isGriot,
       griotVoice,
       autoSpeak,
-      showPointsReward,
       speakText,
       stopSpeech,
       stopListening,
