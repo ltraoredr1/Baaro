@@ -154,14 +154,29 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
         setCameraError("");
         suppressRecordingRef.current = false;
 
+        // Filtre actif : appliqué à ta moitié seulement, la source reste intacte.
+        let cameraImage = cameraVideoRef.current;
+        if ((specRef.current || fxRef.current) && cameraImage?.videoWidth) {
+          filteredRef.current = createFilteredCameraStream(
+            cameraImage,
+            stream,
+            () => specRef.current,
+            () => fxRef.current,
+          );
+          cameraImage = filteredRef.current.canvas;
+          setCameraFiltered(true);
+        }
+
         const controller = await startDuoRecording({
           sourceVideo,
-          cameraVideo: cameraVideoRef.current,
+          cameraVideo: cameraImage,
           cameraStream: stream,
           sourceMuted: !!collab.sourceMuted,
           onRecorded: (file) => {
             duoRecorderRef.current = null;
             if (suppressRecordingRef.current) return;
+            // Pas de second filtre à la publication : il toucherait aussi la source.
+            file._filterBaked = true;
             onRecordedRef.current?.(file);
             setCameraOpen(false);
             setCameraRecording(false);
@@ -185,6 +200,9 @@ export function useCamera({ onOpen, onRecorded, filter = null, collab = null } =
         );
       } catch (error) {
         console.error("BAARO Duo:", error);
+        filteredRef.current?.stop();
+        filteredRef.current = null;
+        setCameraFiltered(false);
         setCameraError(error?.message || "Impossible de démarrer le Duo.");
       } finally {
         startingRef.current = false;

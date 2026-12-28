@@ -34,8 +34,9 @@ export async function startDuoRecording({
   }
 
   const drawCover = (video, x, y, width, height, mirror = false) => {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
+    // La caméra peut arriver en vidéo brute ou en canvas déjà filtré.
+    const vw = video.videoWidth || video.width;
+    const vh = video.videoHeight || video.height;
     if (!vw || !vh) return;
 
     const scale = Math.max(width / vw, height / vh);
@@ -112,7 +113,7 @@ export async function startDuoRecording({
       });
     }
 
-    if (!sourceVideo.videoWidth || !cameraVideo.videoWidth) {
+    if (!sourceVideo.videoWidth || !(cameraVideo.videoWidth || cameraVideo.width)) {
       throw new Error("La caméra ou la vidéo source n'est pas prête.");
     }
 

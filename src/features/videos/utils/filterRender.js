@@ -77,7 +77,7 @@ export function createFilteredCameraStream(videoEl, sourceStream, getSpec, getFx
     stream.getVideoTracks().forEach((track) => track.stop());
     fxProcessor.dispose();
   };
-  return { stream, stop };
+  return { stream, canvas, stop };
 }
 
 // Fichier vidéo importé : relit la vidéo en temps réel à travers le filtre.
