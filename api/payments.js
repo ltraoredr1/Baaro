@@ -226,6 +226,13 @@ async function resolvePayment(admin, user, body) {
       return { error: "Cette commande est annulée ou expirée.", status: 409 };
     }
 
+    // Paiement en ligne : la commande expirera si elle reste impayée.
+    const { error: methodError } = await admin
+      .from("orders")
+      .update({ payment_method: "online" })
+      .eq("id", order.id);
+    if (methodError) console.error("[payments] payment_method", methodError);
+
     return {
       kind: "order",
       paymentRef,

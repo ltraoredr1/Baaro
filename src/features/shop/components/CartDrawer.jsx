@@ -5,6 +5,7 @@ import { COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import InlineTranslate from "../../../components/InlineTranslate.jsx";
+import { maxQuantity } from "../stock.js";
 
 export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
   const { showToast } = useToast();
@@ -44,9 +45,9 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
   useEffect(() => { if (isOpen) loadCart(); }, [isOpen, loadCart]);
 
   const updateQuantity = async (cartId, product, newQuantity) => {
-    const max = product?.type === "service" ? 100 : Number(product?.stock ?? 0);
-    if (newQuantity > 0 && product?.type !== "service" && max <= 0) { showToast("Produit en rupture de stock", "error"); return; }
-    const safeQuantity = newQuantity <= 0 ? 0 : Math.min(newQuantity, max || 100);
+    const max = maxQuantity(product);
+    if (newQuantity > 0 && max <= 0) { showToast("Produit en rupture de stock", "error"); return; }
+    const safeQuantity = newQuantity <= 0 ? 0 : Math.min(newQuantity, max);
     try {
       if (safeQuantity <= 0) {
         const { error } = await supabase.from("cart").delete().eq("id", cartId).eq("user_id", id);
@@ -120,12 +121,12 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
         {loading ? <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: COLORS.gold }} /></div> : cartItems.length === 0 ? <div className="text-center py-12" style={{ color: COLORS.muted }}><ShoppingCart size={48} className="mx-auto mb-3 opacity-30" /><p>Votre panier est vide</p></div> : groups.map((group) => <section key={group.key} className="space-y-2">
           <h3 className="text-xs font-bold uppercase !text-baaro-muted" >{shopName(group.shopId)}</h3>
           {group.rows.map((item) => {
-          const product = item.product; const imageUrl = product?.images?.[0] || product?.image_url; const max = product?.type === "service" ? 100 : Number(product?.stock ?? 0);
+          const product = item.product; const imageUrl = product?.images?.[0] || product?.image_url; const max = maxQuantity(product);
           return <div key={item.id} className="flex gap-3 p-3 rounded-xl border !bg-baaro-surface2 !border-baaro-border" >
             <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0" style={{ background: "rgba(255,255,255,0.05)" }}>{imageUrl ? <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingCart size={16} style={{ color: COLORS.muted }} /></div>}</div>
             <div className="flex-1 min-w-0"><InlineTranslate text={product.name} as="h4" className="text-sm font-bold" style={{ color: COLORS.ivory }} /><p className="text-xs font-bold mt-1" style={{ color: COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}{Number(product.compare_at_price) > Number(product.price) && <span className="ml-2 font-normal line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()}</span>}</p>
-              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={product.type !== "service" && item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "var(--baaro-danger)" }}><Trash2 size={14} /></button></div>
-              {product.type !== "service" && max <= 5 && max > 0 && <p className="text-[11px] mt-1 flex items-center gap-1" style={{ color: "#f59e0b" }}><AlertTriangle size={10} /> Plus que {max} en stock</p>}
+              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "var(--baaro-danger)" }}><Trash2 size={14} /></button></div>
+              {max <= 5 && max > 0 && <p className="text-[11px] mt-1 flex items-center gap-1" style={{ color: "#f59e0b" }}><AlertTriangle size={10} /> Plus que {max} en stock</p>}
             </div>
           </div>;
           })}

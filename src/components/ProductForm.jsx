@@ -105,7 +105,9 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
         shop_id: shopId, name: name.trim(), description: description.trim() || null, price: p,
         compare_at_price: cap, currency, type, category: category || null, tags,
         stock: stk, low_stock_threshold: lst, sku: sku.trim() || null, images,
-        image_url: images[0] || null, is_available: stk === null || stk > 0,
+        image_url: images[0] || null,
+        // Un produit masqué par le vendeur reste masqué ; un réassort le réaffiche.
+        is_available: (stk === null || stk > 0) && (!product || product.is_available || product.stock === 0),
       };
 
       if (product?.id) {

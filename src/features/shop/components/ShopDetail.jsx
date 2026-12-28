@@ -8,6 +8,7 @@ import ProductCard from "../../../components/ProductCard.jsx";
 import { useToast } from "../../../components/ToastContext.jsx";
 import { supabase } from "../../../supabaseClient.js";
 import InlineTranslate from "../../../components/InlineTranslate.jsx";
+import { maxQuantity, isSoldOut } from "../stock.js";
 
 export default function ShopDetail({ shopId, id, onBack }) {
   const { showToast } = useToast();
@@ -70,8 +71,8 @@ export default function ShopDetail({ shopId, id, onBack }) {
 
   const addToCart = useCallback(async (product) => {
     if (!id) { showToast("Connectez-vous pour ajouter au panier", "info"); return; }
-    const stock = product.type === "service" ? 100 : Number(product.stock ?? 0);
-    if (product.type !== "service" && stock <= 0) {
+    const stock = maxQuantity(product);
+    if (isSoldOut(product)) {
       showToast("Ce produit est en rupture de stock", "error"); return;
     }
     try {
@@ -104,7 +105,7 @@ export default function ShopDetail({ shopId, id, onBack }) {
     const item = cart.find((x) => x.productId === productId);
     if (!item) return;
     const product = products.find((p) => p.id === productId);
-    const max = product?.type === "service" ? 100 : Number(product?.stock ?? 100);
+    const max = maxQuantity(product);
     const newQty = Math.max(0, Math.min(max, item.quantity + delta));
     try {
       if (newQty <= 0) {

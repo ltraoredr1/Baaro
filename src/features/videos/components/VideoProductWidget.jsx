@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ShoppingBag, Plus, X, ShoppingCart, Loader2 } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
+import { maxQuantity, isSoldOut } from "../../shop/stock.js";
 
 const money = (value, currency) =>
   `${Number(value || 0).toLocaleString()} ${currency || "XOF"}`;
@@ -96,7 +97,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
 
   const addToCart = async (product) => {
     if (!user?.id) { setError("Connecte-toi pour acheter."); return; }
-    if (product.type !== "service" && Number(product.stock ?? 0) < 1) {
+    if (isSoldOut(product)) {
       setError("Produit en rupture de stock.");
       return;
     }
@@ -111,7 +112,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
       return;
     }
     const quantity = Number(existing?.quantity || 0) + 1;
-    const max = product.type === "service" ? 100 : Number(product.stock || 0);
+    const max = maxQuantity(product);
     const safeQuantity = Math.min(quantity, max);
     const result = existing?.id
       ? await supabase.from("cart").update({ quantity: safeQuantity }).eq("id", existing.id).eq("user_id", user.id)
@@ -130,7 +131,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
         <div className="space-y-2">
           {linked.map((product) => {
             const image = product.images?.[0] || product.image_url;
-            const out = product.type !== "service" && Number(product.stock ?? 0) <= 0;
+            const out = isSoldOut(product);
             return (
               <div key={product.id} className="flex items-center gap-2 rounded-xl border border-emerald-300/30 bg-black/30 p-2">
                 {image ? <img src={image} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/10"><ShoppingBag size={18}/></span>}

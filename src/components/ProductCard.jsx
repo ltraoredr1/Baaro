@@ -34,7 +34,7 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
     : 0;
 
   let stockBadge = null;
-  if (product.type === "produit" || product.type === "physical") {
+  if ((product.type === "produit" || product.type === "physical") && product.stock != null) {
     const stock = Number(product.stock ?? 0);
     const threshold = Number(product.low_stock_threshold ?? 5);
     if (stock === 0) {
