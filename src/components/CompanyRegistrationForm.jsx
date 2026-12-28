@@ -233,7 +233,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
         >
           <strong>Offre de bienvenue</strong>
           <br />
-          Gratuit pendant {TRIAL_YEARS} jours pour les nouveaux comptes.
+          Gratuit pendant {TRIAL_YEARS} ans pour les nouveaux comptes.
         </div>
       ) : pricing ? (
         <div
@@ -406,7 +406,7 @@ export default function CompanyRegistrationForm({ onRegistered }) {
             ? "Activation…"
             : "Préparation du paiement…"
           : eligibleForTrial
-            ? `Activer gratuitement (${TRIAL_YEARS} jours)`
+            ? `Activer gratuitement (${TRIAL_YEARS} ans)`
             : price
               ? `Payer ${price} ${currency} et activer`
               : "Chargement…"}
