@@ -20,6 +20,7 @@ import {
 } from "../lib/crypto.js";
 import { useCryptoKeys } from "./useCryptoKeys.js";
 import { messageService } from "../lib/messageService.js";
+import { isPermanentRefusal } from "../../../lib/outboxPolicy.js";
 import { sendSmsFallback, cacheSmsNumberFromProfile } from "../../../lib/smsFallback.js";
 import {
   enqueueOutbox,
@@ -595,7 +596,7 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           setSendError(msg);
           markFailed(clientId);
         }
-        return { ok: false, error: msg };
+        return { ok: false, error: msg, permanent: isPermanentRefusal(err) };
       }
     },
     [
@@ -769,7 +770,8 @@ export function useMessaging(conversation_id, current_user_id, recipient_id) {
           expiresAt: q.expiresAt,
           queuedAt: q.queuedAt,
         });
-        if (!res?.ok) break; // refus serveur : on garde la suite en attente, on réessaiera
+        if (res?.permanent) continue; // refus définitif : ne bloque pas les suivants
+        if (!res?.ok) break; // erreur passagère : on réessaiera
         if (res.queued) break; // le réseau a de nouveau coupé
         if (res.data?.id && !res.data?.duplicate) {
           messageService.notifyNewMessage(res.data.id).catch(() => {});

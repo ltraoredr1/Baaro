@@ -7,6 +7,7 @@ import {
   isNetworkError,
   removeFromOutbox,
 } from "../lib/messageOutbox.js";
+import { isPermanentRefusal } from "../lib/outboxPolicy.js";
 
 const MESSAGE_COLUMNS = "id,channel_id,sender_id,text,created_at,client_message_id,message_type,file_id";
 
@@ -113,6 +114,7 @@ export default function useCommunitySpaceFeatures({ channelId, userId, serverMes
               ? { ...message, _sendError: error?.message || "Envoi refusé" }
               : message
           ));
+          if (isPermanentRefusal(error)) continue;
           break;
         }
       }
@@ -147,9 +149,10 @@ export default function useCommunitySpaceFeatures({ channelId, userId, serverMes
     if (!ids.size) return;
     const queued = getOutbox(userId, channelId).filter((item) => item.spaceMessage && ids.has(item.clientMessageId));
     queued.forEach((item) => removeFromOutbox(userId, item.clientMessageId));
-    if (queued.length) {
-      setPendingMessages((previous) => previous.filter((message) => !ids.has(message.client_message_id)));
-    }
+    // La file a pu être vidée par l'envoi global : on retire aussi les bulles « en attente ».
+    setPendingMessages((previous) => previous.some((message) => ids.has(message.client_message_id))
+      ? previous.filter((message) => !ids.has(message.client_message_id))
+      : previous);
   }, [channelId, userId, serverMessages]);
 
   useEffect(() => {

@@ -332,6 +332,24 @@ export function MainShell() {
     };
   }, [id, isAnonymous]);
 
+  // Messages en attente : envoyés dès le retour du réseau, quel que soit l'écran.
+  useEffect(() => {
+    if (!id || isAnonymous) return undefined;
+    const flush = () => {
+      if (document.visibilityState !== "visible") return;
+      import("../features/messaging/lib/backgroundOutbox.js")
+        .then((module) => module.flushAllOutbox(id))
+        .catch(() => {});
+    };
+    flush();
+    window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [id, isAnonymous]);
+
   // « Envoyer un message » depuis un profil, les amis ou les contacts.
   useEffect(() => {
     const onOpenChat = () => setActiveTab("messages");
