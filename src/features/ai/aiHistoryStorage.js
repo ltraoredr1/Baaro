@@ -25,3 +25,37 @@ export function removeAiHistory(prefix = AI_HISTORY_PREFIX, storage) {
     // Stockage indisponible.
   }
 }
+
+export const AI_MEMORY_MAX = 500;
+
+// Mémoire écrite par l'utilisateur. Même préfixe que l'historique :
+// elle est donc effacée à la déconnexion.
+export function aiMemoryKey(userId) {
+  const key = aiHistoryKey(userId);
+  return key ? `${key}_memory` : null;
+}
+
+export function readAiMemory(userId, storage) {
+  const key = aiMemoryKey(userId);
+  if (!key) return "";
+  try {
+    return String((storage || globalThis.localStorage).getItem(key) || "").slice(0, AI_MEMORY_MAX);
+  } catch {
+    return "";
+  }
+}
+
+// Retourne false si rien n'a pu être enregistré. Un texte vide efface la mémoire.
+export function writeAiMemory(userId, text, storage) {
+  const key = aiMemoryKey(userId);
+  if (!key) return false;
+  try {
+    const target = storage || globalThis.localStorage;
+    const value = String(text || "").trim().slice(0, AI_MEMORY_MAX);
+    if (value) target.setItem(key, value);
+    else target.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -44,3 +44,11 @@ export function assistantKnowledge(context) {
 
   return block;
 }
+
+// Mémoire écrite par la personne : une seule ligne, bornée, citée comme donnée.
+export function memoryLine(value) {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/\s+/g, " ").trim().slice(0, 500);
+  if (!text) return null;
+  return `Ce que la personne veut que tu saches d'elle (à utiliser seulement si c'est utile à sa demande) : ${JSON.stringify(text)}`;
+}

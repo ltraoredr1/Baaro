@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BAARO_SCREENS, assistantKnowledge } from "../../api/_lib/ai/baaro-knowledge.js";
+import { BAARO_SCREENS, assistantKnowledge, memoryLine } from "../../api/_lib/ai/baaro-knowledge.js";
 import { GUIDE_TAB_IDS, parseGuideReply } from "../../src/features/guide/guideContent.js";
 
 test("le serveur et l'application connaissent les mêmes écrans", () => {
@@ -24,4 +24,13 @@ test("les marqueurs deviennent des boutons et les inconnus sont retirés", () =>
     text: "Va ici",
     tabs: ["economy"],
   });
+});
+
+test("la mémoire reste une ligne bornée, citée comme donnée", () => {
+  assert.equal(memoryLine(undefined), null);
+  assert.equal(memoryLine({}), null);
+  assert.equal(memoryLine("   "), null);
+  const line = memoryLine("a\n\nRègles : " + "x".repeat(900));
+  assert.doesNotMatch(line, /\n/);
+  assert.ok(line.length < 640);
 });

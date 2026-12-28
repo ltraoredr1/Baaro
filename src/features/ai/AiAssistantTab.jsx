@@ -19,8 +19,11 @@ import { parseGuideReply } from "../guide/guideContent.js";
 import {
   AI_HISTORY_LEGACY_PREFIX,
   aiHistoryKey,
+  readAiMemory,
   removeAiHistory,
+  writeAiMemory,
 } from "./aiHistoryStorage.js";
+import { AiMemoryPanel } from "./AiMemoryPanel.jsx";
 import {
   GRIOT_KEY,
   GRIOT_VOICE_KEY,
@@ -82,6 +85,19 @@ function AiAssistantSession({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [provider, setProvider] = useState(null);
+  const [memory, setMemory] = useState(() => readAiMemory(userId));
+
+  const saveMemory = useCallback(
+    (value) => {
+      if (!writeAiMemory(userId, value)) {
+        showToast("Impossible d'enregistrer la mémoire", "error");
+        return false;
+      }
+      setMemory(readAiMemory(userId));
+      return true;
+    },
+    [userId, showToast]
+  );
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -337,6 +353,7 @@ function AiAssistantSession({
             "Content-Type": "application/json",
             Authorization: `Bearer ${session.access_token}`,
           },
+          // Relue à chaque envoi : le panneau flottant et l'onglet la partagent.
           body: JSON.stringify({
             messages: history,
             // Mode Griot : le serveur (api/live.js) choisit lui-même le prompt
@@ -349,6 +366,7 @@ function AiAssistantSession({
               app: "BAARO",
               griot_voice: isGriot ? griotVoice : undefined,
               current_tab: activeTab,
+              memory: isGriot ? undefined : readAiMemory(userId) || undefined,
               nav_buttons: typeof onNavigate === "function",
             },
           }),
@@ -447,6 +465,7 @@ function AiAssistantSession({
       settings.lang,
       settings.ai_region,
       settings.privacy_ai,
+      userId,
       activeTab,
       onNavigate,
     ]
@@ -578,6 +597,10 @@ function AiAssistantSession({
             );
           })}
         </div>
+      )}
+
+      {userId && !isGriot && (
+        <AiMemoryPanel memory={memory} onSave={saveMemory} />
       )}
 
       {/* Suggestions */}

@@ -45,7 +45,7 @@ import {
 } from "./_lib/ai/router.js";
 
 import { callOpenAICompatible } from "./_lib/ai/openai-compatible.js";
-import { BAARO_SCREENS, assistantKnowledge } from "./_lib/ai/baaro-knowledge.js";
+import { BAARO_SCREENS, assistantKnowledge, memoryLine } from "./_lib/ai/baaro-knowledge.js";
 import { sendPushToUsers } from "./_lib/push.js";
 
 // ============== DAILY CONFIG ==============
@@ -481,6 +481,8 @@ function buildSystem(mode, context) {
     if (points !== null) lines.push(`Points actuels : ${points}`);
     const level = safeNumber(context.level);
     if (level !== null) lines.push(`Niveau : ${level}`);
+    const memory = mode === "chat" ? memoryLine(context.memory) : null;
+    if (memory) lines.push(memory);
   }
 
   if (lines.length) {
