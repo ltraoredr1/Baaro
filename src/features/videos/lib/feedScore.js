@@ -14,9 +14,10 @@ export function loadProfile(userId = null) {
       seen: p.seen || {},
       fav: p.fav || {},
       bookmarks: p.bookmarks || {},
+      interactions: p.interactions || {},
     };
   } catch {
-    return { tags: {}, authors: {}, seen: {}, fav: {}, bookmarks: {} };
+    return { tags: {}, authors: {}, seen: {}, fav: {}, bookmarks: {}, interactions: {} };
   }
 }
 
@@ -31,6 +32,7 @@ function saveProfile(p, userId = null) {
         seen: top(p.seen, 300),
         fav: top(p.fav || {}, 200),
         bookmarks: top(p.bookmarks || {}, 500),
+        interactions: top(p.interactions || {}, 500),
       })
     );
   } catch {
@@ -124,6 +126,19 @@ function discoveryScore(v, p) {
   return (1 / (1 + Math.log10(1 + Number(v.views || 0)))) * (1 / (1 + n * 0.5));
 }
 
+// Les interactions explicites renforcent l'intérêt pour une vidéo.
+export function recordInteraction(videoId, type, userId = null) {
+  if (!videoId || !type) return;
+  const weights = { like: 1.2, unlike: -1.2, comment: 1.4, share: 1.6 };
+  const weight = weights[type];
+  if (weight == null) return;
+
+  const p = loadProfile(userId);
+  const key = String(videoId);
+  p.interactions[key] = clamp((Number(p.interactions[key]) || 0) + weight, -2, 5);
+  saveProfile(p, userId);
+}
+
 export function scoreVideo(v, p) {
   const tags = extractTags(v);
   const interest = tags.length
@@ -145,12 +160,17 @@ export function scoreVideo(v, p) {
   const score =
     W.interest * clamp(interest + (followsAuthor ? 0.2 : 0), 0, 1) + W.engagement * engagement + W.watch * watch +
     W.discovery * discoveryScore(v, p) + W.fresh * fresh;
+  const personalEngagement = clamp(
+    (Number(p.interactions?.[v.id]) || 0) / 8,
+    -0.08,
+    0.12
+  );
   const seenRatio = p.seen[v.id];
   const repeatPenalty = seenRatio == null
     ? 1
     : 1 - 0.9 * clamp(Number(seenRatio) || 0, 0, 1);
 
-  return score * repeatPenalty; // pénalité proportionnelle au visionnage déjà effectué
+  return (score + personalEngagement) * repeatPenalty;
 }
 
 export function rankForYou(list, { pinnedId = null, profile = loadProfile() } = {}) {

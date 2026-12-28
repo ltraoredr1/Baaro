@@ -4,6 +4,7 @@ import { useToast } from "../../../components/ToastContext.jsx";
 import { API_BASE } from "../../../config.js";
 import { discardUploadedMedia, uploadExternalMedia } from "../../../lib/externalMedia.js";
 import { isMissingColumn } from "../utils/videosApi.js";
+import { recordInteraction } from "../lib/feedScore.js";
 
 const PAGE = 50;
 const MAX_VOICE_BYTES = 10 * 1024 * 1024;
@@ -224,6 +225,7 @@ export function useVideoComments({ user, setVideos, onRewardPoints, onReplyWithV
         setNewComment((current) => (current.trim() === text ? "" : current));
       }
       setReplyTo((current) => (current?.id === parentId ? null : current));
+      recordInteraction(videoId, "comment", user.id);
       onRewardPoints?.("comment_video", "Commentaire", result.comment_id);
       showPointsReward?.(2, "Commentaire");
       loadComments(videoId);

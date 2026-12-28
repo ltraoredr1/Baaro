@@ -6,6 +6,7 @@ import { insertVideo } from "../utils/videosApi.js";
 import { API_BASE } from "../../../config.js";
 import { callSocial } from "../../../lib/notifyInteraction.js";
 import { copyTextToClipboard, videoShareUrl } from "../../../lib/shareLinks.js";
+import { recordInteraction } from "../lib/feedScore.js";
 
 // Actions vidéo : likes, partages, reposts et suppression.
 // Les notifications utilisent l'API existante /api/social.
@@ -174,6 +175,7 @@ export function useVideoActions({
           .eq("user_id", user.id);
 
         if (error) throw error;
+        recordInteraction(videoId, "unlike", user.id);
       } else {
         const { error } = await supabase
           .from("video_likes")
@@ -194,6 +196,7 @@ export function useVideoActions({
           return;
         }
         if (error) throw error;
+        recordInteraction(videoId, "like", user.id);
 
         // Notifier l'auteur après l'enregistrement du like.
         await notifyVideoInteraction({
@@ -302,6 +305,8 @@ export function useVideoActions({
             console.debug("[video-share-count]", error);
             return;
           }
+
+          recordInteraction(videoId, "share", user.id);
 
           await notifyVideoInteraction({
             contentId: videoId,
