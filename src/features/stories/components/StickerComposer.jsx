@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { COLORS as C } from '../../../theme.js';
 import { MAX_STICKERS } from '../constants.js';
 import { searchProfiles } from '../api/storiesApi.js';
+import { useTranslation } from "react-i18next";
 
 const TYPES = [
   { id: 'question',  label: '❓ Question' },
@@ -20,6 +21,7 @@ const describe = (s) =>
   s.type === 'location' ? s.data.name : `@${s.data.handle}`;
 
 export function StickerComposer({ stickers, onAdd, onRemove, onClose }) {
+  const { t: tr } = useTranslation();
   const [type, setType] = useState('question');
   const [text, setText] = useState('');
   const [endsAt, setEndsAt] = useState('');
@@ -48,7 +50,7 @@ export function StickerComposer({ stickers, onAdd, onRemove, onClose }) {
     <div className="p-3 rounded-xl border space-y-3 bg-black/30 !border-baaro-border" >
       <div className="flex justify-between items-center">
         <span className="text-xs font-bold !text-baaro-gold" >Stickers ({stickers.length}/{MAX_STICKERS})</span>
-        <button onClick={onClose} className="text-zinc-400 hover:text-white"><X size={14} /></button>
+        <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} onClick={onClose} className="text-zinc-400 hover:text-white"><X size={14} /></button>
       </div>
 
       {stickers.length > 0 && (

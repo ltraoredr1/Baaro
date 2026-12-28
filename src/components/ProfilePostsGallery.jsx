@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Pin, X } from "lucide-react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
+import { useTranslation } from "react-i18next";
 
 function mediaOf(post) {
   const extra = Array.isArray(post.media_urls) ? post.media_urls : [];
@@ -9,6 +10,7 @@ function mediaOf(post) {
 }
 
 export function ProfilePostsGallery({ authorId }) {
+  const { t: tr } = useTranslation();
   const [posts, setPosts] = useState([]);
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ export function ProfilePostsGallery({ authorId }) {
         <div className="flex min-h-64 items-center justify-center overflow-hidden rounded-xl !bg-baaro-surface" >
           {mediaOf(current)[0]?.url ? (mediaOf(current)[0].type === "video" ? <video src={mediaOf(current)[0].url} controls className="max-h-[65vh] max-w-full" /> : <img src={mediaOf(current)[0].url} alt="Publication" className="max-h-[65vh] max-w-full object-contain" />) : <div className="p-8 text-center text-sm" style={{ color: COLORS.ivory }}>{current.text}</div>}
         </div>
-        <div className="flex items-center justify-between gap-3 px-1 pt-3"><button type="button" onClick={() => go(-1)} disabled={selected === 0} className="rounded-full border p-2 disabled:opacity-30" style={{ borderColor: COLORS.border, color: COLORS.ivory }}><ChevronLeft size={18} /></button><p className="line-clamp-2 flex-1 text-center text-xs" style={{ color: COLORS.muted }}>{current.text || "Publication"}</p><button type="button" onClick={() => go(1)} disabled={selected === posts.length - 1} className="rounded-full border p-2 disabled:opacity-30" style={{ borderColor: COLORS.border, color: COLORS.ivory }}><ChevronRight size={18} /></button></div>
+        <div className="flex items-center justify-between gap-3 px-1 pt-3"><button aria-label={tr('ui.precedent')} title={tr('ui.precedent')} type="button" onClick={() => go(-1)} disabled={selected === 0} className="rounded-full border p-2 disabled:opacity-30" style={{ borderColor: COLORS.border, color: COLORS.ivory }}><ChevronLeft size={18} /></button><p className="line-clamp-2 flex-1 text-center text-xs" style={{ color: COLORS.muted }}>{current.text || "Publication"}</p><button aria-label={tr('ui.suivant')} title={tr('ui.suivant')} type="button" onClick={() => go(1)} disabled={selected === posts.length - 1} className="rounded-full border p-2 disabled:opacity-30" style={{ borderColor: COLORS.border, color: COLORS.ivory }}><ChevronRight size={18} /></button></div>
       </div>
     </div>}
   </section>;

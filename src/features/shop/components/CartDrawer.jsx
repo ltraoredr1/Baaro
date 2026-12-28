@@ -6,8 +6,10 @@ import { supabase } from "../../../supabaseClient.js";
 import { useToast } from "../../../components/ToastContext.jsx";
 import InlineTranslate from "../../../components/InlineTranslate.jsx";
 import { maxQuantity } from "../stock.js";
+import { useTranslation } from "react-i18next";
 
 export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
+  const { t: tr } = useTranslation();
   const { showToast } = useToast();
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -115,7 +117,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
     <div className="relative w-full max-w-md h-full flex flex-col shadow-2xl !bg-baaro-surface" >
       <div className="flex items-center justify-between p-4 border-b !border-baaro-border" >
         <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: COLORS.ivory }}><ShoppingCart size={20} style={{ color: COLORS.gold }} /> Mon Panier ({totalItems})</h2>
-        <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 !text-baaro-muted" ><X size={20} /></button>
+        <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} onClick={onClose} className="p-2 rounded-full hover:bg-white/10 !text-baaro-muted" ><X size={20} /></button>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: COLORS.gold }} /></div> : cartItems.length === 0 ? <div className="text-center py-12" style={{ color: COLORS.muted }}><ShoppingCart size={48} className="mx-auto mb-3 opacity-30" /><p>Votre panier est vide</p></div> : groups.map((group) => <section key={group.key} className="space-y-2">
@@ -125,7 +127,7 @@ export default function CartDrawer({ isOpen, onClose, id, onCheckout }) {
           return <div key={item.id} className="flex gap-3 p-3 rounded-xl border !bg-baaro-surface2 !border-baaro-border" >
             <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0" style={{ background: "rgba(255,255,255,0.05)" }}>{imageUrl ? <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingCart size={16} style={{ color: COLORS.muted }} /></div>}</div>
             <div className="flex-1 min-w-0"><InlineTranslate text={product.name} as="h4" className="text-sm font-bold" style={{ color: COLORS.ivory }} /><p className="text-xs font-bold mt-1" style={{ color: COLORS.gold }}>{Number(product.price).toLocaleString()} {product.currency}{Number(product.compare_at_price) > Number(product.price) && <span className="ml-2 font-normal line-through" style={{ color: COLORS.muted }}>{Number(product.compare_at_price).toLocaleString()}</span>}</p>
-              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "var(--baaro-danger)" }}><Trash2 size={14} /></button></div>
+              <div className="flex items-center justify-between mt-2"><div className="flex items-center gap-2 rounded-lg border px-1" style={{ borderColor: COLORS.border }}><button onClick={() => updateQuantity(item.id, product, item.quantity - 1)} className="p-1" style={{ color: COLORS.ivory }}>−</button><span className="text-xs font-bold min-w-[20px] text-center" style={{ color: COLORS.ivory }}>{item.quantity}</span><button onClick={() => updateQuantity(item.id, product, item.quantity + 1)} disabled={item.quantity >= max} className="p-1 disabled:opacity-30" style={{ color: COLORS.ivory }}>+</button></div><button aria-label={tr('ui.supprimer')} title={tr('ui.supprimer')} onClick={() => removeFromCart(item.id)} className="p-1.5 rounded-lg hover:bg-red-500/10" style={{ color: "var(--baaro-danger)" }}><Trash2 size={14} /></button></div>
               {max <= 5 && max > 0 && <p className="text-[11px] mt-1 flex items-center gap-1" style={{ color: "#f59e0b" }}><AlertTriangle size={10} /> Plus que {max} en stock</p>}
             </div>
           </div>;

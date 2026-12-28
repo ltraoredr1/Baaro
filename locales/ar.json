@@ -326,6 +326,11 @@
     "supprimer_cette_video": "حذف هذا الفيديو",
     "telechargement": "جارٍ التنزيل",
     "preparation_avec_la_signature_baaro": "جارٍ التحضير بتوقيع BAARO…",
-    "garde_lapplication_ouverte_duree_celle_d": "أبقِ التطبيق مفتوحاً. المدة: مدة الفيديو."
+    "garde_lapplication_ouverte_duree_celle_d": "أبقِ التطبيق مفتوحاً. المدة: مدة الفيديو.",
+    "retour": "رجوع",
+    "diminuer_la_quantite": "تقليل الكمية",
+    "augmenter_la_quantite": "زيادة الكمية",
+    "ajouter": "إضافة",
+    "deverrouiller": "فتح القفل"
   }
 }

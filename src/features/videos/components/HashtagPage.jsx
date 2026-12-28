@@ -7,12 +7,14 @@ import {
   getHashtagLeaderboard,
   listActiveChallenges,
 } from "../../../lib/videoEngagement.js";
+import { useTranslation } from "react-i18next";
 
 /**
  * Page hashtag / défi : classement + grille.
  * À brancher dans le routeur (ex. ?hashtag=baaro ou /hashtag/:tag).
  */
 export default function HashtagPage({ tag, onBack, onOpenVideo }) {
+  const { t: tr } = useTranslation();
   const clean = String(tag || "").replace(/^#/, "").trim().normalize("NFC").toLowerCase();
   const [rows, setRows] = useState([]);
   const [challenges, setChallenges] = useState([]);
@@ -52,7 +54,7 @@ export default function HashtagPage({ tag, onBack, onOpenVideo }) {
   return (
     <div className="min-h-full bg-black text-white pb-24">
       <div className="sticky top-0 z-20 bg-black/90 backdrop-blur border-b border-white/10 px-4 py-3 flex items-center gap-3">
-        <button
+        <button aria-label={tr('ui.retour')} title={tr('ui.retour')}
           type="button"
           onClick={onBack}
           className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center"

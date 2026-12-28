@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X, Eye, Heart, Repeat2 } from "lucide-react";
 import { supabase } from "../supabaseClient.js";
 import { COLORS } from "../theme.js";
+import { useTranslation } from "react-i18next";
 
 // Messages d'erreur des fonctions Supabase, en français
 function friendlyError(error) {
@@ -21,6 +22,7 @@ const RPCS = {
 };
 
 export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
+  const { t: tr } = useTranslation();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -114,7 +116,7 @@ export function EngagementList({ type, targetId, ownerId, viewerId, onClose }) {
             </span>
             {title}
           </div>
-          <button
+          <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')}
             onClick={onClose}
             className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-white/10"
           >

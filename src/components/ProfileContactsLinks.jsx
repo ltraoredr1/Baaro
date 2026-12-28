@@ -19,6 +19,7 @@ import {
   isValidProfilePhone,
   normalizeProfileWebUrl,
 } from "../lib/profileValidation.js";
+import { useTranslation } from "react-i18next";
 
 const SOCIALS = [
   ["facebook", "Facebook", Facebook],
@@ -34,6 +35,7 @@ const SOCIALS = [
 ];
 
 export default function ProfileContactsLinks({ user_id }) {
+  const { t: tr } = useTranslation();
   const { showToast } = useToast();
   const [phones, setPhones] = useState([]);
   const [emails, setEmails] = useState([]);
@@ -263,7 +265,7 @@ export default function ProfileContactsLinks({ user_id }) {
               placeholder="Nom" className="rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
             <input value={row.url} onChange={(e) => setLinks(links.map(x => x.id === row.id ? {...x,url:e.target.value} : x))}
               placeholder="https://..." className="rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
-            <button type="button" onClick={() => setLinks(links.filter(x => x.id !== row.id))} className="p-2 !text-baaro-muted" ><Trash2 size={16}/></button>
+            <button aria-label={tr('ui.supprimer')} title={tr('ui.supprimer')} type="button" onClick={() => setLinks(links.filter(x => x.id !== row.id))} className="p-2 !text-baaro-muted" ><Trash2 size={16}/></button>
           </div>
         ))}
         <button type="button" onClick={() => setLinks([...links, { id:`new-link-${Date.now()}`, link_type:"link", label:"Site Web", url:"", position:links.length+1 }])}
@@ -281,7 +283,7 @@ export default function ProfileContactsLinks({ user_id }) {
               <div key={key} className="rounded-xl border p-3 !border-baaro-border" >
                 <div className="flex items-center justify-between mb-2">
                   <span className="flex items-center gap-2 text-sm font-semibold !text-baaro-ivory" ><Icon size={16}/> {label}</span>
-                  {row && <button type="button" onClick={() => setSocials(socials.filter(x=>x.platform!==key))} className="!text-baaro-muted"><Trash2 size={15}/></button>}
+                  {row && <button aria-label={tr('ui.supprimer')} title={tr('ui.supprimer')} type="button" onClick={() => setSocials(socials.filter(x=>x.platform!==key))} className="!text-baaro-muted"><Trash2 size={15}/></button>}
                 </div>
                 {row ? (
                   <div className="flex flex-col gap-2">

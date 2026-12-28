@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BriefcaseBusiness, Plus, RefreshCw, Save, Users, X } from "lucide-react";
 import { supabase } from "../../supabaseClient.js";
 import { COLORS } from "../../theme.js";
+import { useTranslation } from "react-i18next";
 
 const TYPES = [
   ["full_time", "Temps plein"], ["part_time", "Temps partiel"],
@@ -27,6 +28,7 @@ function dateValue(value) {
 }
 
 export default function RecruiterTab({ user_id, onBack }) {
+  const { t: tr } = useTranslation();
   const C = COLORS;
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -386,7 +388,7 @@ export default function RecruiterTab({ user_id, onBack }) {
                   <section className="space-y-3 border-t pt-3" style={{ borderColor: C.border }}>
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold" style={{ color: C.ivory }}>Candidatures reçues</h4>
-                      <button type="button" onClick={() => setSelected("")} style={{ color: C.muted }}><X size={18}/></button>
+                      <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} type="button" onClick={() => setSelected("")} style={{ color: C.muted }}><X size={18}/></button>
                     </div>
                     {selectedApplications.length === 0 ? (
                       <p className="text-sm" style={{ color: C.muted }}>Aucune candidature pour cette offre.</p>

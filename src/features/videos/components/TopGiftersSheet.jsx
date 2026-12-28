@@ -1,12 +1,14 @@
 import { X, Crown } from "lucide-react";
 import { COLORS } from "../../../theme.js";
 import { baaroLogo } from "../constants.js";
+import { useTranslation } from "react-i18next";
 
 function formatXof(minor) {
   return `${(Number(minor || 0) / 100).toLocaleString("fr-FR")} FCFA`;
 }
 
 export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="fixed inset-0 z-[75] bg-black/70 backdrop-blur-sm flex items-end justify-center">
       <div className="w-full max-w-xl max-h-[70dvh] bg-zinc-950 rounded-t-3xl border border-white/10 flex flex-col">
@@ -20,7 +22,7 @@ export default function TopGiftersSheet({ rows = [], onClose, days = 30 }) {
               {days ? `${days} derniers jours` : "Tout le temps"}
             </p>
           </div>
-          <button
+          <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')}
             type="button"
             onClick={onClose}
             className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center"

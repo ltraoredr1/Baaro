@@ -12,6 +12,7 @@ import {
 } from "../../lib/biometric.js";
 import { wipeSecureStorage } from "../../lib/messageOutbox.js";
 import { clearSmsNumbers } from "../../lib/smsFallback.js";
+import { useTranslation } from "react-i18next";
 
 const OK_KEY = "baaro_bio_ok";
 const FRESH_KEY = "baaro_bio_fresh";
@@ -40,6 +41,7 @@ async function isBiometricAvailableQuickly() {
 }
 
 export default function BiometricGate({ children }) {
+  const { t: tr } = useTranslation();
   const { settings } = useSettings();
   const { user: currentUser, isGuest } = useApp();
   const biometricSetting = !!settings?.biometric;
@@ -161,7 +163,7 @@ export default function BiometricGate({ children }) {
         {state === "locked" ? (
           <>
             <p className="text-sm text-slate-400">Déverrouille avec ton empreinte</p>
-            <button
+            <button aria-label={tr('ui.deverrouiller')} title={tr('ui.deverrouiller')}
               type="button"
               onClick={unlock}
               className="mx-auto w-20 h-20 rounded-full flex items-center justify-center bg-gradient-to-tr from-amber-500 to-teal-400 text-slate-950 active:scale-95 transition"

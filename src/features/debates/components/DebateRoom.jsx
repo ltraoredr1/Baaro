@@ -19,6 +19,7 @@ import {
 import { COLORS } from "../../../theme.js";
 import { supabase } from "../../../supabaseClient.js";
 import TranslateButton from "../../../components/TranslateButton.jsx";
+import { useTranslation } from "react-i18next";
 
 // Couleurs avec valeurs de secours
 const C = {
@@ -142,6 +143,7 @@ function ControlButton({ onClick, active, danger, label, children }) {
 }
 
 export function DebateRoom({ inviteCode, onBack }) {
+  const { t: tr } = useTranslation();
   const [user_id, setUserId] = useState(null);
   const [room, setRoom] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -588,7 +590,7 @@ export function DebateRoom({ inviteCode, onBack }) {
         className="flex items-center gap-3 p-4 border-b shrink-0"
         style={{ borderColor: C.border }}
       >
-        <button
+        <button aria-label={tr('ui.retour')} title={tr('ui.retour')}
           type="button"
           onClick={handleBack}
           className="p-2 rounded-full"
@@ -828,7 +830,7 @@ export function DebateRoom({ inviteCode, onBack }) {
             color: C.ivory,
           }}
         />
-        <button
+        <button aria-label={tr('ui.envoyer')} title={tr('ui.envoyer')}
           type="submit"
           disabled={!newMessage.trim() || isEnded || sendingMessage}
           className="p-3 rounded-xl disabled:opacity-40 shrink-0"

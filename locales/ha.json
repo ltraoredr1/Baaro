@@ -323,6 +323,11 @@
     "supprimer_cette_video": "Goge wannan bidiyo",
     "telechargement": "Ana saukewa",
     "preparation_avec_la_signature_baaro": "Ana shiryawa da alamar BAARO…",
-    "garde_lapplication_ouverte_duree_celle_d": "Ka bar manhajar a buɗe. Tsawon lokaci: na bidiyon."
+    "garde_lapplication_ouverte_duree_celle_d": "Ka bar manhajar a buɗe. Tsawon lokaci: na bidiyon.",
+    "retour": "Koma",
+    "diminuer_la_quantite": "Rage adadi",
+    "augmenter_la_quantite": "Ƙara adadi",
+    "ajouter": "Ƙara",
+    "deverrouiller": "Buɗe"
   }
 }

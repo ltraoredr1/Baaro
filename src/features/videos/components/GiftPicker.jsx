@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { COLORS } from "../../../theme.js";
+import { useTranslation } from "react-i18next";
 
 function formatXof(minor) {
   const n = Number(minor || 0) / 100;
@@ -16,6 +17,7 @@ export default function GiftPicker({
   busyCode = null,
   videoTitle,
 }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="fixed inset-0 z-[75] bg-black/70 backdrop-blur-sm flex items-end justify-center">
       <div className="w-full max-w-xl bg-zinc-950 rounded-t-3xl border border-white/10 p-4 pb-8">
@@ -26,7 +28,7 @@ export default function GiftPicker({
               {videoTitle || "Soutiens le créateur"}
             </p>
           </div>
-          <button
+          <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')}
             type="button"
             onClick={onClose}
             className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center"

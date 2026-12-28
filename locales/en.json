@@ -481,6 +481,11 @@
     "supprimer_cette_video": "Delete this video",
     "telechargement": "Downloading",
     "preparation_avec_la_signature_baaro": "Preparing with the BAARO signature…",
-    "garde_lapplication_ouverte_duree_celle_d": "Keep the app open. Duration: that of the video."
+    "garde_lapplication_ouverte_duree_celle_d": "Keep the app open. Duration: that of the video.",
+    "retour": "Back",
+    "diminuer_la_quantite": "Decrease quantity",
+    "augmenter_la_quantite": "Increase quantity",
+    "ajouter": "Add",
+    "deverrouiller": "Unlock"
   }
 }

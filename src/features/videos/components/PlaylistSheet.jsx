@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ListVideo, Plus, X } from "lucide-react";
 import { COLORS } from "../../../theme.js";
+import { useTranslation } from "react-i18next";
 
 /**
  * Gérer / ajouter à une série (playlist).
@@ -13,6 +14,7 @@ export default function PlaylistSheet({
   onClose,
   onOpenPlaylist,
 }) {
+  const { t: tr } = useTranslation();
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -40,7 +42,7 @@ export default function PlaylistSheet({
               Regroupe tes vidéos · lecture enchaînée
             </p>
           </div>
-          <button
+          <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')}
             type="button"
             onClick={onClose}
             className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center"

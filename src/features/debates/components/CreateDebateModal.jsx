@@ -12,6 +12,7 @@ import {
   Layers,
 } from "lucide-react";
 import { COLORS } from "../../../theme.js";
+import { useTranslation } from "react-i18next";
 
 // Couleurs avec valeurs de secours : évite un bouton invisible si une clé manque dans theme.js
 const C = {
@@ -48,6 +49,7 @@ const MODES = [
 ];
 
 export function CreateDebateModal(props) {
+  const { t: tr } = useTranslation();
   var isOpen = props.isOpen;
   var onClose = props.onClose;
   var onSuccess = props.onSuccess;
@@ -128,7 +130,7 @@ export function CreateDebateModal(props) {
           >
             <Zap size={20} style={{ color: C.gold }} /> Nouveau live
           </h2>
-          <button
+          <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')}
             type="button"
             onClick={close}
             className="p-2 rounded-full"

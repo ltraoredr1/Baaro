@@ -3,8 +3,10 @@ import { COLORS } from "../theme.js";
 import { useState } from "react";
 import TranslateButton from "./TranslateButton.jsx";
 import ProductGallery from "./ProductGallery.jsx";
+import { useTranslation } from "react-i18next";
 
 export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) {
+  const { t: tr } = useTranslation();
   const [translations, setTranslations] = useState({});
   const [galleryOpen, setGalleryOpen] = useState(false);
   const translatedField = (key, value) => {
@@ -123,9 +125,9 @@ export default function ProductCard({ product, quantity = 0, onAdd, onRemove }) 
 
             {quantity > 0 ? (
               <div className="flex items-center gap-2 rounded-lg border p-1 !border-baaro-gold" >
-                <button onClick={onRemove} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Minus size={16} /></button>
+                <button aria-label={tr('ui.diminuer_la_quantite')} title={tr('ui.diminuer_la_quantite')} onClick={onRemove} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Minus size={16} /></button>
                 <span className="text-sm font-bold min-w-[20px] text-center !text-baaro-ivory" >{quantity}</span>
-                <button onClick={onAdd} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Plus size={16} /></button>
+                <button aria-label={tr('ui.augmenter_la_quantite')} title={tr('ui.augmenter_la_quantite')} onClick={onAdd} className="p-1 rounded hover:bg-white/10 !text-baaro-gold" ><Plus size={16} /></button>
               </div>
             ) : (
               <button

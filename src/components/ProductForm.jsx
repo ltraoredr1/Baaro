@@ -5,6 +5,7 @@ import { COLORS } from "../theme.js";
 import { supabase } from "../supabaseClient.js";
 import { useToast } from "./ToastContext.jsx";
 import { X, Upload, Loader2, Plus, Trash2, Package } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const CATEGORIES = ["Électronique", "Mode & Vêtements", "Maison & Décoration", "Alimentation", "Beauté & Santé", "Sports & Loisirs", "Autre"];
 
@@ -34,6 +35,7 @@ export const CURRENCIES = [
 const ZERO_DECIMAL = ["XOF", "XAF", "GNF", "RWF", "CDF"];
 
 export default function ProductForm({ shopId, shopCurrency, user_id, product = null, onSaved, onCancel }) {
+  const { t: tr } = useTranslation();
   const { showToast } = useToast();
   // Priorité : devise du produit > devise de la boutique (choisie à l'inscription) > XOF
   const [currency, setCurrency] = useState(product?.currency || shopCurrency || "XOF");
@@ -140,7 +142,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
           {images.map((img, idx) => (
             <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border !border-baaro-border" >
               <img src={img} alt="" className="w-full h-full object-cover" />
-              <button type="button" onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 p-1 rounded-full bg-red-500/90 text-white"><Trash2 size={12} /></button>
+              <button aria-label={tr('ui.supprimer')} title={tr('ui.supprimer')} type="button" onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 p-1 rounded-full bg-red-500/90 text-white"><Trash2 size={12} /></button>
               {idx === 0 && <span className="absolute bottom-1 left-1 text-[11px] px-1.5 py-0.5 rounded bg-yellow-500/90 text-black font-bold">PRINCIPALE</span>}
             </div>
           ))}
@@ -213,7 +215,7 @@ export default function ProductForm({ shopId, shopCurrency, user_id, product = n
         <input type="text" placeholder="Référence / SKU (optionnel)" value={sku} onChange={(e) => setSku(e.target.value)} className="rounded-xl border px-3 py-2.5 text-sm" style={inputStyle} />
         <div className="flex gap-1">
           <input type="text" placeholder="Tag..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())} className="flex-1 rounded-xl border px-3 py-2.5 text-sm" style={inputStyle} />
-          <button type="button" onClick={addTag} className="px-3 rounded-xl !bg-baaro-gold !text-baaro-bg" ><Plus size={16} /></button>
+          <button aria-label={tr('ui.ajouter')} title={tr('ui.ajouter')} type="button" onClick={addTag} className="px-3 rounded-xl !bg-baaro-gold !text-baaro-bg" ><Plus size={16} /></button>
         </div>
       </div>
       {tags.length > 0 && (

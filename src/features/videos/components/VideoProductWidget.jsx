@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { ShoppingBag, Plus, X, ShoppingCart, Loader2 } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
 import { maxQuantity, isSoldOut } from "../../shop/stock.js";
+import { useTranslation } from "react-i18next";
 
 const money = (value, currency) =>
   `${Number(value || 0).toLocaleString()} ${currency || "XOF"}`;
 
 export default function VideoProductWidget({ video, user, isOwner, openCreateRequest = null, onCreateRequestHandled }) {
+  const { t: tr } = useTranslation();
   const [linked, setLinked] = useState([]);
   const [ownProducts, setOwnProducts] = useState([]);
   const [open, setOpen] = useState(false);
@@ -154,7 +156,7 @@ export default function VideoProductWidget({ video, user, isOwner, openCreateReq
       )}
       {open && (
         <div className="mt-2 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-black/60 backdrop-blur-md p-3">
-          <div className="flex items-center justify-between"><p className="text-xs font-bold text-white">Tes produits disponibles</p><button onClick={() => setOpen(false)} className="p-1 text-white/60"><X size={15}/></button></div>
+          <div className="flex items-center justify-between"><p className="text-xs font-bold text-white">Tes produits disponibles</p><button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} onClick={() => setOpen(false)} className="p-1 text-white/60"><X size={15}/></button></div>
           {ownProducts.filter((p) => !linked.some((x) => x.id === p.id)).map((product) => (
             <button key={product.id} type="button" disabled={busy} onClick={() => attach(product)} className="flex w-full items-center gap-2 rounded-lg bg-white/5 p-2 text-left">
               <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className="text-[12px] text-emerald-300">{money(product.price, product.currency)}</span></span>

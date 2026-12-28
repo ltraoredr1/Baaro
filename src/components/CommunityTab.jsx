@@ -981,7 +981,7 @@ export default function CommunityTab({ onOpenProfile }) {
               <>
                 <div className="p-3 border-b shrink-0" style={{ borderColor: C.border }}>
                   <div className="flex items-center gap-2 md:hidden mb-2">
-                    <button type="button" onClick={() => setMobileView("groups")}><ArrowLeft size={18} /></button>
+                    <button aria-label={tr('ui.retour')} title={tr('ui.retour')} type="button" onClick={() => setMobileView("groups")}><ArrowLeft size={18} /></button>
                     <span className="font-bold text-sm truncate">{selectedGroup.name}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -1111,7 +1111,7 @@ export default function CommunityTab({ onOpenProfile }) {
                     <>
                 {/* En-tête du canal */}
                 <div className="flex items-center gap-2 p-3 border-b shrink-0" style={{ borderColor: C.border }}>
-                  <button type="button" className="md:hidden" onClick={() => setMobileView("channels")}><ArrowLeft size={18} /></button>
+                  <button aria-label={tr('ui.retour')} title={tr('ui.retour')} type="button" className="md:hidden" onClick={() => setMobileView("channels")}><ArrowLeft size={18} /></button>
                   {activeChannel.type === "voice" ? <Volume2 size={16} style={{ color: C.teal }} />
                     : activeChannel.type === "announce" ? <Megaphone size={16} style={{ color: C.gold }} />
                     : <Hash size={16} style={{ color: C.gold }} />}
@@ -1457,7 +1457,7 @@ export default function CommunityTab({ onOpenProfile }) {
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
               <h3 className="font-bold" style={{ color: C.gold }}>{tr('ui.nouvel_espace')}</h3>
-              <button type="button" onClick={() => setShowCreateGroup(false)}><X size={18} /></button>
+              <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} type="button" onClick={() => setShowCreateGroup(false)}><X size={18} /></button>
             </div>
             {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
             <input required value={gName} onChange={(e) => setGName(e.target.value)} placeholder={tr('ui.nom_de_lespace')} maxLength={80}
@@ -1491,7 +1491,7 @@ export default function CommunityTab({ onOpenProfile }) {
             style={{ background: C.surface, borderColor: C.border }}>
             <div className="flex items-center justify-between">
               <h3 className="font-bold" style={{ color: C.gold }}>{tr('ui.nouveau_canal')}</h3>
-              <button type="button" onClick={() => setShowCreateChannel(false)}><X size={18} /></button>
+              <button aria-label={tr('ui.fermer')} title={tr('ui.fermer')} type="button" onClick={() => setShowCreateChannel(false)}><X size={18} /></button>
             </div>
             <p className="text-xs" style={{ color: C.muted }}>Espace : {selectedGroup?.name}</p>
             {formError && <p className="text-sm" style={{ color: "var(--baaro-danger)" }}>{formError}</p>}
