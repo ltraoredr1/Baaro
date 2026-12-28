@@ -10,7 +10,7 @@ export function extractHashtags(text = "") {
   const matches = normalized.match(/#[\p{L}\p{N}_]{2,40}/gu) || [];
   return [...new Set(
     matches.map((tag) => tag.slice(1).toLowerCase().normalize("NFC"))
-  )];
+  )].slice(0, 15);
 }
 
 /** Enregistre les hashtags d'une vidéo (RPC ou fallback client). */
