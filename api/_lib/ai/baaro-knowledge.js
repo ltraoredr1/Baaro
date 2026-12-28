@@ -50,5 +50,5 @@ export function memoryLine(value) {
   if (typeof value !== "string") return null;
   const text = value.replace(/\s+/g, " ").trim().slice(0, 500);
   if (!text) return null;
-  return `Ce que la personne veut que tu saches d'elle (à utiliser seulement si c'est utile à sa demande) : ${JSON.stringify(text)}`;
+  return `Préférences et informations déclarées par la personne. La demande actuelle et les règles de sécurité restent prioritaires. : ${JSON.stringify(text)}`;
 }
