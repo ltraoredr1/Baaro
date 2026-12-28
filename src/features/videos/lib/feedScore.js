@@ -121,6 +121,18 @@ function authorStats(v, p) {
   return { n, avg: n ? sum / n : 0.5 };
 }
 
+// Préférence créateur fondée sur les visionnages réels.
+// La confiance augmente progressivement avec le nombre de vidéos regardées.
+function creatorAffinity(v, p) {
+  if (!v?.author_id) return 0;
+
+  const { n, avg } = authorStats(v, p);
+  if (n < 2) return 0;
+
+  const confidence = clamp(n / (n + 3), 0, 1);
+  return clamp((avg - 0.35) * 0.24, -0.08, 0.12) * confidence;
+}
+
 function discoveryScore(v, p) {
   const { n } = authorStats(v, p);
   return (1 / (1 + Math.log10(1 + Number(v.views || 0)))) * (1 / (1 + n * 0.5));
@@ -183,7 +195,8 @@ export function scoreVideo(v, p) {
     Boolean(p.fav?.[v.author_id]) || Boolean(p.following?.has(String(v.author_id)));
   const score =
     W.interest * clamp(interest + (followsAuthor ? 0.2 : 0), 0, 1) + W.engagement * engagement * qualityFactor + W.watch * watch +
-    W.discovery * discoveryScore(v, p) + W.fresh * fresh;
+    W.discovery * discoveryScore(v, p) + W.fresh * fresh +
+    creatorAffinity(v, p);
   const personalEngagement = clamp(
     (Number(p.interactions?.[v.id]) || 0) / 8,
     -0.08,
