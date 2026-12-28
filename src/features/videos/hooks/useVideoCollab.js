@@ -18,6 +18,9 @@ export function useVideoCollab({ onOpenComposer, soundPicker }) {
         sourceTitle: video.title,
         sourceUrl: video.video_url,
         sourceThumb: video.thumbnail_url,
+        sourceCredit: video.profiles?.handle
+          ? `@${String(video.profiles.handle).replace(/^@/, "")}`
+          : video.profiles?.display_name || "",
         stitchStartMs: 0,
         stitchEndMs: 5000,
       };

@@ -115,6 +115,12 @@ export function useVideoCreator({
   const generateAbortRef = useRef(null);
   useEffect(() => () => generateAbortRef.current?.abort(), []);
   const uploadLockRef = useRef(false);
+  const [allowRemix, setAllowRemix] = useState(true);
+  const [allowDuet, setAllowDuet] = useState(true);
+  // Aperçu du Stitch : le montage est gardé pour ne pas le refaire à la publication.
+  const [stitchPreview, setStitchPreview] = useState(null);
+  const [previewProgress, setPreviewProgress] = useState(null);
+  const previewAbortRef = useRef(null);
   const cancelRequestedRef = useRef(false);
 
   // Série (parties) : "none" | "new" | "existing".
@@ -569,6 +575,10 @@ export function useVideoCreator({
     setUploadTitle("");
     setUploadDescription("");
     setAllowDownload(false);
+    setAllowRemix(true);
+    setAllowDuet(true);
+    cancelPreview();
+    setStitchPreview(null);
     setPendingPoll(null);
     setPendingProductIds([]);
     setSeriesMode("none");
@@ -608,8 +618,118 @@ export function useVideoCreator({
     setPreviewUrl(withPreview[0]._previewUrl);
   };
 
+  // Ce qui change le montage : extrait, filtre.
+  const composeKey = () => JSON.stringify([
+    collab?.sourceVideoId,
+    collab?.stitchStartMs,
+    collab?.stitchEndMs,
+    filter?.anyActive && !generated
+      ? [filter.spec, filter.face?.active ? filter.face.resolved : null]
+      : null,
+  ]);
+
+  const composeVideo = async (file, { signal, muted, onProgress }) => {
+    const stitch = collab?.mode === "stitch" && collab.sourceUrl;
+    const key = composeKey();
+    if (stitch && stitchPreview?.file === file && stitchPreview.key === key) return stitchPreview.out;
+
+    let out = file;
+    if (filter?.anyActive && !generated && !file._filterBaked) {
+      setFilterRendering(true);
+      try {
+        out = await renderVideoWithFilter({
+          file,
+          signal,
+          spec: filter.spec,
+          fx: filter.face?.active ? filter.face.resolved : null,
+          onProgress,
+        });
+      } catch (error) {
+        console.error("BAARO filtre:", error);
+        throw new Error(
+          /Garde BAARO/.test(error?.message || "")
+            ? error.message
+            : "Le filtre n’a pas pu être appliqué. Vérifie la vidéo puis réessaie.",
+          { cause: error },
+        );
+      } finally {
+        setFilterRendering(false);
+      }
+    }
+
+    if (stitch) {
+      if (signal?.aborted) throw new Error("Envoi annulé.");
+      setStitching(true);
+      try {
+        out = await renderStitch({
+          file: out,
+          sourceUrl: collab.sourceUrl,
+          startMs: collab.stitchStartMs,
+          endMs: collab.stitchEndMs,
+          sourceMuted: !!muted,
+          credit: collab.sourceCredit,
+          signal,
+          onProgress,
+        });
+      } finally {
+        setStitching(false);
+      }
+    }
+    return out;
+  };
+
+  const previewStitch = async () => {
+    const file = selectedFiles[0];
+    if (!file || uploadLockRef.current || previewAbortRef.current) return;
+    const controller = new AbortController();
+    previewAbortRef.current = controller;
+    setStitchPreview(null);
+    setPreviewProgress(0);
+    const key = composeKey();
+    try {
+      const { data } = await supabase
+        .from("videos")
+        .select("mute_original")
+        .eq("id", collab.sourceVideoId)
+        .maybeSingle();
+      const out = await composeVideo(file, {
+        signal: controller.signal,
+        muted: data?.mute_original,
+        onProgress: (p) => setPreviewProgress(Math.round(p * 100)),
+      });
+      if (!controller.signal.aborted) {
+        setStitchPreview({ file, key, out, url: URL.createObjectURL(out) });
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        showToast(userError(error, "L’aperçu a échoué. Réessaie."), "error");
+      }
+    } finally {
+      if (previewAbortRef.current === controller) {
+        previewAbortRef.current = null;
+        setPreviewProgress(null);
+      }
+    }
+  };
+
+  const cancelPreview = () => {
+    previewAbortRef.current?.abort();
+    previewAbortRef.current = null;
+    setPreviewProgress(null);
+  };
+
+  const stitchUrl = stitchPreview?.url;
+  useEffect(() => () => {
+    if (stitchUrl) URL.revokeObjectURL(stitchUrl);
+  }, [stitchUrl]);
+  useEffect(() => () => previewAbortRef.current?.abort(), []);
+
   const handleUpload = async () => {
     if (uploadLockRef.current) return;
+    if (previewAbortRef.current) {
+      showToast("Attends la fin de l’aperçu, ou annule-le.", "info");
+      return;
+    }
     const sound = bakedAudio ? bakedSoundRef.current : selectedSound;
     if (!selectedFiles.length) {
       showToast("Sélectionne au moins une vidéo.", "error");
@@ -723,49 +843,13 @@ export function useVideoCreator({
             ? Promise.resolve(formatTime(generatedSeconds))
             : readDuration(file).catch(() => "00:00");
 
-        // Filtre choisi sur une vidéo brute : on l'incruste avant l'envoi.
-        let fileToSend = file;
-        if (filter?.anyActive && !generated && !file._filterBaked) {
-          setFilterRendering(true);
-          try {
-            fileToSend = await renderVideoWithFilter({
-              file,
-              signal: controller.signal,
-              spec: filter.spec,
-              fx: filter.face?.active ? filter.face.resolved : null,
-              onProgress: (p) =>
-                setUploadProgress(base + Math.round(p * slice * 0.5)),
-            });
-          } catch (error) {
-            console.error("BAARO filtre:", error);
-            throw new Error(
-              /Garde BAARO/.test(error?.message || "")
-                ? error.message
-                : "Le filtre n’a pas pu être appliqué. Vérifie la vidéo puis réessaie.",
-              { cause: error },
-            );
-          } finally {
-            setFilterRendering(false);
-          }
-        }
-
-        // Stitch : l'extrait source est placé avant la vidéo publiée.
-        if (collab?.mode === "stitch" && collab.sourceUrl) {
-          if (cancelRequestedRef.current) throw new Error("Envoi annulé.");
-          setStitching(true);
-          try {
-            fileToSend = await renderStitch({
-              file: fileToSend,
-              sourceUrl: collab.sourceUrl,
-              startMs: collab.stitchStartMs,
-              endMs: collab.stitchEndMs,
-              sourceMuted: !!origin?.mute_original,
-              signal: controller.signal,
-              onProgress: (p) => setUploadProgress(base + Math.round(p * slice * 0.5)),
-            });
-          } finally {
-            setStitching(false);
-          }
+        // Filtre puis extrait du Stitch, sauf si l'aperçu a déjà fait ce montage.
+        const fileToSend = await composeVideo(file, {
+          signal: controller.signal,
+          muted: origin?.mute_original,
+          onProgress: (p) => setUploadProgress(base + Math.round(p * slice * 0.5)),
+        });
+        if (collab?.mode === "stitch" && fileToSend._seconds) {
           durationPromise = Promise.resolve(formatTime(fileToSend._seconds));
         }
 
@@ -832,6 +916,8 @@ export function useVideoCreator({
                 : "Vidéo BAARO"),
             description: uploadDescription.trim() || null,
             allow_download: !!allowDownload,
+            allow_remix: !!allowRemix,
+            allow_duet: !!allowDuet,
             duration,
             views: 0,
             likes: 0,
@@ -1129,6 +1215,18 @@ export function useVideoCreator({
     setUploadDescription,
     allowDownload,
     setAllowDownload,
+    allowRemix,
+    setAllowRemix,
+    allowDuet,
+    setAllowDuet,
+    // Aperçu affiché seulement s'il correspond encore aux réglages.
+    stitchPreviewUrl:
+      stitchPreview && stitchPreview.file === selectedFiles[0] && stitchPreview.key === composeKey()
+        ? stitchPreview.url
+        : null,
+    previewProgress,
+    previewStitch,
+    cancelPreview,
     pendingPoll,
     setPendingPoll,
     pendingProductIds,

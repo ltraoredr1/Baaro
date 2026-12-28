@@ -845,6 +845,7 @@ export default function VideoCard({
                 )}
                 {!isImage && (
                   <>
+                    {(isOwner || video.allow_duet !== false) && (
                     <button
                       type="button"
                       role="menuitem"
@@ -853,6 +854,8 @@ export default function VideoCard({
                     >
                       <UsersRound size={18} /> Faire un Duo
                     </button>
+                    )}
+                    {(isOwner || video.allow_remix !== false) && (
                     <button
                       type="button"
                       role="menuitem"
@@ -861,6 +864,7 @@ export default function VideoCard({
                     >
                       <Scissors size={18} /> Faire un Stitch
                     </button>
+                    )}
                     <button
                       type="button"
                       role="menuitem"

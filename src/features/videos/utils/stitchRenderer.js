@@ -6,6 +6,7 @@ import { EXPORT_TYPES } from "./videoRenderer.js";
 // Montage en temps réel dans le navigateur, avec le son de chaque partie.
 
 export const STITCH_SECONDS = 5;
+export const STITCH_LENGTHS = [3, 5, 10, 15];
 const MAX_CLIP_SECONDS = 180;
 
 const cancelled = () => new Error("Envoi annulé.");
@@ -45,7 +46,7 @@ const seek = (video, seconds) =>
   });
 
 // La vidéo entière, sans recadrage, sur fond noir.
-const draw = (ctx, video) => {
+const draw = (ctx, video, credit = "") => {
   const w = video.videoWidth;
   const h = video.videoHeight;
   if (!w || !h) return;
@@ -53,10 +54,19 @@ const draw = (ctx, video) => {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   ctx.drawImage(video, (CANVAS_W - w * scale) / 2, (CANVAS_H - h * scale) / 2, w * scale, h * scale);
+  if (!credit) return;
+  ctx.save();
+  ctx.font = "800 34px system-ui, -apple-system, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0,0,0,0.85)";
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = "#fff";
+  ctx.fillText(credit, 36, 110, CANVAS_W - 72);
+  ctx.restore();
 };
 
 // Lit une partie jusqu'à `end` (ou la fin) en la recopiant sur le canvas.
-const playPart = (ctx, video, end, signal, onTime) =>
+const playPart = (ctx, video, end, signal, onTime, credit) =>
   new Promise((resolve, reject) => {
     let raf = 0;
     let last = -1;
@@ -74,7 +84,7 @@ const playPart = (ctx, video, end, signal, onTime) =>
     };
     const tick = (now) => {
       if (signal?.aborted) return onAbort();
-      draw(ctx, video);
+      draw(ctx, video, credit);
       const time = video.currentTime;
       onTime?.(time);
       if (video.ended || time >= end) return finish();
@@ -92,7 +102,7 @@ const playPart = (ctx, video, end, signal, onTime) =>
     raf = requestAnimationFrame(tick);
   });
 
-const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, clipUrl, types, onProgress, signal }) => {
+const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, credit, clipUrl, types, onProgress, signal }) => {
   const canvas = document.createElement("canvas");
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -128,7 +138,7 @@ const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, clipUrl, typ
     else source.muted = true;
     audioCtx.createMediaElementSource(clip).connect(dest);
 
-    draw(ctx, source);
+    draw(ctx, source, credit);
     stream = canvas.captureStream(30);
     dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
 
@@ -153,7 +163,7 @@ const renderOnce = async ({ sourceUrl, startMs, endMs, sourceMuted, clipUrl, typ
     recorder.start(500);
     await playPart(ctx, source, start + length, signal, (t) =>
       onProgress?.(Math.min(1, (t - start) / total)),
-    );
+    credit);
     const firstSeconds = Math.max(0, source.currentTime - start);
 
     // Pause pendant le démarrage de la suite : aucune image figée au raccord.

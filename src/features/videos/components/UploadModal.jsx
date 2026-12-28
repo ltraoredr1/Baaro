@@ -4,7 +4,7 @@ import { Leaf, X, BarChart3, ShoppingBag, Plus } from "lucide-react";
 import { supabase } from "../../../supabaseClient.js";
 import { COLORS } from "../../../theme.js";
 import CameraOverlay from "./CameraOverlay.jsx";
-import { STITCH_SECONDS } from "../utils/stitchRenderer.js";
+import { STITCH_LENGTHS, STITCH_SECONDS } from "../utils/stitchRenderer.js";
 import CreatorPanel from "./CreatorPanel.jsx";
 import SoundPicker from "./SoundPicker.jsx";
 import UploadPreview from "./UploadPreview.jsx";
@@ -253,33 +253,69 @@ export default function UploadModal({
               <div className="min-w-0">
                 <p className="text-xs font-black text-violet-200">{collab.mode === "duo" ? "Duo" : "Stitch"} avec cette vidéo</p>
                 <p className="mt-1 truncate text-[12px] text-white/60">{collab.sourceTitle || "Vidéo source"}</p>
-                {collab.mode === "stitch" && (
-                  <>
-                    <p className="mt-1 text-[11px] text-cyan-200">
-                      Extrait source : {Math.round((collab.stitchStartMs || 0) / 1000)} à {Math.round((collab.stitchEndMs || 5000) / 1000)} secondes
-                    </p>
-                    {sourceSeconds > STITCH_SECONDS + 1 && (
-                      <input
-                        type="range"
-                        min="0"
-                        max={Math.floor(sourceSeconds - STITCH_SECONDS)}
-                        step="1"
-                        value={Math.round((collab.stitchStartMs || 0) / 1000)}
-                        disabled={uploading}
-                        aria-label="Début de l'extrait"
-                        onChange={(e) => {
-                          const start = Number(e.target.value) * 1000;
-                          creator.setStitchRange?.(start, start + STITCH_SECONDS * 1000);
-                        }}
-                        className="mt-1 w-full accent-cyan-300"
-                      />
-                    )}
-                    <p className="mt-1 text-[11px] text-white/50">Il sera placé avant ta vidéo à la publication.</p>
-                  </>
-                )}
               </div>
             </div>
           )}
+
+          {collab?.mode === "stitch" && (() => {
+            const startMs = collab.stitchStartMs || 0;
+            const length = Math.round(((collab.stitchEndMs || STITCH_SECONDS * 1000) - startMs) / 1000);
+            const setRange = (start, seconds) =>
+              creator.setStitchRange?.(start * 1000, (start + seconds) * 1000);
+            const locked = uploading || creator.previewProgress != null;
+            const maxStart = Math.max(0, Math.floor(sourceSeconds - length));
+            return (
+              <div className="space-y-2 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.06] p-3">
+                <p className="text-xs text-cyan-200">
+                  Extrait source : {Math.round(startMs / 1000)} à {Math.round(startMs / 1000) + length} secondes
+                </p>
+                <div className="flex gap-2">
+                  {STITCH_LENGTHS.map((seconds) => (
+                    <button
+                      key={seconds}
+                      type="button"
+                      disabled={locked}
+                      aria-pressed={seconds === length}
+                      onClick={() => {
+                        const limit = sourceSeconds ? Math.max(0, Math.floor(sourceSeconds - seconds)) : 0;
+                        setRange(Math.min(Math.round(startMs / 1000), limit), seconds);
+                      }}
+                      className={`flex-1 rounded-full py-1.5 text-xs font-bold ${seconds === length ? "bg-cyan-300 text-black" : "bg-white/10"}`}
+                    >
+                      {seconds} s
+                    </button>
+                  ))}
+                </div>
+                {maxStart > 0 && (
+                  <input
+                    type="range"
+                    min="0"
+                    max={maxStart}
+                    step="1"
+                    value={Math.round(startMs / 1000)}
+                    disabled={locked}
+                    aria-label="Début de l'extrait"
+                    onChange={(e) => setRange(Number(e.target.value), length)}
+                    className="w-full accent-cyan-300"
+                  />
+                )}
+                {creator.stitchPreviewUrl && (
+                  <video src={creator.stitchPreviewUrl} controls playsInline className="max-h-[50dvh] w-full rounded-xl bg-black" />
+                )}
+                {selectedFiles.length === 1 && !uploading && (
+                  creator.previewProgress != null ? (
+                    <button type="button" onClick={creator.cancelPreview} className="w-full rounded-2xl bg-white/10 py-2.5 text-sm font-bold">
+                      Montage… {creator.previewProgress}% · Annuler
+                    </button>
+                  ) : (
+                    <button type="button" onClick={creator.previewStitch} className="w-full rounded-2xl bg-white/10 py-2.5 text-sm font-bold">
+                      {creator.stitchPreviewUrl ? "Refaire l’aperçu" : "Voir le montage avant de publier"}
+                    </button>
+                  )
+                )}
+              </div>
+            );
+          })()}
 
           {!selectedFile ? (
             <CreatorPanel
@@ -377,6 +413,16 @@ export default function UploadModal({
               }`} />
             </button>
           </div>
+
+          {[
+            ["Autoriser le Stitch", creator.allowRemix, creator.setAllowRemix],
+            ["Autoriser le Duo", creator.allowDuet, creator.setAllowDuet],
+          ].map(([label, checked, set]) => (
+            <label key={label} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-sm">
+              <span>{label}</span>
+              <input type="checkbox" checked={checked !== false} disabled={uploading} onChange={(e) => set?.(e.target.checked)} className="h-5 w-5 accent-yellow-400" />
+            </label>
+          ))}
 
           {/* La story ne porte pas de piste son séparée : musique intégrée ou aucune. */}
           {selectedFiles.length === 1 && (bakedAudio || !soundPicker.selectedSound) && (

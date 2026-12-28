@@ -12,7 +12,7 @@ const buildVideoSelect = (withSound, withMobile = true) => `
   title,
   description,
   video_url,
-  ${withMobile ? "video_mobile_url, playlist_id, collab_mode, source_video_id, reply_to_video_id," : ""}
+  ${withMobile ? "video_mobile_url, playlist_id, collab_mode, source_video_id, reply_to_video_id, allow_remix, allow_duet," : ""}
   thumbnail_url,
   duration,
   views,
