@@ -224,6 +224,6 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     videoRefs, audioRefs, playingId, setPlayingId, muted, setMutedExplicit,
     videoErrors, setVideoErrors, syncAudioTime, playAudioFor,
     pause, resume, togglePlay, toggleMute, toggleFullscreen, handleTimeUpdate,
-    maxRatioRef, registerView,
+    maxRatioRef, watchedSecondsRef: watchedRef, registerView,
   };
 }

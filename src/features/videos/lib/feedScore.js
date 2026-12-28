@@ -49,15 +49,20 @@ export function extractTags(v) {
 }
 
 // À appeler quand l'utilisateur quitte une vidéo (ratio = part regardée, 0..1).
-export function recordWatch(video, ratio, userId = null) {
+export function recordWatch(video, ratio, userId = null, watchedSeconds = 0) {
   if (!video) return;
   const r = clamp(Number(ratio) || 0, 0, 1);
   const p = loadProfile(userId);
   const before = p.seen[video.id];
 
-  // Un départ presque immédiat est un signal négatif, enregistré une seule fois.
+  // Un zapping n'est négatif que si la vidéo a réellement été exposée.
+  // Une vidéo bloquée, passée trop vite ou jamais démarrée ne pénalise personne.
   if (r < 0.03) {
-    if (before == null) {
+    const duration = Math.max(0, Number(video.duration) || 0);
+    const minimumExposure = duration > 0 ? Math.min(2, duration * 0.8) : 2;
+    const actualWatched = Math.max(0, Number(watchedSeconds) || 0);
+
+    if (before == null && actualWatched >= minimumExposure) {
       p.seen[video.id] = 0;
       for (const t of extractTags(video)) {
         p.tags[t] = clamp((p.tags[t] || 0) - 0.35, -2, 5);
