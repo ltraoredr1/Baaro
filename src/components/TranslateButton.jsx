@@ -102,11 +102,11 @@ export function TranslateButton({
         <button
           type="button"
           onClick={onClear}
-          className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs transition hover:opacity-80"
+          className="flex min-h-[28px] items-center gap-1 rounded-md px-1.5 text-[11px] transition hover:opacity-80"
           className="!text-baaro-teal"
           title={t("video_translate.original")}
         >
-          <X size={14} />
+          <X size={12} />
           {t("video_translate.original")}
         </button>
       </div>
@@ -119,17 +119,17 @@ export function TranslateButton({
         type="button"
         disabled={loading || !text?.trim()}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs transition hover:opacity-80 disabled:opacity-40"
+        className="flex min-h-[28px] items-center gap-1 rounded-md px-1.5 text-[11px] transition hover:opacity-80 disabled:opacity-40"
         className="!text-baaro-muted"
         title={t("video_translate.translate")}
       >
         {loading ? (
-          <Loader2 size={16} className="animate-spin !text-baaro-gold" />
+          <Loader2 size={14} className="animate-spin !text-baaro-gold" />
         ) : (
-          <Languages size={16} />
+          <Languages size={14} />
         )}
         <span className="hidden sm:inline">{t("video_translate.translate")}</span>
-        <ChevronDown size={12} />
+        <ChevronDown size={10} />
       </button>
       {open && pos &&
         createPortal(
