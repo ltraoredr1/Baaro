@@ -2,7 +2,7 @@ import { supabase } from "../../../supabaseClient.js";
 
 // Classement « Pour toi ». Profil local, synchronisé avec Supabase (video_watch_events).
 const profileKey = (userId) => `baaro:feed-profile:v1:${userId ? String(userId) : "guest"}`;
-const W = { interest: 0.3, engagement: 0.2, watch: 0.25, discovery: 0.1, fresh: 0.15 };
+const W = { interest: 0.3, engagement: 0.15, watch: 0.3, discovery: 0.1, fresh: 0.15 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export function loadProfile(userId = null) {
@@ -255,7 +255,7 @@ export function rankTrending(list, { profile = loadProfile() } = {}) {
     const freshness = Number.isFinite(ageHours) ? Math.pow(0.5, ageHours / 36) : 0;
     const qualityFactor = engagementQualityFactor(video);
     const penalty = profile.seen?.[video.id] != null ? 0.72 : 1;
-    const total = popularity * 0.20 + engagement * qualityFactor * 0.35 + watch * 0.25 + freshness * 0.20;
+    const total = popularity * 0.10 + engagement * qualityFactor * 0.30 + watch * 0.40 + freshness * 0.20;
     return { video, score: total * penalty };
   }).sort((a, b) => b.score - a.score).map(item => item.video);
 }

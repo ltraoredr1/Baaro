@@ -220,7 +220,13 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     const mediaTime = Number(video.currentTime) || 0;
     const wallTime = Date.now();
 
-    if (video.paused || video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) {
+    if (
+      video.paused ||
+      video.seeking ||
+      (typeof document !== "undefined" && document.visibilityState !== "visible") ||
+      !Number.isFinite(video.duration) ||
+      video.duration <= 0
+    ) {
       lastSampleRef.current[key] = { time: mediaTime, wall: wallTime };
       return;
     }
