@@ -35,10 +35,12 @@ export function ImageTranslateControls({ mediaUrl }) {
 
   return (
     <div
-      className="absolute bottom-3 left-3 right-3 z-20 rounded-xl border p-3 space-y-2"
+      className="absolute bottom-3 left-1/2 z-20 rounded-xl border p-2.5 space-y-2"
       style={{
         background: "rgba(12, 15, 20, 0.94)",
         borderColor: COLORS.border,
+        width: "min(360px, calc(100% - 1.5rem))",
+        transform: "translateX(-50%)",
       }}
       onClick={(event) => event.stopPropagation()}
     >
@@ -64,7 +66,8 @@ export function ImageTranslateControls({ mediaUrl }) {
             value={language}
             onChange={(event) => setLanguage(event.target.value)}
             disabled={loading}
-            className="min-w-0 flex-1 rounded-lg px-2 py-2 text-xs bg-white/10 text-white border border-white/20"
+            className="min-w-0 flex-1 rounded-lg bg-white/10 text-white border border-white/20"
+            style={{ height: 44, minHeight: 44, padding: "0 12px", fontSize: 14 }}
           >
             {TRANSLATE_LANGS.map((item) => (
               <option key={item.code} value={item.code} className="text-black">
@@ -76,8 +79,8 @@ export function ImageTranslateControls({ mediaUrl }) {
             type="button"
             onClick={run}
             disabled={loading}
-            className="rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50"
-            className="!bg-baaro-teal" style={{ color: "#071014" }}
+            className="!bg-baaro-teal rounded-lg font-bold disabled:opacity-50"
+            style={{ color: "#071014", height: 44, minHeight: 44, padding: "0 14px", fontSize: 13 }}
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : "Traduire"}
           </button>
