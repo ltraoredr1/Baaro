@@ -3,7 +3,7 @@ import { Clapperboard, GitBranch, MessageCircleReply, Split } from "lucide-react
 /**
  * Badge collab sur une VideoCard (Stitch / Duo / Reply).
  */
-export default function CollabBadge({ video, onOpenSource }) {
+export default function CollabBadge({ video }) {
   if (!video) return null;
 
   const mode = video.collab_mode;
@@ -33,18 +33,31 @@ export default function CollabBadge({ video, onOpenSource }) {
     className: "text-white/70 border-white/20 bg-black/20",
   };
   const Icon = cfg.icon;
+  const sourceId = video.source_video_id || video.reply_to_video_id;
+
+  // Ouvre la vidéo d'origine par le même chemin qu'un lien partagé.
+  const openSource = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("video", String(sourceId));
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+    window.dispatchEvent(new CustomEvent("baaro:open-shared-link", { detail: { search: url.search } }));
+  };
 
   return (
     <button
       type="button"
+      disabled={!sourceId}
+      aria-label={sourceId ? `${cfg.label} : voir la vidéo d'origine` : cfg.label}
       onClick={(e) => {
         e.stopPropagation();
-        onOpenSource?.(video);
+        openSource();
       }}
-      className={`absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full border text-[11px] font-black flex items-center gap-1.5 ${cfg.className}`}
+      // Sous la mention REPOST quand les deux sont présentes.
+      className={`absolute ${video.is_repost ? "top-40" : "top-28"} left-4 z-20 px-3 py-1.5 rounded-full border text-[11px] font-black flex items-center gap-1.5 ${cfg.className}`}
     >
       <Icon size={12} />
       {cfg.label}
+      {sourceId && <span className="font-bold opacity-80">· Voir la source</span>}
     </button>
   );
 }

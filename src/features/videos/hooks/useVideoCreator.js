@@ -1015,6 +1015,7 @@ export function useVideoCreator({
               comments_count,saves_count,shares_count,watch_ratio_sum,watch_ratio_count,
               allow_download,
               is_repost,created_at,author_id,sound_id,playlist_id,
+              collab_mode,source_video_id,reply_to_video_id,
               sound_url,sound_title,mute_original,sound_volume,original_volume,
               profiles:author_id(display_name,handle,flag,avatar_url)
             `)

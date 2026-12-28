@@ -27,6 +27,7 @@ import { VideoTranslateControls } from "../../../components/VideoTranslateContro
 import { TipButton } from "../../../components/TipButton.jsx";
 import VideoPollWidget from "./VideoPollWidget.jsx";
 import VideoProductWidget from "./VideoProductWidget.jsx";
+import CollabBadge from "./CollabBadge.jsx";
 import { baaroLogo } from "../constants.js";
 import { feedImageUrl, avatarUrl } from "../../../lib/mediaUrl.js";
 import {
@@ -556,6 +557,8 @@ export default function VideoCard({
           </span>
         </div>
       )}
+
+      <CollabBadge video={video} />
 
       {video.is_repost && (
         <div className="absolute top-28 left-4 z-20 px-3 py-1.5 rounded-full bg-black/20 text-[11px] font-black flex items-center gap-1.5"
