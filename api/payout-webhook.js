@@ -20,21 +20,58 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Un retrait resté « requested » sans trace chez CinetPay après ce délai n'a jamais été transmis.
 const STALE_REQUESTED_MS = 30 * 60_000;
 
+const MAX_WEBHOOK_BYTES = 512 * 1024;
+
 async function readBody(req) {
-  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+  let buffer;
+
+  if (req.body && typeof req.body === "object" &&
+      !Buffer.isBuffer(req.body)) {
+    const size = Buffer.byteLength(JSON.stringify(req.body) || "");
+    if (size > MAX_WEBHOOK_BYTES) {
+      const error = new Error("Payload webhook trop volumineux.");
+      error.status = 413;
+      throw error;
+    }
     return req.body;
   }
-  let raw = "";
-  if (typeof req.body === "string") raw = req.body;
-  else if (Buffer.isBuffer(req.body)) raw = req.body.toString();
-  else {
-    try {
-      for await (const chunk of req) raw += chunk.toString();
-    } catch {
-      return {};
+
+  if (typeof req.body === "string") {
+    buffer = Buffer.from(req.body);
+  } else if (Buffer.isBuffer(req.body)) {
+    buffer = req.body;
+  } else {
+    const chunks = [];
+    let total = 0;
+
+    for await (const chunk of req) {
+      const part = Buffer.isBuffer(chunk)
+        ? chunk
+        : Buffer.from(chunk);
+
+      total += part.length;
+
+      if (total > MAX_WEBHOOK_BYTES) {
+        const error = new Error("Payload webhook trop volumineux.");
+        error.status = 413;
+        throw error;
+      }
+
+      chunks.push(part);
     }
+
+    buffer = Buffer.concat(chunks, total);
   }
+
+  if (buffer.length > MAX_WEBHOOK_BYTES) {
+    const error = new Error("Payload webhook trop volumineux.");
+    error.status = 413;
+    throw error;
+  }
+
+  const raw = buffer.toString("utf8");
   if (!raw) return {};
+
   try {
     return JSON.parse(raw);
   } catch {

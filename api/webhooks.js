@@ -60,13 +60,23 @@ export const config = {
 async function readRawBody(req) {
   const chunks = [];
   let total = 0;
-  for await (const chunk of req) chunks.push(chunk);
-  for (const chunk of chunks) total += Buffer.byteLength(chunk);
-  if (total > MAX_WEBHOOK_BYTES) {
-    const error = new Error('Payload webhook trop volumineux.');
-    error.status = 413;
-    throw error;
+
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk)
+      ? chunk
+      : Buffer.from(chunk);
+
+    total += buffer.length;
+
+    if (total > MAX_WEBHOOK_BYTES) {
+      const error = new Error('Payload webhook trop volumineux.');
+      error.status = 413;
+      throw error;
+    }
+
+    chunks.push(buffer);
   }
+
   return Buffer.concat(chunks, total);
 }
 
