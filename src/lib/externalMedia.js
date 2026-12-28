@@ -300,9 +300,14 @@ export function fullImageUrl(url) {
 }
 
 /** Liens temporaires des médias privés d'un lot de stories : { référence: url }. */
-export async function signStoryMedia(storyIds) {
+export async function signStoryMedia(storyIds, expectedUserId = null) {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return { urls: {}, expiresIn: 0 };
+  if (
+    !session?.access_token ||
+    (expectedUserId && session.user?.id !== expectedUserId)
+  ) {
+    return { urls: {}, expiresIn: 0 };
+  }
   const data = await callMediaApi({ action: "sign_story_media", story_ids: storyIds }, session.access_token);
   if (!data?.ok) throw new Error(data?.error || "Média indisponible");
   return { urls: data.urls || {}, expiresIn: Number(data.expiresIn) || 0 };
