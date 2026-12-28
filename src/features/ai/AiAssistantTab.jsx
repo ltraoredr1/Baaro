@@ -27,6 +27,7 @@ import {
 } from "./aiHistoryStorage.js";
 import { AiMemoryPanel } from "./AiMemoryPanel.jsx";
 import { prepareAiImage } from "./aiImage.js";
+import { SCREEN_PROMPTS } from "./aiScreenPrompts.js";
 import {
   GRIOT_KEY,
   GRIOT_VOICE_KEY,
@@ -110,10 +111,14 @@ function AiAssistantSession({
   const requestIdRef = useRef(0);
   const mountedRef = useRef(false);
 
+  const screenPresets = SCREEN_PROMPTS[activeTab]?.map((text) => ({
+    icon: Sparkles,
+    text,
+  }));
   const presets = settings.ai_suggest
     ? isGriot
       ? PRESETS_GRIOT
-      : PRESETS_NORMAL
+      : screenPresets || PRESETS_NORMAL
     : [];
 
   /* ----- Voix (lecture + dictée) ----- */
