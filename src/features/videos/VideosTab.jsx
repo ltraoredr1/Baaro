@@ -1241,6 +1241,8 @@ export function VideosTab({ onRewardPoints, onExit, onOpenProfile, onOpenSearch,
   const getLoadMode = (index) => {
     if (index === activeIndex) return "active";
     if (index === activeIndex + 1 && !dataSaverActive) return "preload";
+    // La précédente reste en mémoire : revenir en arrière ne recharge pas tout.
+    if (index === activeIndex - 1 && !dataSaverActive) return "keep";
     return "none";
   };
 

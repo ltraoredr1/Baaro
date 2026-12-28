@@ -25,7 +25,7 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
 
   const watchedRef = useRef({}); // secondes réellement lues, par vidéo
   const lastTimeRef = useRef({});
-  const maxRatioRef = useRef({}); // plus grande part atteinte, même si la vidéo boucle
+  const maxRatioRef = useRef({}); // part réellement regardée (0..1), pour le classement
 
   const failuresRef = useRef({});
 
@@ -208,9 +208,13 @@ export function useFeedPlayback({ visibleVideos } = {}) { // eslint-disable-line
     const delta = now - (lastTimeRef.current[key] ?? now);
     lastTimeRef.current[key] = now;
     if (video.paused || !video.duration) return;
-    maxRatioRef.current[key] = Math.max(maxRatioRef.current[key] || 0, now / video.duration);
     if (delta > 0 && delta < 1.5) {
       watchedRef.current[key] = (watchedRef.current[key] || 0) + delta;
+      // Avancer à la fin ou reprendre à 80 % ne compte pas comme avoir regardé.
+      maxRatioRef.current[key] = Math.max(
+        maxRatioRef.current[key] || 0,
+        Math.min(1, watchedRef.current[key] / video.duration),
+      );
       const needed = Number.isFinite(video.duration) ? Math.min(2, video.duration * 0.8) : 2;
       if (watchedRef.current[key] >= needed) registerView(key);
     }

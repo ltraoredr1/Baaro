@@ -51,7 +51,7 @@ export function isImageVideo(video) {
 }
 
 // Une vidéo (ou image) plein écran du flux, avec ses boutons d'action.
-// loadMode : "active" (chargement complet), "preload" (métadonnées), "none" (rien).
+// loadMode : "active" et "preload" (chargement), "keep" (précédente, gardée), "none" (rien).
 export default function VideoCard({
   video,
   sound,
@@ -119,6 +119,8 @@ export default function VideoCard({
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [remixOpen, setRemixOpen] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [lightFailed, setLightFailed] = useState(false);
   // Le menu se ferme dès que la vidéo n'est plus à l'écran.
   useEffect(() => {
     if (!isActive) {
@@ -160,6 +162,7 @@ export default function VideoCard({
   const id = String(video.id);
   const isImage = isImageVideo(video);
   const shouldLoad = loadMode !== "none";
+  const useLight = !!(dataSaver && video.video_mobile_url && !lightFailed);
 
   useEffect(() => {
     return () => {
@@ -167,6 +170,11 @@ export default function VideoCard({
       if (heartTimeoutRef.current) clearTimeout(heartTimeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const el = videoRefs.current[video.id];
+    if (lightFailed && isActive && el) el.play().catch(() => {});
+  }, [lightFailed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Charge automatiquement les sous-titres déjà générés à la publication.
   // La lecture reste publique grâce à la politique SELECT de video_captions.
@@ -251,7 +259,8 @@ export default function VideoCard({
   const canTip = !!user?.id && !!authorId && !isOwner;
 
   // Chargement léger de la vidéo active et de la suivante : moins d’attente sans charger tout le fil.
-  const videoPreload = loadMode === "active" || loadMode === "preload" ? "metadata" : "none";
+  const videoPreload =
+    loadMode === "none" ? "none" : loadMode === "keep" || dataSaver ? "metadata" : "auto";
 
   useEffect(() => {
     if (isImage || !isActive || !shouldLoad) return;
@@ -445,7 +454,7 @@ export default function VideoCard({
             else delete videoRefs.current[video.id];
           }}
           data-id={id}
-          src={shouldLoad ? (dataSaver && video.video_mobile_url ? video.video_mobile_url : (video.video_url || video.media_url)) : undefined}
+          src={shouldLoad ? (useLight ? video.video_mobile_url : (video.video_url || video.media_url)) : undefined}
           poster={video.thumbnail_url ? feedImageUrl(video.thumbnail_url) : undefined}
           className="absolute inset-0 h-full w-full object-cover"
           playsInline
@@ -485,7 +494,14 @@ export default function VideoCard({
             setProgress(el.duration > 0 && Number.isFinite(el.duration) ? el.currentTime / el.duration : 0);
             handleTimeUpdate(video.id, event);
           }}
+          onWaiting={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
+          onCanPlay={() => setBuffering(false)}
           onError={() => {
+            if (shouldLoad && useLight) {
+              setLightFailed(true);
+              return;
+            }
             if (shouldLoad) {
               setVideoErrors((prev) => ({ ...prev, [video.id]: true }));
             }
@@ -549,6 +565,12 @@ export default function VideoCard({
               Réessayer
             </button>
           </div>
+        </div>
+      )}
+
+      {!isImage && isActive && isPlaying && buffering && !videoErrors[video.id] && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" role="status" aria-label="Chargement">
+          <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-white" />
         </div>
       )}
 

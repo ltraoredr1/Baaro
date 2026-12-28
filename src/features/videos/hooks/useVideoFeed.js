@@ -73,6 +73,7 @@ export function useVideoFeed() {
   const cursorRef = useRef(null); // { created_at, id }
   const loadingMoreRef = useRef(false);
   const forYouOrderRef = useRef([]); // ordre figé : le fil ne bouge pas sous les doigts
+  const trendingOrderRef = useRef([]);
 
   // Synchronisation des connexions et déconnexions.
   useEffect(() => {
@@ -128,6 +129,7 @@ export function useVideoFeed() {
         setHasMore(true);
         cursorRef.current = null;
         forYouOrderRef.current = [];
+        trendingOrderRef.current = [];
       } else {
         loadingMoreRef.current = true;
         setLoadingMore(true);
@@ -551,7 +553,13 @@ export function useVideoFeed() {
     }
 
     if (mode === "trending") {
-      return rankTrending(list);
+      // Les vues et les j'aime changent en direct : seules les nouvelles vidéos sont classées.
+      const byId = new Map(list.map((v) => [String(v.id), v]));
+      const known = trendingOrderRef.current.filter((id) => byId.has(id));
+      const knownSet = new Set(known);
+      const fresh = list.filter((v) => !knownSet.has(String(v.id)));
+      trendingOrderRef.current = [...known, ...rankTrending(fresh).map((v) => String(v.id))];
+      return trendingOrderRef.current.map((id) => byId.get(id));
     }
 
     const byId = new Map(list.map((v) => [String(v.id), v]));

@@ -40,12 +40,16 @@ export function recordWatch(video, ratio) {
   const r = clamp(Number(ratio) || 0, 0, 1);
   if (r < 0.03) return;
   const p = loadProfile();
-  p.seen[video.id] = r;
-  const delta = r - 0.3; // regardé jusqu'au bout = +, zappé = −
-  for (const t of extractTags(video)) p.tags[t] = clamp((p.tags[t] || 0) + delta, -2, 5);
-  const a = p.authors[video.author_id] || [0, 0];
-  p.authors[video.author_id] = [a[0] + 1, a[1] + r];
-  saveProfile(p);
+  const before = p.seen[video.id];
+  // Une vidéo revue n'ajoute que la progression : sinon les allers-retours gonflent les goûts.
+  if (before == null || r > before) {
+    p.seen[video.id] = r;
+    const delta = before == null ? r - 0.3 : r - before; // jusqu'au bout = +, zappé = −
+    for (const t of extractTags(video)) p.tags[t] = clamp((p.tags[t] || 0) + delta, -2, 5);
+    const a = p.authors[video.author_id] || [0, 0];
+    p.authors[video.author_id] = before == null ? [a[0] + 1, a[1] + r] : [a[0], a[1] + r - before];
+    saveProfile(p);
+  }
   // Écriture réseau seulement si la part regardée progresse,
   // ou après 10 minutes sur cet appareil.
   const syncKey = `baaro:video-watch-sync:${video.id}`;
