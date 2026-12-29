@@ -14,6 +14,7 @@ import { initPerf } from "./lib/initPerf.js";
 import { bootstrapNative } from "./lib/nativeBootstrap.js";
 import { checkUpdateNative } from "./lib/nativeUpdater.js";
 import { ensureFreshNativeAssets } from "./lib/nativeAssetRefresh.js";
+import { startNativeOTA } from "./lib/nativeOTA.js";
 import { store } from "./store/index.js";
 import { initSimpleMode } from "./lib/simpleMode.js";
 import { normalizeShareLocation } from "./lib/shareLinks.js";
@@ -63,6 +64,8 @@ const setupNative = async () => {
   void ensureFreshNativeAssets().catch((error) =>
     console.warn("[BAARO] refresh assets:", error)
   );
+
+  void startNativeOTA().catch(error => console.warn("[BAARO OTA]", error));
 
   try {
     const { StatusBar, Style } = await import("@capacitor/status-bar");

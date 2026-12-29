@@ -101,16 +101,7 @@ public class MainActivity extends BridgeActivity {
                 webView.clearHistory();
             }
 
-            // Cookies de la WebView (pas les tokens app stockés ailleurs)
-            try {
-                android.webkit.CookieManager cookieManager =
-                    android.webkit.CookieManager.getInstance();
-                cookieManager.removeAllCookies(null);
-                cookieManager.flush();
-            } catch (Exception ignored) {
-                // ignore
-            }
-
+            // Ne pas effacer les cookies : conserver la session utilisateur.
             prefs.edit().putLong(KEY_LAST_VERSION_CODE, currentCode).apply();
 
             android.util.Log.i(

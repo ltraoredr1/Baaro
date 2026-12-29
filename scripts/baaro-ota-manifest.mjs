@@ -4,6 +4,9 @@ import crypto from 'node:crypto';
 
 const root = path.resolve('dist');
 const files = [];
+const version = process.env.VERCEL_GIT_COMMIT_SHA || Date.now().toString();
+fs.writeFileSync(path.join(root, 'ota-version.json'), JSON.stringify({ version }));
+
 
 function scan(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -45,7 +48,7 @@ if (!files.some(f => f.path.endsWith('.css'))) {
 fs.writeFileSync(
   path.join(root, 'baaro-ota-manifest.json'),
   JSON.stringify({
-    version: process.env.VERCEL_GIT_COMMIT_SHA || Date.now().toString(),
+    version: version,
     files
   })
 );

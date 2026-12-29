@@ -22,6 +22,7 @@ export class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("[BAARO] ErrorBoundary:", error, errorInfo);
+    window.dispatchEvent(new CustomEvent("baaro:ota-render-error"));
 
     // Auto-reload si chunk Vercel obsolète - c'est ton Failed to fetch
     const msg = String(error?.message || "");
