@@ -90,9 +90,19 @@ function setStream(el, tracks) {
 
 /** Message lisible + détail technique court, pour pouvoir diagnostiquer un échec d'appel. */
 function callErrorText(e) {
-  const friendly = userError(e?.errorMsg || e, "Réessayez.");
-  const detail = String(e?.errorMsg || e?.error?.msg || e?.message || e || "").replace(/\s+/g, " ").slice(0, 140);
-  return detail && detail !== friendly ? `${friendly}\n(${detail})` : friendly;
+  const details = [
+    e?.errorMsg,
+    e?.error?.msg,
+    e?.error?.message,
+    e?.message,
+    e?.name,
+    e?.type,
+    e?.error?.type,
+    e?.error?.code,
+    e?.code
+  ].filter(Boolean).map(String);
+
+  return [...new Set(details)].join("\n") || String(e);
 }
 
 export function ChatCallModal({
@@ -420,7 +430,7 @@ export function ChatCallModal({
         stopAllSounds();
         if (!cancelled && mountedRef.current) {
           alert(
-            "Connexion à l'appel impossible : " + callErrorText(e)
+            "ERREUR TECHNIQUE APPEL :\n" + callErrorText(e)
           );
           endCall("cancelled");
         }
@@ -502,7 +512,7 @@ export function ChatCallModal({
     } catch (e) {
       console.error(e);
       alert(
-        "Connexion à l'appel impossible : " + callErrorText(e)
+        "ERREUR TECHNIQUE APPEL :\n" + callErrorText(e)
       );
       endCall("missed");
       acceptingRef.current = false;
