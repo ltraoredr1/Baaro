@@ -183,10 +183,10 @@ function isMissingMeetingError(e) {
   return /does not exist|introuvable|not found|n'existe pas|meeting.*exist/i.test(msg);
 }
 
-async function resolveJoinCredentials(roomUrl, token) {
+async function resolveJoinCredentials(roomUrl, token, explicitRoomName) {
   let joinUrl = roomUrl;
   let joinToken = token;
-  const roomName = roomNameFromUrl(roomUrl);
+  const roomName = String(explicitRoomName || roomNameFromUrl(roomUrl)).trim();
   if (!roomName) return { joinUrl, joinToken, roomName: "" };
   try {
     const refreshed = await getCallToken({ roomName, userName: "BAARO", isOwner: true });
@@ -245,7 +245,7 @@ async function joinOnce(joinUrl, joinToken, video) {
   }
 }
 
-async function startCallInternal({ roomUrl, token, video = false }) {
+async function startCallInternal({ roomUrl, roomName: explicitRoomName, token, video = false }) {
   await requestCallPermissions(video);
   await prepareNativeCallAudio();
 
@@ -253,7 +253,7 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   // Le rafraîchissement n'a lieu qu'aux tentatives suivantes (salle absente).
   let joinUrl = roomUrl;
   let joinToken = token;
-  let roomName = roomNameFromUrl(roomUrl);
+  let roomName = String(explicitRoomName || roomNameFromUrl(roomUrl)).trim();
   if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
 
   // Sur natif, la salle Daily n'est parfois pas encore visible → petit délai + retries
@@ -263,7 +263,7 @@ async function startCallInternal({ roomUrl, token, video = false }) {
     try {
       if (Capacitor.isNativePlatform()) {
         await new Promise((r) => setTimeout(r, attempt === 1 ? 300 : Math.min(800 * attempt, 3200)));
-        const again = await resolveJoinCredentials(joinUrl || roomUrl, joinToken || token);
+        const again = await resolveJoinCredentials(joinUrl || roomUrl, joinToken || token, roomName);
         joinUrl = again.joinUrl;
         joinToken = again.joinToken;
         roomName = again.roomName || roomName;
@@ -293,7 +293,7 @@ export async function startCall(opts) {
   finally { startingLock = null; }
 }
 
-export async function joinCall({ roomUrl, token, video = false }) { return startCall({ roomUrl, token, video }); }
+export async function joinCall({ roomUrl, roomName, token, video = false }) { return startCall({ roomUrl, roomName, token, video }); }
 export function enableMic(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalAudio(!!enabled); }
 export function enableCamera(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalVideo(!!enabled); }
 export function subscribeCallEvents(handlers = {}) {

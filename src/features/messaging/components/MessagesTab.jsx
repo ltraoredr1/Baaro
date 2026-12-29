@@ -1473,6 +1473,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         mode: "outgoing",
         callType: type,
         callRecord: rec,
+        roomName,
         roomUrl: roomRes.url,
         token: tokenRes.token,
         otherUser: {

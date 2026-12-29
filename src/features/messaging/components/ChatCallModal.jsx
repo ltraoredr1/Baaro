@@ -110,6 +110,7 @@ export function ChatCallModal({
   callType = "voice",
   callRecord,
   roomUrl,
+  roomName,
   token,
   otherUser = {},
   onClose,
@@ -508,7 +509,7 @@ export function ChatCallModal({
     stopAllSounds();
 
     try {
-      await joinCall({ roomUrl, token, video: callType === "video" });
+      await joinCall({ roomUrl, roomName, token, video: callType === "video" });
     } catch (e) {
       console.error(e);
       alert(

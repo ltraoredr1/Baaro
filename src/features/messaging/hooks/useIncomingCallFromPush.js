@@ -121,6 +121,7 @@ export function useIncomingCallFromPush(userId) {
           mode: "incoming",
           callRecord: call,
           callType: (call.type || call_type) === "video" ? "video" : "voice",
+          roomName: call.daily_room_name,
           roomUrl: t.url,
           token: t.token,
           otherUser: {
