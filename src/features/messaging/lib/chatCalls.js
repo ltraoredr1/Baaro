@@ -8,6 +8,9 @@ import DailyIframe from "@daily-co/daily-js";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { supabase } from "../../../supabaseClient.js";
 import { API_BASE } from "../../../config.js";
+import { useWebNetworkForDaily } from "./dailyDirectNetwork.js";
+
+useWebNetworkForDaily();
 
 let callObject = null;
 let startingLock = null;
