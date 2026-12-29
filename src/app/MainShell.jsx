@@ -132,6 +132,12 @@ export function MainShell() {
     clearPushIncoming();
     clearRealtimeIncoming();
   };
+  const [outgoingCall, setOutgoingCall] = useState(null);
+  useEffect(() => {
+    const onCall = (event) => setOutgoingCall(event.detail);
+    window.addEventListener("baaro:outgoing-call", onCall);
+    return () => window.removeEventListener("baaro:outgoing-call", onCall);
+  }, []);
   const { playNotification } = useNotificationSound();
   // Référence stable : évite de recréer le canal temps réel si la fonction change.
   const playRef = useRef(playNotification);
@@ -576,8 +582,11 @@ export function MainShell() {
         if (cancelled) return;
 
         const l = await CapApp.addListener("backButton", () => {
-          // Pendant un appel, Retour ne doit ni changer d'onglet ni quitter.
-          if (window.__baaroInCall) return;
+          // Appel plein écran : Retour le réduit en bulle. Réduit : navigation normale.
+          if (window.__baaroInCall && !window.__baaroCallMini) {
+            window.dispatchEvent(new Event("baaro:call-minimize"));
+            return;
+          }
 
           const s = navStateRef.current;
 
@@ -846,6 +855,15 @@ export function MainShell() {
       {incoming && (
         <Suspense fallback={null}>
           <ChatCallModal mode="incoming" {...incoming} onClose={clearIncoming} />
+        </Suspense>
+      )}
+      {outgoingCall && (
+        <Suspense fallback={null}>
+          <ChatCallModal
+            key={outgoingCall.roomName}
+            {...outgoingCall}
+            onClose={() => setOutgoingCall(null)}
+          />
         </Suspense>
       )}
       <OfflineBanner />

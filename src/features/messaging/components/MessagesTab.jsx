@@ -18,7 +18,6 @@ import { supabase } from "../../../supabaseClient.js";
 import { uploadChatFile, uploadVoiceBlob, mimeToMessageType } from "../../../lib/chatMedia.js";
 import { discardUploadedMedia } from "../../../lib/externalMedia.js";
 import { createCallRoom, getCallToken, createCallRecord, requestCallPermissions } from "../lib/chatCalls.js";
-import { ChatCallModal } from "./ChatCallModal.jsx";
 import {
   deserializePayload,
   decryptMessage,
@@ -759,13 +758,11 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
   const fetchRef = useRef(0);
   const { friends } = useSocial(showNewChat ? id : null);
   const [uploading, setUploading] = useState(false);
-  const [callState, setCallState] = useState(null);
   const [callStarting, setCallStarting] = useState(false);
   const [toast, setToast] = useState(null);
   const [atBottom, setAtBottom] = useState(true);
   const [replyTo, setReplyTo] = useState(null);
 
-  const closeCall = useCallback(() => setCallState(null), []);
   const messagesEndRef = useRef(null);
   const scrollRef = useRef(null);
   const refreshTimerRef = useRef(null);
@@ -1439,6 +1436,10 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
 
   const startCall = async (type) => {
     if (!activeChat || !id || callStarting) return;
+    if (window.__baaroInCall) {
+      notify("Un appel est déjà en cours.");
+      return;
+    }
     const userName = myName || "Membre";
     setCallStarting(true);
     if (!isValidAuthUserId(activeChat.otherUserId)) {
@@ -1469,7 +1470,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
       });
       if (!rec?.id) throw new Error("Appel non enregistré");
       const tokenRes = await getCallToken({ roomName, userName, isOwner: true });
-      setCallState({
+      window.dispatchEvent(new CustomEvent("baaro:outgoing-call", { detail: {
         mode: "outgoing",
         callType: type,
         callRecord: rec,
@@ -1481,7 +1482,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
           avatar: activeChat.otherUserAvatar,
           flag: activeChat.otherUserFlag,
         },
-      });
+      } }));
     } catch (e) {
       notify(userError(e, "Impossible de démarrer l'appel"));
     } finally {
@@ -1744,18 +1745,6 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     return (
       <>
         {toastEl}
-        {callState && (
-          <ChatCallModal
-            mode={callState.mode}
-            callType={callState.callType}
-            callRecord={callState.callRecord}
-            roomUrl={callState.roomUrl}
-            roomName={callState.roomName}
-            token={callState.token}
-            otherUser={callState.otherUser}
-            onClose={closeCall}
-          />
-        )}
         <div className="flex flex-col max-w-2xl mx-auto w-full" style={{ height: "calc(100dvh - 120px - var(--baaro-nav-h, 0px))" }}>
           <div
             className="flex items-center gap-3 px-3 py-3 border-b sticky top-0 z-20"

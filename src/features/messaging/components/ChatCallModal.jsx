@@ -32,6 +32,7 @@ import {
   Volume2,
   VolumeX,
   SwitchCamera,
+  ChevronDown,
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import {
@@ -145,6 +146,7 @@ export function ChatCallModal({
   const [compact, setCompact] = useState(false); // fenêtre picture-in-picture
   const [weakNetwork, setWeakNetwork] = useState(false);
   const [swapped, setSwapped] = useState(false); // ma vidéo en grand
+  const [minimized, setMinimized] = useState(false); // appel réduit en bulle
   const weakRef = useRef(false);
   const camBusyRef = useRef(false);
   const videoSpeakerRef = useRef(false);
@@ -712,6 +714,20 @@ export function ChatCallModal({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  const mini = minimized && !compact && status !== "incoming" && status !== "ended";
+  const small = compact || mini;
+
+  // Bouton Retour Android : réduire l'appel.
+  useEffect(() => {
+    const minimize = () => setMinimized(true);
+    window.addEventListener("baaro:call-minimize", minimize);
+    return () => window.removeEventListener("baaro:call-minimize", minimize);
+  }, []);
+  useEffect(() => {
+    window.__baaroCallMini = mini;
+    return () => { window.__baaroCallMini = false; };
+  }, [mini]);
+
   // Haut-parleur / écouteur : possible seulement si le navigateur expose setSinkId
   const toggleSpeaker = async () => {
     const next = !speakerOn;
@@ -780,14 +796,44 @@ export function ChatCallModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col"
+      className={
+        mini
+          ? "fixed right-3 z-[100] w-28 h-40 flex flex-col rounded-2xl overflow-hidden shadow-2xl border"
+          : "fixed inset-0 z-[100] flex flex-col"
+      }
       style={{
         background:
           "radial-gradient(ellipse at 50% 20%, #1a2338 0%, #0B1220 55%, #070b14 100%)",
+        ...(mini ? { top: "calc(env(safe-area-inset-top) + 72px)", borderColor: C.gold } : null),
       }}
     >
+      {mini && (
+        <button
+          type="button"
+          onClick={() => setMinimized(false)}
+          className="absolute inset-0 z-30 flex items-end justify-center pb-1"
+          aria-label="Revenir à l'appel"
+        >
+          {videoActive && remoteVideo && (
+            <span className="px-2 rounded-full text-[11px] tabular-nums" style={{ background: "rgba(0,0,0,0.6)", color: C.ivory }}>
+              {formatTime(duration)}
+            </span>
+          )}
+        </button>
+      )}
+      {!small && status !== "incoming" && status !== "ended" && (
+        <button
+          type="button"
+          onClick={() => setMinimized(true)}
+          className="absolute left-3 z-30 p-2 rounded-full"
+          style={{ top: "calc(env(safe-area-inset-top) + 8px)", color: C.ivory, background: "rgba(0,0,0,0.35)" }}
+          aria-label="Réduire l'appel"
+        >
+          <ChevronDown size={22} />
+        </button>
+      )}
       {/* Zone principale */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 pt-12 pb-8 relative">
+      <div className={`flex-1 flex flex-col items-center justify-center relative ${small ? "p-1" : "px-6 pt-12 pb-8"}`}>
         {videoActive && (
           <video
             ref={remoteVideoRef}
@@ -796,7 +842,7 @@ export function ChatCallModal({
             muted
             onClick={localLarge ? () => setSwapped(false) : undefined}
             className={localLarge ? smallVideo : fullVideo}
-            style={{ opacity: remoteVideo && !(localLarge && compact) ? 1 : 0, borderColor: C.gold }}
+            style={{ opacity: remoteVideo && !(localLarge && small) ? 1 : 0, borderColor: C.gold }}
           />
         )}
 
@@ -809,7 +855,7 @@ export function ChatCallModal({
             videoActive && remoteVideo ? "opacity-0 pointer-events-none" : "opacity-100"
           }`}
         >
-          {isRinging && (
+          {isRinging && !small && (
             <>
               <div
                 className="absolute w-40 h-40 rounded-full animate-ping"
@@ -831,7 +877,7 @@ export function ChatCallModal({
 
           {/* Avatar */}
           <div
-            className={`relative w-28 h-28 rounded-full overflow-hidden shadow-2xl ${
+            className={`relative ${small ? "w-14 h-14" : "w-28 h-28"} rounded-full overflow-hidden shadow-2xl ${
               isRinging ? "animate-pulse" : ""
             }`}
             style={{
@@ -851,14 +897,14 @@ export function ChatCallModal({
           </div>
 
           <h2
-            className="mt-6 text-2xl font-bold tracking-tight"
+            className={small ? "hidden" : "mt-6 text-2xl font-bold tracking-tight"}
             style={{ color: C.ivory }}
           >
             {otherUser.name || "Membre"}
           </h2>
 
           <p
-            className={`mt-2 text-sm font-medium ${isRinging ? "animate-pulse" : ""}`}
+            className={`font-medium ${small ? "mt-2 text-[11px]" : "mt-2 text-sm"} ${isRinging ? "animate-pulse" : ""}`}
             style={{
               color:
                 status === "incoming"
@@ -871,7 +917,7 @@ export function ChatCallModal({
             {statusLabel}
           </p>
 
-          {status === "outgoing" && (
+          {status === "outgoing" && !small && (
             <p className="mt-1 text-xs" style={{ color: C.muted }}>
               Sonnerie chez le correspondant…
             </p>
@@ -884,7 +930,7 @@ export function ChatCallModal({
         </div>
 
         {/* Mini vidéo locale : pendant la sonnerie sortante et en appel actif */}
-        {hasVideo && (status === "active" || status === "outgoing") && camOn && !(compact && !localLarge) && (
+        {hasVideo && (status === "active" || status === "outgoing") && camOn && !(small && !localLarge) && (
           <video
             ref={localVideoRef}
             autoPlay
@@ -899,7 +945,7 @@ export function ChatCallModal({
 
       {/* Barre de contrôles */}
       <div
-        className={`relative z-20 px-3 pb-10 pt-4 ${compact ? "hidden" : ""}`}
+        className={`relative z-20 px-3 pb-10 pt-4 ${small ? "hidden" : ""}`}
         style={{
           paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom))",
           background: videoActive

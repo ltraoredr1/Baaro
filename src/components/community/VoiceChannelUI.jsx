@@ -81,6 +81,10 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
 
   const join = async () => {
     if (!channelId || !user_id || connecting || joined) return;
+    if (window.__baaroInCall) {
+      setError("Termine d'abord ton appel en cours.");
+      return;
+    }
 
     setConnecting(true);
     setError("");

@@ -610,6 +610,10 @@ export function useDebateLive(room, user_id, isHost) {
     async function () {
       if (!room?.id || !user_id) return;
       if (joiningRef.current) return;
+      if (window.__baaroInCall) {
+        setError("Termine d'abord ton appel en cours.");
+        return;
+      }
       joiningRef.current = true;
       camFailedRef.current = false;
       setJoining(true);
