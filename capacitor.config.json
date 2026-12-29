@@ -3,7 +3,8 @@
   "appName": "BAARO",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://baaro-xi.vercel.app"
   },
   "plugins": {
     "CapacitorHttp": {
