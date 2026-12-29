@@ -190,12 +190,14 @@ async function resolveJoinCredentials(roomUrl, token) {
   if (!roomName) return { joinUrl, joinToken, roomName: "" };
   try {
     const refreshed = await getCallToken({ roomName, userName: "BAARO", isOwner: true });
-    if (refreshed?.token) {
-      joinToken = refreshed.token;
-      if (refreshed.url) joinUrl = refreshed.url;
+    if (!refreshed?.token || !refreshed?.url) {
+      throw new Error("Salle d'appel non confirmée");
     }
+    joinToken = refreshed.token;
+    joinUrl = refreshed.url;
   } catch (e) {
     console.warn("[calls] refresh token:", e?.message || e);
+    throw e;
   }
   return { joinUrl, joinToken, roomName };
 }
@@ -255,18 +257,16 @@ async function startCallInternal({ roomUrl, token, video = false }) {
   if (!joinUrl || !joinToken) throw new Error("URL ou token d'appel manquant");
 
   // Sur natif, la salle Daily n'est parfois pas encore visible → petit délai + retries
-  const maxAttempts = Capacitor.isNativePlatform() ? 3 : 1;
+  const maxAttempts = Capacitor.isNativePlatform() ? 5 : 1;
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      if (attempt > 1) {
-        await new Promise((r) => setTimeout(r, 400 * attempt));
+      if (Capacitor.isNativePlatform()) {
+        await new Promise((r) => setTimeout(r, attempt === 1 ? 300 : Math.min(800 * attempt, 3200)));
         const again = await resolveJoinCredentials(joinUrl || roomUrl, joinToken || token);
-        joinUrl = again.joinUrl || joinUrl;
-        joinToken = again.joinToken || joinToken;
+        joinUrl = again.joinUrl;
+        joinToken = again.joinToken;
         roomName = again.roomName || roomName;
-      } else if (Capacitor.isNativePlatform()) {
-        await new Promise((r) => setTimeout(r, 300));
       }
       const instance = await joinOnce(joinUrl, joinToken, video);
       if (hasNativeCall()) {
