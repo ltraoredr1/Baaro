@@ -15,7 +15,10 @@ import androidx.core.app.Person;
 import com.capacitorjs.plugins.pushnotifications.MessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** Affiche l'écran d'appel entrant quand BAARO est fermé ou en arrière-plan. */
 public class BaaroMessagingService extends MessagingService {
@@ -25,6 +28,8 @@ public class BaaroMessagingService extends MessagingService {
     private static final String LEGACY_CHANNEL = "baaro_calls_v1";
     /** Appel qui sonne actuellement ; null si inconnu (processus redémarré). */
     private static volatile String ringingCallId;
+    /** Appels annulés : un push « appel entrant » arrivé en retard ne doit plus sonner. */
+    private static final Set<String> cancelled = Collections.synchronizedSet(new HashSet<>());
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -39,8 +44,10 @@ public class BaaroMessagingService extends MessagingService {
             }
             // L'appelant a raccroché : l'écran plein format ne doit plus proposer « Accepter ».
             IncomingCallActivity.dismiss(callId);
+            if (callId != null && !callId.isEmpty()) cancelled.add(callId);
             return;
         }
+        if ("incoming_call".equals(data.get("kind")) && callId != null && cancelled.contains(callId)) return;
         if (!"incoming_call".equals(data.get("kind")) || callId == null || callId.isEmpty() || MainActivity.visible
             || BaaroCallService.isDirectCall()) { // occupé : l'interface web refuse l'appel
             super.onMessageReceived(message);

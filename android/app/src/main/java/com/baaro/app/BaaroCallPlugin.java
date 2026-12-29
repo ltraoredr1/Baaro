@@ -55,6 +55,9 @@ public class BaaroCallPlugin extends Plugin {
         NotificationManager manager =
             (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) manager.cancel(BaaroMessagingService.INCOMING_ID);
+        // Ferme aussi l'écran natif de cet appel (raccroché ou pris dans l'appli).
+        String callId = call.getString("callId");
+        if (callId != null) IncomingCallActivity.dismiss(callId);
         call.resolve(result);
     }
 

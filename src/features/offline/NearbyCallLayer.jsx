@@ -256,14 +256,14 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
               autoPlay
               muted
               playsInline
-              className="absolute bottom-2 right-2 w-24 rounded-xl border bg-black object-cover"
-              className="!border-baaro-border-teal" style={{ transform: "scaleX(-1)" }}
+              className="absolute bottom-2 right-2 w-24 rounded-xl border bg-black object-cover !border-baaro-border-teal"
+              style={{ transform: "scaleX(-1)" }}
             />
           </>
         ) : (
           <div
-            className="w-28 h-28 rounded-full flex items-center justify-center"
-            className="!text-baaro-teal" style={{ background: COLORS.tealGlow || "rgba(45,191,166,0.2)" }}
+            className="w-28 h-28 rounded-full flex items-center justify-center !text-baaro-teal"
+            style={{ background: COLORS.tealGlow || "rgba(45,191,166,0.2)" }}
           >
             {isVideo ? <Video size={48} /> : <Phone size={48} />}
           </div>
@@ -285,8 +285,7 @@ export function NearbyCallLayer({ showToast, onIncomingCall }) {
             <button
               type="button"
               onClick={handleAccept}
-              className={buttonBase}
-              className="!bg-baaro-teal !text-baaro-bg"
+              className={`${buttonBase} !bg-baaro-teal !text-baaro-bg`}
               aria-label="Répondre à l’appel"
             >
               <Phone size={24} />

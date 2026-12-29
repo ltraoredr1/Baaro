@@ -277,8 +277,8 @@ async function startCallInternal({ roomUrl, roomName: explicitRoomName, token, v
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      if (Capacitor.isNativePlatform()) {
-        await new Promise((r) => setTimeout(r, attempt === 1 ? 300 : Math.min(800 * attempt, 3200)));
+      if (Capacitor.isNativePlatform() && attempt > 1) {
+        await new Promise((r) => setTimeout(r, Math.min(800 * attempt, 3200)));
         const again = await resolveJoinCredentials(joinUrl || roomUrl, joinToken || token, roomName);
         joinUrl = again.joinUrl;
         joinToken = again.joinToken;
@@ -350,6 +350,11 @@ export async function removeCamera() {
     await callObject.setInputDevicesAsync({ videoSource: false });
   }
   releaseAddedTrack();
+  if (hasNativeCall()) {
+    try { await BaaroCall.startOngoing({ video: false, direct: true }); } catch (error) {
+      console.warn("[calls] Service vocal :", error?.message || error);
+    }
+  }
 }
 
 /** Caméra avant <-> arrière. */
@@ -420,20 +425,32 @@ export async function createCallRecord({ conversation_id, caller_id, callee_id, 
   // Maintenant l'insert est fait côté serveur dans /api/live, on garde juste le notify
   return { id: dailyRoomName, daily_room_name: dailyRoomName };
 }
+export async function getCallStatus(call_id) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(call_id));
+  try {
+    const { data } = await supabase.from("calls").select("status").eq(isUuid ? "id" : "daily_room_name", call_id).maybeSingle();
+    return data?.status || null;
+  } catch { return null; }
+}
 export async function updateCallStatus(call_id, updates) {
   if (!call_id) return null;
   // createCallRecord renvoie le NOM DE SALLE comme id (le serveur n'expose pas l'id de la ligne `calls`) :
   // comparer une colonne uuid à « call-xxxx » provoquait une erreur. Si ce n'est pas un uuid, on cible daily_room_name.
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(call_id));
   // Un statut final ne doit jamais être écrasé (ex. décrocher un appel déjà annulé).
-  const from = ["ended", "cancelled"].includes(updates?.status) ? ["ringing", "ongoing"] : ["ringing"];
-  const { data, error } = await supabase
-    .from("calls")
-    .update(updates)
-    .eq(isUuid ? "id" : "daily_room_name", call_id)
-    .in("status", from)
-    .select()
-    .maybeSingle();
-  if (error) throw error;
+  // La base refuse « ongoing » -> « cancelled » : un appel déjà décroché se termine en « ended ».
+  const write = async (values, from) => {
+    const { data, error } = await supabase
+      .from("calls")
+      .update(values)
+      .eq(isUuid ? "id" : "daily_room_name", call_id)
+      .in("status", from)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  };
+  const data = await write(updates, updates?.status === "ended" ? ["ringing", "ongoing"] : ["ringing"]);
+  if (!data && updates?.status === "cancelled") return write({ ...updates, status: "ended" }, ["ongoing"]);
   return data; // null : l'appel avait déjà changé d'état
 }

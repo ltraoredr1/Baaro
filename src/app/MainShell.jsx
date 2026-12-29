@@ -854,7 +854,7 @@ export function MainShell() {
 
       {incoming && (
         <Suspense fallback={null}>
-          <ChatCallModal mode="incoming" {...incoming} onClose={clearIncoming} />
+          <ChatCallModal key={incoming.callRecord?.id} mode="incoming" {...incoming} onClose={clearIncoming} />
         </Suspense>
       )}
       {outgoingCall && (

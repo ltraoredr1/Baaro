@@ -44,6 +44,7 @@ import {
   subscribeCallEvents,
   getParticipants,
   updateCallStatus,
+  getCallStatus,
   listAudioOutputs,
   canSelectAudioOutput,
   setNativeSpeakerphone,
@@ -67,6 +68,7 @@ const baaroLogo = "/brand/baaro-logo.png";
 
 const NO_ANSWER_TIMEOUT_MS = 45000;
 const ALONE_TIMEOUT_MS = 15000;
+const REJOIN_TIMEOUT_MS = 12000;
 const FINAL_STATUSES = ["rejected", "missed", "ended", "cancelled"];
 const isAndroidApp = () => window.Capacitor?.getPlatform?.() === "android";
 
@@ -103,23 +105,6 @@ function setStream(el, tracks) {
   if (p && p.catch) p.catch(() => {});
 }
 
-/** Message lisible + détail technique court, pour pouvoir diagnostiquer un échec d'appel. */
-function callErrorText(e) {
-  const details = [
-    e?.errorMsg,
-    e?.error?.msg,
-    e?.error?.message,
-    e?.message,
-    e?.name,
-    e?.type,
-    e?.error?.type,
-    e?.error?.code,
-    e?.code
-  ].filter(Boolean).map(String);
-
-  return [...new Set(details)].join("\n") || String(e);
-}
-
 export function ChatCallModal({
   mode = "outgoing",
   callType = "voice",
@@ -147,6 +132,7 @@ export function ChatCallModal({
   const [weakNetwork, setWeakNetwork] = useState(false);
   const [swapped, setSwapped] = useState(false); // ma vidéo en grand
   const [minimized, setMinimized] = useState(false); // appel réduit en bulle
+  const [endReason, setEndReason] = useState(""); // « Appel refusé » / « Pas de réponse »
   const weakRef = useRef(false);
   const camBusyRef = useRef(false);
   const videoSpeakerRef = useRef(false);
@@ -289,6 +275,8 @@ export function ChatCallModal({
 
       // Libérer immédiatement l'interface et les médias.
       cleanupMedia();
+      // L'appelant a raccroché ou délai dépassé : la notification Android doit se taire.
+      if (wasIncoming && callRecord?.id) consumeNativeCallAction(callRecord.id);
 
       statusRef.current = "ended";
       if (mountedRef.current) setStatus("ended");
@@ -311,6 +299,15 @@ export function ChatCallModal({
       }
 
       if (finalStatus === "missed" && wasIncoming) onRejectedRef.current?.();
+      const reason = !wasOutgoing ? ""
+        : finalStatus === "rejected" ? "Appel refusé"
+        : finalStatus === "missed" ? "Pas de réponse" : "";
+      if (reason && mountedRef.current && !window.__baaroCallMini) {
+        setEndReason(reason);
+        window.__baaroInCall = false; // un nouvel appel peut déjà arriver
+        setTimeout(() => { if (mountedRef.current) onCloseRef.current?.(); }, 1800);
+        return;
+      }
       onCloseRef.current?.();
     },
     [callRecord?.id, cleanupMedia, stopAllSounds]
@@ -412,9 +409,24 @@ export function ChatCallModal({
   const callHandlers = () => {
     const hangup = () => endCall(connectedRef.current ? "ended" : "cancelled");
     return {
-      onParticipantJoined: () => { clearTimeout(aloneTimerRef.current); markConnected(); attachTracks(); },
+      onParticipantJoined: () => {
+        clearTimeout(aloneTimerRef.current);
+        if (mountedRef.current) setReconnecting(false);
+        markConnected();
+        attachTracks();
+      },
       onParticipantUpdated: () => attachTracks(),
-      onParticipantLeft: () => endCall("ended"),
+      onParticipantLeft: () => {
+        clearTimeout(aloneTimerRef.current);
+        if (mountedRef.current) setReconnecting(true);
+        aloneTimerRef.current = setTimeout(() => endCall("ended"), REJOIN_TIMEOUT_MS);
+        // Vrai raccrochage : le statut en base le confirme, on ferme tout de suite.
+        [1000, 3500].forEach((delay) => setTimeout(async () => {
+          if (endedRef.current || !callRecord?.id) return;
+          const status = await getCallStatus(callRecord.id);
+          if (FINAL_STATUSES.includes(status)) endCall("ended");
+        }, delay));
+      },
       onTrackStarted: () => attachTracks(),
       onTrackStopped: () => attachTracks(),
       onNetwork: (e) => { if (mountedRef.current) setReconnecting(e?.event === "interrupted"); },
@@ -491,9 +503,7 @@ export function ChatCallModal({
         console.error(e);
         stopAllSounds();
         if (!cancelled && mountedRef.current) {
-          alert(
-            "ERREUR TECHNIQUE APPEL :\n" + callErrorText(e)
-          );
+          alert(userError(e, "Impossible de démarrer l'appel."));
           endCall("cancelled");
         }
       }
@@ -556,6 +566,7 @@ export function ChatCallModal({
         stopAllSounds();
         clearInterval(timerRef.current);
         cleanupMedia();
+        if (previousStatus === "incoming" && callId) consumeNativeCallAction(callId);
         if (!wasEnded && !endedRef.current && finalStatus && callId) {
           if (finalStatus === "cancelled") cancelCallNotification(callRecord?.daily_room_name || callId);
           endedRef.current = true;
@@ -583,9 +594,7 @@ export function ChatCallModal({
       await joinCall({ roomUrl, roomName, token, video: callType === "video", direct: true });
     } catch (e) {
       console.error(e);
-      alert(
-        "ERREUR TECHNIQUE APPEL :\n" + callErrorText(e)
-      );
+      alert(userError(e, "Impossible de répondre à l'appel."));
       endCall("missed");
       acceptingRef.current = false;
       if (mountedRef.current) setAccepting(false);
@@ -719,7 +728,7 @@ export function ChatCallModal({
 
   // Bouton Retour Android : réduire l'appel.
   useEffect(() => {
-    const minimize = () => setMinimized(true);
+    const minimize = () => { if (statusRef.current !== "incoming") setMinimized(true); };
     window.addEventListener("baaro:call-minimize", minimize);
     return () => window.removeEventListener("baaro:call-minimize", minimize);
   }, []);
@@ -784,7 +793,7 @@ export function ChatCallModal({
               : remoteMuted
               ? `${formatTime(duration)} · micro coupé`
               : formatTime(duration)
-          : "Terminé";
+          : endReason || "Terminé";
 
   const isRinging = status === "incoming" || status === "outgoing";
   const hasVideo = callType === "video" || camOn || remoteVideo;
@@ -1007,7 +1016,7 @@ export function ChatCallModal({
 
               <button
                 type="button"
-                disabled={status !== "active"}
+                disabled={status === "ended"}
                 onClick={toggleSpeaker}
                 className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                 style={{
