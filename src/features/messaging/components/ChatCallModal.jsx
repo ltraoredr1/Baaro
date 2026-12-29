@@ -45,6 +45,7 @@ import {
   getParticipants,
   updateCallStatus,
   getCallStatus,
+  hasActiveRoom,
   listAudioOutputs,
   canSelectAudioOutput,
   setNativeSpeakerphone,
@@ -69,6 +70,8 @@ const baaroLogo = "/brand/baaro-logo.png";
 const NO_ANSWER_TIMEOUT_MS = 45000;
 const ALONE_TIMEOUT_MS = 15000;
 const REJOIN_TIMEOUT_MS = 12000;
+const END_SCREEN_MS = 20000;
+const QUICK_REPLIES = ["Je te rappelle.", "Je ne peux pas parler.", "Envoie-moi un message."];
 const FINAL_STATUSES = ["rejected", "missed", "ended", "cancelled"];
 const isAndroidApp = () => window.Capacitor?.getPlatform?.() === "android";
 
@@ -133,6 +136,7 @@ export function ChatCallModal({
   const [swapped, setSwapped] = useState(false); // ma vidéo en grand
   const [minimized, setMinimized] = useState(false); // appel réduit en bulle
   const [endReason, setEndReason] = useState(""); // « Appel refusé » / « Pas de réponse »
+  const [inRoom] = useState(() => mode === "incoming" && hasActiveRoom());
   const weakRef = useRef(false);
   const camBusyRef = useRef(false);
   const videoSpeakerRef = useRef(false);
@@ -305,7 +309,7 @@ export function ChatCallModal({
       if (reason && mountedRef.current && !window.__baaroCallMini) {
         setEndReason(reason);
         window.__baaroInCall = false; // un nouvel appel peut déjà arriver
-        setTimeout(() => { if (mountedRef.current) onCloseRef.current?.(); }, 1800);
+        setTimeout(() => { if (mountedRef.current) onCloseRef.current?.(); }, END_SCREEN_MS);
         return;
       }
       onCloseRef.current?.();
@@ -655,6 +659,22 @@ export function ChatCallModal({
     onCloseRef.current?.();
   };
 
+  // Rappeler ou écrire : la messagerie ouvre la discussion et s'en charge.
+  const followUp = (action, text) => {
+    const userId = otherUser.id || (mode === "incoming" ? callRecord?.caller_id : null);
+    onCloseRef.current?.();
+    if (!userId) return;
+    window.__baaroFollowUp = { userId, person: otherUser, action, text, type: callType, at: Date.now() };
+    window.dispatchEvent(new CustomEvent("baaro:open-tab", { detail: { tab: "messages" } }));
+    window.dispatchEvent(new Event("baaro:call-followup"));
+  };
+
+  const replyAndReject = (text) => {
+    if (endedRef.current) return;
+    rejectIncoming();
+    followUp("message", text);
+  };
+
   // Applique le choix « Accepter / Refuser » fait sur l'écran d'appel Android.
   const nativeActionRef = useRef(null);
   nativeActionRef.current = async () => {
@@ -808,7 +828,7 @@ export function ChatCallModal({
       className={
         mini
           ? "fixed right-3 z-[100] w-28 h-40 flex flex-col rounded-2xl overflow-hidden shadow-2xl border"
-          : "fixed inset-0 z-[100] flex flex-col"
+          : `fixed inset-0 ${endReason ? "z-[99]" : "z-[100]"} flex flex-col`
       }
       style={{
         background:
@@ -971,8 +991,50 @@ export function ChatCallModal({
           </p>
         )}
 
+        {status === "incoming" && (
+          <div className="flex flex-col items-center gap-2 mb-6">
+            {inRoom && (
+              <p className="text-xs text-center" style={{ color: C.gold }}>
+                Répondre vous fera quitter le salon en cours.
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-2">
+              {QUICK_REPLIES.map((text) => (
+                <button
+                  key={text}
+                  type="button"
+                  disabled={accepting}
+                  onClick={() => replyAndReject(text)}
+                  className="px-3 py-2 rounded-full text-xs border active:scale-95 transition"
+                  style={{ borderColor: "rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.08)", color: C.ivory }}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-center gap-3">
-          {status === "incoming" ? (
+          {endReason ? (
+            <>
+              {[
+                ["Fermer", () => onCloseRef.current?.(), "rgba(255,255,255,0.12)"],
+                ["Message", () => followUp("message"), "rgba(255,255,255,0.12)"],
+                ["Rappeler", () => followUp("call"), "var(--baaro-success)"],
+              ].map(([label, onClick, background]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={onClick}
+                  className="px-5 h-12 rounded-full text-sm font-semibold active:scale-95 transition"
+                  style={{ background, color: "#fff" }}
+                >
+                  {label}
+                </button>
+              ))}
+            </>
+          ) : status === "incoming" ? (
             <>
               <button
                 type="button"
@@ -1070,7 +1132,7 @@ export function ChatCallModal({
           )}
         </div>
 
-        {status !== "incoming" && (
+        {status !== "incoming" && !endReason && (
           <button
             type="button"
             onClick={() => endCall(status === "outgoing" ? "cancelled" : "ended")}

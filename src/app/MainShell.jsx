@@ -432,7 +432,7 @@ export function MainShell() {
     };
     const onOpenTab = (event) => {
       const tab = event.detail?.tab;
-      if (tab === "debates" || tab === "shop" || tab === "economy") setActiveTab(tab);
+      if (["debates", "shop", "economy", "messages", "friends", "community"].includes(tab)) setActiveTab(tab);
     };
     const onPushOpen = (event) => {
       const url = event.detail?.url;

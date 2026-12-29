@@ -1478,6 +1478,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
         roomUrl: roomRes.url,
         token: tokenRes.token,
         otherUser: {
+          id: activeChat.otherUserId,
           name: activeChat.otherUserName,
           avatar: activeChat.otherUserAvatar,
           flag: activeChat.otherUserFlag,
@@ -1496,6 +1497,30 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
     setPendingCall(null);
     startCall(pendingCall.type);
   }, [pendingCall, activeChat?.otherUserId]);
+
+  // Après un appel : « Rappeler », « Message » ou réponse rapide
+  const [followText, setFollowText] = useState(null);
+  const followRef = useRef(null);
+  followRef.current = async () => {
+    const next = window.__baaroFollowUp;
+    if (!next || !id) return;
+    window.__baaroFollowUp = null;
+    if (Date.now() - next.at > 30000) return;
+    if (!(await openFromLog(next.userId, next.person || {}))) return;
+    if (next.action === "call") setPendingCall({ userId: next.userId, type: next.type });
+    else if (next.text) setFollowText({ userId: next.userId, text: next.text });
+  };
+  useEffect(() => {
+    const run = () => followRef.current?.();
+    run();
+    window.addEventListener("baaro:call-followup", run);
+    return () => window.removeEventListener("baaro:call-followup", run);
+  }, [id]);
+  useEffect(() => {
+    if (!followText || activeChat?.otherUserId !== followText.userId || !messaging.keysReady) return;
+    setFollowText(null);
+    handleSendText(followText.text);
+  }, [followText, activeChat?.otherUserId, messaging.keysReady]);
 
   const openFromLog = async (otherId, person) => {
     const opened = await openConversation(otherId, person.display_name || "Membre", person.avatar_url, person.flag || "🌍");

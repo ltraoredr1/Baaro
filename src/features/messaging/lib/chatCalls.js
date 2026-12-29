@@ -408,6 +408,10 @@ export async function leaveCall() {
   await resetNativeCallAudio();
 }
 export function getCallObject() { return callObject; }
+/** Un salon vocal ou un débat est ouvert : décrocher le fera quitter. */
+export function hasActiveRoom() {
+  try { return !!(callObject || DailyIframe.getCallInstance()); } catch { return !!callObject; }
+}
 export function getParticipants() { return callObject?.participants() || {}; }
 export function canSelectAudioOutput() { return typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype; }
 export async function listAudioOutputs() {
