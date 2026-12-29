@@ -50,6 +50,9 @@ import {
   consumeNativeCallAction,
   defaultVideoSpeaker,
   switchCamera,
+  addCamera,
+  removeCamera,
+  setLowBandwidth,
   markCallHandled,
 } from "../lib/chatCalls.js";
 import { supabase } from "../../../supabaseClient.js";
@@ -140,6 +143,11 @@ export function ChatCallModal({
   const [reconnecting, setReconnecting] = useState(false);
   const [mirrored, setMirrored] = useState(true);
   const [compact, setCompact] = useState(false); // fenêtre picture-in-picture
+  const [weakNetwork, setWeakNetwork] = useState(false);
+  const [swapped, setSwapped] = useState(false); // ma vidéo en grand
+  const weakRef = useRef(false);
+  const camBusyRef = useRef(false);
+  const videoSpeakerRef = useRef(false);
   // Ne quitter la salle que si CET écran l'a rejointe : refuser un appel
   // ne doit pas couper un salon vocal ou un débat en cours.
   const joinedRef = useRef(false);
@@ -244,13 +252,17 @@ export function ChatCallModal({
     }
   }, []);
 
-  // Appel vidéo : haut-parleur par défaut, sauf casque branché.
-  const defaultSpeaker = useCallback(() => {
-    if (callType !== "video") return;
+  // Dès qu'il y a de la vidéo : haut-parleur, sauf casque branché (une seule fois).
+  const videoSpeaker = useCallback(() => {
+    if (videoSpeakerRef.current) return;
+    videoSpeakerRef.current = true;
     defaultVideoSpeaker()
       .then((on) => { if (mountedRef.current) setSpeakerOn(on); })
       .catch(() => {});
-  }, [callType]);
+  }, []);
+  const defaultSpeaker = useCallback(() => {
+    if (callType === "video") videoSpeaker();
+  }, [callType, videoSpeaker]);
 
   const acceptingRef = useRef(false);
 
@@ -404,6 +416,14 @@ export function ChatCallModal({
       onTrackStarted: () => attachTracks(),
       onTrackStopped: () => attachTracks(),
       onNetwork: (e) => { if (mountedRef.current) setReconnecting(e?.event === "interrupted"); },
+      onQuality: (e) => {
+        const state = e?.networkState || e?.threshold;
+        const weak = !!state && !["good", "unknown"].includes(state);
+        if (weak === weakRef.current) return;
+        weakRef.current = weak;
+        setLowBandwidth(weak);
+        if (mountedRef.current) setWeakNetwork(weak);
+      },
       onError: hangup,
       onLeft: hangup,
     };
@@ -480,6 +500,14 @@ export function ChatCallModal({
       cancelled = true;
     };
   }, [mode, roomUrl, roomName, token, callType, callRecord?.id, attachTracks, endCall, stopAllSounds, markConnected]);
+
+  // L'interlocuteur active sa caméra pendant un appel vocal.
+  useEffect(() => {
+    if (status === "active" && remoteVideo) videoSpeaker();
+  }, [status, remoteVideo, videoSpeaker]);
+
+  // Les éléments <video> viennent d'apparaître : y brancher les pistes.
+  useEffect(() => { attachTracks(); }, [camOn, remoteVideo, attachTracks]);
 
   // Appel actif : rattraper les pistes déjà présentes et surveiller les changements
   useEffect(() => {
@@ -647,12 +675,24 @@ export function ChatCallModal({
   };
 
   const toggleCam = async () => {
-    if (statusRef.current !== "active") return;
+    if (statusRef.current !== "active" || camBusyRef.current) return;
+    camBusyRef.current = true;
     try {
-      await enableCamera(!camOn);
-      setCamOn((v) => !v);
+      if (callType === "video") {
+        await enableCamera(!camOn);
+      } else if (camOn) {
+        await removeCamera();
+      } else {
+        if (!(await addCamera())) return;
+        setMirrored(true);
+        videoSpeaker();
+      }
+      setCamOn(!camOn);
     } catch (e) {
       console.warn("Caméra :", e);
+      if (!camOn) alert(e?.message || "Impossible d'activer la caméra.");
+    } finally {
+      camBusyRef.current = false;
     }
   };
 
@@ -723,13 +763,19 @@ export function ChatCallModal({
         : status === "active"
           ? reconnecting
             ? "Reconnexion…"
-            : remoteMuted
+            : weakNetwork
+              ? `${formatTime(duration)} · réseau faible`
+              : remoteMuted
               ? `${formatTime(duration)} · micro coupé`
               : formatTime(duration)
           : "Terminé";
 
   const isRinging = status === "incoming" || status === "outgoing";
-  const videoActive = callType === "video" && status === "active";
+  const hasVideo = callType === "video" || camOn || remoteVideo;
+  const videoActive = hasVideo && status === "active";
+  const localLarge = swapped && remoteVideo && camOn;
+  const fullVideo = "absolute inset-0 w-full h-full object-cover";
+  const smallVideo = "absolute bottom-28 right-4 w-28 h-40 rounded-2xl object-cover border-2 z-20 shadow-xl";
   const ringColor = status === "incoming" ? "var(--baaro-success)" : C.gold;
 
   return (
@@ -748,8 +794,9 @@ export function ChatCallModal({
             autoPlay
             playsInline
             muted
-            className="absolute inset-0 w-full h-full object-cover"
-            style={{ opacity: remoteVideo ? 1 : 0 }}
+            onClick={localLarge ? () => setSwapped(false) : undefined}
+            className={localLarge ? smallVideo : fullVideo}
+            style={{ opacity: remoteVideo && !(localLarge && compact) ? 1 : 0, borderColor: C.gold }}
           />
         )}
 
@@ -837,13 +884,14 @@ export function ChatCallModal({
         </div>
 
         {/* Mini vidéo locale : pendant la sonnerie sortante et en appel actif */}
-        {callType === "video" && (status === "active" || status === "outgoing") && camOn && !compact && (
+        {hasVideo && (status === "active" || status === "outgoing") && camOn && !(compact && !localLarge) && (
           <video
             ref={localVideoRef}
             autoPlay
             playsInline
             muted
-            className="absolute bottom-28 right-4 w-28 h-40 rounded-2xl object-cover border-2 z-20 shadow-xl"
+            onClick={localLarge ? undefined : () => setSwapped(true)}
+            className={localLarge ? fullVideo : smallVideo}
             style={{ borderColor: C.gold, transform: mirrored ? "scaleX(-1)" : "none" }}
           />
         )}
@@ -851,7 +899,7 @@ export function ChatCallModal({
 
       {/* Barre de contrôles */}
       <div
-        className={`relative z-20 px-6 pb-10 pt-4 ${compact ? "hidden" : ""}`}
+        className={`relative z-20 px-3 pb-10 pt-4 ${compact ? "hidden" : ""}`}
         style={{
           paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom))",
           background: videoActive
@@ -926,10 +974,10 @@ export function ChatCallModal({
                 {speakerOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
               </button>
 
-              {callType === "video" && (
+              {hasVideo && camOn && (
                 <button
                   type="button"
-                  disabled={status !== "active" || !camOn}
+                  disabled={status !== "active"}
                   onClick={flipCamera}
                   className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition disabled:opacity-40"
                   style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.15)", color: C.ivory }}
@@ -939,22 +987,20 @@ export function ChatCallModal({
                 </button>
               )}
 
-              {callType === "video" && (
                 <button
                   type="button"
                   disabled={status !== "active"}
                   onClick={toggleCam}
                   className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                   style={{
-                    background: camOn ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.35)",
+                    background: camOn || callType === "voice" ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.35)",
                     borderColor: "rgba(255,255,255,0.15)",
-                    color: camOn ? C.ivory : "var(--baaro-danger)",
+                    color: camOn || callType === "voice" ? C.ivory : "var(--baaro-danger)",
                   }}
                   aria-label={camOn ? "Couper la caméra" : "Activer la caméra"}
                 >
                   {camOn ? <Video size={22} /> : <VideoOff size={22} />}
                 </button>
-              )}
 
               <button
                 type="button"

@@ -111,6 +111,7 @@ async function callApi(body) {
 }
 
 async function destroyExistingCall() {
+  releaseAddedTrack();
   const instances = [];
   const current = callObject;
   callObject = null;
@@ -309,8 +310,61 @@ export async function startCall(opts) {
 }
 
 export async function joinCall({ roomUrl, roomName, token, video = false, direct = false }) { return startCall({ roomUrl, roomName, token, video, direct }); }
+// Caméra ajoutée en cours d'appel vocal : la piste nous appartient, à nous de l'arrêter.
+let addedTrack = null;
+let addedFacing = "user";
+function releaseAddedTrack() { addedTrack?.stop(); addedTrack = null; }
+
+/** Passe un appel vocal en vidéo. */
+export async function addCamera(facing = "user") {
+  const instance = callObject;
+  if (!instance) return false;
+  await requestCallPermissions(true);
+  releaseAddedTrack(); // Android n'ouvre pas deux caméras à la fois
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } },
+  });
+  const track = stream.getVideoTracks()[0];
+  try {
+    if (callObject !== instance) throw new Error("Appel terminé.");
+    await instance.setInputDevicesAsync({ videoSource: track });
+    await instance.setLocalVideo(true);
+  } catch (error) {
+    track.stop();
+    throw error;
+  }
+  addedTrack = track;
+  addedFacing = facing;
+  if (hasNativeCall()) {
+    // Le service d'appel doit aussi garder la caméra en arrière-plan.
+    try { await BaaroCall.startOngoing({ video: true, direct: true }); } catch (error) {
+      console.warn("[calls] Service vidéo :", error?.message || error);
+    }
+  }
+  return true;
+}
+
+export async function removeCamera() {
+  if (callObject) {
+    await callObject.setLocalVideo(false);
+    await callObject.setInputDevicesAsync({ videoSource: false });
+  }
+  releaseAddedTrack();
+}
+
 /** Caméra avant <-> arrière. */
-export async function switchCamera() { if (!callObject) return false; await callObject.cycleCamera(); return true; }
+export async function switchCamera() {
+  if (!callObject) return false;
+  if (addedTrack) return addCamera(addedFacing === "user" ? "environment" : "user");
+  await callObject.cycleCamera();
+  return true;
+}
+
+/** Réseau faible : envoyer une image plus légère. */
+export async function setLowBandwidth(low) {
+  try { await callObject?.updateSendSettings({ video: { maxQuality: low ? "low" : "high" } }); }
+  catch (error) { console.warn("[calls] Qualité vidéo :", error?.message || error); }
+}
 export function enableMic(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalAudio(!!enabled); }
 export function enableCamera(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalVideo(!!enabled); }
 export function subscribeCallEvents(handlers = {}) {
@@ -318,7 +372,7 @@ export function subscribeCallEvents(handlers = {}) {
   // peut déjà désigner un nouvel appel lorsque l'ancien composant se démonte.
   const instance = callObject;
   if (!instance) return () => {};
-  const { onParticipantJoined, onParticipantLeft, onTrackStarted, onTrackStopped, onError, onLeft, onParticipantUpdated, onNetwork } = handlers;
+  const { onParticipantJoined, onParticipantLeft, onTrackStarted, onTrackStopped, onError, onLeft, onParticipantUpdated, onNetwork, onQuality } = handlers;
   const events = [
     ["participant-joined", onParticipantJoined],
     ["participant-left", onParticipantLeft],
@@ -328,6 +382,7 @@ export function subscribeCallEvents(handlers = {}) {
     ["left-meeting", onLeft],
     ["participant-updated", onParticipantUpdated],
     ["network-connection", onNetwork],
+    ["network-quality-change", onQuality],
   ];
   for (const [name, handler] of events) {
     if (typeof handler === "function") instance.on(name, handler);
