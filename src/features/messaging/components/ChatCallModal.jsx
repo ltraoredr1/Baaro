@@ -412,7 +412,7 @@ export function ChatCallModal({
     let cancelled = false;
     (async () => {
       try {
-        await startCall({ roomUrl, token, video: callType === "video" });
+        await startCall({ roomUrl, roomName, token, video: callType === "video" });
         if (cancelled || !mountedRef.current || endedRef.current) {
           await leaveCall().catch(() => {});
           return;
@@ -440,7 +440,7 @@ export function ChatCallModal({
     return () => {
       cancelled = true;
     };
-  }, [mode, roomUrl, token, callType, callRecord?.id, attachTracks, endCall, stopAllSounds, markConnected]);
+  }, [mode, roomUrl, roomName, token, callType, callRecord?.id, attachTracks, endCall, stopAllSounds, markConnected]);
 
   // Appel actif : rattraper les pistes déjà présentes et surveiller les changements
   useEffect(() => {

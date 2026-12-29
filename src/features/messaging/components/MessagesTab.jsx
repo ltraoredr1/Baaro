@@ -1750,6 +1750,7 @@ export function MessagesTab({ id: propId, onOpenProfile }) {
             callType={callState.callType}
             callRecord={callState.callRecord}
             roomUrl={callState.roomUrl}
+            roomName={callState.roomName}
             token={callState.token}
             otherUser={callState.otherUser}
             onClose={closeCall}

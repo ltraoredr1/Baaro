@@ -180,7 +180,7 @@ function roomNameFromUrl(url) {
 
 function isMissingMeetingError(e) {
   const msg = String(e?.errorMsg || e?.error?.msg || e?.message || e || "");
-  return /does not exist|introuvable|not found|n'existe pas|meeting.*exist/i.test(msg);
+  return /no-room|does not exist|introuvable|not found|n'existe pas|meeting.*exist|room.*missing/i.test(msg);
 }
 
 async function resolveJoinCredentials(roomUrl, token, explicitRoomName) {
