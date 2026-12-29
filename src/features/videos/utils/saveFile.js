@@ -58,13 +58,16 @@ export async function createNativeVideoWriter(fileBaseName) {
         async write(blob) {
           if (finished) throw new Error("Le fichier de téléchargement est déjà fermé.");
           if (!blob?.size) return;
-          const data = await toBase64(blob);
-          if (bytesWritten === 0) {
-            await Filesystem.writeFile({ path: partialPath, data, directory, recursive: true });
-          } else {
-            await Filesystem.appendFile({ path: partialPath, data, directory });
+          for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
+            const part = blob.slice(offset, offset + CHUNK_BYTES);
+            const data = await toBase64(part);
+            if (bytesWritten === 0) {
+              await Filesystem.writeFile({ path: partialPath, data, directory, recursive: true });
+            } else {
+              await Filesystem.appendFile({ path: partialPath, data, directory });
+            }
+            bytesWritten += part.size;
           }
-          bytesWritten += blob.size;
         },
         async finish(extension) {
           if (finished) throw new Error("Le fichier de téléchargement est déjà fermé.");
