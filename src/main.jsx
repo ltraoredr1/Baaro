@@ -61,11 +61,19 @@ initPerf();
 const setupNative = async () => {
   if (!Capacitor.isNativePlatform()) return;
 
-  void ensureFreshNativeAssets().catch((error) =>
-    console.warn("[BAARO] refresh assets:", error)
-  );
+  // Terminer la préparation APK avant de démarrer OTA.
+  // Évite les rechargements concurrents et les validations erronées.
+  try {
+    const refresh = await ensureFreshNativeAssets();
+    if (refresh?.reloaded) return;
+  } catch (error) {
+    console.warn("[BAARO] refresh assets:", error);
+    return;
+  }
 
-  void startNativeOTA().catch(error => console.warn("[BAARO OTA]", error));
+  void startNativeOTA().catch(error =>
+    console.warn("[BAARO OTA]", error)
+  );
 
   try {
     const { StatusBar, Style } = await import("@capacitor/status-bar");
