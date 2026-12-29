@@ -9,6 +9,7 @@ function scan(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
 
+    if (entry.isSymbolicLink()) throw new Error('Lien symbolique interdit : ' + full);
     if (entry.isDirectory()) {
       scan(full);
       continue;
@@ -30,6 +31,16 @@ function scan(dir) {
 
 scan(root);
 files.sort((a, b) => a.path.localeCompare(b.path));
+
+if (!files.some(f => f.path === 'index.html')) {
+  throw new Error('Bundle incomplet : index.html absent');
+}
+if (!files.some(f => f.path.endsWith('.js'))) {
+  throw new Error('Bundle incomplet : JavaScript absent');
+}
+if (!files.some(f => f.path.endsWith('.css'))) {
+  throw new Error('Bundle incomplet : CSS absent');
+}
 
 fs.writeFileSync(
   path.join(root, 'baaro-ota-manifest.json'),
