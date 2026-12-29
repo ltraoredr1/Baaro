@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "../../../supabaseClient.js";
-import { getCallToken } from "../lib/chatCalls.js";
+import { getCallToken, isCallHandled } from "../lib/chatCalls.js";
 
 // Aligné sur NO_ANSWER_TIMEOUT_MS de ChatCallModal
 const RECENT_MS = 45000;
@@ -27,7 +27,7 @@ export function useIncomingCalls(userId) {
 
     const present = async (call) => {
       if (!active || !call?.id || call.status !== "ringing") return;
-      if (handledRef.current.has(call.id)) return; // doublon
+      if (handledRef.current.has(call.id) || isCallHandled(call.id)) return; // doublon
       // Déjà en appel (ou un autre appel sonne) : refus immédiat → l'appelant voit « occupé »
       const busyElsewhere =
         window.__baaroInCall &&

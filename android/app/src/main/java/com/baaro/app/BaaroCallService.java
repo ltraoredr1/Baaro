@@ -28,6 +28,16 @@ public class BaaroCallService extends Service {
     private static boolean speakerOn;
     private PowerManager.WakeLock proximity;
     private boolean videoCall;
+    private boolean directCall;
+
+    /** Appel 1:1 en cours (les salons vocaux de groupe ne comptent pas). */
+    static boolean isDirectCall() {
+        return running != null && running.directCall;
+    }
+
+    static boolean isDirectVideoCall() {
+        return isDirectCall() && running.videoCall;
+    }
 
     /** Haut-parleur actif : l'écran ne doit plus s'éteindre près de l'oreille. */
     static void setSpeaker(boolean enabled) {
@@ -98,6 +108,7 @@ public class BaaroCallService extends Service {
                 startForeground(4102, notification);
             }
             videoCall = intent != null && intent.getBooleanExtra("video", false);
+            directCall = intent != null && intent.getBooleanExtra("direct", false);
             running = this;
             updateProximity();
         } catch (Exception error) {

@@ -68,7 +68,8 @@ public class BaaroCallPlugin extends Plugin {
         try {
             ContextCompat.startForegroundService(getContext(),
                 new Intent(getContext(), BaaroCallService.class)
-                    .putExtra("video", call.getBoolean("video", false)));
+                    .putExtra("video", call.getBoolean("video", false))
+                    .putExtra("direct", call.getBoolean("direct", false)));
             call.resolve();
         } catch (Exception error) {
             call.reject("Service d'appel impossible.", error);

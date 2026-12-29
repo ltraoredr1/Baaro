@@ -79,10 +79,13 @@ public class BaaroCallAudioPlugin extends Plugin {
 
     @PluginMethod
     public void setSpeakerphone(PluginCall call) {
-        boolean enabled = call.getBoolean("enabled", false); AudioManager manager = audio();
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false)); AudioManager manager = audio();
         if (manager == null) { call.reject("Gestion audio Android indisponible."); return; }
         try {
             manager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            // auto = choix par défaut d'un appel vidéo : un casque branché reste prioritaire.
+            boolean auto = call.getBoolean("auto", false);
+            if (auto && enabled && headset(manager) != null) enabled = false;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 AudioDeviceInfo target = null;
                 for (AudioDeviceInfo device : manager.getAvailableCommunicationDevices()) {
@@ -94,14 +97,33 @@ public class BaaroCallAudioPlugin extends Plugin {
                     if (target == null) { call.reject("Haut-parleur indisponible."); return; }
                     if (!manager.setCommunicationDevice(target)) { call.reject("Android n'a pas accepté cette sortie audio."); return; }
                 } else {
-                    // Ne pas imposer l'écouteur interne : Android doit pouvoir
-                    // reprendre le casque Bluetooth/filaire ou sa sortie par défaut.
-                    manager.clearCommunicationDevice();
+                    // Casque Bluetooth/filaire s'il y en a un, sinon sortie par défaut.
+                    AudioDeviceInfo headset = headset(manager);
+                    if (headset == null || !manager.setCommunicationDevice(headset)) {
+                        manager.clearCommunicationDevice();
+                    }
                 }
             } else manager.setSpeakerphoneOn(enabled);
             BaaroCallService.setSpeaker(enabled);
             JSObject result = new JSObject(); result.put("speakerphone", enabled); call.resolve(result);
         } catch (Exception error) { call.reject("Changement de sortie audio impossible.", error); }
+    }
+
+    private AudioDeviceInfo headset(AudioManager manager) {
+        Iterable<AudioDeviceInfo> devices = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? manager.getAvailableCommunicationDevices()
+            : java.util.Arrays.asList(manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
+        for (AudioDeviceInfo device : devices) {
+            int type = device.getType();
+            if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+                || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                || (Build.VERSION.SDK_INT >= 26 && type == AudioDeviceInfo.TYPE_USB_HEADSET)
+                || (Build.VERSION.SDK_INT >= 31 && (type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                    || type == AudioDeviceInfo.TYPE_BLE_HEADSET))) {
+                return device;
+            }
+        }
+        return null;
     }
 
     @PluginMethod

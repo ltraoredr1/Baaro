@@ -1,6 +1,6 @@
 
 import { userError } from "../../lib/userError.js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Mic,
   MicOff,
@@ -16,6 +16,7 @@ import {
   leaveCall,
   enableMic,
   getParticipants,
+  getCallObject,
   subscribeCallEvents,
 } from "../../features/messaging/lib/chatCalls.js";
 
@@ -32,6 +33,37 @@ function getParticipantList() {
   }));
 }
 
+/** Daily en mode « call object » ne joue aucun son : un <audio> par participant. */
+function syncRemoteAudio(players) {
+  const seen = new Set();
+  Object.values(getParticipants() || {}).forEach((p) => {
+    const track = p.tracks?.audio?.persistentTrack;
+    if (p.local || !track) return;
+    seen.add(p.session_id);
+    let el = players.get(p.session_id);
+    if (!el) {
+      el = new Audio();
+      el.autoplay = true;
+      players.set(p.session_id, el);
+    }
+    if (el.srcObject?.getAudioTracks()[0] !== track) {
+      el.srcObject = new MediaStream([track]);
+      el.play()?.catch(() => {});
+    }
+  });
+  players.forEach((el, id) => {
+    if (seen.has(id)) return;
+    el.pause();
+    el.srcObject = null;
+    players.delete(id);
+  });
+}
+
+function stopRemoteAudio(players) {
+  players.forEach((el) => { el.pause(); el.srcObject = null; });
+  players.clear();
+}
+
 export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio = false }) {
   const [joined, setJoined] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -39,7 +71,11 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
   const [participants, setParticipants] = useState([]);
   const [error, setError] = useState("");
 
+  const playersRef = useRef(new Map());
+  const callRef = useRef(null);
+
   const refreshParticipants = useCallback(() => {
+    syncRemoteAudio(playersRef.current);
     setParticipants(getParticipantList());
   }, []);
 
@@ -76,6 +112,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
         video: false,
       });
 
+      callRef.current = getCallObject();
       await enableMic(false);
       setMuted(true);
       setJoined(true);
@@ -104,6 +141,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
       console.error("[community voice] leave:", err);
       setError(userError(err, "Erreur lors de la déconnexion."));
     } finally {
+      stopRemoteAudio(playersRef.current);
       setJoined(false);
       setMuted(true);
       setParticipants([]);
@@ -130,6 +168,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
       onParticipantLeft: refreshParticipants,
       onTrackStarted: refreshParticipants,
       onTrackStopped: refreshParticipants,
+      onParticipantUpdated: refreshParticipants,
       onError: (event) => {
         setError(
           event?.errorMsg ||
@@ -138,6 +177,7 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
         );
       },
       onLeft: () => {
+        stopRemoteAudio(playersRef.current);
         setJoined(false);
         setMuted(true);
         setParticipants([]);
@@ -152,8 +192,13 @@ export default function VoiceChannelUI({ channelId, roomName, user_id, C, radio 
   }, [joined, refreshParticipants]);
 
   useEffect(() => {
+    const players = playersRef.current;
     return () => {
-      // Évite de laisser un appel actif si l'utilisateur change de canal.
+      // Évite de laisser le salon actif en changeant de canal, sans couper
+      // un appel 1:1 qui aurait pris sa place.
+      stopRemoteAudio(players);
+      if (!callRef.current || getCallObject() !== callRef.current) return;
+      callRef.current = null;
       leaveCall().catch((err) => {
         console.warn("[community voice] unmount:", err);
       });

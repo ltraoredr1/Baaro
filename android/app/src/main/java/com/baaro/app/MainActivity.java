@@ -5,6 +5,8 @@ import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
@@ -59,6 +61,21 @@ public class MainActivity extends BridgeActivity {
     public void onPause() {
         visible = false;
         super.onPause();
+    }
+
+    /** Accueil pendant un appel vidéo : l'appel continue en petite fenêtre. */
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT < 26 || !BaaroCallService.isDirectVideoCall()
+            || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
+        try {
+            enterPictureInPictureMode(new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(9, 16))
+                .build());
+        } catch (Exception error) {
+            android.util.Log.w("BAARO", "Picture-in-picture impossible", error);
+        }
     }
 
     @Override

@@ -28,6 +28,11 @@ function listenNativeHangup() {
   })).catch(() => { hangupListening = false; });
 }
 
+// Appels déjà refusés ou terminés ici : un push tardif ne doit pas les rouvrir.
+const handledCalls = new Set();
+export function markCallHandled(id) { if (id) handledCalls.add(String(id)); }
+export function isCallHandled(id) { return handledCalls.has(String(id)); }
+
 export async function consumeNativeCallAction(callId) {
   if (!hasNativeCall()) return null;
   try { return (await BaaroCall.consumeAction({ callId: String(callId) }))?.action || null; } catch { return null; }
@@ -53,6 +58,13 @@ export async function setNativeSpeakerphone(enabled) {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return false;
   await BaaroCallAudio.setSpeakerphone({ enabled: !!enabled });
   return true;
+}
+
+/** Appel vidéo : haut-parleur, sauf si un casque est branché. Renvoie l'état réel. */
+export async function defaultVideoSpeaker() {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return false;
+  const result = await BaaroCallAudio.setSpeakerphone({ enabled: true, auto: true });
+  return !!result?.speakerphone;
 }
 
 export async function resetNativeCallAudio() {
@@ -248,7 +260,7 @@ async function joinOnce(joinUrl, joinToken, video) {
   }
 }
 
-async function startCallInternal({ roomUrl, roomName: explicitRoomName, token, video = false }) {
+async function startCallInternal({ roomUrl, roomName: explicitRoomName, token, video = false, direct = false }) {
   await requestCallPermissions(video);
   await prepareNativeCallAudio();
 
@@ -274,7 +286,7 @@ async function startCallInternal({ roomUrl, roomName: explicitRoomName, token, v
       const instance = await joinOnce(joinUrl, joinToken, video);
       if (hasNativeCall()) {
         listenNativeHangup();
-        try { await BaaroCall.startOngoing({ video: !!video }); } catch (error) {
+        try { await BaaroCall.startOngoing({ video: !!video, direct: !!direct }); } catch (error) {
           console.warn("[calls] Service d'appel :", error?.message || error);
         }
       }
@@ -296,7 +308,9 @@ export async function startCall(opts) {
   finally { startingLock = null; }
 }
 
-export async function joinCall({ roomUrl, roomName, token, video = false }) { return startCall({ roomUrl, roomName, token, video }); }
+export async function joinCall({ roomUrl, roomName, token, video = false, direct = false }) { return startCall({ roomUrl, roomName, token, video, direct }); }
+/** Caméra avant <-> arrière. */
+export async function switchCamera() { if (!callObject) return false; await callObject.cycleCamera(); return true; }
 export function enableMic(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalAudio(!!enabled); }
 export function enableCamera(enabled) { if (!callObject) return Promise.resolve(); return callObject.setLocalVideo(!!enabled); }
 export function subscribeCallEvents(handlers = {}) {
@@ -304,7 +318,7 @@ export function subscribeCallEvents(handlers = {}) {
   // peut déjà désigner un nouvel appel lorsque l'ancien composant se démonte.
   const instance = callObject;
   if (!instance) return () => {};
-  const { onParticipantJoined, onParticipantLeft, onTrackStarted, onTrackStopped, onError, onLeft } = handlers;
+  const { onParticipantJoined, onParticipantLeft, onTrackStarted, onTrackStopped, onError, onLeft, onParticipantUpdated, onNetwork } = handlers;
   const events = [
     ["participant-joined", onParticipantJoined],
     ["participant-left", onParticipantLeft],
@@ -312,6 +326,8 @@ export function subscribeCallEvents(handlers = {}) {
     ["track-stopped", onTrackStopped],
     ["error", onError],
     ["left-meeting", onLeft],
+    ["participant-updated", onParticipantUpdated],
+    ["network-connection", onNetwork],
   ];
   for (const [name, handler] of events) {
     if (typeof handler === "function") instance.on(name, handler);
@@ -354,12 +370,15 @@ export async function updateCallStatus(call_id, updates) {
   // createCallRecord renvoie le NOM DE SALLE comme id (le serveur n'expose pas l'id de la ligne `calls`) :
   // comparer une colonne uuid à « call-xxxx » provoquait une erreur. Si ce n'est pas un uuid, on cible daily_room_name.
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(call_id));
+  // Un statut final ne doit jamais être écrasé (ex. décrocher un appel déjà annulé).
+  const from = ["ended", "cancelled"].includes(updates?.status) ? ["ringing", "ongoing"] : ["ringing"];
   const { data, error } = await supabase
     .from("calls")
     .update(updates)
     .eq(isUuid ? "id" : "daily_room_name", call_id)
+    .in("status", from)
     .select()
-    .single();
+    .maybeSingle();
   if (error) throw error;
-  return data;
+  return data; // null : l'appel avait déjà changé d'état
 }

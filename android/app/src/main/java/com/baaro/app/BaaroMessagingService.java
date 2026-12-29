@@ -41,7 +41,8 @@ public class BaaroMessagingService extends MessagingService {
             IncomingCallActivity.dismiss(callId);
             return;
         }
-        if (!"incoming_call".equals(data.get("kind")) || callId == null || callId.isEmpty() || MainActivity.visible) {
+        if (!"incoming_call".equals(data.get("kind")) || callId == null || callId.isEmpty() || MainActivity.visible
+            || BaaroCallService.isDirectCall()) { // occupé : l'interface web refuse l'appel
             super.onMessageReceived(message);
             return;
         }

@@ -31,6 +31,7 @@ import {
   X,
   Volume2,
   VolumeX,
+  SwitchCamera,
 } from "lucide-react";
 import { COLORS as THEME_COLORS } from "../../../theme.js";
 import {
@@ -47,6 +48,9 @@ import {
   setNativeSpeakerphone,
   cancelCallNotification,
   consumeNativeCallAction,
+  defaultVideoSpeaker,
+  switchCamera,
+  markCallHandled,
 } from "../lib/chatCalls.js";
 import { supabase } from "../../../supabaseClient.js";
 import {
@@ -58,6 +62,13 @@ import {
 const baaroLogo = "/brand/baaro-logo.png";
 
 const NO_ANSWER_TIMEOUT_MS = 45000;
+const ALONE_TIMEOUT_MS = 15000;
+const FINAL_STATUSES = ["rejected", "missed", "ended", "cancelled"];
+const isAndroidApp = () => window.Capacitor?.getPlatform?.() === "android";
+
+/** Piste réellement diffusée (une caméra coupée garde sa piste : image figée). */
+const liveTrack = (t) =>
+  t && (t.state === "playable" || t.state === "loading") ? t.persistentTrack || t.track : null;
 
 const FALLBACK = {
   surface: "#12141F",
@@ -124,6 +135,15 @@ export function ChatCallModal({
   const [duration, setDuration] = useState(0);
   const [speakerOn, setSpeakerOn] = useState(false);
   const [accepting, setAccepting] = useState(false);
+  const [remoteVideo, setRemoteVideo] = useState(false);
+  const [remoteMuted, setRemoteMuted] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [mirrored, setMirrored] = useState(true);
+  const [compact, setCompact] = useState(false); // fenêtre picture-in-picture
+  // Ne quitter la salle que si CET écran l'a rejointe : refuser un appel
+  // ne doit pas couper un salon vocal ou un débat en cours.
+  const joinedRef = useRef(false);
+  const aloneTimerRef = useRef(null);
   const statusRef = useRef(status);
   statusRef.current = status;
   const localVideoRef = useRef(null);
@@ -155,6 +175,7 @@ export function ChatCallModal({
   const cleanupMedia = useCallback(() => {
     clearInterval(timerRef.current);
     timerRef.current = null;
+    clearTimeout(aloneTimerRef.current);
     const el = document.getElementById("baaro-call-remote-audio");
     if (el) {
       try { el.pause(); } catch {}
@@ -187,65 +208,47 @@ export function ChatCallModal({
 
   const attachTracks = useCallback(() => {
     try {
-      const parts = getParticipants() || {};
-      Object.values(parts).forEach((participant) => {
+      Object.values(getParticipants() || {}).forEach((participant) => {
         const tracks = participant.tracks || {};
-        const videoTrack = tracks.video?.persistentTrack || tracks.video?.track;
-        const audioTrack = tracks.audio?.persistentTrack || tracks.audio?.track;
+        const videoTrack = liveTrack(tracks.video);
 
         if (participant.local) {
           if (videoTrack && localVideoRef.current) {
             localVideoRef.current.muted = true;
-            localVideoRef.current.playsInline = true;
             setStream(localVideoRef.current, [videoTrack]);
           }
           return;
         }
 
-        // Vidéo distante : l'élément <video> porte aussi le son
+        setRemoteVideo(!!videoTrack);
+        setRemoteMuted(["off", "blocked"].includes(tracks.audio?.state));
+        // Image dans <video> (muet), son dans <audio> : un seul lecteur sonore.
         if (videoTrack && remoteVideoRef.current) {
-          const stale = document.getElementById("baaro-call-remote-audio");
-          if (stale) {
-            stale.srcObject = null;
-            stale.remove();
-          }
-          setStream(
-            remoteVideoRef.current,
-            [videoTrack, audioTrack].filter(Boolean)
-          );
-          return;
+          remoteVideoRef.current.muted = true;
+          setStream(remoteVideoRef.current, [videoTrack]);
         }
-
-        // Audio distant seul (appel vocal, ou caméra distante coupée)
-        if (audioTrack) {
-          // Évite le double son : l'ancien flux vidéo (qui contenait l'audio) est détaché.
-          if (remoteVideoRef.current?.srcObject) {
-            remoteVideoRef.current.srcObject = null;
-            delete remoteVideoRef.current.dataset.trackIds;
-          }
-          let audio = document.getElementById("baaro-call-remote-audio");
-          if (!audio) {
-            audio = document.createElement("audio");
-            audio.id = "baaro-call-remote-audio";
-            audio.autoplay = true;
-            audio.playsInline = true;
-            audio.setAttribute("playsinline", "");
-            audio.style.display = "none";
-            document.body.appendChild(audio);
-          }
-          setStream(audio, [audioTrack]);
+        const audioTrack = liveTrack(tracks.audio);
+        if (!audioTrack) return;
+        let audio = document.getElementById("baaro-call-remote-audio");
+        if (!audio) {
+          audio = document.createElement("audio");
+          audio.id = "baaro-call-remote-audio";
+          audio.autoplay = true;
+          audio.style.display = "none";
+          document.body.appendChild(audio);
         }
+        setStream(audio, [audioTrack]);
       });
     } catch (error) {
       console.error("Erreur d'attachement des pistes d'appel :", error);
     }
   }, []);
 
-  // Appel vidéo : haut-parleur par défaut (sinon le son sort par l'écouteur).
+  // Appel vidéo : haut-parleur par défaut, sauf casque branché.
   const defaultSpeaker = useCallback(() => {
     if (callType !== "video") return;
-    setNativeSpeakerphone(true)
-      .then((ok) => { if (ok && mountedRef.current) setSpeakerOn(true); })
+    defaultVideoSpeaker()
+      .then((on) => { if (mountedRef.current) setSpeakerOn(on); })
       .catch(() => {});
   }, [callType]);
 
@@ -257,6 +260,7 @@ export function ChatCallModal({
       const wasIncoming = statusRef.current === "incoming";
       const wasOutgoing = statusRef.current === "outgoing";
       endedRef.current = true;
+      markCallHandled(callRecord?.id);
 
       stopAllSounds();
 
@@ -277,7 +281,7 @@ export function ChatCallModal({
 
       // Ne pas laisser le réseau bloquer le bouton raccrocher.
       Promise.resolve()
-        .then(() => leaveCall())
+        .then(() => (joinedRef.current ? leaveCall() : null))
         .catch((e) => console.warn("Déconnexion Daily :", e));
 
       if (wasOutgoing) cancelCallNotification(callRecord?.daily_room_name || callRecord?.id);
@@ -298,22 +302,40 @@ export function ChatCallModal({
     [callRecord?.id, cleanupMedia, stopAllSounds]
   );
 
+  // Retire la notification native d'appel entrant.
+  const cancelNativeRinging = useCallback(() => {
+    if (callRecord?.id) consumeNativeCallAction(callRecord.id);
+  }, [callRecord?.id]);
+
   // ── Sonnerie + vibration selon le mode ────────────────────────────────────
   useEffect(() => {
     let vibrateTimer = null;
+    let onVisibility = null;
     if (status === "incoming") {
-      startIncomingRingtone();
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        const buzz = () => navigator.vibrate([500, 300, 500]);
-        buzz();
-        vibrateTimer = setInterval(buzz, 2000);
-      }
+      // App en arrière-plan sur Android : la notification native sonne déjà.
+      const ring = () => {
+        clearInterval(vibrateTimer);
+        if (isAndroidApp() && document.hidden) {
+          stopRingtone();
+          return;
+        }
+        startIncomingRingtone();
+        if (navigator.vibrate) {
+          const buzz = () => navigator.vibrate([500, 300, 500]);
+          buzz();
+          vibrateTimer = setInterval(buzz, 2000);
+        }
+      };
+      ring();
+      onVisibility = ring;
+      document.addEventListener("visibilitychange", onVisibility);
     } else if (status === "outgoing") {
       startOutgoingRingback();
     } else {
       stopRingtone();
     }
     return () => {
+      if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
       clearInterval(vibrateTimer);
       try {
         navigator.vibrate?.(0);
@@ -373,16 +395,38 @@ export function ChatCallModal({
     onAcceptedRef.current?.();
   }, [mode, callRecord?.id, stopAllSounds, defaultSpeaker]);
 
+  const callHandlers = () => {
+    const hangup = () => endCall(connectedRef.current ? "ended" : "cancelled");
+    return {
+      onParticipantJoined: () => { clearTimeout(aloneTimerRef.current); markConnected(); attachTracks(); },
+      onParticipantUpdated: () => attachTracks(),
+      onParticipantLeft: () => endCall("ended"),
+      onTrackStarted: () => attachTracks(),
+      onTrackStopped: () => attachTracks(),
+      onNetwork: (e) => { if (mountedRef.current) setReconnecting(e?.event === "interrupted"); },
+      onError: hangup,
+      onLeft: hangup,
+    };
+  };
+
   // ── Synchroniser les changements d'état des appels entrants et sortants ──
   useEffect(() => {
     if (!["outgoing", "incoming"].includes(mode) || status !== mode || !callRecord?.id) return;
     const key = String(callRecord.id);
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
     const column = isUuid ? "id" : "daily_room_name";
-    const FINAL = ["rejected", "missed", "ended", "cancelled"];
     const onStatus = (s) => {
       if (!mountedRef.current || endedRef.current) return;
-      if (FINAL.includes(s)) endCall(s);
+      if (FINAL_STATUSES.includes(s)) endCall(s);
+      // Décroché sur un autre appareil : fermer sans toucher à l'appel.
+      else if (s === "ongoing" && mode === "incoming" && !acceptingRef.current) {
+        endedRef.current = true;
+        statusRef.current = "ended";
+        markCallHandled(callRecord.id);
+        stopAllSounds();
+        cancelNativeRinging();
+        onCloseRef.current?.();
+      }
     };
     const channel = supabase
       .channel(`call-status-${key}`)
@@ -404,7 +448,7 @@ export function ChatCallModal({
       clearInterval(poll);
       try { supabase.removeChannel(channel); } catch {}
     };
-  }, [mode, status, callRecord?.id, endCall]);
+  }, [mode, status, callRecord?.id, endCall, stopAllSounds, cancelNativeRinging]);
 
   // ── Appel sortant : rejoindre la room Daily (une seule fois) ──────────────
   useEffect(() => {
@@ -412,18 +456,13 @@ export function ChatCallModal({
     let cancelled = false;
     (async () => {
       try {
-        await startCall({ roomUrl, roomName, token, video: callType === "video" });
+        joinedRef.current = true;
+        await startCall({ roomUrl, roomName, token, video: callType === "video", direct: true });
         if (cancelled || !mountedRef.current || endedRef.current) {
           await leaveCall().catch(() => {});
           return;
         }
-        unsubscribeRef.current = subscribeCallEvents({
-          onParticipantJoined: () => markConnected(),
-          onParticipantLeft: () => endCall("ended"),
-          onTrackStarted: () => attachTracks(),
-          onError: () => endCall("ended"),
-          onLeft: () => endCall("ended"),
-        });
+        unsubscribeRef.current = subscribeCallEvents(callHandlers());
         if (Object.values(getParticipants() || {}).some((p) => !p.local)) markConnected();
         setTimeout(attachTracks, 500);
       } catch (e) {
@@ -488,6 +527,7 @@ export function ChatCallModal({
         clearInterval(timerRef.current);
         cleanupMedia();
         if (!wasEnded && !endedRef.current && finalStatus && callId) {
+          if (finalStatus === "cancelled") cancelCallNotification(callRecord?.daily_room_name || callId);
           endedRef.current = true;
           statusRef.current = "ended";
           Promise.resolve(updateCallStatus(callId, {
@@ -496,7 +536,7 @@ export function ChatCallModal({
             ...(finalStatus === "ended" ? { duration_seconds: durationSeconds } : {}),
           })).catch((e) => console.warn("Statut de l'appel après fermeture :", e));
         }
-        await leaveCall().catch(() => {});
+        if (joinedRef.current) await leaveCall().catch(() => {});
       });
     };
   }, [cleanupMedia, stopAllSounds, callRecord?.id]);
@@ -509,7 +549,8 @@ export function ChatCallModal({
     stopAllSounds();
 
     try {
-      await joinCall({ roomUrl, roomName, token, video: callType === "video" });
+      joinedRef.current = true;
+      await joinCall({ roomUrl, roomName, token, video: callType === "video", direct: true });
     } catch (e) {
       console.error(e);
       alert(
@@ -526,15 +567,15 @@ export function ChatCallModal({
       acceptingRef.current = false;
       return;
     }
+    connectedRef.current = true;
     statusRef.current = "active";
     setStatus("active");
     startedAtRef.current = Date.now();
-    unsubscribeRef.current = subscribeCallEvents({
-      onParticipantLeft: () => endCall("ended"),
-      onTrackStarted: () => attachTracks(),
-      onError: () => endCall("ended"),
-      onLeft: () => endCall("ended"),
-    });
+    unsubscribeRef.current = subscribeCallEvents(callHandlers());
+    // L'appelant est parti entre-temps : ne pas rester seul dans la salle.
+    if (!Object.values(getParticipants() || {}).some((p) => !p.local)) {
+      aloneTimerRef.current = setTimeout(() => endCall("ended"), ALONE_TIMEOUT_MS);
+    }
     defaultSpeaker();
     setTimeout(attachTracks, 400);
 
@@ -542,7 +583,13 @@ export function ChatCallModal({
       updateCallStatus(callRecord.id, {
         status: "ongoing",
         started_at: new Date().toISOString(),
-      }).catch((e) => console.warn("updateCallStatus :", e));
+      })
+        .then(async (row) => {
+          if (row) return;
+          const { data } = await supabase.from("calls").select("status").eq("id", callRecord.id).maybeSingle();
+          if (FINAL_STATUSES.includes(data?.status)) endCall("ended");
+        })
+        .catch((e) => console.warn("updateCallStatus :", e));
     }
     onAcceptedRef.current?.();
   };
@@ -552,9 +599,11 @@ export function ChatCallModal({
     endedRef.current = true;
     statusRef.current = "ended";
 
+    markCallHandled(callRecord?.id);
     stopAllSounds();
     cleanupMedia();
-    leaveCall().catch(() => {});
+    cancelNativeRinging();
+    if (joinedRef.current) leaveCall().catch(() => {});
 
     if (callRecord?.id) {
       updateCallStatus(callRecord.id, {
@@ -580,7 +629,11 @@ export function ChatCallModal({
     const run = () => { if (!document.hidden) nativeActionRef.current?.(); };
     run();
     document.addEventListener("visibilitychange", run);
-    return () => document.removeEventListener("visibilitychange", run);
+    window.addEventListener("baaro:open-call", run); // retour depuis l'écran natif
+    return () => {
+      document.removeEventListener("visibilitychange", run);
+      window.removeEventListener("baaro:open-call", run);
+    };
   }, [callRecord?.id, roomUrl, token]);
 
   const toggleMic = async () => {
@@ -602,6 +655,22 @@ export function ChatCallModal({
       console.warn("Caméra :", e);
     }
   };
+
+  const flipCamera = async () => {
+    if (statusRef.current !== "active" || !camOn) return;
+    try {
+      if (await switchCamera()) setMirrored((v) => !v);
+    } catch (e) {
+      console.warn("Changement de caméra :", e);
+    }
+  };
+
+  useEffect(() => {
+    const onResize = () => setCompact(window.innerWidth < 300);
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // Haut-parleur / écouteur : possible seulement si le navigateur expose setSinkId
   const toggleSpeaker = async () => {
@@ -652,7 +721,11 @@ export function ChatCallModal({
           ? "Appel vidéo entrant"
           : "Appel vocal entrant"
         : status === "active"
-          ? formatTime(duration)
+          ? reconnecting
+            ? "Reconnexion…"
+            : remoteMuted
+              ? `${formatTime(duration)} · micro coupé`
+              : formatTime(duration)
           : "Terminé";
 
   const isRinging = status === "incoming" || status === "outgoing";
@@ -674,17 +747,19 @@ export function ChatCallModal({
             ref={remoteVideoRef}
             autoPlay
             playsInline
+            muted
             className="absolute inset-0 w-full h-full object-cover"
+            style={{ opacity: remoteVideo ? 1 : 0 }}
           />
         )}
 
-        {videoActive && (
+        {videoActive && remoteVideo && (
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70 pointer-events-none" />
         )}
 
         <div
           className={`relative z-10 flex flex-col items-center text-center transition-opacity ${
-            videoActive ? "opacity-0 pointer-events-none" : "opacity-100"
+            videoActive && remoteVideo ? "opacity-0 pointer-events-none" : "opacity-100"
           }`}
         >
           {isRinging && (
@@ -762,21 +837,21 @@ export function ChatCallModal({
         </div>
 
         {/* Mini vidéo locale : pendant la sonnerie sortante et en appel actif */}
-        {callType === "video" && (status === "active" || status === "outgoing") && camOn && (
+        {callType === "video" && (status === "active" || status === "outgoing") && camOn && !compact && (
           <video
             ref={localVideoRef}
             autoPlay
             playsInline
             muted
             className="absolute bottom-28 right-4 w-28 h-40 rounded-2xl object-cover border-2 z-20 shadow-xl"
-            style={{ borderColor: C.gold, transform: "scaleX(-1)" }}
+            style={{ borderColor: C.gold, transform: mirrored ? "scaleX(-1)" : "none" }}
           />
         )}
       </div>
 
       {/* Barre de contrôles */}
       <div
-        className="relative z-20 px-6 pb-10 pt-4"
+        className={`relative z-20 px-6 pb-10 pt-4 ${compact ? "hidden" : ""}`}
         style={{
           paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom))",
           background: videoActive
@@ -789,11 +864,11 @@ export function ChatCallModal({
             className="text-center text-sm font-semibold mb-4 tabular-nums"
             style={{ color: C.ivory }}
           >
-            {formatTime(duration)}
+            {statusLabel}
           </p>
         )}
 
-        <div className="flex items-center justify-center gap-5">
+        <div className="flex items-center justify-center gap-3">
           {status === "incoming" ? (
             <>
               <button
@@ -850,6 +925,19 @@ export function ChatCallModal({
               >
                 {speakerOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
               </button>
+
+              {callType === "video" && (
+                <button
+                  type="button"
+                  disabled={status !== "active" || !camOn}
+                  onClick={flipCamera}
+                  className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition disabled:opacity-40"
+                  style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.15)", color: C.ivory }}
+                  aria-label="Changer de caméra"
+                >
+                  <SwitchCamera size={22} />
+                </button>
+              )}
 
               {callType === "video" && (
                 <button

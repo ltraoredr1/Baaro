@@ -12,7 +12,7 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "../../../supabaseClient.js";
-import { getCallToken } from "../lib/chatCalls.js";
+import { getCallToken, isCallHandled } from "../lib/chatCalls.js";
 
 function parseCallParams() {
   try {
@@ -80,6 +80,12 @@ export function useIncomingCallFromPush(userId) {
         return;
       }
 
+      // Écran d'appel déjà ouvert, ou appel déjà traité : ne rien remplacer.
+      if (window.__baaroInCall || isCallHandled(call_id)) {
+        clearCallQuery();
+        return;
+      }
+
       const { data: call, error } = await supabase
         .from("calls")
         .select("*")
@@ -90,13 +96,6 @@ export function useIncomingCallFromPush(userId) {
       if (error || !call) {
         clearCallQuery();
         return;
-      }
-
-      if (["ended", "rejected", "missed", "accepted"].includes(call.status) && call.status !== "ringing") {
-        if (call.status !== "ringing") {
-          clearCallQuery();
-          return;
-        }
       }
 
       if (call.status !== "ringing") {
@@ -116,6 +115,11 @@ export function useIncomingCallFromPush(userId) {
           userName: "Moi",
           isOwner: false,
         });
+
+        if (window.__baaroInCall || isCallHandled(call.id)) {
+          clearCallQuery();
+          return;
+        }
 
         setIncoming({
           mode: "incoming",
