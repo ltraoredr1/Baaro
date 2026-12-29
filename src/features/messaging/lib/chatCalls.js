@@ -38,6 +38,19 @@ export async function consumeNativeCallAction(callId) {
   try { return (await BaaroCall.consumeAction({ callId: String(callId) }))?.action || null; } catch { return null; }
 }
 
+/** Nom du correspondant et chrono dans la notification Android (ignoré par un ancien APK). */
+export function updateOngoingCall({ name, connected = false }) {
+  if (!hasNativeCall()) return;
+  Promise.resolve(BaaroCall.updateOngoing({ name: String(name || ""), connected })).catch(() => {});
+}
+
+/** Appel téléphonique classique pendant un appel BAARO. Renvoie la fonction de désabonnement. */
+export function onPhoneInterruption(handler) {
+  if (!hasNativeCall()) return () => {};
+  const handle = Promise.resolve(BaaroCallAudio.addListener("interruption", (e) => handler(!!e?.active)));
+  return () => { handle.then((h) => h?.remove?.()).catch(() => {}); };
+}
+
 export async function requestCallPermissions(video = false) {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return true;
   let result;

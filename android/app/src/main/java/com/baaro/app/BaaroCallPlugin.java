@@ -80,6 +80,12 @@ public class BaaroCallPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void updateOngoing(PluginCall call) {
+        BaaroCallService.update(call.getString("name"), call.getBoolean("connected", false));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void stopOngoing(PluginCall call) {
         getContext().stopService(new Intent(getContext(), BaaroCallService.class));
         call.resolve();

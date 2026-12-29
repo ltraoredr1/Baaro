@@ -46,6 +46,8 @@ import {
   updateCallStatus,
   getCallStatus,
   hasActiveRoom,
+  updateOngoingCall,
+  onPhoneInterruption,
   listAudioOutputs,
   canSelectAudioOutput,
   setNativeSpeakerphone,
@@ -137,6 +139,8 @@ export function ChatCallModal({
   const [minimized, setMinimized] = useState(false); // appel réduit en bulle
   const [endReason, setEndReason] = useState(""); // « Appel refusé » / « Pas de réponse »
   const [inRoom] = useState(() => mode === "incoming" && hasActiveRoom());
+  const [held, setHeld] = useState(false); // en pause : appel téléphonique
+  const micOnRef = useRef(true);
   const weakRef = useRef(false);
   const camBusyRef = useRef(false);
   const videoSpeakerRef = useRef(false);
@@ -695,6 +699,34 @@ export function ChatCallModal({
     };
   }, [callRecord?.id, roomUrl, token]);
 
+  micOnRef.current = micOn;
+
+  // Notification Android : nom dès la sonnerie, chrono au décrochage.
+  useEffect(() => {
+    if (status !== "outgoing" && status !== "active") return;
+    const connected = status === "active";
+    const send = () => updateOngoingCall({ name: otherUser.name, connected });
+    send();
+    // Le service d'appel démarre un peu après l'écran : on renvoie une fois.
+    const t = setTimeout(send, 2500);
+    if (connected) { try { navigator.vibrate?.(60); } catch {} }
+    return () => clearTimeout(t);
+  }, [status, otherUser.name]);
+
+  // Appel téléphonique entrant : couper micro et son, puis reprendre.
+  useEffect(() => {
+    if (status !== "active") return;
+    return onPhoneInterruption((active) => {
+      setHeld(active);
+      enableMic(active ? false : micOnRef.current)?.catch?.(() => {});
+      const audio = document.getElementById("baaro-call-remote-audio");
+      if (audio) {
+        audio.muted = active;
+        if (!active) audio.play()?.catch?.(() => {});
+      }
+    });
+  }, [status]);
+
   const toggleMic = async () => {
     if (statusRef.current !== "active") return;
     try {
@@ -806,7 +838,9 @@ export function ChatCallModal({
           ? "Appel vidéo entrant"
           : "Appel vocal entrant"
         : status === "active"
-          ? reconnecting
+          ? held
+            ? "En pause · appel téléphonique"
+            : reconnecting
             ? "Reconnexion…"
             : weakNetwork
               ? `${formatTime(duration)} · réseau faible`
@@ -1063,7 +1097,7 @@ export function ChatCallModal({
             <>
               <button
                 type="button"
-                disabled={status !== "active"}
+                disabled={status !== "active" || held}
                 onClick={toggleMic}
                 className="w-14 h-14 rounded-full flex items-center justify-center border active:scale-95 transition"
                 style={{

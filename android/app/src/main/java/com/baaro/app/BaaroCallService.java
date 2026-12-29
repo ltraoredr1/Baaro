@@ -26,6 +26,8 @@ public class BaaroCallService extends Service {
 
     private static BaaroCallService running;
     private static boolean speakerOn;
+    private static volatile String peerName;
+    private static volatile long connectedAt;
     private PowerManager.WakeLock proximity;
     private boolean videoCall;
     private boolean directCall;
@@ -64,6 +66,44 @@ public class BaaroCallService extends Service {
         if (proximity != null && proximity.isHeld()) proximity.release();
     }
 
+    private Notification buildNotification() {
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+            new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent hangup = PendingIntent.getService(this, 1,
+            new Intent(this, BaaroCallService.class).setAction(ACTION_HANGUP),
+            PendingIntent.FLAG_IMMUTABLE);
+        String name = peerName == null || peerName.isEmpty() ? "BAARO" : peerName;
+        long since = connectedAt;
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle("Appel BAARO")
+            .setStyle(NotificationCompat.CallStyle.forOngoingCall(
+                new Person.Builder().setName(name).setImportant(true).build(), hangup))
+            .setContentText("Touche pour revenir à l'appel")
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open);
+        if (since > 0) builder.setWhen(since).setShowWhen(true).setUsesChronometer(true);
+        else builder.setShowWhen(false);
+        return builder.build();
+    }
+
+    /** Nom et état de l'appel : met la notification à jour sans relancer le service. */
+    static void update(String name, boolean connected) {
+        if (name != null) peerName = name;
+        if (connected && connectedAt == 0) connectedAt = System.currentTimeMillis();
+        BaaroCallService service = running;
+        if (service == null) return;
+        NotificationManager manager = (NotificationManager) service.getSystemService(NOTIFICATION_SERVICE);
+        try {
+            if (manager != null) manager.notify(4102, service.buildNotification());
+        } catch (Exception error) {
+            Log.w("BAARO", "Notification d'appel non mise à jour", error);
+        }
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_HANGUP.equals(intent.getAction())) {
@@ -78,23 +118,11 @@ public class BaaroCallService extends Service {
             ongoing.setShowBadge(false);
             manager.createNotificationChannel(ongoing);
         }
-        PendingIntent open = PendingIntent.getActivity(this, 0,
-            new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent hangup = PendingIntent.getService(this, 1,
-            new Intent(this, BaaroCallService.class).setAction(ACTION_HANGUP),
-            PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.sym_action_call)
-            .setContentTitle("Appel BAARO en cours")
-            .setStyle(NotificationCompat.CallStyle.forOngoingCall(
-                new Person.Builder().setName("BAARO").setImportant(true).build(), hangup))
-            .setUsesChronometer(true)
-            .setContentText("Touche pour revenir à l'appel")
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setOngoing(true)
-            .setContentIntent(open)
-            .build();
+        // Un salon de groupe est connecté dès son ouverture.
+        if (intent != null && !intent.getBooleanExtra("direct", false) && connectedAt == 0) {
+            connectedAt = System.currentTimeMillis();
+        }
+        Notification notification = buildNotification();
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
@@ -122,6 +150,8 @@ public class BaaroCallService extends Service {
     public void onDestroy() {
         releaseProximity();
         if (running == this) running = null;
+        peerName = null;
+        connectedAt = 0;
         super.onDestroy();
     }
 

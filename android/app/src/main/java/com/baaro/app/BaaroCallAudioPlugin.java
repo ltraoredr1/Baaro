@@ -5,6 +5,7 @@ import android.content.Context;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
+import androidx.annotation.RequiresApi;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -21,6 +22,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 })
 public class BaaroCallAudioPlugin extends Plugin {
     private AudioManager audioManager;
+    private Object modeListener;
+    private boolean interrupted;
     private AudioManager audio() {
         if (audioManager == null) audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         return audioManager;
@@ -68,10 +71,35 @@ public class BaaroCallAudioPlugin extends Plugin {
                 call.reject("Impossible de réserver le canal audio pour l'appel.");
                 return;
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) watchPhoneCalls(manager);
             call.resolve();
         } catch (Exception error) {
             call.reject("Préparation audio impossible.", error);
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private void watchPhoneCalls(AudioManager manager) {
+        stopWatchingPhoneCalls(manager);
+        AudioManager.OnModeChangedListener listener = mode -> {
+            boolean active = mode == AudioManager.MODE_IN_CALL;
+            if (active == interrupted) return;
+            interrupted = active;
+            JSObject data = new JSObject();
+            data.put("active", active);
+            notifyListeners("interruption", data);
+        };
+        manager.addOnModeChangedListener(getContext().getMainExecutor(), listener);
+        modeListener = listener;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private void stopWatchingPhoneCalls(AudioManager manager) {
+        if (modeListener != null) {
+            manager.removeOnModeChangedListener((AudioManager.OnModeChangedListener) modeListener);
+            modeListener = null;
+        }
+        interrupted = false;
     }
 
     private final AudioManager.OnAudioFocusChangeListener focusListener =
@@ -138,6 +166,7 @@ public class BaaroCallAudioPlugin extends Plugin {
         BaaroCallService.setSpeaker(false);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            stopWatchingPhoneCalls(manager);
             manager.clearCommunicationDevice();
         } else {
             manager.setSpeakerphoneOn(false);
