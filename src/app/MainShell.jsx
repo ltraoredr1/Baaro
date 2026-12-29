@@ -948,8 +948,8 @@ export function MainShell() {
             className="flex w-full shrink-0 items-center justify-end gap-2 px-2"
             style={{
               background: "var(--baaro-bg, #0B1220)",
-              height: "calc(env(safe-area-inset-top, 0px) + 3.25rem)",
-              paddingTop: "env(safe-area-inset-top, 0px)",
+              height: "3.25rem",
+              paddingTop: 0,
             }}
           >
             <button
